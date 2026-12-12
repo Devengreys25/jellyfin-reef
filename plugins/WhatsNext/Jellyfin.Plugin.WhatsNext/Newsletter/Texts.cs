@@ -1,0 +1,203 @@
+using System;
+
+namespace Jellyfin.Plugin.WhatsNext.Newsletter;
+
+/// <summary>
+/// All the text the server produces (emails, task names, errors), in each supported language.
+/// To add a language: add an instance below and a case in <see cref="For"/>, then the same keys in Web/config.js.
+/// </summary>
+public sealed class Texts
+{
+    public static readonly Texts English = new()
+    {
+        Lang = "en",
+        Months =
+        [
+            "January", "February", "March", "April", "May", "June", "July",
+            "August", "September", "October", "November", "December",
+        ],
+        DecimalSeparator = '.',
+        SubjectWeek = "Your week on Jellyfin",
+        SubjectWeeks = "Your last few weeks on Jellyfin",
+        SubjectMonth = "Your month on Jellyfin",
+        HeadingWeek = "Your week on screen",
+        HeadingWeeks = "Your last few weeks on screen",
+        HeadingMonth = "Your month on screen",
+        NoWatchWeek = "Nothing watched this week",
+        NoWatchWeeks = "Nothing watched in the last few weeks",
+        NoWatchMonth = "Nothing watched this month",
+        NoWatchSuffix = ": these picks are based on the month before.",
+        Kicker = "Your Jellyfin picks",
+        WhatYouWatched = "What you watched",
+        Episodes = "{0} episodes",
+        OneEpisode = "1 episode",
+        Movie = "Movie",
+        Series = "TV series",
+        PicksTitle = "Up next, already in your library",
+        PicksIntro = "Titles you haven't seen yet, picked from what you watch.",
+        NoPicks = "Nothing new to recommend for now.",
+        OpenInJellyfin = "Open in Jellyfin",
+        Footer = "Sent by your Jellyfin server",
+        ReasonSimilar = "Similar to “{0}”",
+        ReasonDirector = "Same director as “{0}”: {1}",
+        ReasonActor = "Stars {1}, whom you saw in “{0}”",
+        ReasonTopRated = "One of the best-rated titles in your library you haven't seen yet",
+        TaskName = "Send What's Next emails",
+        TaskDescription = "Emails each recipient the titles to watch next, picked from what they watched.",
+        ErrNoSmtp = "SMTP server not configured",
+        ErrNoEmail = "Email address missing",
+        ErrNothingSent = "No email was sent: check the SMTP settings and the server log.",
+    };
+
+    public static readonly Texts Italian = new()
+    {
+        Lang = "it",
+        Months =
+        [
+            "gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio",
+            "agosto", "settembre", "ottobre", "novembre", "dicembre",
+        ],
+        DecimalSeparator = ',',
+        SubjectWeek = "La tua settimana su Jellyfin",
+        SubjectWeeks = "Le tue ultime settimane su Jellyfin",
+        SubjectMonth = "Il tuo mese su Jellyfin",
+        HeadingWeek = "La tua settimana sullo schermo",
+        HeadingWeeks = "Le tue ultime settimane sullo schermo",
+        HeadingMonth = "Il tuo mese sullo schermo",
+        NoWatchWeek = "Questa settimana niente visioni",
+        NoWatchWeeks = "In queste settimane niente visioni",
+        NoWatchMonth = "Questo mese niente visioni",
+        NoWatchSuffix = ": i consigli si basano sul mese precedente.",
+        Kicker = "I consigli del tuo Jellyfin",
+        WhatYouWatched = "Cosa hai guardato",
+        Episodes = "{0} episodi",
+        OneEpisode = "1 episodio",
+        Movie = "Film",
+        Series = "Serie TV",
+        PicksTitle = "Da vedere, già nella tua libreria",
+        PicksIntro = "Titoli che non hai ancora visto, scelti in base a quello che guardi.",
+        NoPicks = "Per ora nessun titolo nuovo da consigliare.",
+        OpenInJellyfin = "Apri in Jellyfin",
+        Footer = "Inviata dal tuo server Jellyfin",
+        ReasonSimilar = "Simile a «{0}»",
+        ReasonDirector = "Stesso regista di «{0}»: {1}",
+        ReasonActor = "C'è {1}, che hai visto in «{0}»",
+        ReasonTopRated = "Tra i titoli più apprezzati della tua libreria che non hai ancora visto",
+        TaskName = "Invia le email di What's Next",
+        TaskDescription = "Manda a ogni destinatario i titoli da vedere, scelti in base a cosa ha guardato.",
+        ErrNoSmtp = "Server SMTP non configurato",
+        ErrNoEmail = "Indirizzo email mancante",
+        ErrNothingSent = "Nessuna email inviata: controlla le impostazioni SMTP e il log del server.",
+    };
+
+    public required string Lang { get; init; }
+
+    public required string[] Months { get; init; }
+
+    public required char DecimalSeparator { get; init; }
+
+    public required string SubjectWeek { get; init; }
+
+    public required string SubjectWeeks { get; init; }
+
+    public required string SubjectMonth { get; init; }
+
+    public required string HeadingWeek { get; init; }
+
+    public required string HeadingWeeks { get; init; }
+
+    public required string HeadingMonth { get; init; }
+
+    public required string NoWatchWeek { get; init; }
+
+    public required string NoWatchWeeks { get; init; }
+
+    public required string NoWatchMonth { get; init; }
+
+    public required string NoWatchSuffix { get; init; }
+
+    public required string Kicker { get; init; }
+
+    public required string WhatYouWatched { get; init; }
+
+    public required string Episodes { get; init; }
+
+    public required string OneEpisode { get; init; }
+
+    public required string Movie { get; init; }
+
+    public required string Series { get; init; }
+
+    public required string PicksTitle { get; init; }
+
+    public required string PicksIntro { get; init; }
+
+    public required string NoPicks { get; init; }
+
+    public required string OpenInJellyfin { get; init; }
+
+    public required string Footer { get; init; }
+
+    /// <summary>Gets the reason text; {0} = the watched title.</summary>
+    public required string ReasonSimilar { get; init; }
+
+    /// <summary>Gets the reason text; {0} = the watched title, {1} = the director.</summary>
+    public required string ReasonDirector { get; init; }
+
+    /// <summary>Gets the reason text; {0} = the watched title, {1} = the actor.</summary>
+    public required string ReasonActor { get; init; }
+
+    public required string ReasonTopRated { get; init; }
+
+    public required string TaskName { get; init; }
+
+    public required string TaskDescription { get; init; }
+
+    public required string ErrNoSmtp { get; init; }
+
+    public required string ErrNoEmail { get; init; }
+
+    public required string ErrNothingSent { get; init; }
+
+    /// <summary>The texts for a language code ("it", "it-IT", "en"…); English when not supported.</summary>
+    public static Texts For(string? lang)
+    {
+        return (lang ?? string.Empty).Trim().ToLowerInvariant() switch
+        {
+            var l when l.StartsWith("it", StringComparison.Ordinal) => Italian,
+            _ => English,
+        };
+    }
+
+    /// <summary>Subject, heading and "nothing watched" note, chosen by how long the period is.</summary>
+    public (string Subject, string Heading, string NoWatchNote) PeriodLabels(TimeSpan span)
+    {
+        if (span.TotalDays <= 8.5)
+        {
+            return (SubjectWeek, HeadingWeek, NoWatchWeek);
+        }
+
+        if (span.TotalDays <= 24)
+        {
+            return (SubjectWeeks, HeadingWeeks, NoWatchWeeks);
+        }
+
+        return (SubjectMonth, HeadingMonth, NoWatchMonth);
+    }
+
+    /// <summary>A date range such as "12–18 December 2026" or "28 November – 4 December 2026".</summary>
+    public string DateRange(DateTime a, DateTime b)
+    {
+        if (a.Year == b.Year && a.Month == b.Month)
+        {
+            return $"{a.Day}–{b.Day} {Months[b.Month - 1]} {b.Year}";
+        }
+
+        if (a.Year == b.Year)
+        {
+            return $"{a.Day} {Months[a.Month - 1]} – {b.Day} {Months[b.Month - 1]} {b.Year}";
+        }
+
+        return $"{a.Day} {Months[a.Month - 1]} {a.Year} – {b.Day} {Months[b.Month - 1]} {b.Year}";
+    }
+}

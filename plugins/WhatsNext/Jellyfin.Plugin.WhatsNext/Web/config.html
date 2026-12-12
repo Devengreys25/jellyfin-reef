@@ -1,0 +1,94 @@
+<div id="watchPicksPage" data-role="page" class="page type-interior pluginConfigurationPage"
+    data-require="emby-input,emby-button,emby-checkbox,emby-select" data-controller="__plugin/whatsnextjs">
+    <div data-role="content">
+        <div class="content-primary">
+            <h1>What's Next</h1>
+            <p data-i18n="intro">Emails each user the titles in your library they haven't seen yet, picked from what they
+                watched: similar titles, same director, same actors.</p>
+
+            <form id="watchPicksForm">
+                <h2 data-i18n="whenTitle">When to send it</h2>
+                <div class="selectContainer">
+                    <select is="emby-select" id="Frequency" label="How often" data-i18n-label="frequency">
+                        <option value="Weekly" data-i18n="weekly">Every week (about 4 times a month)</option>
+                        <option value="TwiceMonthly" data-i18n="twiceMonthly">Twice a month (1st and 3rd chosen day of the month)</option>
+                        <option value="Monthly" data-i18n="monthly">Once a month (1st chosen day of the month)</option>
+                    </select>
+                </div>
+                <div class="selectContainer">
+                    <select is="emby-select" id="SendDay" label="Day" data-i18n-label="day"></select>
+                </div>
+                <div class="selectContainer">
+                    <select is="emby-select" id="SendHour" label="Time" data-i18n-label="time"></select>
+                </div>
+                <div id="wpNextSend" class="fieldDescription" style="margin:-.5em 0 1.5em;font-weight:600;"></div>
+
+                <h2 data-i18n="recipientsTitle">Recipients</h2>
+                <div class="fieldDescription" style="margin-bottom:1em;" data-i18n="recipientsHelp">Tick the users who should get
+                    the email and write their address. "Preview" and "Send test" save the settings first; a test send does not
+                    count towards the titles already recommended.</div>
+                <div id="wpRecipients"></div>
+
+                <h2 style="margin-top:2em;" data-i18n="librariesTitle">Libraries to pick titles from</h2>
+                <div class="fieldDescription" style="margin-bottom:.8em;" data-i18n="librariesHelp">Tick the libraries the
+                    recommendations come from. With none ticked, all of them are used. What was watched counts in every
+                    library either way.</div>
+                <div id="wpLibraries"></div>
+
+                <h2 style="margin-top:2em;" data-i18n="contentTitle">Content</h2>
+                <div class="selectContainer">
+                    <select is="emby-select" id="EmailLanguage" label="Email language" data-i18n-label="emailLanguage">
+                        <option value="en">English</option>
+                        <option value="it">Italiano</option>
+                    </select>
+                </div>
+                <div class="inputContainer">
+                    <input is="emby-input" type="number" id="Recommendations" min="1" max="20" label="How many titles to recommend" data-i18n-label="recommendations" />
+                </div>
+                <div class="inputContainer">
+                    <input is="emby-input" type="number" id="AvoidRepeatWeeks" min="0" max="52" label="Weeks before a title can be recommended again" data-i18n-label="avoidRepeat" />
+                </div>
+                <div class="checkboxContainer">
+                    <label><input is="emby-checkbox" type="checkbox" id="AutoHistory" /><span data-i18n="autoHistory">Cover everything watched since the previous email</span></label>
+                    <div class="fieldDescription" data-i18n="autoHistoryHelp">Recommended: a weekly email covers the last week, a monthly one the last month.</div>
+                </div>
+                <div class="inputContainer" id="wpDaysBackBox">
+                    <input is="emby-input" type="number" id="DaysBack" min="1" max="62" label="Days of history to consider" data-i18n-label="daysBack" />
+                </div>
+                <div class="inputContainer">
+                    <input is="emby-input" type="text" id="PublicUrl" label="Public address of Jellyfin (optional)" data-i18n-label="publicUrl" />
+                    <div class="fieldDescription" data-i18n="publicUrlHelp">E.g. https://jellyfin.example.com — adds an "Open in Jellyfin" button to each title.</div>
+                </div>
+
+                <h2 style="margin-top:2em;" data-i18n="smtpTitle">Email (SMTP)</h2>
+                <div class="inputContainer">
+                    <input is="emby-input" type="text" id="SmtpHost" label="SMTP server" data-i18n-label="smtpHost" />
+                    <div class="fieldDescription" data-i18n="smtpHostHelp">For Gmail: smtp.gmail.com</div>
+                </div>
+                <div class="inputContainer">
+                    <input is="emby-input" type="number" id="SmtpPort" min="1" max="65535" label="Port" data-i18n-label="smtpPort" />
+                    <div class="fieldDescription" data-i18n="smtpPortHelp">587 with STARTTLS (recommended). Port 465 is not supported.</div>
+                </div>
+                <div class="checkboxContainer">
+                    <label><input is="emby-checkbox" type="checkbox" id="SmtpUseTls" /><span data-i18n="smtpTls">Use STARTTLS</span></label>
+                </div>
+                <div class="inputContainer">
+                    <input is="emby-input" type="text" id="SmtpUser" label="SMTP user" data-i18n-label="smtpUser" autocomplete="off" />
+                </div>
+                <div class="inputContainer">
+                    <input is="emby-input" type="password" id="SmtpPassword" label="SMTP password" data-i18n-label="smtpPassword" autocomplete="new-password" />
+                    <div class="fieldDescription" data-i18n="smtpPasswordHelp">With Gmail you need an "app password" (Google Account → Security), not your normal password.</div>
+                </div>
+                <div class="inputContainer">
+                    <input is="emby-input" type="text" id="FromAddress" label="Sender address" data-i18n-label="fromAddress" />
+                    <div class="fieldDescription" data-i18n="fromAddressHelp">If empty, the SMTP user is used.</div>
+                </div>
+                <div class="inputContainer">
+                    <input is="emby-input" type="text" id="FromName" label="Sender name" data-i18n-label="fromName" />
+                </div>
+
+                <button is="emby-button" type="submit" class="raised button-submit block"><span data-i18n="save">Save</span></button>
+            </form>
+        </div>
+    </div>
+</div>

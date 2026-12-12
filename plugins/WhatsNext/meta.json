@@ -1,0 +1,17 @@
+{
+  "category": "General",
+  "changelog": "First public release as What's Next: English and Italian, choice of libraries, flexible schedule.",
+  "description": "Emails each user the titles in your own library they haven't watched yet, picked from what they watched recently: similar titles, same director, same actors. Weekly, twice a month or monthly, on the day and time you choose. Works only on your library: no external services.",
+  "guid": "b4ae6f9e-d438-4dd3-8150-4de92132b06d",
+  "name": "What's Next",
+  "overview": "Personal 'what to watch next' emails from your own library",
+  "owner": "Devengreys25",
+  "targetAbi": "12.0.0.0",
+  "timestamp": "2026-12-13T00:00:00Z",
+  "version": "2.0.0.0",
+  "status": "Active",
+  "autoUpdate": false,
+  "imagePath": "whats-next.png",
+  "assemblies": [],
+  "imageUrl": "https://raw.githubusercontent.com/Devengreys25/jellyfin-plugin-whatsnext/main/images/whats-next.png"
+}

@@ -1,0 +1,107 @@
+# What's Next for Jellyfin
+
+![What's Next](images/whats-next.png)
+
+*[Leggi in italiano](README.it.md)*
+
+What's Next emails each user of your Jellyfin server a short list of **titles already in your library that they
+haven't watched yet**, picked from what they watched recently.
+
+- **Personal picks**: titles similar to what each user watched, by the same director, or with the same actors.
+  Each pick says why it was chosen ("Similar to *Arrival*", "Same director as *Dune*: Denis Villeneuve"…).
+- **Only unwatched titles**: a series counts as watched as soon as one episode is, so half-watched shows are not suggested again.
+- **Your libraries, your choice**: pick which libraries the recommendations come from (for example only *Movies* and *TV shows*).
+- **Your schedule**: every week, twice a month or once a month, on the day and at the time you choose.
+- **No repeats**: a title that was recommended doesn't come back for a number of weeks you set.
+- **English and Italian**, for both the settings page and the emails.
+- **Private**: it only reads your Jellyfin library. No external services, no API keys, no accounts.
+
+It needs **Jellyfin 12.x** and an email account to send from (any provider with SMTP, such as Gmail).
+
+## Install
+
+1. In Jellyfin go to **Dashboard → Plugins → Repositories** and add:
+   ```
+   https://raw.githubusercontent.com/Devengreys25/jellyfin-plugin-whatsnext/main/manifest.json
+   ```
+2. Open the **Catalog**, find **What's Next**, install it and restart Jellyfin.
+
+Updates then show up in Jellyfin like those of any other plugin.
+
+<details>
+<summary>Manual install</summary>
+
+Download the zip of the latest [release](https://github.com/Devengreys25/jellyfin-plugin-whatsnext/releases),
+unzip it into a folder called `What's Next_<version>` inside Jellyfin's `plugins` folder
+(`/var/lib/jellyfin/plugins` on Debian/Ubuntu, `config/plugins` in Docker) and restart Jellyfin.
+
+</details>
+
+<details>
+<summary>Build from source</summary>
+
+With the [.NET 10 SDK](https://dotnet.microsoft.com/download) (or Docker) on the Jellyfin server:
+
+```bash
+git clone https://github.com/Devengreys25/jellyfin-plugin-whatsnext.git
+cd jellyfin-plugin-whatsnext
+bash install.sh                   # or: bash install.sh /path/to/jellyfin/config/plugins
+```
+
+The script builds the plugin, removes older versions, installs it and restarts Jellyfin (systemd).
+
+</details>
+
+## Set up
+
+**Dashboard → Plugins → What's Next**:
+
+1. **When to send it**: how often, which day and at what time. The date of the next email is shown below.
+2. **Recipients**: tick the users who get the email and write their address. Each user gets picks based on their own viewing.
+3. **Libraries to pick titles from**: tick the libraries recommendations come from. With none ticked, all are used.
+4. **Content**: the email language, how many titles, and after how many weeks a title can come back.
+5. **Email (SMTP)**: your email account. With Gmail: `smtp.gmail.com`, port `587`, STARTTLS on, your full address as
+   user and an [app password](https://myaccount.google.com/apppasswords) (it needs 2-Step Verification).
+6. **Save**, then **Preview** to see the email in a new tab and **Send test** to get it right away.
+
+The scheduled task *Send What's Next emails* (Dashboard → Scheduled Tasks) follows these settings by itself. Running it by
+hand sends the emails at once.
+
+## How the picks are made
+
+For the titles each user watched in the period (up to 8), What's Next looks at:
+
+| Source | Weight |
+|---|---|
+| Jellyfin's own "similar items" | high, decreasing with rank |
+| Other titles by the same director | high |
+| Other titles with the same actors (top 4) | medium |
+
+Titles the user has watched or started, and titles recommended in the last weeks, are left out. If there are not
+enough picks, the best-rated unwatched titles fill the list. If the user watched nothing in the period, the month
+before is used.
+
+## Troubleshooting
+
+- **The plugin doesn't show up or says "NotSupported"**: check that the plugin folder holds
+  `Jellyfin.Plugin.WhatsNext.dll` and `meta.json`, and that Jellyfin is 12.x. The Jellyfin log says why.
+- **Sending fails**: the "Send test" message shows the SMTP server's error. With Gmail it is almost always the app password.
+- **Port 465**: not supported, use 587 with STARTTLS.
+- **No posters**: they come from the images Jellyfin saved; a title without a primary image gets a grey box.
+- **Few picks**: check the ticked libraries. With only a movie library ticked, series are never suggested.
+
+## Translations
+
+The texts live in two places: `Jellyfin.Plugin.WhatsNext/Newsletter/Texts.cs` (emails) and
+`Jellyfin.Plugin.WhatsNext/Web/config.js` (settings page). To add a language, copy the English block in both,
+translate it and open a pull request.
+
+## Upgrading from "Newsletter settimanale"
+
+What's Next is the new name of that plugin (same plugin id). Settings, recipients and the history of recommended
+titles are carried over, and the emails stay in Italian. Remove the old `Newsletter settimanale_*` folder from the
+plugins folder (`install.sh` does it for you).
+
+## License
+
+[GPL-3.0](LICENSE). What's Next is not affiliated with the Jellyfin project.

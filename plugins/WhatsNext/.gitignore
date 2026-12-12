@@ -1,0 +1,9 @@
+bin/
+obj/
+build/
+dist/
+*.zip
+*.user
+.vs/
+.vscode/
+.idea/
