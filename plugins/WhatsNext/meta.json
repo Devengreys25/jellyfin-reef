@@ -10,7 +10,7 @@
   "timestamp": "2026-12-13T00:00:00Z",
   "version": "2.0.0.0",
   "status": "Active",
-  "autoUpdate": false,
+  "autoUpdate": true,
   "imagePath": "whats-next.png",
   "assemblies": [],
   "imageUrl": "https://raw.githubusercontent.com/Devengreys25/jellyfin-plugin-whatsnext/main/images/whats-next.png"
