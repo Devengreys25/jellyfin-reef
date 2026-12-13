@@ -3,6 +3,14 @@
     "guid": "b4ae6f9e-d438-4dd3-8150-4de92132b06d",
     "versions": [
       {
+        "version": "2.0.0.1",
+        "changelog": "Automatic updates are on by default.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-plugin-whatsnext/releases/download/v2.0.0.1/whats-next_2.0.0.1.zip",
+        "checksum": "d8df6a705e9e3adbe4fa38ca84f0556e",
+        "timestamp": "2026-12-13T00:05:45Z"
+      },
+      {
         "version": "2.0.0.0",
         "changelog": "First public release, under the new name **What's Next** (previously \"Newsletter settimanale\", Italian only).\n\n- English and Italian: the settings page follows the dashboard language, the emails use the language you choose.\n- Choose which libraries recommendations come from.\n- Send every week, twice a month or once a month, on the day and at the time you choose; the next date is shown.\n- The period covered runs from the previous email, and the subject adapts (\"Your week\", \"Your month\"…).\n- Half-watched series are no longer recommended.\n- Removed the Wikipedia trivia: the plugin no longer contacts any external service.\n- Settings and history are carried over from \"Newsletter settimanale\".\n- A picture for the plugin catalog.",
         "targetAbi": "12.0.0.0",
