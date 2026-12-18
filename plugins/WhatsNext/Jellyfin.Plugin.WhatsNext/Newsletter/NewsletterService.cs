@@ -216,7 +216,7 @@ public partial class NewsletterService
 
         content.Range = t.DateRange(since.ToLocalTime(), now.ToLocalTime());
         content.Subject = string.IsNullOrWhiteSpace(cfg.CustomSubject)
-            ? "🎬 " + labels.Subject + " · " + content.Range
+            ? labels.Subject + " · " + content.Range
             : EmailLayout.Fill(cfg.CustomSubject, content);
         if (!string.IsNullOrWhiteSpace(cfg.CustomHeading))
         {

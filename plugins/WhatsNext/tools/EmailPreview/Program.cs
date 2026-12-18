@@ -85,7 +85,7 @@ NewsletterContent Sample(Texts t)
         Range = t.DateRange(new DateTime(2026, 12, 11), new DateTime(2026, 12, 18)),
         UnsubscribeUrl = "https://jellyfin.example.com/WhatsNext/Unsubscribe?user=x&token=y",
     };
-    c.Subject = "🎬 " + (it ? "La tua settimana su Jellyfin" : "Your week on Jellyfin") + " · " + c.Range;
+    c.Subject = (it ? "La tua settimana su Jellyfin" : "Your week on Jellyfin") + " · " + c.Range;
     c.Watched =
     [
         new WatchedTitle { Item = Film(interstellar, 2014, G("Science fiction|Fantascienza"), 169, 8.7f, string.Empty), Last = DateTime.UtcNow },

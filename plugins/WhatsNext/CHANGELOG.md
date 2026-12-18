@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.5.1.0
+
+- The inbox no longer shows the subject twice: next to it, mail apps now show the first titles recommended
+  ("Picked for you: …").
+- No more emoji: none in the subject, and none in ntfy notifications.
+
 ## 2.5.0.0
 
 - A film left halfway is no longer recommended: it only shows up in "Pick up where you left off". Films and series

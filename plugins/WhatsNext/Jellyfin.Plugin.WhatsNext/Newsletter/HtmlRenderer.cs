@@ -235,6 +235,21 @@ public static class HtmlRenderer
         return sb.Append("</td></tr>").ToString();
     }
 
+    /// <summary>
+    /// The line mail apps show under the subject in the inbox (otherwise they take the first text of the email,
+    /// which repeats the subject): the first titles recommended. Hidden in the email itself; the spaces after it
+    /// keep the apps from adding the text that follows.
+    /// </summary>
+    internal static string PreviewLine(NewsletterContent c)
+    {
+        var names = c.Picks.Concat(c.Themed).Select(p => p.Item.Name).Where(n => !string.IsNullOrWhiteSpace(n)).Take(3).ToList();
+        return names.Count == 0 ? c.Heading : string.Format(CultureInfo.InvariantCulture, c.Texts.PreviewPicks, string.Join(", ", names));
+    }
+
+    private static string Preheader(NewsletterContent c) =>
+        "<div style=\"display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;\">"
+        + E(PreviewLine(c)) + string.Concat(Enumerable.Repeat("&#847;&zwnj;&nbsp;", 60)) + "</div>";
+
     public static async Task<string> RenderAsync(NewsletterContent c, PluginConfiguration cfg, PosterSet posters, CancellationToken ct)
     {
         var t = c.Texts;
@@ -254,6 +269,7 @@ public static class HtmlRenderer
 {Css(darkPalette, cfg.Theme == EmailTheme.Auto)}
 </head>
 <body class="wn-page" style="margin:0;padding:0;background:{p.Page};">
+{Preheader(c)}
 <table role="presentation" class="wn-page" width="100%" cellpadding="0" cellspacing="0" style="background:{p.Page};">
 <tr><td align="center" class="wn-outer" style="padding:24px 12px;">
 <table role="presentation" width="640" cellpadding="0" cellspacing="0" style="max-width:640px;width:100%;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:{p.Ink};">
@@ -486,7 +502,8 @@ public static class HtmlRenderer
     {
         var t = c.Texts;
         var sb = new StringBuilder();
-        sb.AppendLine(c.Subject).AppendLine();
+        // Not the subject: mail apps would show it twice in the inbox
+        sb.AppendLine(PreviewLine(c)).AppendLine();
         if (!string.IsNullOrWhiteSpace(cfg.Greeting))
         {
             sb.AppendLine(EmailLayout.Fill(cfg.Greeting, c)).AppendLine();

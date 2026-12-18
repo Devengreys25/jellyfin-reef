@@ -527,7 +527,6 @@ public partial class NewsletterService
             ["title"] = c.Subject,
             ["message"] = sb.ToString().TrimEnd(),
             ["markdown"] = true,
-            ["tags"] = new[] { "clapper" },
         };
         if (!string.IsNullOrWhiteSpace(cfg.PublicUrl))
         {

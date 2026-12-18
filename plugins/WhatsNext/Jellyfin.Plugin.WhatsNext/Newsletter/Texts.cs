@@ -79,6 +79,7 @@ public sealed class Texts
         AnniversariesTitle = "Anniversaries",
         AnniversariesIntro = "Films in your library that turn a round number of years before the next email.",
         AnniversaryPill = "{0} years · released {1}",
+        PreviewPicks = "Picked for you: {0}",
         Occasions = new Dictionary<string, (string Title, string Intro, string Pill)>
         {
             ["groundhog"] = ("Groundhog Day is coming", "2 February is Groundhog Day: the perfect day to live it again… and again.", "Groundhog Day"),
@@ -163,6 +164,7 @@ public sealed class Texts
         AnniversariesTitle = "Anniversari",
         AnniversariesIntro = "Film della tua libreria che compiono gli anni prima della prossima email.",
         AnniversaryPill = "{0} anni · uscito il {1}",
+        PreviewPicks = "Scelti per te: {0}",
         Occasions = new Dictionary<string, (string Title, string Intro, string Pill)>
         {
             ["groundhog"] = ("Arriva il Giorno della Marmotta", "Il 2 febbraio è il Giorno della Marmotta: il giorno perfetto per riviverlo… e riviverlo.", "Giorno della Marmotta"),
@@ -204,6 +206,9 @@ public sealed class Texts
     public required string NoWatchSuffix { get; init; }
 
     public required string Kicker { get; init; }
+
+    /// <summary>Gets the line mail apps show next to the subject in the inbox, with the first titles recommended.</summary>
+    public required string PreviewPicks { get; init; }
 
     public required string WhatYouWatched { get; init; }
 
