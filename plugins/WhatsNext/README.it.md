@@ -2,7 +2,7 @@
 
 ![What's Next](images/whats-next.png)
 
-*[Read in English](README.md)*
+*[Read in English](README.md)* · **[Documentazione con immagini](https://devengreys25.github.io/jellyfin-plugin-whatsnext/)**
 
 What's Next manda per email a ogni utente del tuo server Jellyfin una breve lista di **titoli già nella tua libreria
 che non ha ancora visto**, scelti in base a cosa ha guardato di recente.
