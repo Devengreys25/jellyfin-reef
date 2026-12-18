@@ -104,8 +104,8 @@ nav.scroll a:hover{background:#ffffff14;color:#fff}
       </ul>
     </div>
     <div class="phones">
-      <div class="phone back" aria-hidden="true"><div class="screen" style="background:#121117"><img src="img/email-dark.jpg" alt=""></div></div>
-      <div class="phone front"><div class="screen" tabindex="0" aria-label="Sample email"><img src="img/email-full.jpg" alt="A sample What's Next email on a phone: what you watched, the month in numbers, titles to finish, the picks with posters and reasons, a Christmas section and an anniversary."></div></div>
+      <div class="phone back" aria-hidden="true"><div class="screen" style="background:#121117"><img class="l-en" src="img/email-dark-en.jpg" alt=""><img class="l-it" src="img/email-dark-it.jpg" alt=""></div></div>
+      <div class="phone front"><div class="screen" tabindex="0" aria-label="Sample email"><img class="l-en" src="img/email-full-en.jpg" alt="A sample What's Next email on a phone: what you watched, the month in numbers, titles to finish, the picks with posters and reasons, a Christmas section and an anniversary."><img class="l-it" src="img/email-full-it.jpg" alt="Un'email di esempio di What's Next su un telefono: cosa hai guardato, il mese in numeri, i titoli da finire, i consigli con copertine e motivi, una sezione di Natale e un anniversario."></div></div>
       <p class="hint"><span class="l-en">Scroll the phone to read a whole sample email.</span><span class="l-it">Scorri il telefono per leggere un'email di esempio intera.</span></p>
     </div>
   </div>
@@ -179,18 +179,15 @@ nav.scroll a:hover{background:#ffffff14;color:#fff}
     </li>
     <li>
       <b class="l-en">Restart Jellyfin</b><b class="l-it">Riavvia Jellyfin</b>
-      <span class="l-en">Dashboard → Restart (or <code>sudo systemctl restart jellyfin</code>). Then the plugin appears in My Plugins.</span>
-      <span class="l-it">Pannello → Riavvia (oppure <code>sudo systemctl restart jellyfin</code>). Poi il plugin compare in I miei plugin.</span>
+      <span class="l-en">Dashboard → Restart. Then the plugin appears in My Plugins.</span>
+      <span class="l-it">Pannello → Riavvia. Poi il plugin compare in I miei plugin.</span>
     </li>
   </ol>
   <details>
-    <summary class="l-en">Install by hand, or build from source</summary>
-    <summary class="l-it">Installazione a mano, o compilazione dal codice</summary>
-    <p class="l-en">Download the zip of the latest <a href="https://github.com/Devengreys25/jellyfin-plugin-whatsnext/releases">release</a>, unzip it into a folder called <code>What's Next_&lt;version&gt;</code> inside Jellyfin's plugins folder (<code>/var/lib/jellyfin/plugins</code> on Debian/Ubuntu, <code>config/plugins</code> in Docker) and restart Jellyfin. To build it yourself, with the .NET 10 SDK on the server:</p>
-    <p class="l-it">Scarica lo zip dell'ultima <a href="https://github.com/Devengreys25/jellyfin-plugin-whatsnext/releases">release</a>, estrailo in una cartella chiamata <code>What's Next_&lt;versione&gt;</code> dentro la cartella dei plugin di Jellyfin (<code>/var/lib/jellyfin/plugins</code> su Debian/Ubuntu, <code>config/plugins</code> in Docker) e riavvia Jellyfin. Per compilarlo tu, con l'SDK .NET 10 sul server:</p>
-<pre><code>git clone https://github.com/Devengreys25/jellyfin-plugin-whatsnext.git
-cd jellyfin-plugin-whatsnext
-bash install.sh</code></pre>
+    <summary class="l-en">Install by hand</summary>
+    <summary class="l-it">Installazione a mano</summary>
+    <p class="l-en">Download the zip of the latest <a href="https://github.com/Devengreys25/jellyfin-plugin-whatsnext/releases">release</a>, unzip it into a folder called <code>What's Next_&lt;version&gt;</code> inside the <code>plugins</code> folder of Jellyfin's data folder, and restart Jellyfin. To build it yourself, see the <a href="https://github.com/Devengreys25/jellyfin-plugin-whatsnext#install">README</a>.</p>
+    <p class="l-it">Scarica lo zip dell'ultima <a href="https://github.com/Devengreys25/jellyfin-plugin-whatsnext/releases">release</a>, estrailo in una cartella chiamata <code>What's Next_&lt;versione&gt;</code> dentro la cartella <code>plugins</code> dei dati di Jellyfin, e riavvia Jellyfin. Per compilarlo tu, vedi il <a href="https://github.com/Devengreys25/jellyfin-plugin-whatsnext/blob/main/README.it.md">README</a>.</p>
   </details>
 </div></section>
 
@@ -274,15 +271,15 @@ ol.plain b{display:block}
   <p class="l-it">Sei sezioni, ognuna si può spegnere e mettere nell'ordine che vuoi. Con l'indirizzo pubblico impostato, le copertine arrivano dal tuo server e l'email non ha allegati.</p>
   <div class="galnav"><button type="button" id="prev" aria-label="Previous">←</button><button type="button" id="next" aria-label="Next">→</button></div>
   <div class="gal" id="gal" tabindex="0">
-    <figure><img src="img/email-light.jpg" alt=""><figcaption><b class="l-en">Cards, light</b><b class="l-it">Schede, chiaro</b><span class="l-en">The default look.</span><span class="l-it">L'aspetto di partenza.</span></figcaption></figure>
-    <figure><img src="img/email-dark.jpg" alt=""><figcaption><b class="l-en">Cards, dark</b><b class="l-it">Schede, scuro</b><span class="l-en">Automatic follows the phone's dark mode.</span><span class="l-it">Automatico segue la modalità scura del telefono.</span></figcaption></figure>
-    <figure><img src="img/email-list.jpg" alt=""><figcaption><b class="l-en">Compact list</b><b class="l-it">Lista compatta</b><span class="l-en">Small posters, your colour.</span><span class="l-it">Copertine piccole, il tuo colore.</span></figcaption></figure>
-    <figure><img src="img/email-custom.jpg" alt=""><figcaption><b class="l-en">Your texts and order</b><b class="l-it">Testi e ordine tuoi</b><span class="l-en">Greeting, footer, no plot, picks first.</span><span class="l-it">Saluto, riga in fondo, senza trama, consigli per primi.</span></figcaption></figure>
-    <figure><img src="img/email-header-picture.jpg" alt=""><figcaption><b class="l-en">Picture at the top</b><b class="l-it">Immagine in alto</b><span class="l-en">The backdrop of the first pick, darkened.</span><span class="l-it">Lo sfondo del primo consiglio, scurito.</span></figcaption></figure>
-    <figure><img src="img/email-header-colours.jpg" alt=""><figcaption><b class="l-en">Two colours, black text</b><b class="l-it">Due colori, testo nero</b><span class="l-en">No small line, no dates.</span><span class="l-it">Senza riga piccola e senza date.</span></figcaption></figure>
+    <figure><img class="l-en" src="img/email-light-en.jpg" alt=""><img class="l-it" src="img/email-light-it.jpg" alt=""><figcaption><b class="l-en">Cards, light</b><b class="l-it">Schede, chiaro</b><span class="l-en">The default look.</span><span class="l-it">L'aspetto di partenza.</span></figcaption></figure>
+    <figure><img class="l-en" src="img/email-dark-en.jpg" alt=""><img class="l-it" src="img/email-dark-it.jpg" alt=""><figcaption><b class="l-en">Cards, dark</b><b class="l-it">Schede, scuro</b><span class="l-en">Automatic follows the phone's dark mode.</span><span class="l-it">Automatico segue la modalità scura del telefono.</span></figcaption></figure>
+    <figure><img class="l-en" src="img/email-list-en.jpg" alt=""><img class="l-it" src="img/email-list-it.jpg" alt=""><figcaption><b class="l-en">Compact list</b><b class="l-it">Lista compatta</b><span class="l-en">Small posters, your colour.</span><span class="l-it">Copertine piccole, il tuo colore.</span></figcaption></figure>
+    <figure><img class="l-en" src="img/email-custom-en.jpg" alt=""><img class="l-it" src="img/email-custom-it.jpg" alt=""><figcaption><b class="l-en">Your texts and order</b><b class="l-it">Testi e ordine tuoi</b><span class="l-en">Greeting, footer, no plot, picks first.</span><span class="l-it">Saluto, riga in fondo, senza trama, consigli per primi.</span></figcaption></figure>
+    <figure><img class="l-en" src="img/email-header-picture-en.jpg" alt=""><img class="l-it" src="img/email-header-picture-it.jpg" alt=""><figcaption><b class="l-en">Picture at the top</b><b class="l-it">Immagine in alto</b><span class="l-en">The backdrop of the first pick, darkened.</span><span class="l-it">Lo sfondo del primo consiglio, scurito.</span></figcaption></figure>
+    <figure><img class="l-en" src="img/email-header-colours-en.jpg" alt=""><img class="l-it" src="img/email-header-colours-it.jpg" alt=""><figcaption><b class="l-en">Two colours, black text</b><b class="l-it">Due colori, testo nero</b><span class="l-en">No small line, no dates.</span><span class="l-it">Senza riga piccola e senza date.</span></figcaption></figure>
   </div>
-  <p style="font-size:14px;color:var(--muted)" class="l-en">Sample emails with made-up posters.</p>
-  <p style="font-size:14px;color:var(--muted)" class="l-it">Email di esempio con copertine finte.</p>
+  <p style="font-size:14px;color:var(--muted)" class="l-en">Sample emails. The covers are drawn for this page.</p>
+  <p style="font-size:14px;color:var(--muted)" class="l-it">Email di esempio. Le copertine sono disegnate per questa pagina.</p>
   <div class="sections l-en">
     <div><b>What you watched</b><span>The titles of the period, with how many episodes.</span></div>
     <div><b>In numbers</b><span>Films, episodes, hours, favourite genres. Monthly by default.</span></div>
@@ -532,7 +529,7 @@ ol.plain b{display:block}
   <h2 class="l-en">If something doesn't work</h2>
   <h2 class="l-it">Se qualcosa non va</h2>
   <div class="l-en">
-    <details><summary>I don't see the new settings after an update</summary><p>Restart Jellyfin after every update, then reload the settings page. If My Plugins shows an old plugin called "Newsletter settimanale", uninstall it and restart: What's Next is its new name and keeps its settings.</p></details>
+    <details><summary>I don't see the new settings after an update</summary><p>Restart Jellyfin after every update, then reload the settings page.</p></details>
     <details><summary>"Send test" fails</summary><p>The message shows the server's error. With Gmail it is almost always the password: use an app password, not your normal one, with port 587 and STARTTLS on.</p></details>
     <details><summary>The email shows attachments</summary><p>Set the public address of Jellyfin and leave Posters on Automatic: the posters then load from your server. Without the address they must be attached (named after the title).</p></details>
     <details><summary>No posters or no header picture in the email</summary><p>The recipient's phone must reach your server: the public address has to work from outside your home. Outlook on Windows never shows background pictures and shows a plain colour instead.</p></details>
@@ -541,7 +538,7 @@ ol.plain b{display:block}
     <details><summary>Telegram, Discord or ntfy get nothing</summary><p>Check the channel is switched on and the recipient's field is filled in, then use Send test: it tries each channel separately and says which one failed. On Telegram the recipient must have pressed Start in the bot first.</p></details>
   </div>
   <div class="l-it">
-    <details><summary>Dopo un aggiornamento non vedo le nuove impostazioni</summary><p>Riavvia Jellyfin dopo ogni aggiornamento, poi ricarica la pagina delle impostazioni. Se in I miei plugin c'è un vecchio plugin chiamato "Newsletter settimanale", disinstallalo e riavvia: What's Next è il suo nuovo nome e ne conserva le impostazioni.</p></details>
+    <details><summary>Dopo un aggiornamento non vedo le nuove impostazioni</summary><p>Riavvia Jellyfin dopo ogni aggiornamento, poi ricarica la pagina delle impostazioni.</p></details>
     <details><summary>"Invia prova" fallisce</summary><p>Il messaggio mostra l'errore del server. Con Gmail è quasi sempre la password: usa una password per le app, non quella normale, con porta 587 e STARTTLS attivo.</p></details>
     <details><summary>L'email mostra degli allegati</summary><p>Imposta l'indirizzo pubblico di Jellyfin e lascia Copertine su Automatico: le copertine arrivano dal tuo server. Senza indirizzo devono essere allegate (con il nome del titolo).</p></details>
     <details><summary>Nell'email mancano le copertine o l'immagine in alto</summary><p>Il telefono del destinatario deve raggiungere il tuo server: l'indirizzo pubblico deve funzionare da fuori casa. Outlook su Windows non mostra mai le immagini di sfondo e mette una tinta unita.</p></details>
