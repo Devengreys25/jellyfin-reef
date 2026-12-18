@@ -174,12 +174,19 @@ public partial class NewsletterService
         var picks = titles.Count > 0
             ? await RecommendAsync(user, titles, Math.Max(1, cfg.Recommendations), exclude, libs, cfg.SkipKnownSagas, t, ct).ConfigureAwait(false)
             : new List<Pick>();
+        if (cfg.OnePerSaga)
+        {
+            picks = OnePerSagaPicks(picks);
+        }
+
+        picks = picks.Take(Math.Max(1, cfg.Recommendations)).ToList();
         if (picks.Count < cfg.Recommendations)
         {
             var have = new HashSet<Guid>(exclude);
             have.UnionWith(picks.Select(p => p.Item.Id));
             have.UnionWith(titles.Select(x => x.Item.Id));
-            picks.AddRange(FallbackPicks(user, cfg.Recommendations - picks.Count, have, libs, cfg.SkipKnownSagas, t, StableHash(weekSeed)));
+            var used = cfg.OnePerSaga ? picks.Select(p => SagaKey(p.Item)).OfType<string>().ToHashSet() : [];
+            picks.AddRange(FallbackPicks(user, cfg.Recommendations - picks.Count, have, libs, cfg.SkipKnownSagas, used, t, StableHash(weekSeed)));
         }
 
         content.Picks = picks;
@@ -191,6 +198,13 @@ public partial class NewsletterService
         if (cfg.ContinueWatching)
         {
             AddContinue(user, cfg, content);
+        }
+
+        if (content.Continue.Count > 0)
+        {
+            var started = content.Continue.Select(x => x.Item.Id).ToHashSet();
+            content.Picks = content.Picks.Where(p => !started.Contains(p.Item.Id)).ToList();
+            content.Themed = content.Themed.Where(p => !started.Contains(p.Item.Id)).ToList();
         }
 
         AddStats(user, cfg, content, since, now);
@@ -408,7 +422,7 @@ public partial class NewsletterService
         return cands.Values
             .OrderByDescending(c => c.Score)
             .ThenByDescending(c => c.Item.CommunityRating ?? 0)
-            .Take(n)
+            .Take(n * 4)
             .ToList();
     }
 
@@ -420,18 +434,68 @@ public partial class NewsletterService
     {
         if (item is Series)
         {
-            return _library.GetCount(new InternalItemsQuery(user)
+            int Episodes(bool resumable) => _library.GetCount(new InternalItemsQuery(user)
             {
                 AncestorIds = [item.Id],
                 IncludeItemTypes = [BaseItemKind.Episode],
                 Recursive = true,
-                IsPlayed = true,
+                IsPlayed = resumable ? null : true,
+                IsResumable = resumable ? true : null,
                 Limit = 1,
                 DtoOptions = new DtoOptions(false),
-            }) > 0;
+            });
+            return Episodes(false) > 0 || Episodes(true) > 0;
         }
 
-        return item.IsPlayed(user, null!);
+        // A film left halfway is not a discovery either: it belongs in "Pick up where you left off"
+        return item.IsPlayed(user, null!) || (_userData.GetUserData(user, item)?.PlaybackPositionTicks ?? 0) > 0;
+    }
+
+    /// <summary>
+    /// The saga a title belongs to, to keep one film per saga in an email: its TMDB collection, or for films without
+    /// one the name its title shares with the rest of the saga. Null when it is not known to be part of a saga.
+    /// </summary>
+    internal static string? SagaKey(BaseItem item)
+    {
+        if (item is not Movie)
+        {
+            return null;
+        }
+
+        if (item.TryGetProviderId(MetadataProvider.TmdbCollection, out var saga) && !string.IsNullOrWhiteSpace(saga))
+        {
+            return "tmdb:" + saga;
+        }
+
+        return TitleStem(item.Name) is { } stem ? "title:" + stem : null;
+    }
+
+    /// <summary>
+    /// Keeps one title per saga, in the place of the best-ranked one. The film kept is the first of the saga among
+    /// the candidates (e.g. "Paddington" rather than "Paddington 2"), where someone new to the saga should start.
+    /// </summary>
+    internal static List<Pick> OnePerSagaPicks(IEnumerable<Pick> ranked)
+    {
+        var list = ranked.ToList();
+        var bySaga = list
+            .Where(p => SagaKey(p.Item) is not null)
+            .GroupBy(p => SagaKey(p.Item)!)
+            .ToDictionary(g => g.Key, g => g.OrderBy(p => p.Item.ProductionYear ?? int.MaxValue).ThenBy(p => p.Item.PremiereDate ?? DateTime.MaxValue).First());
+        var seen = new HashSet<string>();
+        var result = new List<Pick>();
+        foreach (var p in list)
+        {
+            if (SagaKey(p.Item) is not { } key)
+            {
+                result.Add(p);
+            }
+            else if (seen.Add(key))
+            {
+                result.Add(bySaga[key]);
+            }
+        }
+
+        return result;
     }
 
     /// <summary>What the saga check has already looked up during one email.</summary>
@@ -460,15 +524,18 @@ public partial class NewsletterService
         {
             if (!cache.Tmdb.TryGetValue(saga, out var known))
             {
-                known = _library.GetCount(new InternalItemsQuery(user)
+                // Seen or started: a film left halfway counts too
+                int Count(bool resumable) => _library.GetCount(new InternalItemsQuery(user)
                 {
                     IncludeItemTypes = [BaseItemKind.Movie],
                     Recursive = true,
-                    IsPlayed = true,
+                    IsPlayed = resumable ? null : true,
+                    IsResumable = resumable ? true : null,
                     HasAnyProviderId = new Dictionary<string, string> { [nameof(MetadataProvider.TmdbCollection)] = saga },
                     Limit = 1,
                     DtoOptions = new DtoOptions(false),
-                }) > 0;
+                });
+                known = Count(false) > 0 || Count(true) > 0;
                 cache.Tmdb[saga] = known;
             }
 
@@ -491,6 +558,14 @@ public partial class NewsletterService
                 Limit = 10000,
                 DtoOptions = new DtoOptions(false),
             })
+            .Concat(_library.GetItemList(new InternalItemsQuery(user)
+            {
+                IncludeItemTypes = [BaseItemKind.Movie],
+                Recursive = true,
+                IsResumable = true,
+                Limit = 2000,
+                DtoOptions = new DtoOptions(false),
+            }))
             .Select(m => TitleStem(m.Name))
             .OfType<string>()
             .ToHashSet();
@@ -544,7 +619,7 @@ public partial class NewsletterService
         return stem.Length >= 4 ? stem : null;
     }
 
-    private IEnumerable<Pick> FallbackPicks(User user, int n, HashSet<Guid> exclude, Guid[] libs, bool skipSagas, Texts t, int seed)
+    private IEnumerable<Pick> FallbackPicks(User user, int n, HashSet<Guid> exclude, Guid[] libs, bool skipSagas, HashSet<string> usedSagas, Texts t, int seed)
     {
         if (n <= 0)
         {
@@ -567,6 +642,13 @@ public partial class NewsletterService
             pool = pool.Where(i => !InKnownSaga(user, i, sagaCache)).ToList();
         }
 
+        // At most one film per saga, and none from a saga already in the email
+        pool = pool
+            .Where(i => SagaKey(i) is not { } k || !usedSagas.Contains(k))
+            .GroupBy(i => SagaKey(i) ?? i.Id.ToString("N"))
+            .Select(g => g.OrderBy(i => i.ProductionYear ?? int.MaxValue).First())
+            .ToList();
+
         var rnd = new Random(seed);
         return pool.OrderBy(_ => rnd.Next()).Take(n).Select(i =>
         {
@@ -580,9 +662,9 @@ public partial class NewsletterService
     // Posters
     // ------------------------------------------------------------------ //
 
-    internal async Task<(byte[] Data, string Mime)?> GetPosterAsync(BaseItem item, int width)
+    internal async Task<(byte[] Data, string Mime)?> GetPosterAsync(BaseItem item, int width, ImageType type = ImageType.Primary)
     {
-        var info = item.GetImageInfo(ImageType.Primary, 0);
+        var info = item.GetImageInfo(type, 0);
         if (info is null || !info.IsLocalFile)
         {
             return null;
@@ -808,13 +890,15 @@ public sealed class PosterSet
 {
     private readonly NewsletterService _service;
     private readonly PosterMode _mode;
+    private readonly bool _preview;
     private readonly string _baseUrl;
     private readonly Dictionary<string, (byte[] Data, string Mime, string Name)?> _store = new();
 
-    internal PosterSet(NewsletterService service, PosterMode mode, string? publicUrl)
+    internal PosterSet(NewsletterService service, PosterMode mode, string? publicUrl, bool preview = false)
     {
         _service = service;
         _mode = mode;
+        _preview = preview;
         _baseUrl = (publicUrl ?? string.Empty).Trim().TrimEnd('/');
     }
 
@@ -830,7 +914,7 @@ public sealed class PosterSet
             ImageMode.Auto when hasUrl => PosterMode.Linked,
             _ => PosterMode.Attached,
         };
-        return new PosterSet(service, mode, cfg.PublicUrl);
+        return new PosterSet(service, mode, cfg.PublicUrl, preview);
     }
 
     public bool Enabled => _mode != PosterMode.None;
@@ -838,23 +922,32 @@ public sealed class PosterSet
     public IReadOnlyDictionary<string, (byte[] Data, string Mime, string Name)> Attachments =>
         _store.Where(kv => kv.Value.HasValue).ToDictionary(kv => kv.Key, kv => kv.Value!.Value);
 
-    public async Task<string?> SrcAsync(BaseItem item, int width)
+    public Task<string?> SrcAsync(BaseItem item, int width) => ImageSrcAsync(item, width, ImageType.Primary);
+
+    /// <summary>The wide background picture of a title, for the top of the email. Shown even when posters are off.</summary>
+    public Task<string?> BackdropSrcAsync(BaseItem item, int width) => ImageSrcAsync(item, width, ImageType.Backdrop);
+
+    private async Task<string?> ImageSrcAsync(BaseItem item, int width, ImageType type)
     {
-        switch (_mode)
+        var mode = _mode == PosterMode.None && type == ImageType.Backdrop
+            ? (_preview ? PosterMode.Data : _baseUrl.Length > 0 ? PosterMode.Linked : PosterMode.Attached)
+            : _mode;
+        switch (mode)
         {
             case PosterMode.None:
                 return null;
             case PosterMode.Linked:
-                return item.GetImageInfo(ImageType.Primary, 0) is null
+                return item.GetImageInfo(type, 0) is null
                     ? null
-                    : $"{_baseUrl}/Items/{item.Id:N}/Images/Primary?maxWidth={width * 2}&quality=85";
+                    : $"{_baseUrl}/Items/{item.Id:N}/Images/{type}?maxWidth={width * 2}&quality=80";
         }
 
-        var key = $"p{item.Id:N}w{width}";
+        var key = $"{(type == ImageType.Backdrop ? "b" : "p")}{item.Id:N}w{width}";
         if (!_store.TryGetValue(key, out var got))
         {
-            var img = await _service.GetPosterAsync(item, width).ConfigureAwait(false);
-            got = img is { } i ? (i.Data, i.Mime, FileName(item.Name, i.Mime)) : null;
+            var img = await _service.GetPosterAsync(item, width * (type == ImageType.Backdrop ? 2 : 1), type).ConfigureAwait(false);
+            var title = type == ImageType.Backdrop ? $"{item.Name} - background" : item.Name;
+            got = img is { } i ? (i.Data, i.Mime, FileName(title, i.Mime)) : null;
             _store[key] = got;
         }
 
@@ -863,7 +956,7 @@ public sealed class PosterSet
             return null;
         }
 
-        return _mode == PosterMode.Data ? $"data:{image.Mime};base64,{Convert.ToBase64String(image.Data)}" : $"cid:{key}";
+        return mode == PosterMode.Data ? $"data:{image.Mime};base64,{Convert.ToBase64String(image.Data)}" : $"cid:{key}";
     }
 
     /// <summary>A file name for an attached poster: the title, without characters files can't have.</summary>

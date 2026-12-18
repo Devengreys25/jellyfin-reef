@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.5.0.0
+
+- A film left halfway is no longer recommended: it only shows up in "Pick up where you left off". Films and series
+  started count as seen for sagas too.
+- At most one film per saga in each email (e.g. "Paddington" but not also "Paddington 2"). For a saga not started
+  yet, the first film is the one suggested. It can be turned off in the settings.
+- Top of the email in the settings: the small line above the title (your text, or hidden), the dates (shown or
+  hidden), centred or left text, text colour (white, black or your choice) and background: a shade of the main colour,
+  one colour, a shade between two colours, the background picture of the first title recommended, or a picture from a
+  web address, darkened so the text stays readable.
+
 ## 2.4.0.0
 
 - The email adapts to phones: no more narrow text column next to the poster.

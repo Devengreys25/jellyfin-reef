@@ -14,7 +14,11 @@ static T WithPoster<T>(T item)
     where T : BaseItem
 {
     item.Id = Guid.NewGuid();
-    item.ImageInfos = [new ItemImageInfo { Type = ImageType.Primary, Path = "poster.jpg" }];
+    item.ImageInfos =
+    [
+        new ItemImageInfo { Type = ImageType.Primary, Path = "poster.jpg" },
+        new ItemImageInfo { Type = ImageType.Backdrop, Path = "backdrop.jpg" },
+    ];
     return item;
 }
 
@@ -135,4 +139,19 @@ await Render("custom-it", Texts.Italian, c =>
     c.ShowOverview = false;
     c.ShowTagline = false;
     c.AccentColor = "#1f8a70";
+});
+await Render("header-backdrop-it", Texts.Italian, c =>
+{
+    c.HeaderBackground = HeaderBackground.Backdrop;
+    c.HeaderCentered = true;
+    c.CustomKicker = "Cinema di casa Rossi";
+});
+await Render("header-solid-en", Texts.English, c =>
+{
+    c.HeaderBackground = HeaderBackground.Gradient;
+    c.HeaderColor1 = "#ffd36b";
+    c.HeaderColor2 = "#ff9a76";
+    c.HeaderText = HeaderTextColour.Black;
+    c.ShowKicker = false;
+    c.ShowRange = false;
 });

@@ -50,6 +50,38 @@ public enum EmailTheme
     Dark,
 }
 
+/// <summary>What is behind the text at the top of the email.</summary>
+public enum HeaderBackground
+{
+    /// <summary>A shade of the main colour.</summary>
+    Accent,
+
+    /// <summary>One colour.</summary>
+    Solid,
+
+    /// <summary>A shade from one colour to another.</summary>
+    Gradient,
+
+    /// <summary>The wide background picture of the first title recommended, from Jellyfin.</summary>
+    Backdrop,
+
+    /// <summary>A picture from a web address.</summary>
+    Image,
+}
+
+/// <summary>The colour of the text at the top of the email.</summary>
+public enum HeaderTextColour
+{
+    /// <summary>White.</summary>
+    White,
+
+    /// <summary>Black.</summary>
+    Black,
+
+    /// <summary>A colour of your choice.</summary>
+    Custom,
+}
+
 /// <summary>How the posters get into the email.</summary>
 public enum ImageMode
 {
@@ -193,6 +225,39 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets the subject. Empty = the default one. Placeholders: {name}, {range}, {count}.</summary>
     public string CustomSubject { get; set; } = string.Empty;
 
+    /// <summary>Gets or sets a value indicating whether the small line above the title is shown.</summary>
+    public bool ShowKicker { get; set; } = true;
+
+    /// <summary>Gets or sets the small line above the title. Empty = "Your Jellyfin picks".</summary>
+    public string CustomKicker { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets a value indicating whether the dates are shown under the title.</summary>
+    public bool ShowRange { get; set; } = true;
+
+    /// <summary>Gets or sets what is behind the text at the top.</summary>
+    public HeaderBackground HeaderBackground { get; set; } = HeaderBackground.Accent;
+
+    /// <summary>Gets or sets the colour of a one-colour top, or the first colour of a shade.</summary>
+    public string HeaderColor1 { get; set; } = "#7b5bd6";
+
+    /// <summary>Gets or sets the second colour of a shade.</summary>
+    public string HeaderColor2 { get; set; } = "#1f1a3a";
+
+    /// <summary>Gets or sets the web address of the picture at the top (https).</summary>
+    public string HeaderImageUrl { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets a value indicating whether a picture at the top is darkened so the text stays readable.</summary>
+    public bool HeaderShade { get; set; } = true;
+
+    /// <summary>Gets or sets the colour of the text at the top.</summary>
+    public HeaderTextColour HeaderText { get; set; } = HeaderTextColour.White;
+
+    /// <summary>Gets or sets the custom colour of the text at the top.</summary>
+    public string HeaderTextColor { get; set; } = "#ffffff";
+
+    /// <summary>Gets or sets a value indicating whether the text at the top is centred.</summary>
+    public bool HeaderCentered { get; set; }
+
     /// <summary>Gets or sets the title at the top. Empty = the default one. Same placeholders.</summary>
     public string CustomHeading { get; set; } = string.Empty;
 
@@ -246,6 +311,12 @@ public class PluginConfiguration : BasePluginConfiguration
     /// (sequels, prequels…), as found in the TMDB collection Jellyfin downloads with the metadata.
     /// </summary>
     public bool SkipKnownSagas { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether an email holds at most one film per saga (e.g. "Paddington" but not
+    /// also "Paddington 2"). For a saga not started yet, the first film is the one kept.
+    /// </summary>
+    public bool OnePerSaga { get; set; } = true;
 
     /// <summary>
     /// Gets or sets a value indicating whether to add a themed section when a holiday (Christmas, Halloween…)

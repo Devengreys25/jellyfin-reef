@@ -101,7 +101,9 @@ Per i titoli guardati da ciascun utente nel periodo (fino a 8), What's Next cons
 
 Restano fuori i titoli che l'utente ha già visto o iniziato e quelli consigliati nelle ultime settimane. Restano fuori
 anche gli altri film di una saga già iniziata (visto un "Harry Potter", gli altri li conosce): si usa la collezione TMDB
-dei metadati, e si può disattivare nelle impostazioni. Se i consigli
+dei metadati (o il titolo, quando manca), e si può disattivare nelle impostazioni. Ogni email contiene al massimo un
+film per saga: per una saga non ancora iniziata viene proposto il primo film ("Paddington", non anche "Paddington 2").
+Un film lasciato a metà non viene mai consigliato: compare in "Da finire". Se i consigli
 non bastano, la lista si completa con i titoli non visti meglio valutati. Se nel periodo l'utente non ha guardato
 niente, si usa il mese precedente.
 

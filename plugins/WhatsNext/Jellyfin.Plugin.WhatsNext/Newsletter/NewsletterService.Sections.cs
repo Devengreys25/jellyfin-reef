@@ -87,10 +87,12 @@ public partial class NewsletterService
         }
 
         var inPicks = content.Picks.Select(p => p.Item.Id).ToHashSet();
+        var sagasInPicks = cfg.OnePerSaga ? content.Picks.Select(p => SagaKey(p.Item)).OfType<string>().ToHashSet() : [];
         var rnd = new Random(seed);
         var chosen = FindOccasionTitles(user, occasion, libs)
             .Where(i => i is Movie or Series && !inPicks.Contains(i.Id))
-            .DistinctBy(i => i.Id)
+            .Where(i => SagaKey(i) is not { } k || !sagasInPicks.Contains(k))
+            .DistinctBy(i => cfg.OnePerSaga ? SagaKey(i) ?? i.Id.ToString("N") : i.Id.ToString("N"))
             .Select(i => (Item: i, Seen: IsSeenOrStarted(user, i), Recent: recent.Contains(i.Id), Order: rnd.Next()))
             .OrderBy(x => x.Recent)
             .ThenBy(x => x.Seen)
@@ -398,6 +400,9 @@ public partial class NewsletterService
         var nextSend = Schedule.NextSend(DateTime.Now, cfg).Date;
         var end = nextSend > today ? nextSend : today.AddDays(1);
         var shown = content.Picks.Concat(content.Themed).Select(p => p.Item.Id).ToHashSet();
+        var shownSagas = cfg.OnePerSaga
+            ? content.Picks.Concat(content.Themed).Select(p => SagaKey(p.Item)).OfType<string>().ToHashSet()
+            : [];
 
         var found = new List<(BaseItem Item, int Years, DateTime Date)>();
         foreach (var years in RoundYears)
@@ -426,6 +431,8 @@ public partial class NewsletterService
 
         content.Anniversaries = found
             .DistinctBy(f => f.Item.Id)
+            .Where(f => !cfg.OnePerSaga || SagaKey(f.Item) is not { } k || !shownSagas.Contains(k))
+            .DistinctBy(f => cfg.OnePerSaga ? SagaKey(f.Item) ?? f.Item.Id.ToString("N") : f.Item.Id.ToString("N"))
             .OrderByDescending(f => f.Item.CommunityRating ?? 0)
             .Take(Math.Max(1, cfg.AnniversaryCount))
             .OrderBy(f => f.Date.Month * 100 + f.Date.Day)

@@ -50,6 +50,10 @@
                     <input is="emby-input" type="number" id="AvoidRepeatWeeks" min="0" max="52" label="Weeks before a title can be recommended again" data-i18n-label="avoidRepeat" />
                 </div>
                 <div class="checkboxContainer">
+                    <label><input is="emby-checkbox" type="checkbox" id="OnePerSaga" /><span data-i18n="onePerSaga">At most one film per saga in each email</span></label>
+                    <div class="fieldDescription" data-i18n="onePerSagaHelp">E.g. "Paddington" but not also "Paddington 2". For a saga not started yet, the first film is the one suggested.</div>
+                </div>
+                <div class="checkboxContainer">
                     <label><input is="emby-checkbox" type="checkbox" id="SkipKnownSagas" /><span data-i18n="skipSagas">Don't recommend sequels or other films of a saga already started</span></label>
                     <div class="fieldDescription" data-i18n="skipSagasHelp">If a user has seen a film of a saga (e.g. one "Harry Potter"), the other films of that saga are left out: they already know them. Sagas come from the TMDB metadata.</div>
                 </div>
@@ -151,6 +155,46 @@
                         <option value="Attached" data-i18n="imagesAttached">Attached to the email</option>
                         <option value="None" data-i18n="imagesNone">No posters</option>
                     </select>
+                </div>
+
+                <h3 data-i18n="headerTitle">Top of the email</h3>
+                <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="ShowKicker" /><span data-i18n="showKicker">Small line above the title</span></label></div>
+                <div class="inputContainer" id="wpKickerBox" style="padding-left:2.2em;">
+                    <input is="emby-input" type="text" id="CustomKicker" label="Its text (empty = &quot;Your Jellyfin picks&quot;)" data-i18n-label="customKicker" />
+                </div>
+                <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="ShowRange" /><span data-i18n="showRange">Dates under the title</span></label></div>
+                <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="HeaderCentered" /><span data-i18n="headerCentered">Centred text</span></label></div>
+                <div class="selectContainer">
+                    <select is="emby-select" id="HeaderBackground" label="Background" data-i18n-label="headerBackground">
+                        <option value="Accent" data-i18n="bgAccent">Shade of the main colour</option>
+                        <option value="Solid" data-i18n="bgSolid">One colour</option>
+                        <option value="Gradient" data-i18n="bgGradient">Shade between two colours</option>
+                        <option value="Backdrop" data-i18n="bgBackdrop">Background picture of the first title recommended (changes every email)</option>
+                        <option value="Image" data-i18n="bgImage">A picture from a web address</option>
+                    </select>
+                </div>
+                <div class="inputContainer" id="wpHeaderColours" style="display:flex;align-items:center;gap:1em;">
+                    <input type="color" id="HeaderColor1" style="width:3em;height:2.2em;border:0;background:none;padding:0;" />
+                    <input type="color" id="HeaderColor2" class="wpSecondColour" style="width:3em;height:2.2em;border:0;background:none;padding:0;" />
+                    <span data-i18n="headerColours">Background colours</span>
+                </div>
+                <div class="inputContainer" id="wpHeaderImageBox">
+                    <input is="emby-input" type="text" id="HeaderImageUrl" label="Picture address (https://…)" data-i18n-label="headerImageUrl" />
+                </div>
+                <div class="checkboxContainer" id="wpHeaderShadeBox">
+                    <label><input is="emby-checkbox" type="checkbox" id="HeaderShade" /><span data-i18n="headerShade">Darken the picture so the text stays readable</span></label>
+                    <div class="fieldDescription" data-i18n="headerPictureHelp">Some mail apps (Outlook on Windows, sometimes Gmail with attached pictures) don't show background pictures: they show a plain colour instead. The Jellyfin picture works best with the public address set.</div>
+                </div>
+                <div class="selectContainer">
+                    <select is="emby-select" id="HeaderText" label="Text colour" data-i18n-label="headerText">
+                        <option value="White" data-i18n="textWhite">White</option>
+                        <option value="Black" data-i18n="textBlack">Black</option>
+                        <option value="Custom" data-i18n="textCustom">Choose…</option>
+                    </select>
+                </div>
+                <div class="inputContainer" id="wpHeaderTextColourBox" style="display:flex;align-items:center;gap:1em;">
+                    <input type="color" id="HeaderTextColor" style="width:3em;height:2.2em;border:0;background:none;padding:0;" />
+                    <span data-i18n="headerTextColour">Text colour</span>
                 </div>
 
                 <h3 data-i18n="detailsTitle">Details of each title</h3>

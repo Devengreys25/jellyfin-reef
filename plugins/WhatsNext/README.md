@@ -100,7 +100,9 @@ For the titles each user watched in the period (up to 8), What's Next looks at:
 
 Titles the user has watched or started, and titles recommended in the last weeks, are left out. So are other films
 of a saga the user has already started (one "Harry Potter" seen, the rest are known): this uses the TMDB collection in
-the metadata and can be turned off in the settings. If there are not
+the metadata (or the title, when that is missing) and can be turned off in the settings. An email also holds at most
+one film per saga: for a saga not started yet, the first film is suggested ("Paddington", not also "Paddington 2").
+A film left halfway is never recommended: it shows up in "Pick up where you left off". If there are not
 enough picks, the best-rated unwatched titles fill the list. If the user watched nothing in the period, the month
 before is used.
 

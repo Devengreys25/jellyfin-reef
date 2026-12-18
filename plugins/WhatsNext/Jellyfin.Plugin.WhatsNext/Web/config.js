@@ -1,12 +1,15 @@
 const pluginId = 'b4ae6f9e-d438-4dd3-8150-4de92132b06d';
 
-const textFields = ['SmtpHost', 'SmtpUser', 'SmtpPassword', 'FromAddress', 'FromName', 'PublicUrl', 'PlaylistName', 'AdminEmail', 'TelegramBotToken', 'NtfyServer', 'NtfyToken', 'CustomSubject', 'CustomHeading', 'Greeting', 'CustomFooter'];
+const textFields = ['SmtpHost', 'SmtpUser', 'SmtpPassword', 'FromAddress', 'FromName', 'PublicUrl', 'PlaylistName', 'AdminEmail', 'TelegramBotToken', 'NtfyServer', 'NtfyToken', 'CustomSubject', 'CustomHeading', 'Greeting', 'CustomFooter', 'CustomKicker', 'HeaderImageUrl'];
 const numberFields = ['SmtpPort', 'DaysBack', 'Recommendations', 'AvoidRepeatWeeks', 'ContinueCount', 'ContinueIdleDays', 'AnniversaryCount', 'OverviewLength', 'WatchedCount'];
 // Checkboxes that are on unless the saved settings say otherwise
-const checkFields = ['SkipKnownSagas', 'SeasonalPicks', 'ContinueWatching', 'YearInReview', 'Anniversaries', 'UpdatePlaylist',
+const checkFields = ['OnePerSaga', 'ShowKicker', 'ShowRange', 'HeaderShade', 'SkipKnownSagas', 'SeasonalPicks', 'ContinueWatching', 'YearInReview', 'Anniversaries', 'UpdatePlaylist',
     'ShowFacts', 'ShowRating', 'ShowReason', 'ShowTagline', 'ShowOverview', 'ShowButton', 'ShowWatched'];
 // Choice lists: field → allowed values (first = default)
-const selectFields = { Style: ['Cards', 'List'], Theme: ['Auto', 'Light', 'Dark'], Images: ['Auto', 'Linked', 'Attached', 'None'] };
+const selectFields = { Style: ['Cards', 'List'], Theme: ['Auto', 'Light', 'Dark'], Images: ['Auto', 'Linked', 'Attached', 'None'],
+    HeaderBackground: ['Accent', 'Solid', 'Gradient', 'Backdrop', 'Image'], HeaderText: ['White', 'Black', 'Custom'] };
+// Colour pickers: field → default
+const colourFields = { AccentColor: '#7b5bd6', HeaderColor1: '#7b5bd6', HeaderColor2: '#1f1a3a', HeaderTextColor: '#ffffff' };
 const defaultOrder = ['watched', 'stats', 'continue', 'picks', 'themed', 'anniversaries'];
 // Channels: off unless switched on
 const channelFields = ['TelegramEnabled', 'DiscordEnabled', 'NtfyEnabled'];
@@ -57,6 +60,8 @@ const strings = {
         emailLanguage: 'Email language',
         recommendations: 'How many titles to recommend',
         avoidRepeat: 'Weeks before a title can be recommended again',
+        onePerSaga: 'At most one film per saga in each email',
+        onePerSagaHelp: 'E.g. "Paddington" but not also "Paddington 2". For a saga not started yet, the first film is the one suggested.',
         skipSagas: 'Don\'t recommend sequels or other films of a saga already started',
         seasonal: 'Themed picks for holidays and film days',
         seasonalHelp: 'When an occasion comes before the next email, up to 3 titles for it are added: Christmas, Halloween, Valentine\'s Day, Star Wars Day (4 May), Back to the Future Day (21 October) and other film days. Titles are found by their TMDB keywords and sagas.',
@@ -159,6 +164,26 @@ const strings = {
         imagesLinked: 'From the server (no attachments; needs the public address)',
         imagesAttached: 'Attached to the email',
         imagesNone: 'No posters',
+        headerTitle: 'Top of the email',
+        showKicker: 'Small line above the title',
+        customKicker: 'Its text (empty = "Your Jellyfin picks")',
+        showRange: 'Dates under the title',
+        headerCentered: 'Centred text',
+        headerBackground: 'Background',
+        bgAccent: 'Shade of the main colour',
+        bgSolid: 'One colour',
+        bgGradient: 'Shade between two colours',
+        bgBackdrop: 'Background picture of the first title recommended (changes every email)',
+        bgImage: 'A picture from a web address',
+        headerColours: 'Background colours',
+        headerImageUrl: 'Picture address (https://…)',
+        headerShade: 'Darken the picture so the text stays readable',
+        headerPictureHelp: 'Some mail apps (Outlook on Windows, sometimes Gmail with attached pictures) don\'t show background pictures: they show a plain colour instead. The Jellyfin picture works best with the public address set.',
+        headerText: 'Text colour',
+        textWhite: 'White',
+        textBlack: 'Black',
+        textCustom: 'Choose…',
+        headerTextColour: 'Text colour',
         detailsTitle: 'Details of each title',
         showFacts: 'Year, type, genres and length',
         showRating: 'Rating',
@@ -223,6 +248,8 @@ const strings = {
         emailLanguage: 'Lingua dell\'email',
         recommendations: 'Quanti titoli consigliare',
         avoidRepeat: 'Settimane prima di riproporre un titolo',
+        onePerSaga: 'Al massimo un film per saga in ogni email',
+        onePerSagaHelp: 'Es. "Paddington" ma non anche "Paddington 2". Per una saga non ancora iniziata viene proposto il primo film.',
         skipSagas: 'Non consigliare seguiti o altri film di una saga già iniziata',
         seasonal: 'Consigli a tema per feste e giornate dei film',
         seasonalHelp: 'Quando prima della prossima email cade un\'occasione, si aggiungono fino a 3 titoli a tema: Natale, Halloween, San Valentino, Star Wars Day (4 maggio), Ritorno al futuro (21 ottobre) e altre giornate dei film. I titoli si riconoscono dalle parole chiave e dalle saghe di TMDB.',
@@ -325,6 +352,26 @@ const strings = {
         imagesLinked: 'Dal server (niente allegati; serve l\'indirizzo pubblico)',
         imagesAttached: 'Allegate all\'email',
         imagesNone: 'Nessuna copertina',
+        headerTitle: 'Parte in alto dell\'email',
+        showKicker: 'Riga piccola sopra il titolo',
+        customKicker: 'Il suo testo (vuoto = "I consigli del tuo Jellyfin")',
+        showRange: 'Date sotto il titolo',
+        headerCentered: 'Testo centrato',
+        headerBackground: 'Sfondo',
+        bgAccent: 'Sfumatura del colore principale',
+        bgSolid: 'Tinta unita',
+        bgGradient: 'Sfumatura tra due colori',
+        bgBackdrop: 'Immagine di sfondo del primo titolo consigliato (cambia a ogni email)',
+        bgImage: 'Un\'immagine da un indirizzo web',
+        headerColours: 'Colori dello sfondo',
+        headerImageUrl: 'Indirizzo dell\'immagine (https://…)',
+        headerShade: 'Scurisci l\'immagine perché il testo resti leggibile',
+        headerPictureHelp: 'Alcune app di posta (Outlook su Windows, a volte Gmail con immagini allegate) non mostrano le immagini di sfondo: mostrano una tinta unita. L\'immagine da Jellyfin funziona meglio con l\'indirizzo pubblico impostato.',
+        headerText: 'Colore del testo',
+        textWhite: 'Bianco',
+        textBlack: 'Nero',
+        textCustom: 'Scegli…',
+        headerTextColour: 'Colore del testo',
         detailsTitle: 'Dettagli di ogni titolo',
         showFacts: 'Anno, tipo, generi e durata',
         showRating: 'Voto',
@@ -519,6 +566,14 @@ function renderOrder(view, order) {
 }
 
 function toggleBoxes(view) {
+    const bg = view.querySelector('#HeaderBackground').value;
+    const show = (sel, on) => { view.querySelector(sel).style.display = on ? '' : 'none'; };
+    show('#wpKickerBox', view.querySelector('#ShowKicker').checked);
+    show('#wpHeaderColours', bg === 'Solid' || bg === 'Gradient');
+    show('#HeaderColor2', bg === 'Gradient');
+    show('#wpHeaderImageBox', bg === 'Image');
+    show('#wpHeaderShadeBox', bg === 'Image' || bg === 'Backdrop');
+    show('#wpHeaderTextColourBox', view.querySelector('#HeaderText').value === 'Custom');
     view.querySelector('#wpOverviewBox').style.display = view.querySelector('#ShowOverview').checked ? '' : 'none';
     view.querySelector('#wpWatchedBox').style.display = view.querySelector('#ShowWatched').checked ? '' : 'none';
     view.querySelector('#wpContinueBox').style.display = view.querySelector('#ContinueWatching').checked ? '' : 'none';
@@ -619,7 +674,8 @@ function readForm(view, config) {
     checkFields.forEach(f => { config[f] = view.querySelector('#' + f).checked; });
     config.Stats = view.querySelector('#Stats').value;
     Object.keys(selectFields).forEach(f => { config[f] = view.querySelector('#' + f).value; });
-    config.AccentColor = view.querySelector('#AccentColor').value || '#7b5bd6';
+    Object.entries(colourFields).forEach(([f, d]) => { config[f] = view.querySelector('#' + f).value || d; });
+    config.HeaderCentered = view.querySelector('#HeaderCentered').checked;
     config.SectionOrder = Array.from(view.querySelectorAll('.wpOrderRow')).map(r => r.dataset.id);
     config.DisabledOccasions = Array.from(view.querySelectorAll('.wpOccasion'))
         .filter(cb => !cb.checked)
@@ -666,7 +722,8 @@ function load(view) {
         channelFields.forEach(f => { view.querySelector('#' + f).checked = !!config[f]; });
         view.querySelector('#Stats').value = enumName(config.Stats, statsValues, 'Monthly');
         Object.entries(selectFields).forEach(([f, values]) => { view.querySelector('#' + f).value = enumName(config[f], values, values[0]); });
-        view.querySelector('#AccentColor').value = /^#[0-9a-fA-F]{6}$/.test(config.AccentColor || '') ? config.AccentColor : '#7b5bd6';
+        Object.entries(colourFields).forEach(([f, d]) => { view.querySelector('#' + f).value = /^#[0-9a-fA-F]{6}$/.test(config[f] || '') ? config[f] : d; });
+        view.querySelector('#HeaderCentered').checked = !!config.HeaderCentered;
         renderOrder(view, config.SectionOrder);
         sources.collections = (collections && collections.Items) || [];
         sources.genres = (genres && genres.Items) || [];
@@ -771,7 +828,7 @@ export default function (view) {
 
     ['#Frequency', '#SendDay', '#SendHour'].forEach(id => view.querySelector(id).addEventListener('change', () => updateNextSend(view)));
     view.querySelector('#AutoHistory').addEventListener('change', () => updateHistoryBox(view));
-    ['#ContinueWatching', '#Anniversaries', '#SeasonalPicks', '#UpdatePlaylist', '#TelegramEnabled', '#DiscordEnabled', '#NtfyEnabled', '#ShowOverview', '#ShowWatched']
+    ['#ShowKicker', '#HeaderBackground', '#HeaderText', '#ContinueWatching', '#Anniversaries', '#SeasonalPicks', '#UpdatePlaylist', '#TelegramEnabled', '#DiscordEnabled', '#NtfyEnabled', '#ShowOverview', '#ShowWatched']
         .forEach(id => view.querySelector(id).addEventListener('change', () => toggleBoxes(view)));
 
     // Order of the sections: move a row up or down

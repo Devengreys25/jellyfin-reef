@@ -11,6 +11,7 @@ using Jellyfin.Plugin.WhatsNext.Configuration;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.Movies;
 using MediaBrowser.Controller.Entities.TV;
+using MediaBrowser.Model.Entities;
 
 namespace Jellyfin.Plugin.WhatsNext.Newsletter;
 
@@ -43,6 +44,10 @@ public static partial class EmailLayout
         var colour = cfg.AccentColor ?? string.Empty;
         return HexColor().IsMatch(colour) ? colour.ToLowerInvariant() : "#7b5bd6";
     }
+
+    /// <summary>A #rrggbb colour from the settings, or the fallback if it isn't valid.</summary>
+    public static string Colour(string? value, string fallback) =>
+        HexColor().IsMatch(value ?? string.Empty) ? value!.ToLowerInvariant() : fallback;
 
     /// <summary>Mixes two #rrggbb colours: amount 0 = a, 1 = b.</summary>
     public static string Mix(string a, string b, double amount)
@@ -159,6 +164,76 @@ public static class HtmlRenderer
         return css.Append("</style>").ToString();
     }
 
+    /// <summary>The top of the email: small line, title and dates, on the background the settings ask for.</summary>
+    private static async Task<string> HeaderAsync(NewsletterContent c, PluginConfiguration cfg, PosterSet posters, string accent, Palette p)
+    {
+        var t = c.Texts;
+        var c1 = EmailLayout.Colour(cfg.HeaderColor1, accent);
+        var c2 = EmailLayout.Colour(cfg.HeaderColor2, p.Head2);
+        string? picture = null;
+        if (cfg.HeaderBackground == HeaderBackground.Backdrop)
+        {
+            var first = c.Picks.Concat(c.Themed).Select(x => x.Item).FirstOrDefault(i => i.GetImageInfo(ImageType.Backdrop, 0) is not null);
+            picture = first is null ? null : await posters.BackdropSrcAsync(first, 640).ConfigureAwait(false);
+        }
+        else if (cfg.HeaderBackground == HeaderBackground.Image
+            && Uri.TryCreate(cfg.HeaderImageUrl?.Trim(), UriKind.Absolute, out var url)
+            && (url.Scheme == Uri.UriSchemeHttps || url.Scheme == Uri.UriSchemeHttp))
+        {
+            picture = url.AbsoluteUri;
+        }
+
+        // Plain colour first: mail apps that ignore gradients or pictures (Outlook on Windows) show that
+        string fill;
+        string colour;
+        switch (cfg.HeaderBackground)
+        {
+            case HeaderBackground.Solid:
+                colour = c1;
+                fill = c1;
+                break;
+            case HeaderBackground.Gradient:
+                colour = c1;
+                fill = $"linear-gradient(135deg,{c1},{c2})";
+                break;
+            default:
+                colour = accent;
+                fill = $"linear-gradient(135deg,{accent},{p.Head2})";
+                break;
+        }
+
+        var shade = cfg.HeaderShade ? "linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.62))," : string.Empty;
+        var background = picture is null
+            ? $"background:{fill};background-color:{colour};"
+            : $"background-color:{EmailLayout.Mix(accent, "#000000", 0.55)};background-image:{shade}url('{E(picture)}');background-size:cover;background-position:center;";
+        var ink = cfg.HeaderText switch
+        {
+            HeaderTextColour.Black => "#111111",
+            HeaderTextColour.Custom => EmailLayout.Colour(cfg.HeaderTextColor, "#ffffff"),
+            _ => "#ffffff",
+        };
+        var align = cfg.HeaderCentered ? "center" : "left";
+        var pad = picture is null ? "28px 28px 24px" : "56px 28px 26px";
+        var kicker = string.IsNullOrWhiteSpace(cfg.CustomKicker) ? t.Kicker : EmailLayout.Fill(cfg.CustomKicker, c);
+
+        var sb = new StringBuilder();
+        sb.Append(CultureInfo.InvariantCulture, $"<tr><td class=\"wn-head\" style=\"{background}border-radius:14px 14px 0 0;padding:{pad};color:{ink};text-align:{align};\">");
+        var top = "0";
+        if (cfg.ShowKicker && !string.IsNullOrWhiteSpace(kicker))
+        {
+            sb.Append(CultureInfo.InvariantCulture, $"<div style=\"font-size:12px;letter-spacing:2px;text-transform:uppercase;opacity:.85;color:{ink};\">{E(kicker)}</div>");
+            top = "6px";
+        }
+
+        sb.Append(CultureInfo.InvariantCulture, $"<div class=\"wn-h1\" style=\"font-family:Georgia,'Times New Roman',serif;font-size:30px;line-height:1.15;margin-top:{top};color:{ink};\">{E(c.Heading)}</div>");
+        if (cfg.ShowRange)
+        {
+            sb.Append(CultureInfo.InvariantCulture, $"<div style=\"font-size:14px;margin-top:8px;opacity:.9;color:{ink};\">{E(c.Range)}</div>");
+        }
+
+        return sb.Append("</td></tr>").ToString();
+    }
+
     public static async Task<string> RenderAsync(NewsletterContent c, PluginConfiguration cfg, PosterSet posters, CancellationToken ct)
     {
         var t = c.Texts;
@@ -181,11 +256,7 @@ public static class HtmlRenderer
 <table role="presentation" class="wn-page" width="100%" cellpadding="0" cellspacing="0" style="background:{p.Page};">
 <tr><td align="center" class="wn-outer" style="padding:24px 12px;">
 <table role="presentation" width="640" cellpadding="0" cellspacing="0" style="max-width:640px;width:100%;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:{p.Ink};">
-<tr><td class="wn-head" style="background:linear-gradient(135deg,{accent},{p.Head2});background-color:{accent};border-radius:14px 14px 0 0;padding:28px 28px 24px;color:#fff;">
-  <div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;opacity:.85;">{E(t.Kicker)}</div>
-  <div class="wn-h1" style="font-family:Georgia,'Times New Roman',serif;font-size:30px;line-height:1.15;margin-top:6px;">{E(c.Heading)}</div>
-  <div style="font-size:14px;margin-top:8px;opacity:.9;">{E(c.Range)}</div>
-</td></tr>
+{await HeaderAsync(c, cfg, posters, accent, p).ConfigureAwait(false)}
 <tr><td class="wn-card wn-body" style="background:{p.Card};padding:24px 28px 8px;border-radius:0 0 14px 14px;">
 """);
 
