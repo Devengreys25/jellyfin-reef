@@ -3,6 +3,14 @@
     "guid": "b4ae6f9e-d438-4dd3-8150-4de92132b06d",
     "versions": [
       {
+        "version": "2.4.0.0",
+        "changelog": "- The email adapts to phones: no more narrow text column next to the poster.\n- No more attachments: with the public address of Jellyfin set, posters are loaded from the server. When they are\n  attached, they are named after the title instead of \"noname\".\n- Look of the email in the settings: cards or compact list; light, dark or automatic theme (follows dark mode);\n  main colour; posters from the server, attached or none; which details each title shows (year, genres and length,\n  rating, reason, tagline, plot and its length, \"Open in Jellyfin\" button); the \"What you watched\" section and its length.\n- Your texts: subject, title, a greeting and a footer line, with {name}, {range} and {count}.\n- Sections in the order you choose, for the email and for Telegram, Discord and ntfy.\n- Sagas are recognised by title too when the metadata has no TMDB collection (e.g. \"… Part 1\" and \"…: Part 3\").",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-plugin-whatsnext/releases/download/v2.4.0.0/whats-next_2.4.0.0.zip",
+        "checksum": "1b4d0788d96f322468710212c415b9c6",
+        "timestamp": "2026-12-18T21:20:52Z"
+      },
+      {
         "version": "2.3.0.0",
         "changelog": "- Playlist: at every send, each user's playlist (\"What's Next\", or a name you choose) is filled with the titles just\n  recommended, so they are ready in the Jellyfin apps. A series goes in as its first unwatched episode.\n- Unsubscribe: every email has an unsubscribe link and supports the one-click \"Unsubscribe\" button of Gmail and other\n  mail apps (it needs the public address of Jellyfin). The recipient is switched off and you get an email about it.\n- Telegram, Discord and ntfy: the picks can also be sent there, besides email or instead of it. Each channel is switched\n  on in the settings, and each recipient gets their own destination. \"Send test\" tries every channel of a recipient.",
         "targetAbi": "12.0.0.0",
