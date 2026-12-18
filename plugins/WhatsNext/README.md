@@ -24,6 +24,8 @@ haven't watched yet**, picked from what they watched recently.
 - **Playlist**: the picks also land in a playlist of each user, ready in the Jellyfin apps.
 - **Telegram, Discord and ntfy** as well as email (or instead of it), each switched on and set up in the settings.
 - **Unsubscribe link** in every email, and the one-click "Unsubscribe" button of Gmail and other mail apps.
+- **Your look**: cards or compact list, light/dark/automatic theme, your colour, the details you want, your own texts
+  and the order of the sections. Made for phones, with posters loaded from your server (no attachments).
 - **English and Italian**, for both the settings page and the emails.
 - **Private**: it only reads your Jellyfin library. No external services, no API keys, no accounts.
 

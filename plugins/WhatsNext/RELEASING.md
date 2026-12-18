@@ -2,7 +2,8 @@
 
 1. Merge the changes into `main`. The **Build** workflow compiles every push; the zip it makes is under
    *Actions → the run → Artifacts*, to try a change before releasing it.
-2. Add a section for the new version at the top of `CHANGELOG.md`.
+2. Add a section for the new version at the top of `CHANGELOG.md`. The Build run also renders sample emails with
+   made-up titles (*Artifacts → email-samples*), to check the layout: open them in a browser at phone width.
 3. On GitHub: **Releases → Draft a new release**, create a tag such as `v2.1.0.0` (or `v2.1.0`), paste the changelog
    section as the description and press **Publish release**.
 4. The **Release** workflow then:

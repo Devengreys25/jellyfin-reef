@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.4.0.0
+
+- The email adapts to phones: no more narrow text column next to the poster.
+- No more attachments: with the public address of Jellyfin set, posters are loaded from the server. When they are
+  attached, they are named after the title instead of "noname".
+- Look of the email in the settings: cards or compact list; light, dark or automatic theme (follows dark mode);
+  main colour; posters from the server, attached or none; which details each title shows (year, genres and length,
+  rating, reason, tagline, plot and its length, "Open in Jellyfin" button); the "What you watched" section and its length.
+- Your texts: subject, title, a greeting and a footer line, with {name}, {range} and {count}.
+- Sections in the order you choose, for the email and for Telegram, Discord and ntfy.
+- Sagas are recognised by title too when the metadata has no TMDB collection (e.g. "… Part 1" and "…: Part 3").
+
 ## 2.3.0.0
 
 - Playlist: at every send, each user's playlist ("What's Next", or a name you choose) is filled with the titles just

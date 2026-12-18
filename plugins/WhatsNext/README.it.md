@@ -24,6 +24,8 @@ che non ha ancora visto**, scelti in base a cosa ha guardato di recente.
 - **Playlist**: i consigli finiscono anche in una playlist di ogni utente, pronti nelle app di Jellyfin.
 - **Telegram, Discord e ntfy** oltre all'email (o al suo posto), ognuno da attivare e configurare nelle impostazioni.
 - **Link per annullare l'iscrizione** in ogni email, e il pulsante "Annulla iscrizione" di Gmail e delle altre app di posta.
+- **Il tuo stile**: schede o lista compatta, tema chiaro/scuro/automatico, il tuo colore, i dettagli che vuoi, i tuoi
+  testi e l'ordine delle sezioni. Pensata per il telefono, con le copertine caricate dal tuo server (niente allegati).
 - **Italiano e inglese**, sia per la pagina delle impostazioni sia per le email.
 - **Privato**: legge solo la tua libreria Jellyfin. Nessun servizio esterno, nessuna chiave API, nessun account.
 
