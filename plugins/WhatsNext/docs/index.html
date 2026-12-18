@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What's Next documentation</title>
+<meta name="claude:search" content="Documentation for What's Next, a free Jellyfin plugin that emails each user personal recommendations of unwatched titles from their own library. It explains how to install it, set up Gmail or another mail account, every setting, Telegram, Discord and ntfy, and common problems. A dark cinema-style page in English and Italian with phone screenshots of the email.">
+<meta name="description" content="What's Next for Jellyfin: personal recommendations of unwatched titles from your own library, by email, Telegram, Discord or ntfy. Install and setup guide.">
+<link rel="icon" href="img/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Figtree:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--night:#16111f;--night2:#221a30;--paper:light-dark(#fbfaf7,#120e18);--card:light-dark(#ffffff,#1c1626);--ink:light-dark(#1d1925,#efeaf6);--muted:light-dark(#5f5870,#a99fbb);--line:light-dark(#e6e1ec,#2f2740);--accent:#7b5bd6;--accent2:light-dark(#6a48cf,#b4a0ff);--hot:#ff6b57;--code:light-dark(#f2eff7,#241d31)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Newsreader,Georgia,serif;font-weight:600;line-height:1.08;margin:0 0 .5em}
+h2{font-size:clamp(32px,4.4vw,48px)}h3{font-size:24px;margin-top:1.4em}
+p{margin:0 0 1em;max-width:68ch}
+a{color:var(--accent2)}
+img{max-width:100%;display:block}
+code{font:15px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code);padding:.1em .35em;border-radius:5px;overflow-wrap:anywhere}
+pre,.scroll{overflow-x:auto}
+.band{padding-block:clamp(40px,6vw,88px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+html[lang=it] .l-en,html[lang=en] .l-it{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0!important;padding:3px 0!important;padding-inline-start:8em!important;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted);font-weight:600}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const t=c.closest('table'),h=t.querySelector('thead tr');if(h)c.dataset.l=h.cells[i]?.innerText||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+header.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--night) 92%,transparent);backdrop-filter:blur(8px);color:#fff;border-bottom:1px solid #ffffff1a}
+header.top .wrap{display:flex;align-items:center;gap:16px;padding:10px max(5vw,16px);max-width:none}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:700;white-space:nowrap}
+.brand img{width:44px;height:25px;object-fit:cover;border-radius:5px}
+nav.scroll{display:flex;gap:4px;flex:1;scrollbar-width:none}
+nav.scroll a{flex:none;color:#d9d0ea;text-decoration:none;padding:10px 10px;border-radius:8px;font-size:15px;white-space:nowrap}
+nav.scroll a:hover{background:#ffffff14;color:#fff}
+.lang{display:flex;border:1px solid #ffffff33;border-radius:999px;overflow:hidden;flex:none}
+.lang button{background:none;border:0;color:#d9d0ea;padding:8px 12px;min-height:40px;font-weight:600}
+.lang button[aria-pressed=true]{background:#fff;color:var(--night)}
+@media(max-width:760px){header.top .wrap{flex-wrap:wrap;row-gap:2px;padding-bottom:4px}.brand{flex:1}nav.scroll{order:3;flex:0 0 100%;margin-inline:-10px}}
+</style>
+<header class="top"><div class="wrap">
+  <a class="brand" href="#top"><img src="img/logo.png" alt="">What's Next</a>
+  <nav class="scroll" aria-label="Sections">
+    <a href="#install"><span class="l-en">Install</span><span class="l-it">Installa</span></a>
+    <a href="#setup"><span class="l-en">Setup</span><span class="l-it">Configura</span></a>
+    <a href="#email"><span class="l-en">The email</span><span class="l-it">L'email</span></a>
+    <a href="#settings"><span class="l-en">Settings</span><span class="l-it">Impostazioni</span></a>
+    <a href="#channels"><span class="l-en">Telegram · Discord · ntfy</span><span class="l-it">Telegram · Discord · ntfy</span></a>
+    <a href="#picks"><span class="l-en">How picks work</span><span class="l-it">Come sceglie</span></a>
+    <a href="#faq"><span class="l-en">Problems</span><span class="l-it">Problemi</span></a>
+  </nav>
+  <div class="lang" role="group" aria-label="Language">
+    <button id="b-en" type="button" aria-pressed="true">EN</button><button id="b-it" type="button" aria-pressed="false">IT</button>
+  </div>
+</div></header>
+
+<style>
+.hero{background:var(--night);color:#f4eefc;position:relative;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,5vw,72px);align-items:center}
+.hero h1{font-size:clamp(44px,7vw,84px);letter-spacing:-.01em;margin-bottom:.25em}
+.hero .lead{font-size:clamp(18px,2vw,22px);color:#d9d0ea;max-width:34ch}
+.hero .lead strong{color:#fff}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0 22px}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:12px;font-weight:700;text-decoration:none;border:0}
+.btn.main{background:var(--hot);color:#1a0d0a}
+.btn.ghost{background:#ffffff14;color:#fff;border:1px solid #ffffff2e}
+.facts{display:flex;flex-wrap:wrap;gap:8px 18px;padding:0;margin:0;list-style:none;color:#bfb3d6;font-size:15px}
+.facts li::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:2px}
+.phones{position:relative;display:grid;justify-items:center}
+.phone{width:min(300px,70vw);height:600px;border-radius:44px;background:#0a080e;padding:12px;box-shadow:0 30px 60px #0008,inset 0 0 0 2px #3a3148;flex:none}
+.phone .screen{height:100%;border-radius:33px;overflow-y:auto;overflow-x:hidden;background:#f3f1f7;scrollbar-width:none}
+.phone .screen img{width:100%}
+.phone.back{transform:translateX(22%) rotate(5deg) scale(.86);opacity:.9;position:absolute;right:0;top:40px}
+.phone.front{position:relative;z-index:2;transform:translateX(-14%)}
+.hint{color:#bfb3d6;font-size:14px;text-align:center;margin:16px 0 0;transform:translateX(-14%)}
+.glow{position:absolute;width:640px;height:640px;right:-120px;top:-80px;border-radius:50%;background:radial-gradient(closest-side,#7b5bd655,transparent)}
+@media(max-width:860px){.hero .wrap{grid-template-columns:1fr}.phones{min-height:0}.phone{height:520px}.phone.back{display:none}.phone.front{transform:none}.hint{transform:none}}
+</style>
+<section class="hero band" id="top">
+  <div class="glow" aria-hidden="true"></div>
+  <div class="wrap">
+    <div>
+      <h1>What's Next</h1>
+      <p class="lead l-en">A Jellyfin plugin that tells everyone in your house <strong>what to watch next, from what you already have</strong>: personal picks of unwatched titles in your own library, by email, Telegram, Discord or ntfy.</p>
+      <p class="lead l-it">Un plugin per Jellyfin che dice a ognuno in casa <strong>cosa guardare dopo, tra quello che avete già</strong>: consigli personali di titoli non visti della vostra libreria, via email, Telegram, Discord o ntfy.</p>
+      <div class="cta">
+        <a class="btn main" href="#install"><span class="l-en">Install in 2 minutes</span><span class="l-it">Installa in 2 minuti</span></a>
+        <a class="btn ghost" href="https://github.com/Devengreys25/jellyfin-plugin-whatsnext">GitHub</a>
+      </div>
+      <ul class="facts">
+        <li>Jellyfin 12.x</li>
+        <li class="l-en">Free, GPL-3.0</li><li class="l-it">Gratis, GPL-3.0</li>
+        <li class="l-en">English and Italian</li><li class="l-it">Inglese e italiano</li>
+        <li class="l-en">No external services or API keys</li><li class="l-it">Nessun servizio esterno o chiave API</li>
+      </ul>
+    </div>
+    <div class="phones">
+      <div class="phone back" aria-hidden="true"><div class="screen" style="background:#121117"><img src="img/email-dark.jpg" alt=""></div></div>
+      <div class="phone front"><div class="screen" tabindex="0" aria-label="Sample email"><img src="img/email-full.jpg" alt="A sample What's Next email on a phone: what you watched, the month in numbers, titles to finish, the picks with posters and reasons, a Christmas section and an anniversary."></div></div>
+      <p class="hint"><span class="l-en">Scroll the phone to read a whole sample email.</span><span class="l-it">Scorri il telefono per leggere un'email di esempio intera.</span></p>
+    </div>
+  </div>
+</section>
+
+<style>
+.what .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:2px;background:var(--line);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-top:28px}
+.what .grid div{background:var(--card);padding:22px 22px 18px}
+.what .grid b{display:block;font-size:18px;margin-bottom:4px}
+.what .grid p{color:var(--muted);margin:0;font-size:16px}
+</style>
+<section class="band what"><div class="wrap">
+  <h2 class="l-en">Recommendations from your own shelf</h2>
+  <h2 class="l-it">Consigli dal tuo scaffale</h2>
+  <p class="l-en">Every week (or twice a month, or once a month) each user gets a short email built from what they watched. Nothing to buy, nothing to download: every title is already on your server, ready to play.</p>
+  <p class="l-it">Ogni settimana (o due volte al mese, o una volta al mese) ogni utente riceve una breve email costruita su quello che ha guardato. Niente da comprare o scaricare: ogni titolo è già sul tuo server, pronto da guardare.</p>
+  <div class="grid l-en">
+    <div><b>Personal picks</b><p>Similar titles, same director, same actors, each with the reason it was chosen.</p></div>
+    <div><b>Only what's new to them</b><p>Watched or started titles are left out, sequels of known sagas too, and one film per saga at most.</p></div>
+    <div><b>To finish</b><p>Films left halfway and series with a next episode waiting.</p></div>
+    <div><b>Occasions</b><p>Christmas, Halloween, Star Wars Day and other film days, plus your own.</p></div>
+    <div><b>In numbers</b><p>A monthly summary and a year in review in January.</p></div>
+    <div><b>Anniversaries</b><p>Films in your library turning 10, 20, 25… years old.</p></div>
+    <div><b>Playlist</b><p>The picks also land in a playlist of each user, ready in every Jellyfin app.</p></div>
+    <div><b>Your look</b><p>Cards or list, light or dark, your colours, your texts, the sections in your order.</p></div>
+  </div>
+  <div class="grid l-it">
+    <div><b>Consigli personali</b><p>Titoli simili, stesso regista, stessi attori, ognuno con il motivo della scelta.</p></div>
+    <div><b>Solo novità per lui</b><p>Esclusi i titoli visti o iniziati, i seguiti di saghe già note, e al massimo un film per saga.</p></div>
+    <div><b>Da finire</b><p>Film lasciati a metà e serie con il prossimo episodio che aspetta.</p></div>
+    <div><b>Occasioni</b><p>Natale, Halloween, Star Wars Day e altre giornate del cinema, più le tue.</p></div>
+    <div><b>In numeri</b><p>Un riepilogo mensile e l'anno in rassegna a gennaio.</p></div>
+    <div><b>Anniversari</b><p>I film della libreria che compiono 10, 20, 25… anni.</p></div>
+    <div><b>Playlist</b><p>I consigli finiscono anche in una playlist di ogni utente, pronta in tutte le app Jellyfin.</p></div>
+    <div><b>Il tuo stile</b><p>Schede o lista, chiaro o scuro, i tuoi colori, i tuoi testi, le sezioni nel tuo ordine.</p></div>
+  </div>
+</div></section>
+
+<style>
+.install{background:var(--night2);color:#f4eefc}
+.install p{color:#d9d0ea}
+.steps{list-style:none;padding:0;margin:28px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px;counter-reset:s}
+.steps li{counter-increment:s;background:#ffffff0d;border:1px solid #ffffff1f;border-radius:18px;padding:24px}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--hot);color:#1a0d0a;font-weight:700;margin-bottom:12px}
+.steps b{color:#fff;font-size:19px;display:block;margin-bottom:6px}
+.copy{display:flex;gap:8px;align-items:stretch;margin:12px 0 4px;background:#0c0912;border-radius:10px;padding:6px 6px 6px 12px}
+.copy code{background:none;color:#e9e2f7;font-size:14px;padding:8px 0;flex:1}
+.copy button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:0 14px;min-height:44px;font-weight:600;flex:none}
+.install details{margin-top:22px;background:#ffffff0a;border-radius:14px;padding:14px 18px}
+.install summary{cursor:pointer;font-weight:600;color:#fff;min-height:28px}
+.install code{background:#0c0912;color:#e9e2f7}
+.install pre{background:#0c0912;color:#e9e2f7;padding:14px;border-radius:10px}
+.install pre code{padding:0}
+</style>
+<section class="band install" id="install"><div class="wrap">
+  <h2 class="l-en">Install from inside Jellyfin</h2>
+  <h2 class="l-it">Installalo da dentro Jellyfin</h2>
+  <p class="l-en">You need Jellyfin 12.x and an administrator account. Updates then arrive like those of any other plugin.</p>
+  <p class="l-it">Ti servono Jellyfin 12.x e un account amministratore. Poi gli aggiornamenti arrivano come per qualsiasi altro plugin.</p>
+  <ol class="steps">
+    <li>
+      <b class="l-en">Add the repository</b><b class="l-it">Aggiungi il repository</b>
+      <span class="l-en">Dashboard → Plugins → Repositories → <strong>+</strong>. Any name (e.g. <em>What's Next</em>), and this address:</span>
+      <span class="l-it">Pannello di controllo → Plugin → Repository → <strong>+</strong>. Un nome qualsiasi (es. <em>What's Next</em>) e questo indirizzo:</span>
+      <div class="copy"><code id="repo">https://raw.githubusercontent.com/Devengreys25/jellyfin-plugin-whatsnext/main/manifest.json</code><button type="button" id="copyRepo"><span class="l-en">Copy</span><span class="l-it">Copia</span></button></div>
+    </li>
+    <li>
+      <b class="l-en">Install it</b><b class="l-it">Installalo</b>
+      <span class="l-en">Open the <strong>Catalog</strong>, find <strong>What's Next</strong> under General, press <strong>Install</strong>.</span>
+      <span class="l-it">Apri il <strong>Catalogo</strong>, trova <strong>What's Next</strong> in Generale, premi <strong>Installa</strong>.</span>
+    </li>
+    <li>
+      <b class="l-en">Restart Jellyfin</b><b class="l-it">Riavvia Jellyfin</b>
+      <span class="l-en">Dashboard → Restart (or <code>sudo systemctl restart jellyfin</code>). Then the plugin appears in My Plugins.</span>
+      <span class="l-it">Pannello → Riavvia (oppure <code>sudo systemctl restart jellyfin</code>). Poi il plugin compare in I miei plugin.</span>
+    </li>
+  </ol>
+  <details>
+    <summary class="l-en">Install by hand, or build from source</summary>
+    <summary class="l-it">Installazione a mano, o compilazione dal codice</summary>
+    <p class="l-en">Download the zip of the latest <a href="https://github.com/Devengreys25/jellyfin-plugin-whatsnext/releases">release</a>, unzip it into a folder called <code>What's Next_&lt;version&gt;</code> inside Jellyfin's plugins folder (<code>/var/lib/jellyfin/plugins</code> on Debian/Ubuntu, <code>config/plugins</code> in Docker) and restart Jellyfin. To build it yourself, with the .NET 10 SDK on the server:</p>
+    <p class="l-it">Scarica lo zip dell'ultima <a href="https://github.com/Devengreys25/jellyfin-plugin-whatsnext/releases">release</a>, estrailo in una cartella chiamata <code>What's Next_&lt;versione&gt;</code> dentro la cartella dei plugin di Jellyfin (<code>/var/lib/jellyfin/plugins</code> su Debian/Ubuntu, <code>config/plugins</code> in Docker) e riavvia Jellyfin. Per compilarlo tu, con l'SDK .NET 10 sul server:</p>
+<pre><code>git clone https://github.com/Devengreys25/jellyfin-plugin-whatsnext.git
+cd jellyfin-plugin-whatsnext
+bash install.sh</code></pre>
+  </details>
+</div></section>
+
+<style>
+.setup .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.shot{border-radius:16px;overflow:hidden;border:1px solid var(--line);box-shadow:0 18px 40px #1d192514;background:#101010}
+.shot figcaption{font-size:14px;color:var(--muted);padding:10px 14px;background:var(--card)}
+ol.plain{padding-left:1.3em;margin:0}
+ol.plain li{margin-bottom:14px;padding-left:4px}
+ol.plain b{display:block}
+.gmail{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin-top:24px}
+.gmail h3{margin-top:0}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:12px 0 0;font-size:16px}
+.kv dt{color:var(--muted)}.kv dd{margin:0;font-weight:600}
+@media(max-width:860px){.setup .two{grid-template-columns:1fr}}
+</style>
+<section class="band setup" id="setup"><div class="wrap">
+  <h2 class="l-en">Set it up in five minutes</h2>
+  <h2 class="l-it">Configuralo in cinque minuti</h2>
+  <p class="l-en">Dashboard → Plugins → <strong>What's Next</strong>. Everything has a sensible default: you only need recipients and an email account.</p>
+  <p class="l-it">Pannello di controllo → Plugin → <strong>What's Next</strong>. Tutto ha già un valore sensato: servono solo i destinatari e un account email.</p>
+  <div class="two">
+    <div>
+      <ol class="plain l-en">
+        <li><b>When to send it</b>Every week, twice a month or once a month; the day and the hour. The page shows the date of the next email.</li>
+        <li><b>Recipients</b>Tick the users who get it and write their address. Each one gets picks from their own viewing.</li>
+        <li><b>Libraries</b>Tick where the picks come from, e.g. only Movies and TV shows. None ticked = all.</li>
+        <li><b>Email (SMTP)</b>Your mail account: see Gmail on the right, or the settings of your provider.</li>
+        <li><b>Public address of Jellyfin (recommended)</b>The address you use from outside, like <code>https://jellyfin.example.com</code>. It brings the "Open in Jellyfin" button, posters without attachments, the unsubscribe link and the header pictures.</li>
+        <li><b>Save, then Preview and Send test</b>Preview opens the email of that user in a new tab; Send test delivers it now, on every channel of that user.</li>
+      </ol>
+      <ol class="plain l-it">
+        <li><b>Quando inviarla</b>Ogni settimana, due volte al mese o una volta al mese; il giorno e l'ora. La pagina mostra la data della prossima email.</li>
+        <li><b>Destinatari</b>Spunta gli utenti che la ricevono e scrivi il loro indirizzo. Ognuno riceve consigli in base a quello che ha guardato lui.</li>
+        <li><b>Librerie</b>Spunta da dove prendere i consigli, es. solo Film e Serie TV. Nessuna spuntata = tutte.</li>
+        <li><b>Email (SMTP)</b>Il tuo account di posta: vedi Gmail qui accanto, o le impostazioni del tuo provider.</li>
+        <li><b>Indirizzo pubblico di Jellyfin (consigliato)</b>L'indirizzo che usi da fuori casa, come <code>https://jellyfin.example.com</code>. Porta il pulsante "Apri in Jellyfin", le copertine senza allegati, il link per disiscriversi e le immagini in alto.</li>
+        <li><b>Salva, poi Anteprima e Invia prova</b>Anteprima apre l'email di quell'utente in una nuova scheda; Invia prova la spedisce subito, su tutti i canali di quell'utente.</li>
+      </ol>
+      <div class="gmail">
+        <h3 class="l-en">Sending with Gmail</h3><h3 class="l-it">Inviare con Gmail</h3>
+        <p class="l-en">Gmail doesn't accept your normal password here. Turn on 2-Step Verification, then create an <a href="https://myaccount.google.com/apppasswords">app password</a> (any name, e.g. Jellyfin) and paste its 16 letters.</p>
+        <p class="l-it">Gmail qui non accetta la password normale. Attiva la verifica in due passaggi, poi crea una <a href="https://myaccount.google.com/apppasswords">password per le app</a> (un nome qualsiasi, es. Jellyfin) e incolla le sue 16 lettere.</p>
+        <dl class="kv">
+          <dt><span class="l-en">Server</span><span class="l-it">Server</span></dt><dd>smtp.gmail.com</dd>
+          <dt><span class="l-en">Port</span><span class="l-it">Porta</span></dt><dd>587 · STARTTLS</dd>
+          <dt><span class="l-en">User</span><span class="l-it">Utente</span></dt><dd><span class="l-en">your full address</span><span class="l-it">il tuo indirizzo completo</span></dd>
+          <dt><span class="l-en">Password</span><span class="l-it">Password</span></dt><dd><span class="l-en">the app password</span><span class="l-it">la password per le app</span></dd>
+        </dl>
+        <p class="l-en" style="margin:12px 0 0;color:var(--muted);font-size:15px">Port 465 (SSL from the start) is not supported: use 587. Other providers work the same way with their own server.</p>
+        <p class="l-it" style="margin:12px 0 0;color:var(--muted);font-size:15px">La porta 465 (SSL dall'inizio) non è supportata: usa la 587. Gli altri provider funzionano allo stesso modo, con il loro server.</p>
+      </div>
+    </div>
+    <figure class="shot" style="margin:0">
+      <img class="l-en" src="img/settings-start-en.jpg" alt="The settings page: how often, day and time, the date of the next email, recipients with Preview and Send test, and the libraries.">
+      <img class="l-it" src="img/settings-start-it.jpg" alt="La pagina delle impostazioni: quante volte, giorno e ora, data del prossimo invio, destinatari con Anteprima e Invia prova, e le librerie.">
+      <figcaption class="l-en">The top of the settings page (sample users and addresses).</figcaption>
+      <figcaption class="l-it">L'inizio della pagina delle impostazioni (utenti e indirizzi di esempio).</figcaption>
+    </figure>
+  </div>
+</div></section>
+
+<style>
+.email{background:light-dark(#efeaf6,#1a1423)}
+.gal{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 16px;margin-top:26px}
+.gal figure{flex:none;width:min(260px,72vw);margin:0;scroll-snap-align:start}
+.gal img{border-radius:22px;border:6px solid #0a080e;aspect-ratio:390/820;object-fit:cover;object-position:top;width:100%;background:#fff}
+.gal figcaption{font-size:15px;margin-top:10px;color:var(--muted)}
+.gal figcaption b{color:var(--ink);display:block}
+.galnav{display:flex;gap:10px;justify-content:flex-end}
+.galnav button{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:20px}
+.sections{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;margin-top:30px}
+.sections div{border-top:3px solid var(--accent);padding-top:10px}
+.sections b{display:block}
+.sections span{color:var(--muted);font-size:15px}
+</style>
+<section class="band email" id="email"><div class="wrap">
+  <h2 class="l-en">An email made for the phone</h2>
+  <h2 class="l-it">Un'email fatta per il telefono</h2>
+  <p class="l-en">Six sections, each one can be turned off and put in any order. With the public address set, the posters load from your server, so the email has no attachments.</p>
+  <p class="l-it">Sei sezioni, ognuna si può spegnere e mettere nell'ordine che vuoi. Con l'indirizzo pubblico impostato, le copertine arrivano dal tuo server e l'email non ha allegati.</p>
+  <div class="galnav"><button type="button" id="prev" aria-label="Previous">←</button><button type="button" id="next" aria-label="Next">→</button></div>
+  <div class="gal" id="gal" tabindex="0">
+    <figure><img src="img/email-light.jpg" alt=""><figcaption><b class="l-en">Cards, light</b><b class="l-it">Schede, chiaro</b><span class="l-en">The default look.</span><span class="l-it">L'aspetto di partenza.</span></figcaption></figure>
+    <figure><img src="img/email-dark.jpg" alt=""><figcaption><b class="l-en">Cards, dark</b><b class="l-it">Schede, scuro</b><span class="l-en">Automatic follows the phone's dark mode.</span><span class="l-it">Automatico segue la modalità scura del telefono.</span></figcaption></figure>
+    <figure><img src="img/email-list.jpg" alt=""><figcaption><b class="l-en">Compact list</b><b class="l-it">Lista compatta</b><span class="l-en">Small posters, your colour.</span><span class="l-it">Copertine piccole, il tuo colore.</span></figcaption></figure>
+    <figure><img src="img/email-custom.jpg" alt=""><figcaption><b class="l-en">Your texts and order</b><b class="l-it">Testi e ordine tuoi</b><span class="l-en">Greeting, footer, no plot, picks first.</span><span class="l-it">Saluto, riga in fondo, senza trama, consigli per primi.</span></figcaption></figure>
+    <figure><img src="img/email-header-picture.jpg" alt=""><figcaption><b class="l-en">Picture at the top</b><b class="l-it">Immagine in alto</b><span class="l-en">The backdrop of the first pick, darkened.</span><span class="l-it">Lo sfondo del primo consiglio, scurito.</span></figcaption></figure>
+    <figure><img src="img/email-header-colours.jpg" alt=""><figcaption><b class="l-en">Two colours, black text</b><b class="l-it">Due colori, testo nero</b><span class="l-en">No small line, no dates.</span><span class="l-it">Senza riga piccola e senza date.</span></figcaption></figure>
+  </div>
+  <p style="font-size:14px;color:var(--muted)" class="l-en">Sample emails with made-up posters.</p>
+  <p style="font-size:14px;color:var(--muted)" class="l-it">Email di esempio con copertine finte.</p>
+  <div class="sections l-en">
+    <div><b>What you watched</b><span>The titles of the period, with how many episodes.</span></div>
+    <div><b>In numbers</b><span>Films, episodes, hours, favourite genres. Monthly by default.</span></div>
+    <div><b>To finish</b><span>Started films and next episodes, after 3 days without watching.</span></div>
+    <div><b>Up next</b><span>The picks: 6 by default, each with its reason.</span></div>
+    <div><b>Themed</b><span>Up to 3 titles for the coming occasion.</span></div>
+    <div><b>Anniversaries</b><span>Films turning a round number of years.</span></div>
+  </div>
+  <div class="sections l-it">
+    <div><b>Cosa hai guardato</b><span>I titoli del periodo, con quanti episodi.</span></div>
+    <div><b>In numeri</b><span>Film, episodi, ore, generi preferiti. Una volta al mese di base.</span></div>
+    <div><b>Da finire</b><span>Film iniziati e prossimi episodi, dopo 3 giorni senza guardarli.</span></div>
+    <div><b>I consigli</b><span>6 di base, ognuno con il suo motivo.</span></div>
+    <div><b>A tema</b><span>Fino a 3 titoli per l'occasione in arrivo.</span></div>
+    <div><b>Anniversari</b><span>Film che compiono un numero tondo di anni.</span></div>
+  </div>
+</div></section>
+
+<style>
+.settings table{width:100%;border-collapse:collapse;font-size:16px;margin-top:8px}
+.settings th{text-align:left;font-size:14px;color:var(--muted);font-weight:600;padding:8px 10px;border-bottom:2px solid var(--ink)}
+.settings td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+.settings td:first-child{font-weight:600;width:28%}
+.settings td:nth-child(2){white-space:nowrap;color:var(--accent2);font-weight:600;width:16%}
+.settings .grp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:clamp(20px,4vw,48px);align-items:start}
+@media(max-width:600px){.settings td:nth-child(2){white-space:normal}.settings td:first-child{width:auto}}
+@media(max-width:960px){.settings .grp{grid-template-columns:1fr}}
+</style>
+<section class="band settings" id="settings"><div class="wrap">
+  <h2 class="l-en">Every setting, and where it starts</h2>
+  <h2 class="l-it">Tutte le impostazioni, e da dove partono</h2>
+  <p class="l-en">In the order of the settings page. The second column is the value a new install starts with.</p>
+  <p class="l-it">Nell'ordine della pagina delle impostazioni. La seconda colonna è il valore con cui parte una nuova installazione.</p>
+
+  <div class="l-en">
+  <h3>When to send it</h3>
+  <table class="stack"><thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead><tbody>
+  <tr><td>How often</td><td>Every week</td><td>Every week, twice a month (1st and 3rd chosen weekday of the month) or once a month (1st chosen weekday).</td></tr>
+  <tr><td>Day and time</td><td>Friday, 09:00</td><td>The server's local time. If the server is off then, the email goes out when Jellyfin starts again.</td></tr>
+  </tbody></table>
+  <h3>Content</h3>
+  <table class="stack"><thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead><tbody>
+  <tr><td>Email language</td><td>English</td><td>English or Italian, for the emails and the chat messages.</td></tr>
+  <tr><td>How many titles to recommend</td><td>6</td><td>The picks in each email.</td></tr>
+  <tr><td>Weeks before a title can be recommended again</td><td>8</td><td>0 lets a title come back in the next email.</td></tr>
+  <tr><td>At most one film per saga in each email</td><td>On</td><td>"Paddington" but not also "Paddington 2"; for a saga not started yet, the first film.</td></tr>
+  <tr><td>Don't recommend sequels of a saga already started</td><td>On</td><td>One "Harry Potter" seen or started, the others are left out.</td></tr>
+  <tr><td>Cover everything watched since the previous email</td><td>On</td><td>Off: a fixed number of days of history (7).</td></tr>
+  <tr><td>Public address of Jellyfin</td><td>empty</td><td>Needed for the button, posters without attachments, unsubscribe and header pictures. Must be reachable from the internet.</td></tr>
+  <tr><td>Playlist for each user</td><td>On</td><td>Refilled with the picks at every send. A series goes in as its first unwatched episode. Name: your choice.</td></tr>
+  </tbody></table>
+  <h3>Email sections and occasions</h3>
+  <table class="stack"><thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead><tbody>
+  <tr><td>To finish</td><td>On · 4 titles · 3 days</td><td>Titles left untouched for that many days, so what is being watched right now doesn't show.</td></tr>
+  <tr><td>Summary in numbers</td><td>Once a month</td><td>In the first email of the month, for the month before; or in every email; or never.</td></tr>
+  <tr><td>Year in review</td><td>On</td><td>In the first email of January.</td></tr>
+  <tr><td>Anniversaries</td><td>On · 3 films</td><td>Films turning 10, 20, 25, 30, 40, 50… years before the next email.</td></tr>
+  <tr><td>Themed picks</td><td>On</td><td>Built-in: Christmas (1 Dec – 6 Jan), Halloween (15–31 Oct), Valentine's Day (7–14 Feb), Star Wars Day (4 May), Back to the Future Day (21 Oct), Groundhog Day (2 Feb), Back to Hogwarts (1 Sep), Hobbit Day (22 Sep), Ghostbusters Day (8 Jun). Each can be unticked.</td></tr>
+  <tr><td>Your occasions</td><td>none</td><td>A name, from–to dates, and titles from one of your collections, a genre or a TMDB keyword (in English, e.g. <code>carnival</code>). They win over the built-in ones.</td></tr>
+  </tbody></table>
+  </div>
+  <div class="l-it">
+  <h3>Quando inviarla</h3>
+  <table class="stack"><thead><tr><th>Impostazione</th><th>Di base</th><th>Cosa fa</th></tr></thead><tbody>
+  <tr><td>Quante volte</td><td>Ogni settimana</td><td>Ogni settimana, due volte al mese (1° e 3° giorno scelto del mese) o una volta al mese (1° giorno scelto).</td></tr>
+  <tr><td>Giorno e ora</td><td>Venerdì, 09:00</td><td>Ora locale del server. Se a quell'ora il server è spento, l'email parte quando Jellyfin si riavvia.</td></tr>
+  </tbody></table>
+  <h3>Contenuto</h3>
+  <table class="stack"><thead><tr><th>Impostazione</th><th>Di base</th><th>Cosa fa</th></tr></thead><tbody>
+  <tr><td>Lingua dell'email</td><td>Inglese</td><td>Inglese o italiano, per le email e i messaggi in chat.</td></tr>
+  <tr><td>Quanti titoli consigliare</td><td>6</td><td>I consigli di ogni email.</td></tr>
+  <tr><td>Settimane prima di riconsigliare un titolo</td><td>8</td><td>Con 0 un titolo può tornare già nell'email dopo.</td></tr>
+  <tr><td>Al massimo un film per saga in ogni email</td><td>Attivo</td><td>"Paddington" ma non anche "Paddington 2"; per una saga non iniziata, il primo film.</td></tr>
+  <tr><td>Non consigliare seguiti di saghe già iniziate</td><td>Attivo</td><td>Visto o iniziato un "Harry Potter", gli altri restano fuori.</td></tr>
+  <tr><td>Considera tutto quello visto dall'email precedente</td><td>Attivo</td><td>Spento: un numero fisso di giorni (7).</td></tr>
+  <tr><td>Indirizzo pubblico di Jellyfin</td><td>vuoto</td><td>Serve per il pulsante, le copertine senza allegati, la disiscrizione e le immagini in alto. Deve essere raggiungibile da internet.</td></tr>
+  <tr><td>Playlist per ogni utente</td><td>Attivo</td><td>Riempita con i consigli a ogni invio. Una serie entra con il primo episodio non visto. Nome a scelta.</td></tr>
+  </tbody></table>
+  <h3>Sezioni e occasioni</h3>
+  <table class="stack"><thead><tr><th>Impostazione</th><th>Di base</th><th>Cosa fa</th></tr></thead><tbody>
+  <tr><td>Da finire</td><td>Attivo · 4 titoli · 3 giorni</td><td>Titoli fermi da quei giorni, così non compare quello che si sta guardando adesso.</td></tr>
+  <tr><td>Riepilogo in numeri</td><td>Una volta al mese</td><td>Nella prima email del mese, per il mese prima; oppure in ogni email; oppure mai.</td></tr>
+  <tr><td>Anno in rassegna</td><td>Attivo</td><td>Nella prima email di gennaio.</td></tr>
+  <tr><td>Anniversari</td><td>Attivo · 3 film</td><td>Film che compiono 10, 20, 25, 30, 40, 50… anni prima della prossima email.</td></tr>
+  <tr><td>Consigli a tema</td><td>Attivo</td><td>Incluse: Natale (1 dic – 6 gen), Halloween (15–31 ott), San Valentino (7–14 feb), Star Wars Day (4 mag), Ritorno al futuro (21 ott), Giorno della marmotta (2 feb), Ritorno a Hogwarts (1 set), Giornata dello Hobbit (22 set), Ghostbusters Day (8 giu). Ognuna si può togliere.</td></tr>
+  <tr><td>Le tue occasioni</td><td>nessuna</td><td>Un nome, le date da–a, e i titoli da una tua collezione, un genere o una parola chiave TMDB (in inglese, es. <code>carnival</code>). Vincono su quelle incluse.</td></tr>
+  </tbody></table>
+  </div>
+
+  <div class="grp">
+    <div>
+      <div class="l-en">
+      <h3>Look of the email</h3>
+      <table class="stack"><thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead><tbody>
+      <tr><td>Style</td><td>Cards</td><td>Cards with a large poster, or a compact list.</td></tr>
+      <tr><td>Colours</td><td>Automatic</td><td>Light, dark, or automatic (follows dark mode on the phone).</td></tr>
+      <tr><td>Main colour</td><td>#7b5bd6</td><td>Header, buttons and labels.</td></tr>
+      <tr><td>Posters</td><td>Automatic</td><td>From the server (no attachments), attached (named after the title), or none.</td></tr>
+      <tr><td>Top of the email</td><td>Shade of the main colour</td><td>Small line (your text or hidden), dates, centred text, text colour, and the background: one colour, two colours, the backdrop of the first pick, or a picture from a web address, darkened for reading.</td></tr>
+      <tr><td>Details of each title</td><td>All on</td><td>Year, genres and length · rating · reason · tagline · plot (up to 260 characters) · "Open in Jellyfin" button.</td></tr>
+      <tr><td>"What you watched"</td><td>On · 8</td><td>How many watched titles to list.</td></tr>
+      <tr><td>Order of the sections</td><td>Watched, numbers, to finish, picks, themed, anniversaries</td><td>Arrows ↑ ↓. Also used for Telegram, Discord and ntfy.</td></tr>
+      <tr><td>Your texts</td><td>empty</td><td>Subject, title, greeting, footer. Placeholders <code>{name}</code>, <code>{range}</code>, <code>{count}</code>.</td></tr>
+      </tbody></table>
+      </div>
+      <div class="l-it">
+      <h3>Aspetto dell'email</h3>
+      <table class="stack"><thead><tr><th>Impostazione</th><th>Di base</th><th>Cosa fa</th></tr></thead><tbody>
+      <tr><td>Stile</td><td>Schede</td><td>Schede con copertina grande, o lista compatta.</td></tr>
+      <tr><td>Colori</td><td>Automatico</td><td>Chiaro, scuro o automatico (segue la modalità scura del telefono).</td></tr>
+      <tr><td>Colore principale</td><td>#7b5bd6</td><td>Intestazione, pulsanti ed etichette.</td></tr>
+      <tr><td>Copertine</td><td>Automatico</td><td>Dal server (niente allegati), allegate (con il nome del titolo), o nessuna.</td></tr>
+      <tr><td>Parte in alto</td><td>Sfumatura del colore principale</td><td>Riga piccola (tuo testo o nascosta), date, testo centrato, colore del testo, e lo sfondo: tinta unita, due colori, lo sfondo del primo consiglio, o un'immagine da un indirizzo web, scurita per leggere bene.</td></tr>
+      <tr><td>Dettagli di ogni titolo</td><td>Tutti attivi</td><td>Anno, generi e durata · voto · motivo · frase di lancio · trama (fino a 260 caratteri) · pulsante "Apri in Jellyfin".</td></tr>
+      <tr><td>"Cosa hai guardato"</td><td>Attivo · 8</td><td>Quanti titoli visti elencare.</td></tr>
+      <tr><td>Ordine delle sezioni</td><td>Guardato, numeri, da finire, consigli, a tema, anniversari</td><td>Frecce ↑ ↓. Vale anche per Telegram, Discord e ntfy.</td></tr>
+      <tr><td>I tuoi testi</td><td>vuoti</td><td>Oggetto, titolo, saluto, riga in fondo. Segnaposto <code>{nome}</code>, <code>{periodo}</code>, <code>{numero}</code>.</td></tr>
+      </tbody></table>
+      </div>
+    </div>
+    <figure class="shot" style="margin:24px 0 0">
+      <img class="l-en" src="img/settings-look-en.jpg" alt="The Look of the email settings: style, colours, main colour, posters and the top of the email.">
+      <img class="l-it" src="img/settings-look-it.jpg" alt="Le impostazioni Aspetto dell'email: stile, colori, colore principale, copertine e parte in alto.">
+      <figcaption class="l-en">Look of the email, with a picture at the top.</figcaption>
+      <figcaption class="l-it">Aspetto dell'email, con un'immagine in alto.</figcaption>
+    </figure>
+  </div>
+
+  <div class="l-en">
+  <h3>Email account and unsubscribing</h3>
+  <table class="stack"><thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead><tbody>
+  <tr><td>SMTP server, port, STARTTLS</td><td>— · 587 · on</td><td>Port 465 is not supported.</td></tr>
+  <tr><td>Sender address and name</td><td>SMTP user · Jellyfin</td><td>What recipients see as the sender.</td></tr>
+  <tr><td>Address told when someone unsubscribes</td><td>the sender</td><td>Every email has an unsubscribe link and supports the one-click button of Gmail and other apps. The recipient is switched off and you get an email. Ticking them again turns them back on.</td></tr>
+  </tbody></table>
+  </div>
+  <div class="l-it">
+  <h3>Account email e disiscrizione</h3>
+  <table class="stack"><thead><tr><th>Impostazione</th><th>Di base</th><th>Cosa fa</th></tr></thead><tbody>
+  <tr><td>Server SMTP, porta, STARTTLS</td><td>— · 587 · attivo</td><td>La porta 465 non è supportata.</td></tr>
+  <tr><td>Indirizzo e nome del mittente</td><td>utente SMTP · Jellyfin</td><td>Quello che i destinatari vedono come mittente.</td></tr>
+  <tr><td>Indirizzo avvisato quando qualcuno si disiscrive</td><td>il mittente</td><td>Ogni email ha un link per disiscriversi e supporta il pulsante di Gmail e delle altre app. Il destinatario viene spento e ricevi un'email. Rispuntarlo lo riattiva.</td></tr>
+  </tbody></table>
+  </div>
+</div></section>
+
+<style>
+.channels{background:var(--night);color:#f4eefc}
+.channels p{color:#d9d0ea}
+.ch{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:28px 0}
+.ch div{background:#ffffff0d;border:1px solid #ffffff1f;border-radius:18px;padding:22px}
+.ch h3{margin-top:0;color:#fff}
+.ch ol{padding-left:1.2em;margin:0;color:#d9d0ea}
+.ch li{margin-bottom:8px}
+.ch code,.channels code{background:#0c0912;color:#e9e2f7}
+.channels table{width:100%;border-collapse:collapse;font-size:16px}
+.channels th{text-align:left;color:#bfb3d6;font-size:14px;padding:8px 10px;border-bottom:2px solid #ffffff55}
+.channels td{padding:9px 10px;border-bottom:1px solid #ffffff1f}
+.y{color:#8be0a4;font-weight:700}.n{color:#8d82a3}
+</style>
+<section class="band channels" id="channels"><div class="wrap">
+  <h2 class="l-en">Also on Telegram, Discord and ntfy</h2>
+  <h2 class="l-it">Anche su Telegram, Discord e ntfy</h2>
+  <p class="l-en">Besides email, or instead of it. Switch a channel on in <strong>Other channels</strong>, then write each recipient's destination under their name in Recipients. A recipient with no email address still gets the chat messages.</p>
+  <p class="l-it">Oltre all'email, o al suo posto. Accendi un canale in <strong>Altri canali</strong>, poi scrivi la destinazione di ogni destinatario sotto il suo nome in Destinatari. Un destinatario senza indirizzo email riceve comunque i messaggi in chat.</p>
+  <div class="ch l-en">
+    <div><h3>Telegram</h3><ol><li>In Telegram, write to <a href="https://t.me/BotFather" style="color:#cbbcff">@BotFather</a>: <code>/newbot</code>, then paste the token it gives you.</li><li>Each recipient opens the bot and presses Start.</li><li>Their chat id (a number, e.g. from @userinfobot) goes under their name.</li></ol></div>
+    <div><h3>Discord</h3><ol><li>Channel settings → Integrations → Webhooks → New webhook.</li><li>Copy URL.</li><li>Paste it under the recipient's name. Each recipient can have their own channel.</li></ol></div>
+    <div><h3>ntfy</h3><ol><li>Server: <code>https://ntfy.sh</code> or your own.</li><li>Each recipient subscribes to a topic in the ntfy app (pick a hard-to-guess name).</li><li>Write the topic under their name. Access token only for protected topics.</li></ol></div>
+  </div>
+  <div class="ch l-it">
+    <div><h3>Telegram</h3><ol><li>Su Telegram scrivi a <a href="https://t.me/BotFather" style="color:#cbbcff">@BotFather</a>: <code>/newbot</code>, poi incolla il token che ti dà.</li><li>Ogni destinatario apre il bot e preme Avvia.</li><li>Il suo chat id (un numero, es. da @userinfobot) va sotto il suo nome.</li></ol></div>
+    <div><h3>Discord</h3><ol><li>Impostazioni del canale → Integrazioni → Webhook → Nuovo webhook.</li><li>Copia URL.</li><li>Incollalo sotto il nome del destinatario. Ognuno può avere il suo canale.</li></ol></div>
+    <div><h3>ntfy</h3><ol><li>Server: <code>https://ntfy.sh</code> o il tuo.</li><li>Ogni destinatario si iscrive a un argomento nell'app ntfy (scegli un nome difficile da indovinare).</li><li>Scrivi l'argomento sotto il suo nome. Il token serve solo per argomenti protetti.</li></ol></div>
+  </div>
+  <p class="l-en">Chat messages are kept short, so not every email setting applies there:</p>
+  <p class="l-it">I messaggi in chat restano brevi, quindi non tutte le impostazioni dell'email valgono lì:</p>
+  <div class="scroll">
+  <table class="l-en"><thead><tr><th>Setting</th><th>Email</th><th>Telegram</th><th>Discord</th><th>ntfy</th></tr></thead><tbody>
+  <tr><td>Sections, their order, reasons, subject, greeting</td><td class="y">yes</td><td class="y">yes</td><td class="y">yes</td><td class="y">yes</td></tr>
+  <tr><td>Link to open the title</td><td class="y">yes</td><td class="y">yes</td><td class="y">yes</td><td class="y">yes</td></tr>
+  <tr><td>Year, genres, length, rating · main colour · posters</td><td class="y">yes</td><td class="n">no</td><td class="y">yes</td><td class="n">no</td></tr>
+  <tr><td>Style, theme, top of the email, tagline, plot, footer</td><td class="y">yes</td><td class="n">no</td><td class="n">no</td><td class="n">no</td></tr>
+  </tbody></table>
+  <table class="l-it"><thead><tr><th>Impostazione</th><th>Email</th><th>Telegram</th><th>Discord</th><th>ntfy</th></tr></thead><tbody>
+  <tr><td>Sezioni, ordine, motivi, oggetto, saluto</td><td class="y">sì</td><td class="y">sì</td><td class="y">sì</td><td class="y">sì</td></tr>
+  <tr><td>Link per aprire il titolo</td><td class="y">sì</td><td class="y">sì</td><td class="y">sì</td><td class="y">sì</td></tr>
+  <tr><td>Anno, generi, durata, voto · colore principale · copertine</td><td class="y">sì</td><td class="n">no</td><td class="y">sì</td><td class="n">no</td></tr>
+  <tr><td>Stile, tema, parte in alto, frase di lancio, trama, riga in fondo</td><td class="y">sì</td><td class="n">no</td><td class="n">no</td><td class="n">no</td></tr>
+  </tbody></table>
+  </div>
+</div></section>
+
+<style>
+.picks .bars{display:grid;gap:12px;margin:24px 0;max-width:720px}
+.bar{display:grid;grid-template-columns:minmax(0,19em) minmax(0,1fr);gap:14px;align-items:center}
+.bar i{display:block;height:22px;border-radius:6px;background:var(--accent)}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 36px;margin-top:20px}
+.rules p{margin:0;padding-left:16px;border-left:3px solid var(--hot)}
+</style>
+<section class="band picks" id="picks"><div class="wrap">
+  <h2 class="l-en">How the picks are chosen</h2>
+  <h2 class="l-it">Come vengono scelti i consigli</h2>
+  <p class="l-en">For up to 8 titles each user watched in the period, What's Next collects candidates from three sources and adds up their weight:</p>
+  <p class="l-it">Per un massimo di 8 titoli che l'utente ha guardato nel periodo, What's Next raccoglie i candidati da tre fonti e ne somma il peso:</p>
+  <div class="bars l-en">
+    <div class="bar"><span>Jellyfin's "similar items": 3 points, down to 1.2</span><i style="width:100%"></i></div>
+    <div class="bar"><span>Same director: 2.5</span><i style="width:83%"></i></div>
+    <div class="bar"><span>Same actor (top 4): 1.2 each</span><i style="width:40%"></i></div>
+  </div>
+  <div class="bars l-it">
+    <div class="bar"><span>"Simili" di Jellyfin: 3 punti, fino a 1,2</span><i style="width:100%"></i></div>
+    <div class="bar"><span>Stesso regista: 2,5</span><i style="width:83%"></i></div>
+    <div class="bar"><span>Stesso attore (i primi 4): 1,2 ciascuno</span><i style="width:40%"></i></div>
+  </div>
+  <p class="l-en" style="font-size:14px;color:var(--muted)">Points per watched title, added up: a title similar to two things you watched, by a director you like, rises to the top. Similar items lose 0.15 points per place in Jellyfin's list.</p>
+  <p class="l-it" style="font-size:14px;color:var(--muted)">Punti per ogni titolo guardato, sommati: un titolo simile a due cose che hai visto, di un regista che ti piace, sale in cima. I titoli simili perdono 0,15 punti per ogni posto più in basso nella lista di Jellyfin.</p>
+  <div class="rules l-en">
+    <p>Titles watched or started are left out. A series counts as started from its first episode.</p>
+    <p>A title recommended in the last weeks (8 by default) doesn't come back yet.</p>
+    <p>Sagas come from the TMDB collection in the metadata, or from the title ("… Part 1", "Cars 2") when it is missing.</p>
+    <p>Not enough picks? The best-rated unwatched titles fill the list. Nothing watched in the period? The month before is used.</p>
+    <p>Only your libraries are read. Nothing is sent anywhere except the messages themselves.</p>
+    <p>"In numbers" counts each title on the day it was last watched: Jellyfin keeps no full history, so it is a good estimate.</p>
+  </div>
+  <div class="rules l-it">
+    <p>I titoli visti o iniziati restano fuori. Una serie conta come iniziata dal primo episodio.</p>
+    <p>Un titolo consigliato nelle ultime settimane (8 di base) non torna ancora.</p>
+    <p>Le saghe vengono dalla collezione TMDB nei metadati, o dal titolo ("… Parte 1", "Cars 2") quando manca.</p>
+    <p>Pochi consigli? La lista si completa con i titoli non visti meglio valutati. Niente guardato nel periodo? Si usa il mese prima.</p>
+    <p>Legge solo le tue librerie. Non manda niente da nessuna parte, a parte i messaggi stessi.</p>
+    <p>"In numeri" conta ogni titolo nel giorno in cui è stato visto l'ultima volta: Jellyfin non tiene lo storico completo, quindi è una buona stima.</p>
+  </div>
+
+  <h3 class="l-en">When it sends</h3><h3 class="l-it">Quando invia</h3>
+  <p class="l-en">The plugin wakes up at the chosen time, and when Jellyfin starts. If an email was missed because the server was off, it goes out at start-up; after a long time off, just one, and if the next one is less than 12 hours away it waits for that. If sending fails it retries every hour. It never polls in between. The task <em>Send What's Next emails</em> in Dashboard → Scheduled Tasks sends everything at once when run by hand.</p>
+  <p class="l-it">Il plugin si sveglia all'ora scelta e quando Jellyfin si avvia. Se un'email è saltata perché il server era spento, parte all'avvio; dopo tanto tempo spento ne parte una sola, e se la prossima è a meno di 12 ore aspetta quella. Se l'invio fallisce riprova ogni ora. Nel frattempo non controlla di continuo. L'attività <em>Send What's Next emails</em> in Pannello → Attività pianificate, avviata a mano, invia tutto subito.</p>
+</div></section>
+
+<style>
+.faq{background:light-dark(#f4f1f8,#17121f)}
+.faq details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 18px;margin-bottom:10px;max-width:900px}
+.faq summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:44px}
+.faq details p{color:var(--muted)}
+</style>
+<section class="band faq" id="faq"><div class="wrap">
+  <h2 class="l-en">If something doesn't work</h2>
+  <h2 class="l-it">Se qualcosa non va</h2>
+  <div class="l-en">
+    <details><summary>I don't see the new settings after an update</summary><p>Restart Jellyfin after every update, then reload the settings page. If My Plugins shows an old plugin called "Newsletter settimanale", uninstall it and restart: What's Next is its new name and keeps its settings.</p></details>
+    <details><summary>"Send test" fails</summary><p>The message shows the server's error. With Gmail it is almost always the password: use an app password, not your normal one, with port 587 and STARTTLS on.</p></details>
+    <details><summary>The email shows attachments</summary><p>Set the public address of Jellyfin and leave Posters on Automatic: the posters then load from your server. Without the address they must be attached (named after the title).</p></details>
+    <details><summary>No posters or no header picture in the email</summary><p>The recipient's phone must reach your server: the public address has to work from outside your home. Outlook on Windows never shows background pictures and shows a plain colour instead.</p></details>
+    <details><summary>Few picks, or only films</summary><p>Check the ticked libraries: with only a movie library ticked, series are never suggested. A small library or a user who watched very little also gives fewer picks; the best-rated unwatched titles fill the gap.</p></details>
+    <details><summary>The plugin says "NotSupported" or doesn't appear</summary><p>It needs Jellyfin 12.x. The plugin folder must hold <code>Jellyfin.Plugin.WhatsNext.dll</code> and <code>meta.json</code>; the Jellyfin log says why it didn't load.</p></details>
+    <details><summary>Telegram, Discord or ntfy get nothing</summary><p>Check the channel is switched on and the recipient's field is filled in, then use Send test: it tries each channel separately and says which one failed. On Telegram the recipient must have pressed Start in the bot first.</p></details>
+  </div>
+  <div class="l-it">
+    <details><summary>Dopo un aggiornamento non vedo le nuove impostazioni</summary><p>Riavvia Jellyfin dopo ogni aggiornamento, poi ricarica la pagina delle impostazioni. Se in I miei plugin c'è un vecchio plugin chiamato "Newsletter settimanale", disinstallalo e riavvia: What's Next è il suo nuovo nome e ne conserva le impostazioni.</p></details>
+    <details><summary>"Invia prova" fallisce</summary><p>Il messaggio mostra l'errore del server. Con Gmail è quasi sempre la password: usa una password per le app, non quella normale, con porta 587 e STARTTLS attivo.</p></details>
+    <details><summary>L'email mostra degli allegati</summary><p>Imposta l'indirizzo pubblico di Jellyfin e lascia Copertine su Automatico: le copertine arrivano dal tuo server. Senza indirizzo devono essere allegate (con il nome del titolo).</p></details>
+    <details><summary>Nell'email mancano le copertine o l'immagine in alto</summary><p>Il telefono del destinatario deve raggiungere il tuo server: l'indirizzo pubblico deve funzionare da fuori casa. Outlook su Windows non mostra mai le immagini di sfondo e mette una tinta unita.</p></details>
+    <details><summary>Pochi consigli, o solo film</summary><p>Controlla le librerie spuntate: con solo la libreria dei film, le serie non vengono mai proposte. Una libreria piccola o un utente che ha guardato poco danno meno consigli; la lista si completa con i titoli non visti meglio valutati.</p></details>
+    <details><summary>Il plugin dice "NotSupported" o non compare</summary><p>Serve Jellyfin 12.x. La cartella del plugin deve contenere <code>Jellyfin.Plugin.WhatsNext.dll</code> e <code>meta.json</code>; il log di Jellyfin dice perché non si è caricato.</p></details>
+    <details><summary>Telegram, Discord o ntfy non ricevono niente</summary><p>Controlla che il canale sia acceso e che il campo del destinatario sia compilato, poi usa Invia prova: prova ogni canale separatamente e dice quale ha fallito. Su Telegram il destinatario deve prima aver premuto Avvia nel bot.</p></details>
+  </div>
+</div></section>
+
+<style>
+footer{background:var(--night);color:#bfb3d6;font-size:15px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between;align-items:center}
+footer a{color:#e9e2f7}
+</style>
+<footer class="band"><div class="wrap">
+  <span class="l-en">What's Next is free software under the <a href="https://github.com/Devengreys25/jellyfin-plugin-whatsnext/blob/main/LICENSE">GPL-3.0</a>. Not affiliated with the Jellyfin project.</span>
+  <span class="l-it">What's Next è software libero con licenza <a href="https://github.com/Devengreys25/jellyfin-plugin-whatsnext/blob/main/LICENSE">GPL-3.0</a>. Non è affiliato al progetto Jellyfin.</span>
+  <span><a href="https://github.com/Devengreys25/jellyfin-plugin-whatsnext">GitHub</a> · <a href="https://github.com/Devengreys25/jellyfin-plugin-whatsnext/releases"><span class="l-en">Releases</span><span class="l-it">Versioni</span></a> · <a href="https://github.com/Devengreys25/jellyfin-plugin-whatsnext/issues"><span class="l-en">Report a problem</span><span class="l-it">Segnala un problema</span></a></span>
+</div></footer>
+
+<script>
+{
+  const root = document.documentElement;
+  const setLang = l => {
+    root.lang = l;
+    document.getElementById('b-en').setAttribute('aria-pressed', l === 'en');
+    document.getElementById('b-it').setAttribute('aria-pressed', l === 'it');
+    try { localStorage.setItem('wn-lang', l); } catch (e) {}
+  };
+  let saved = null;
+  try { saved = localStorage.getItem('wn-lang'); } catch (e) {}
+  setLang(saved || ((navigator.language || 'en').toLowerCase().startsWith('it') ? 'it' : 'en'));
+  document.getElementById('b-en').addEventListener('click', () => setLang('en'));
+  document.getElementById('b-it').addEventListener('click', () => setLang('it'));
+
+  const btn = document.getElementById('copyRepo');
+  btn.addEventListener('click', async () => {
+    const was = btn.innerHTML;
+    try {
+      await navigator.clipboard.writeText(document.getElementById('repo').textContent);
+      btn.textContent = root.lang === 'it' ? 'Copiato' : 'Copied';
+    } catch (e) {
+      const r = document.createRange(); r.selectNodeContents(document.getElementById('repo'));
+      const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      btn.textContent = root.lang === 'it' ? 'Selezionato' : 'Selected';
+    }
+    setTimeout(() => { btn.innerHTML = was; }, 1800);
+  });
+
+  const gal = document.getElementById('gal');
+  const step = dir => {
+    const w = gal.querySelector('figure').getBoundingClientRect().width + 18;
+    gal.scrollBy({ left: dir * w, behavior: 'smooth' });
+  };
+  document.getElementById('prev').addEventListener('click', () => step(-1));
+  document.getElementById('next').addEventListener('click', () => step(1));
+  gal.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
+  });
+}
+</script>
+</body>
+</html>

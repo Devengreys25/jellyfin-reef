@@ -47,10 +47,10 @@ static Pick P(BaseItem item, string reason)
 NewsletterContent Sample(Texts t)
 {
     var it = t.Lang == "it";
-    var madoka1 = Film(
-        "Puella Magi Madoka Magica Parte 1: L'inizio della storia", 2012, ["Thriller", "Animazione", "Fantasy"], 131, 7.6f,
-        "Due studentesse, Madoka Kaname e Sayaka Miki, sono avvicinate da uno strano essere che promette di esaudire un desiderio in cambio di un contratto: diventare ragazze magiche e combattere le streghe.",
-        "Il film ripercorre la storia della serie televisiva narrata nei primi otto episodi.");
+    var paprika = Film(
+        "Paprika - Sognando un sogno", 2006, ["Animazione", "Fantascienza", "Thriller"], 90, 7.7f,
+        "Una macchina che permette di entrare nei sogni dei pazienti viene rubata, e la psicoterapeuta Atsuko Chiba, nei panni di Paprika, deve inseguire il ladro tra sogno e realtà.",
+        "Entra nei sogni.");
     var arrival = Film("Arrival", 2016, ["Fantascienza", "Dramma"], 116, 7.6f,
         "Quando dodici misteriose navi atterrano sulla Terra, la linguista Louise Banks guida una squadra di esperti per capire se gli alieni arrivano in pace.",
         "Perché sono qui?");
@@ -95,7 +95,7 @@ NewsletterContent Sample(Texts t)
     ];
     c.Picks =
     [
-        P(madoka1, string.Format(t.ReasonDirector, "Puella Magi Madoka Magica: Parte 3 - La storia della ribellione", "宮本幸裕")),
+        P(paprika, string.Format(t.ReasonSimilar, "Puella Magi Madoka Magica: Parte 3 - La storia della ribellione")),
         P(arrival, string.Format(t.ReasonDirector, "Dune - Parte due", "Denis Villeneuve")),
         P(dark, string.Format(t.ReasonSimilar, "Severance")),
     ];
