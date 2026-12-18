@@ -17,9 +17,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '10.0.x'
 
@@ -31,7 +31,7 @@ jobs:
           cp meta.json images/whats-next.png build/
           cd build && zip ../whats-next-dev.zip Jellyfin.Plugin.WhatsNext.dll meta.json whats-next.png
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: whats-next-dev
           path: whats-next-dev.zip
@@ -40,7 +40,7 @@ jobs:
       - name: Render sample emails
         run: dotnet run --project tools/EmailPreview -c Release -- email-samples
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: email-samples
           path: email-samples

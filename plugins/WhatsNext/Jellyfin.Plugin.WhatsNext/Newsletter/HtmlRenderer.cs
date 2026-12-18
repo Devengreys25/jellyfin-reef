@@ -38,8 +38,11 @@ public static partial class EmailLayout
             .Replace("{numero}", c.Picks.Count.ToString(CultureInfo.InvariantCulture), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The accent colour from the settings, or the default one if it isn't a valid #rrggbb.</summary>
-    public static string Accent(PluginConfiguration cfg) =>
-        HexColor().IsMatch(cfg.AccentColor ?? string.Empty) ? cfg.AccentColor.ToLowerInvariant() : "#7b5bd6";
+    public static string Accent(PluginConfiguration cfg)
+    {
+        var colour = cfg.AccentColor ?? string.Empty;
+        return HexColor().IsMatch(colour) ? colour.ToLowerInvariant() : "#7b5bd6";
+    }
 
     /// <summary>Mixes two #rrggbb colours: amount 0 = a, 1 = b.</summary>
     public static string Mix(string a, string b, double amount)
