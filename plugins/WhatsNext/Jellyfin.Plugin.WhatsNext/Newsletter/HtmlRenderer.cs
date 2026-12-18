@@ -257,10 +257,14 @@ public static class HtmlRenderer
             }
         }
 
+        var unsubscribe = c.UnsubscribeUrl is { } unsubUrl
+            ? $"{E(t.UnsubLine)} <a href=\"{E(unsubUrl)}\" style=\"color:{Muted};\">{E(t.UnsubLink)}</a>"
+            : E(t.UnsubNoLink);
         sb.Append(CultureInfo.InvariantCulture, $"""
 </td></tr>
 <tr><td style="padding:16px 28px;font-size:12px;color:{Muted};text-align:center;">
-{E(t.Footer)} · What's Next
+{E(t.Footer)} · What's Next<br>
+{unsubscribe}
 </td></tr></table></td></tr></table></body></html>
 """);
         return sb.ToString();
@@ -333,6 +337,8 @@ public static class HtmlRenderer
 
         Section(c.ThemeTitle, c.ThemeIntro, c.Themed);
         Section(t.AnniversariesTitle, t.AnniversariesIntro, c.Anniversaries);
+
+        sb.AppendLine().AppendLine("--").AppendLine(c.UnsubscribeUrl is { } u ? $"{t.UnsubLine} {t.UnsubLink}: {u}" : t.UnsubNoLink);
 
         return sb.ToString();
     }

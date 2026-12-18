@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net;
+using System.Net.Http;
 using System.Net.Mail;
 using System.Net.Mime;
 using System.Text;
@@ -20,6 +21,7 @@ using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.Movies;
 using MediaBrowser.Controller.Entities.TV;
 using MediaBrowser.Controller.Library;
+using MediaBrowser.Controller.Playlists;
 using MediaBrowser.Controller.TV;
 using MediaBrowser.Model.Drawing;
 using MediaBrowser.Model.Entities;
@@ -76,6 +78,9 @@ public sealed class NewsletterContent
     /// <summary>Gets or sets the films and series left halfway.</summary>
     public List<ContinueTitle> Continue { get; set; } = [];
 
+    /// <summary>Gets or sets the address of the unsubscribe page for this recipient, or null when there is none.</summary>
+    public string? UnsubscribeUrl { get; set; }
+
     /// <summary>Gets or sets the "in numbers" summary, or null.</summary>
     public WatchStats? Stats { get; set; }
 
@@ -95,6 +100,8 @@ public partial class NewsletterService
     private readonly ISimilarItemsManager _similar;
     private readonly IImageProcessor _images;
     private readonly ITVSeriesManager _tv;
+    private readonly IPlaylistManager _playlists;
+    private readonly IHttpClientFactory _http;
     private readonly ILogger<NewsletterService> _logger;
 
     public NewsletterService(
@@ -103,6 +110,8 @@ public partial class NewsletterService
         ISimilarItemsManager similar,
         IImageProcessor images,
         ITVSeriesManager tv,
+        IPlaylistManager playlists,
+        IHttpClientFactory http,
         ILogger<NewsletterService> logger)
     {
         _library = library;
@@ -110,6 +119,8 @@ public partial class NewsletterService
         _similar = similar;
         _images = images;
         _tv = tv;
+        _playlists = playlists;
+        _http = http;
         _logger = logger;
     }
 
@@ -123,24 +134,6 @@ public partial class NewsletterService
         var content = await BuildAsync(user, cfg, ct).ConfigureAwait(false);
         var posters = new PosterSet(this, inlineData: true);
         return await HtmlRenderer.RenderAsync(content, cfg, posters, ct).ConfigureAwait(false);
-    }
-
-    /// <summary>Builds and sends the email to a user, then remembers the recommended titles.</summary>
-    public async Task SendAsync(User user, string email, PluginConfiguration cfg, CancellationToken ct, bool recordHistory = true)
-    {
-        var content = await BuildAsync(user, cfg, ct).ConfigureAwait(false);
-        var posters = new PosterSet(this, inlineData: false);
-        var html = await HtmlRenderer.RenderAsync(content, cfg, posters, ct).ConfigureAwait(false);
-        var text = HtmlRenderer.RenderText(content);
-
-        await SendMailAsync(cfg, content.Texts, email, content.Subject, html, text, posters.Attachments, ct).ConfigureAwait(false);
-        _logger.LogInformation("What's Next sent to {Email} ({User}): {Count} titles", email, user.Username, content.Picks.Count);
-
-        if (recordHistory)
-        {
-            var sent = content.Picks.Concat(content.Themed).Select(p => p.Item.Id);
-            await UpdateHistoryAsync(user.Id, sent, cfg.AvoidRepeatWeeks).ConfigureAwait(false);
-        }
     }
 
     // ------------------------------------------------------------------ //
@@ -551,9 +544,10 @@ public partial class NewsletterService
         Texts t,
         string to,
         string subject,
-        string html,
+        string? html,
         string text,
         IReadOnlyDictionary<string, (byte[] Data, string Mime)> images,
+        string? unsubscribeUrl,
         CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(cfg.SmtpHost))
@@ -574,15 +568,25 @@ public partial class NewsletterService
             msg.To.Add(addr);
         }
 
-        msg.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(text, Encoding.UTF8, MediaTypeNames.Text.Plain));
-        var htmlView = AlternateView.CreateAlternateViewFromString(html, Encoding.UTF8, MediaTypeNames.Text.Html);
-        foreach (var (cid, img) in images)
+        // Lets Gmail, Outlook and others show their own "Unsubscribe" button, which works with one click (RFC 8058).
+        if (!string.IsNullOrEmpty(unsubscribeUrl))
         {
-            var res = new LinkedResource(new MemoryStream(img.Data), img.Mime) { ContentId = cid };
-            htmlView.LinkedResources.Add(res);
+            msg.Headers.Add("List-Unsubscribe", "<" + unsubscribeUrl + ">");
+            msg.Headers.Add("List-Unsubscribe-Post", "List-Unsubscribe=One-Click");
         }
 
-        msg.AlternateViews.Add(htmlView);
+        msg.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(text, Encoding.UTF8, MediaTypeNames.Text.Plain));
+        if (html is not null)
+        {
+            var htmlView = AlternateView.CreateAlternateViewFromString(html, Encoding.UTF8, MediaTypeNames.Text.Html);
+            foreach (var (cid, img) in images)
+            {
+                var res = new LinkedResource(new MemoryStream(img.Data), img.Mime) { ContentId = cid };
+                htmlView.LinkedResources.Add(res);
+            }
+
+            msg.AlternateViews.Add(htmlView);
+        }
 
         using var client = new SmtpClient(cfg.SmtpHost, cfg.SmtpPort) { EnableSsl = cfg.SmtpUseTls };
         if (!string.IsNullOrEmpty(cfg.SmtpUser))

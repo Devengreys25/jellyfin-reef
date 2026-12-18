@@ -80,6 +80,18 @@ public class Recipient
 
     /// <summary>Gets or sets a value indicating whether this user receives the email.</summary>
     public bool Enabled { get; set; }
+
+    /// <summary>Gets or sets the Telegram chat id the picks are sent to (empty = none).</summary>
+    public string TelegramChatId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the Discord webhook URL the picks are sent to (empty = none).</summary>
+    public string DiscordWebhook { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the ntfy topic the picks are sent to (empty = none).</summary>
+    public string NtfyTopic { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets when the user unsubscribed with the link in the email (UTC), or null.</summary>
+    public DateTime? UnsubscribedUtc { get; set; }
 }
 
 /// <summary>Plugin settings.</summary>
@@ -174,6 +186,36 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Gets or sets how many weeks must pass before a title can be recommended again.</summary>
     public int AvoidRepeatWeeks { get; set; } = 8;
+
+    /// <summary>Gets or sets a value indicating whether each user's playlist is filled with their picks at every send.</summary>
+    public bool UpdatePlaylist { get; set; } = true;
+
+    /// <summary>Gets or sets the name of the playlist. Empty = a name in the email language.</summary>
+    public string PlaylistName { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the address told when someone unsubscribes. Empty = the sender address.</summary>
+    public string AdminEmail { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the secret that signs the unsubscribe links. Made by the plugin; changing it voids old links.</summary>
+    public string UnsubscribeSecret { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets a value indicating whether the picks can also be sent on Telegram.</summary>
+    public bool TelegramEnabled { get; set; }
+
+    /// <summary>Gets or sets the token of the Telegram bot that sends the messages.</summary>
+    public string TelegramBotToken { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets a value indicating whether the picks can also be sent to Discord webhooks.</summary>
+    public bool DiscordEnabled { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the picks can also be sent to ntfy topics.</summary>
+    public bool NtfyEnabled { get; set; }
+
+    /// <summary>Gets or sets the ntfy server.</summary>
+    public string NtfyServer { get; set; } = "https://ntfy.sh";
+
+    /// <summary>Gets or sets the ntfy access token, for protected topics (optional).</summary>
+    public string NtfyToken { get; set; } = string.Empty;
 
     /// <summary>Gets or sets the recipients.</summary>
     public Recipient[] Recipients { get; set; } = [];

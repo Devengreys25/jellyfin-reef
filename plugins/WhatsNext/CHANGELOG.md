@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.3.0.0
+
+- Playlist: at every send, each user's playlist ("What's Next", or a name you choose) is filled with the titles just
+  recommended, so they are ready in the Jellyfin apps. A series goes in as its first unwatched episode.
+- Unsubscribe: every email has an unsubscribe link and supports the one-click "Unsubscribe" button of Gmail and other
+  mail apps (it needs the public address of Jellyfin). The recipient is switched off and you get an email about it.
+- Telegram, Discord and ntfy: the picks can also be sent there, besides email or instead of it. Each channel is switched
+  on in the settings, and each recipient gets their own destination. "Send test" tries every channel of a recipient.
+
 ## 2.2.0.0
 
 - Sequels, prequels and other films of a saga the user has already started are no longer recommended

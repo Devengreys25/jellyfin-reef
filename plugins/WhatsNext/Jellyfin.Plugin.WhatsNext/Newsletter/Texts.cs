@@ -49,6 +49,19 @@ public sealed class Texts
         ErrNoEmail = "Email address missing",
         ErrNothingSent = "No email was sent: check the SMTP settings and the server log.",
         Rewatch = "Worth a rewatch",
+        PlaylistName = "What's Next",
+        ErrNoChannel = "This recipient has no email address and no channel switched on.",
+        ErrNoTelegramToken = "Telegram bot token missing",
+        UnsubLine = "Don't want these emails any more?",
+        UnsubLink = "Unsubscribe",
+        UnsubNoLink = "To stop receiving these emails, reply to this message.",
+        UnsubPageTitle = "Unsubscribe from What's Next",
+        UnsubConfirm = "Stop sending the What's Next emails to {0}?",
+        UnsubButton = "Unsubscribe",
+        UnsubDone = "Done: {0} won't receive these emails any more.",
+        UnsubInvalid = "This link is not valid or has expired.",
+        AdminUnsubSubject = "What's Next: {0} unsubscribed",
+        AdminUnsubBody = "{0} ({1}) unsubscribed from the What's Next emails on {2}.\n\nYou can add them back in the plugin settings, under Recipients.",
         CustomIntro = "For the occasion, from your library.",
         ContinueTitle = "To finish",
         ContinueIntro = "Left halfway: pick up where you stopped.",
@@ -120,6 +133,19 @@ public sealed class Texts
         ErrNoEmail = "Indirizzo email mancante",
         ErrNothingSent = "Nessuna email inviata: controlla le impostazioni SMTP e il log del server.",
         Rewatch = "Da rivedere",
+        PlaylistName = "Da vedere",
+        ErrNoChannel = "Questo destinatario non ha né un indirizzo email né un canale attivo.",
+        ErrNoTelegramToken = "Manca il token del bot Telegram",
+        UnsubLine = "Non vuoi più ricevere queste email?",
+        UnsubLink = "Annulla l'iscrizione",
+        UnsubNoLink = "Per non ricevere più queste email, rispondi a questo messaggio.",
+        UnsubPageTitle = "Annulla l'iscrizione a What's Next",
+        UnsubConfirm = "Non inviare più le email di What's Next a {0}?",
+        UnsubButton = "Annulla l'iscrizione",
+        UnsubDone = "Fatto: {0} non riceverà più queste email.",
+        UnsubInvalid = "Questo link non è valido o è scaduto.",
+        AdminUnsubSubject = "What's Next: {0} ha annullato l'iscrizione",
+        AdminUnsubBody = "{0} ({1}) ha annullato l'iscrizione alle email di What's Next il {2}.\n\nPuoi riattivarlo nelle impostazioni del plugin, alla voce Destinatari.",
         CustomIntro = "Per l'occasione, dalla tua libreria.",
         ContinueTitle = "Da finire",
         ContinueIntro = "Lasciati a metà: riprendi da dove eri rimasto.",
@@ -219,6 +245,36 @@ public sealed class Texts
     public required string ErrNoEmail { get; init; }
 
     public required string ErrNothingSent { get; init; }
+
+    public required string PlaylistName { get; init; }
+
+    public required string ErrNoChannel { get; init; }
+
+    public required string ErrNoTelegramToken { get; init; }
+
+    public required string UnsubLine { get; init; }
+
+    public required string UnsubLink { get; init; }
+
+    public required string UnsubNoLink { get; init; }
+
+    public required string UnsubPageTitle { get; init; }
+
+    /// <summary>Gets the confirmation question; {0} = user name.</summary>
+    public required string UnsubConfirm { get; init; }
+
+    public required string UnsubButton { get; init; }
+
+    /// <summary>Gets the confirmation; {0} = user name.</summary>
+    public required string UnsubDone { get; init; }
+
+    public required string UnsubInvalid { get; init; }
+
+    /// <summary>Gets the subject of the notice to the administrator; {0} = user name.</summary>
+    public required string AdminUnsubSubject { get; init; }
+
+    /// <summary>Gets the notice to the administrator; {0} = user name, {1} = email, {2} = date.</summary>
+    public required string AdminUnsubBody { get; init; }
 
     /// <summary>Gets the line under the title of an occasion made in the settings without one of its own.</summary>
     public required string CustomIntro { get; init; }

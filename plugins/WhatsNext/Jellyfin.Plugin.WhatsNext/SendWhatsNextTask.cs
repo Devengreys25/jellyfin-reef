@@ -50,7 +50,7 @@ public class SendWhatsNextTask : IScheduledTask
         var pendingDue = SendState.Load().PendingDueUtc;
 
         var recipients = cfg.Recipients
-            .Where(r => r.Enabled && !string.IsNullOrWhiteSpace(r.Email) && Guid.TryParse(r.UserId, out _))
+            .Where(r => r.Enabled && NewsletterService.HasChannel(r, cfg) && Guid.TryParse(r.UserId, out _))
             .ToList();
         if (recipients.Count == 0)
         {
@@ -73,12 +73,12 @@ public class SendWhatsNextTask : IScheduledTask
 
             try
             {
-                await _service.SendAsync(user, r.Email, cfg, cancellationToken).ConfigureAwait(false);
+                await _service.SendAsync(user, r, cfg, cancellationToken).ConfigureAwait(false);
             }
             catch (Exception e) when (e is not OperationCanceledException)
             {
                 errors++;
-                _logger.LogError(e, "What's Next: sending to {Email} failed", r.Email);
+                _logger.LogError(e, "What's Next: sending to {User} failed", user.Username);
             }
 
             progress.Report(100.0 * (i + 1) / recipients.Count);

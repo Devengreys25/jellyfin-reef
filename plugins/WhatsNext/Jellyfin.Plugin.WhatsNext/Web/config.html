@@ -64,6 +64,13 @@
                     <input is="emby-input" type="text" id="PublicUrl" label="Public address of Jellyfin (optional)" data-i18n-label="publicUrl" />
                     <div class="fieldDescription" data-i18n="publicUrlHelp">E.g. https://jellyfin.example.com — adds an "Open in Jellyfin" button to each title.</div>
                 </div>
+                <div class="checkboxContainer">
+                    <label><input is="emby-checkbox" type="checkbox" id="UpdatePlaylist" /><span data-i18n="playlist">Put the picks in a playlist for each user</span></label>
+                    <div class="fieldDescription" data-i18n="playlistHelp">At every send the playlist is filled with the titles just recommended, so they are ready in the Jellyfin apps. A series goes in as its first unwatched episode.</div>
+                </div>
+                <div class="inputContainer" id="wpPlaylistBox" style="padding-left:2.2em;">
+                    <input is="emby-input" type="text" id="PlaylistName" label="Playlist name (empty = a name in the email language)" data-i18n-label="playlistName" />
+                </div>
 
                 <h2 style="margin-top:2em;" data-i18n="sectionsTitle">Email sections</h2>
 
@@ -142,6 +149,44 @@
                 </div>
                 <div class="inputContainer">
                     <input is="emby-input" type="text" id="FromName" label="Sender name" data-i18n-label="fromName" />
+                </div>
+                <div class="inputContainer">
+                    <input is="emby-input" type="text" id="AdminEmail" label="Address told when someone unsubscribes" data-i18n-label="adminEmail" />
+                    <div class="fieldDescription" data-i18n="adminEmailHelp">Every email has an unsubscribe link (and the "Unsubscribe" button of Gmail and other mail apps). It needs the public address of Jellyfin above, reachable from the internet. If empty, the notice goes to the sender address.</div>
+                </div>
+
+                <h2 style="margin-top:2em;" data-i18n="channelsTitle">Other channels</h2>
+                <div class="fieldDescription" style="margin-bottom:1em;" data-i18n="channelsHelp">Besides email, or instead of it. Switch a channel on here, then write each recipient's destination under their name above.</div>
+
+                <div class="checkboxContainer">
+                    <label><input is="emby-checkbox" type="checkbox" id="TelegramEnabled" /><span>Telegram</span></label>
+                </div>
+                <div id="wpTelegramBox" style="padding-left:2.2em;">
+                    <div class="inputContainer">
+                        <input is="emby-input" type="password" id="TelegramBotToken" label="Bot token" data-i18n-label="telegramToken" autocomplete="off" />
+                        <div class="fieldDescription" data-i18n="telegramHelp">Create a bot with @BotFather on Telegram and paste its token. Each recipient writes /start to the bot, then their chat id (a number, e.g. from @userinfobot) goes under their name.</div>
+                    </div>
+                </div>
+
+                <div class="checkboxContainer">
+                    <label><input is="emby-checkbox" type="checkbox" id="DiscordEnabled" /><span>Discord</span></label>
+                </div>
+                <div id="wpDiscordBox" style="padding-left:2.2em;">
+                    <div class="fieldDescription" style="margin-bottom:1em;" data-i18n="discordHelp">For each recipient, a webhook URL: in Discord, channel settings → Integrations → Webhooks → New webhook → Copy URL.</div>
+                </div>
+
+                <div class="checkboxContainer">
+                    <label><input is="emby-checkbox" type="checkbox" id="NtfyEnabled" /><span>ntfy</span></label>
+                </div>
+                <div id="wpNtfyBox" style="padding-left:2.2em;">
+                    <div class="inputContainer">
+                        <input is="emby-input" type="text" id="NtfyServer" label="ntfy server" data-i18n-label="ntfyServer" />
+                        <div class="fieldDescription" data-i18n="ntfyServerHelp">https://ntfy.sh, or the address of your own ntfy server.</div>
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="password" id="NtfyToken" label="Access token (optional)" data-i18n-label="ntfyToken" autocomplete="off" />
+                        <div class="fieldDescription" data-i18n="ntfyHelp">Only for protected topics. For each recipient, write the topic they subscribed to in the ntfy app.</div>
+                    </div>
                 </div>
 
                 <button is="emby-button" type="submit" class="raised button-submit block"><span data-i18n="save">Save</span></button>

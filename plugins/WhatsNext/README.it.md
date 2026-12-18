@@ -21,6 +21,9 @@ che non ha ancora visto**, scelti in base a cosa ha guardato di recente.
 - **Le tue occasioni**: spegni quelle già pronte che non vuoi e aggiungi le tue (un nome, i giorni e una collezione,
   un genere o una parola chiave da cui prendere i titoli).
 - **Niente ripetizioni**: un titolo già consigliato non torna per il numero di settimane che imposti.
+- **Playlist**: i consigli finiscono anche in una playlist di ogni utente, pronti nelle app di Jellyfin.
+- **Telegram, Discord e ntfy** oltre all'email (o al suo posto), ognuno da attivare e configurare nelle impostazioni.
+- **Link per annullare l'iscrizione** in ogni email, e il pulsante "Annulla iscrizione" di Gmail e delle altre app di posta.
 - **Italiano e inglese**, sia per la pagina delle impostazioni sia per le email.
 - **Privato**: legge solo la tua libreria Jellyfin. Nessun servizio esterno, nessuna chiave API, nessun account.
 
@@ -70,7 +73,13 @@ Lo script compila il plugin, toglie le versioni precedenti, lo installa e riavvi
 4. **Contenuto**: lingua dell'email, quanti titoli consigliare e dopo quante settimane un titolo può tornare.
 5. **Email (SMTP)**: il tuo account email. Con Gmail: `smtp.gmail.com`, porta `587`, STARTTLS attivo, il tuo indirizzo
    completo come utente e una [password per le app](https://myaccount.google.com/apppasswords) (serve la Verifica in due passaggi).
-6. **Salva**, poi **Anteprima** per vedere l'email in una nuova scheda e **Invia prova** per riceverla subito.
+6. **Altri canali** (facoltativo): attiva Telegram, Discord o ntfy, poi scrivi la destinazione di ogni destinatario
+   sotto il suo nome in Destinatari:
+   - *Telegram*: crea un bot con [@BotFather](https://t.me/BotFather) e incolla il suo token; ogni destinatario scrive
+     `/start` al bot, e il suo chat id (un numero, per esempio da @userinfobot) va sotto il suo nome.
+   - *Discord*: un URL webhook per destinatario (impostazioni del canale → Integrazioni → Webhook).
+   - *ntfy*: il server (`https://ntfy.sh` o il tuo), un token se il topic è protetto, e un topic per destinatario.
+7. **Salva**, poi **Anteprima** per vedere l'email in una nuova scheda e **Invia prova** per riceverla subito.
 
 Il plugin invia le email da solo all'ora scelta. Se a quell'ora il server è spento, partono quando Jellyfin viene
 riavviato (dopo un lungo periodo di spegnimento ne parte una sola; se la successiva è a meno di 12 ore, aspetta quella).

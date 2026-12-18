@@ -1,9 +1,11 @@
 const pluginId = 'b4ae6f9e-d438-4dd3-8150-4de92132b06d';
 
-const textFields = ['SmtpHost', 'SmtpUser', 'SmtpPassword', 'FromAddress', 'FromName', 'PublicUrl'];
+const textFields = ['SmtpHost', 'SmtpUser', 'SmtpPassword', 'FromAddress', 'FromName', 'PublicUrl', 'PlaylistName', 'AdminEmail', 'TelegramBotToken', 'NtfyServer', 'NtfyToken'];
 const numberFields = ['SmtpPort', 'DaysBack', 'Recommendations', 'AvoidRepeatWeeks', 'ContinueCount', 'ContinueIdleDays', 'AnniversaryCount'];
 // Checkboxes that are on unless the saved settings say otherwise
-const checkFields = ['SkipKnownSagas', 'SeasonalPicks', 'ContinueWatching', 'YearInReview', 'Anniversaries'];
+const checkFields = ['SkipKnownSagas', 'SeasonalPicks', 'ContinueWatching', 'YearInReview', 'Anniversaries', 'UpdatePlaylist'];
+// Channels: off unless switched on
+const channelFields = ['TelegramEnabled', 'DiscordEnabled', 'NtfyEnabled'];
 const statsValues = ['Off', 'EveryEmail', 'Monthly'];
 const sourceValues = ['Collection', 'Genre', 'Tag'];
 
@@ -116,6 +118,28 @@ const strings = {
             hobbit: 'Hobbit Day (22 Sep)',
             ghostbusters: 'Ghostbusters Day (8 Jun)'
         },
+        playlist: 'Put the picks in a playlist for each user',
+        playlistHelp: 'At every send the playlist is filled with the titles just recommended, so they are ready in the Jellyfin apps. A series goes in as its first unwatched episode.',
+        playlistName: 'Playlist name (empty = a name in the email language)',
+        adminEmail: 'Address told when someone unsubscribes',
+        adminEmailHelp: 'Every email has an unsubscribe link (and the "Unsubscribe" button of Gmail and other mail apps). It needs the public address of Jellyfin above, reachable from the internet. If empty, the notice goes to the sender address.',
+        channelsTitle: 'Other channels',
+        channelsHelp: 'Besides email, or instead of it. Switch a channel on here, then write each recipient\'s destination under their name above.',
+        telegramToken: 'Bot token',
+        telegramHelp: 'Create a bot with @BotFather on Telegram and paste its token. Each recipient writes /start to the bot, then their chat id (a number, e.g. from @userinfobot) goes under their name.',
+        discordHelp: 'For each recipient, a webhook URL: in Discord, channel settings → Integrations → Webhooks → New webhook → Copy URL.',
+        ntfyServer: 'ntfy server',
+        ntfyServerHelp: 'https://ntfy.sh, or the address of your own ntfy server.',
+        ntfyToken: 'Access token (optional)',
+        ntfyHelp: 'Only for protected topics. For each recipient, write the topic they subscribed to in the ntfy app.',
+        telegramChat: 'Telegram chat id',
+        discordWebhook: 'Discord webhook URL',
+        ntfyTopic: 'ntfy topic',
+        unsubscribed: 'Unsubscribed on {0}',
+        noChannelTitle: 'Nowhere to send',
+        noChannel: 'Write an email address, or switch on a channel and fill in its field.',
+        sentOn: 'Sent on: {0}.',
+        failedOn: 'Not sent on: {0}',
         save: 'Save',
         preview: 'Preview',
         sendTest: 'Send test',
@@ -225,6 +249,28 @@ const strings = {
             hobbit: 'Hobbit Day (22 set)',
             ghostbusters: 'Ghostbusters Day (8 giu)'
         },
+        playlist: 'Metti i consigli in una playlist per ogni utente',
+        playlistHelp: 'A ogni invio la playlist si riempie con i titoli appena consigliati, così sono pronti nelle app di Jellyfin. Una serie entra con il suo primo episodio non visto.',
+        playlistName: 'Nome della playlist (vuoto = un nome nella lingua dell\'email)',
+        adminEmail: 'Indirizzo da avvisare quando qualcuno si disiscrive',
+        adminEmailHelp: 'Ogni email ha un link per annullare l\'iscrizione (e il pulsante "Annulla iscrizione" di Gmail e delle altre app di posta). Serve l\'indirizzo pubblico di Jellyfin qui sopra, raggiungibile da internet. Se vuoto, l\'avviso va all\'indirizzo mittente.',
+        channelsTitle: 'Altri canali',
+        channelsHelp: 'Oltre all\'email, o al suo posto. Attiva qui un canale, poi scrivi la destinazione di ogni destinatario sotto il suo nome, più in alto.',
+        telegramToken: 'Token del bot',
+        telegramHelp: 'Crea un bot con @BotFather su Telegram e incolla il suo token. Ogni destinatario scrive /start al bot; poi il suo chat id (un numero, per esempio da @userinfobot) va sotto il suo nome.',
+        discordHelp: 'Per ogni destinatario, un URL webhook: in Discord, impostazioni del canale → Integrazioni → Webhook → Nuovo webhook → Copia URL.',
+        ntfyServer: 'Server ntfy',
+        ntfyServerHelp: 'https://ntfy.sh, oppure l\'indirizzo del tuo server ntfy.',
+        ntfyToken: 'Token di accesso (facoltativo)',
+        ntfyHelp: 'Solo per i topic protetti. Per ogni destinatario, scrivi il topic a cui si è iscritto nell\'app ntfy.',
+        telegramChat: 'Chat id Telegram',
+        discordWebhook: 'URL webhook Discord',
+        ntfyTopic: 'Topic ntfy',
+        unsubscribed: 'Disiscritto il {0}',
+        noChannelTitle: 'Nessuna destinazione',
+        noChannel: 'Scrivi un indirizzo email, oppure attiva un canale e compila il suo campo.',
+        sentOn: 'Inviata su: {0}.',
+        failedOn: 'Non inviata su: {0}',
         save: 'Salva',
         preview: 'Anteprima',
         sendTest: 'Invia prova',
@@ -340,17 +386,33 @@ function normId(id) {
     return String(id || '').replace(/-/g, '').toLowerCase();
 }
 
+function formatDate(iso) {
+    const d = new Date(iso);
+    return `${d.getDate()} ${S.monthNames[d.getMonth()]} ${d.getFullYear()}`;
+}
+
 function renderRecipients(view, users, recipients) {
     const byId = {};
     (recipients || []).forEach(r => { byId[normId(r.UserId)] = r; });
     view.querySelector('#wpRecipients').innerHTML = users.map(u => {
         const r = byId[normId(u.Id)] || {};
+        const unsub = r.UnsubscribedUtc && !r.Enabled
+            ? `<div class="fieldDescription" style="width:100%;margin:0 0 0 2.6em;">${escapeHtml(fmt(S.unsubscribed, formatDate(r.UnsubscribedUtc)))}</div>`
+            : '';
         return `
-<div class="wpRecipient" data-userid="${escapeHtml(u.Id)}" style="display:flex;flex-wrap:wrap;align-items:center;gap:.8em;padding:.6em 0;border-bottom:1px solid rgba(128,128,128,.25);">
-  <label style="min-width:11em;"><input is="emby-checkbox" type="checkbox" class="wpEnabled" ${r.Enabled ? 'checked' : ''} /><span>${escapeHtml(u.Name)}</span></label>
-  <input is="emby-input" type="email" class="wpEmail" placeholder="${escapeHtml(S.emailPlaceholder)}" value="${escapeHtml(r.Email)}" style="flex:1;min-width:14em;" />
-  <button is="emby-button" type="button" class="raised wpPreview"><span>${escapeHtml(S.preview)}</span></button>
-  <button is="emby-button" type="button" class="raised wpSend"><span>${escapeHtml(S.sendTest)}</span></button>
+<div class="wpRecipient" data-userid="${escapeHtml(u.Id)}" data-unsub="${escapeHtml(r.UnsubscribedUtc || '')}" style="padding:.6em 0;border-bottom:1px solid rgba(128,128,128,.25);">
+  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:.8em;">
+    <label style="min-width:11em;"><input is="emby-checkbox" type="checkbox" class="wpEnabled" ${r.Enabled ? 'checked' : ''} /><span>${escapeHtml(u.Name)}</span></label>
+    <input is="emby-input" type="email" class="wpEmail" placeholder="${escapeHtml(S.emailPlaceholder)}" value="${escapeHtml(r.Email)}" style="flex:1;min-width:14em;" />
+    <button is="emby-button" type="button" class="raised wpPreview"><span>${escapeHtml(S.preview)}</span></button>
+    <button is="emby-button" type="button" class="raised wpSend"><span>${escapeHtml(S.sendTest)}</span></button>
+    ${unsub}
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:.8em;margin:.5em 0 0 2.6em;">
+    <input is="emby-input" type="text" class="wpTelegram wpCh-TelegramEnabled" placeholder="${escapeHtml(S.telegramChat)}" value="${escapeHtml(r.TelegramChatId)}" style="min-width:12em;" />
+    <input is="emby-input" type="text" class="wpDiscord wpCh-DiscordEnabled" placeholder="${escapeHtml(S.discordWebhook)}" value="${escapeHtml(r.DiscordWebhook)}" style="flex:1;min-width:16em;" />
+    <input is="emby-input" type="text" class="wpNtfy wpCh-NtfyEnabled" placeholder="${escapeHtml(S.ntfyTopic)}" value="${escapeHtml(r.NtfyTopic)}" style="min-width:10em;" />
+  </div>
 </div>`;
     }).join('');
 }
@@ -375,6 +437,12 @@ function toggleBoxes(view) {
     view.querySelector('#wpContinueBox').style.display = view.querySelector('#ContinueWatching').checked ? '' : 'none';
     view.querySelector('#wpAnniversaryBox').style.display = view.querySelector('#Anniversaries').checked ? '' : 'none';
     view.querySelector('#wpOccasionsBox').style.display = view.querySelector('#SeasonalPicks').checked ? '' : 'none';
+    view.querySelector('#wpPlaylistBox').style.display = view.querySelector('#UpdatePlaylist').checked ? '' : 'none';
+    [['TelegramEnabled', '#wpTelegramBox'], ['DiscordEnabled', '#wpDiscordBox'], ['NtfyEnabled', '#wpNtfyBox']].forEach(([field, box]) => {
+        const on = view.querySelector('#' + field).checked;
+        view.querySelector(box).style.display = on ? '' : 'none';
+        view.querySelectorAll('.wpCh-' + field).forEach(el => { el.style.display = on ? '' : 'none'; });
+    });
 }
 
 function renderBuiltInOccasions(view, disabled) {
@@ -474,11 +542,20 @@ function readForm(view, config) {
     config.LibraryIds = Array.from(view.querySelectorAll('.wpLibrary'))
         .filter(cb => cb.checked)
         .map(cb => cb.dataset.id);
-    config.Recipients = Array.from(view.querySelectorAll('.wpRecipient')).map(row => ({
-        UserId: row.dataset.userid,
-        Email: row.querySelector('.wpEmail').value.trim(),
-        Enabled: row.querySelector('.wpEnabled').checked
-    }));
+    channelFields.forEach(f => { config[f] = view.querySelector('#' + f).checked; });
+    config.Recipients = Array.from(view.querySelectorAll('.wpRecipient')).map(row => {
+        const enabled = row.querySelector('.wpEnabled').checked;
+        return {
+            UserId: row.dataset.userid,
+            Email: row.querySelector('.wpEmail').value.trim(),
+            Enabled: enabled,
+            TelegramChatId: row.querySelector('.wpTelegram').value.trim(),
+            DiscordWebhook: row.querySelector('.wpDiscord').value.trim(),
+            NtfyTopic: row.querySelector('.wpNtfy').value.trim(),
+            // Ticking the user again means they are back: forget the unsubscription
+            UnsubscribedUtc: enabled ? null : (row.dataset.unsub || null)
+        };
+    });
     return config;
 }
 
@@ -496,6 +573,7 @@ function load(view) {
         view.querySelector('#SmtpUseTls').checked = !!config.SmtpUseTls;
         view.querySelector('#AutoHistory').checked = config.AutoHistory !== false;
         checkFields.forEach(f => { view.querySelector('#' + f).checked = config[f] !== false; });
+        channelFields.forEach(f => { view.querySelector('#' + f).checked = !!config[f]; });
         view.querySelector('#Stats').value = enumName(config.Stats, statsValues, 'Monthly');
         sources.collections = (collections && collections.Items) || [];
         sources.genres = (genres && genres.Items) || [];
@@ -509,6 +587,7 @@ function load(view) {
         updateNextSend(view);
         updateHistoryBox(view);
         renderRecipients(view, users, config.Recipients);
+        toggleBoxes(view);
         renderLibraries(view, folders, config.LibraryIds);
         loadStatus(view);
         Dashboard.hideLoadingMsg();
@@ -553,20 +632,30 @@ function preview(view, userId) {
 }
 
 function sendTest(view, row) {
-    const email = row.querySelector('.wpEmail').value.trim();
-    if (!email) {
-        Dashboard.alert({ title: S.missingEmailTitle, message: S.missingEmail });
+    const on = f => view.querySelector('#' + f).checked;
+    const filled = cls => row.querySelector(cls).value.trim() !== '';
+    const hasChannel = filled('.wpEmail')
+        || (on('TelegramEnabled') && filled('.wpTelegram'))
+        || (on('DiscordEnabled') && filled('.wpDiscord'))
+        || (on('NtfyEnabled') && filled('.wpNtfy'));
+    if (!hasChannel) {
+        Dashboard.alert({ title: S.noChannelTitle, message: S.noChannel });
         return;
     }
     save(view, true).then(() => {
         Dashboard.showLoadingMsg();
         return ApiClient.ajax({
             type: 'POST',
-            url: ApiClient.getUrl('WhatsNext/Send/' + row.dataset.userid, { email: email })
+            url: ApiClient.getUrl('WhatsNext/Send/' + row.dataset.userid),
+            dataType: 'json'
         });
-    }).then(() => {
+    }).then(res => {
         Dashboard.hideLoadingMsg();
-        Dashboard.alert({ title: S.sentTitle, message: fmt(S.sent, email) });
+        const sent = (res && (res.Sent || res.sent)) || [];
+        const failed = (res && (res.Failed || res.failed)) || [];
+        let message = fmt(S.sentOn, sent.join(', '));
+        if (failed.length) { message += '\n' + fmt(S.failedOn, failed.join(' · ')); }
+        Dashboard.alert({ title: S.sentTitle, message: message });
     }).catch(err => {
         Dashboard.hideLoadingMsg();
         const show = msg => Dashboard.alert({ title: S.sendFailed, message: msg || S.checkSmtp });
@@ -589,7 +678,8 @@ export default function (view) {
 
     ['#Frequency', '#SendDay', '#SendHour'].forEach(id => view.querySelector(id).addEventListener('change', () => updateNextSend(view)));
     view.querySelector('#AutoHistory').addEventListener('change', () => updateHistoryBox(view));
-    ['#ContinueWatching', '#Anniversaries', '#SeasonalPicks'].forEach(id => view.querySelector(id).addEventListener('change', () => toggleBoxes(view)));
+    ['#ContinueWatching', '#Anniversaries', '#SeasonalPicks', '#UpdatePlaylist', '#TelegramEnabled', '#DiscordEnabled', '#NtfyEnabled']
+        .forEach(id => view.querySelector(id).addEventListener('change', () => toggleBoxes(view)));
 
     // Custom occasions: add, remove, and switch the value field when the source changes
     view.querySelector('#wpAddCustom').addEventListener('click', () => {

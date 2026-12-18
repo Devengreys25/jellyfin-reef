@@ -21,6 +21,9 @@ haven't watched yet**, picked from what they watched recently.
 - **Your own occasions**: switch off the built-in ones you don't want and add yours (a name, the days, and a collection,
   genre or keyword to take the titles from).
 - **No repeats**: a title that was recommended doesn't come back for a number of weeks you set.
+- **Playlist**: the picks also land in a playlist of each user, ready in the Jellyfin apps.
+- **Telegram, Discord and ntfy** as well as email (or instead of it), each switched on and set up in the settings.
+- **Unsubscribe link** in every email, and the one-click "Unsubscribe" button of Gmail and other mail apps.
 - **English and Italian**, for both the settings page and the emails.
 - **Private**: it only reads your Jellyfin library. No external services, no API keys, no accounts.
 
@@ -70,7 +73,13 @@ The script builds the plugin, removes older versions, installs it and restarts J
 4. **Content**: the email language, how many titles, and after how many weeks a title can come back.
 5. **Email (SMTP)**: your email account. With Gmail: `smtp.gmail.com`, port `587`, STARTTLS on, your full address as
    user and an [app password](https://myaccount.google.com/apppasswords) (it needs 2-Step Verification).
-6. **Save**, then **Preview** to see the email in a new tab and **Send test** to get it right away.
+6. **Other channels** (optional): switch on Telegram, Discord or ntfy, then write each recipient's destination under
+   their name in Recipients:
+   - *Telegram*: create a bot with [@BotFather](https://t.me/BotFather) and paste its token; each recipient writes
+     `/start` to the bot, and their chat id (a number, e.g. from @userinfobot) goes under their name.
+   - *Discord*: a webhook URL per recipient (channel settings → Integrations → Webhooks).
+   - *ntfy*: the server (`https://ntfy.sh` or your own), an access token if the topic is protected, and a topic per recipient.
+7. **Save**, then **Preview** to see the email in a new tab and **Send test** to get it right away.
 
 The plugin sends the emails at the chosen time by itself. If the server is off then, they go out when Jellyfin starts
 again (after a long time off, just one email; if the next one is less than 12 hours away, it waits for that). If sending
