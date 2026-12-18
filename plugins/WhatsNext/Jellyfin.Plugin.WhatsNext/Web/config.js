@@ -24,6 +24,10 @@ const strings = {
         day: 'Day',
         time: 'Time',
         nextSend: 'Next email: {0}',
+        lastSent: 'Last email: {0}.',
+        neverSent: 'No email sent on schedule yet.',
+        overdue: 'A scheduled email has not gone out yet: it will be sent when Jellyfin next starts, or retried within the hour if sending failed.',
+        catchUpHelp: 'If the server is off at that time, the email goes out when Jellyfin starts again.',
         recipientsTitle: 'Recipients',
         recipientsHelp: 'Tick the users who should get the email and write their address. "Preview" and "Send test" save the settings first; a test send does not count towards the titles already recommended.',
         librariesTitle: 'Libraries to pick titles from',
@@ -81,6 +85,10 @@ const strings = {
         day: 'Giorno',
         time: 'Ora',
         nextSend: 'Prossimo invio: {0}',
+        lastSent: 'Ultimo invio: {0}.',
+        neverSent: 'Nessun invio programmato ancora.',
+        overdue: 'Un invio programmato non è ancora partito: partirà al prossimo avvio di Jellyfin, oppure entro un\'ora se l\'invio non è riuscito.',
+        catchUpHelp: 'Se a quell\'ora il server è spento, l\'email parte quando Jellyfin viene riavviato.',
         recipientsTitle: 'Destinatari',
         recipientsHelp: 'Spunta gli utenti che devono ricevere l\'email e scrivi il loro indirizzo. "Anteprima" e "Invia prova" salvano prima le impostazioni; l\'invio di prova non conta per i titoli già consigliati.',
         librariesTitle: 'Librerie da cui scegliere i titoli',
@@ -199,6 +207,25 @@ function updateNextSend(view) {
     }
 }
 
+// Shows when the last scheduled email went out, and whether a missed one is about to go out.
+function loadStatus(view) {
+    const box = view.querySelector('#wpStatus');
+    ApiClient.ajax({ type: 'GET', url: ApiClient.getUrl('WhatsNext/Status'), dataType: 'json' }).then(st => {
+        const last = st.LastSentUtc || st.lastSentUtc;
+        const overdue = st.Overdue ?? st.overdue;
+        let text;
+        if (last) {
+            const d = new Date(last);
+            text = fmt(S.lastSent, S.formatDate(S.dayNames[d.getDay()], d.getDate(), S.monthNames[d.getMonth()], pad(d.getHours()) + ':' + pad(d.getMinutes())));
+        } else {
+            text = S.neverSent;
+        }
+        box.textContent = text + ' ' + (overdue ? S.overdue : S.catchUpHelp);
+    }).catch(() => {
+        box.textContent = S.catchUpHelp;
+    });
+}
+
 function updateHistoryBox(view) {
     view.querySelector('#wpDaysBackBox').style.display = view.querySelector('#AutoHistory').checked ? 'none' : '';
 }
@@ -277,6 +304,7 @@ function load(view) {
         updateHistoryBox(view);
         renderRecipients(view, users, config.Recipients);
         renderLibraries(view, folders, config.LibraryIds);
+        loadStatus(view);
         Dashboard.hideLoadingMsg();
     }).catch(() => {
         Dashboard.hideLoadingMsg();

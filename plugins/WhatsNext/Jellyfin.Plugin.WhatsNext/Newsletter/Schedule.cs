@@ -56,12 +56,47 @@ public static class Schedule
         return d.AddHours(Hour(cfg));
     }
 
-    /// <summary>Start (UTC) of the period the email covers.</summary>
+    /// <summary>
+    /// The most recent scheduled time at or before <paramref name="localNow"/>, or null if there is none
+    /// in the last two months.
+    /// </summary>
+    public static DateTime? LatestDue(DateTime localNow, PluginConfiguration cfg)
+    {
+        var d = localNow.Date;
+        for (var i = 0; i < 62; i++)
+        {
+            if (IsSendDay(d, cfg))
+            {
+                var at = d.AddHours(Hour(cfg));
+                if (at <= localNow)
+                {
+                    return at;
+                }
+            }
+
+            d = d.AddDays(-1);
+        }
+
+        return null;
+    }
+
+    /// <summary>Identifies the schedule, to notice when it is changed in the settings.</summary>
+    public static string Key(PluginConfiguration cfg) => $"{cfg.Frequency}|{cfg.SendDay}|{Hour(cfg)}";
+
+    /// <summary>
+    /// Start (UTC) of the period the email covers: the last scheduled send (which may have been late,
+    /// if the server was off), or the previous scheduled time when there is no record of one.
+    /// </summary>
     public static DateTime HistoryStartUtc(DateTime utcNow, PluginConfiguration cfg)
     {
         if (!cfg.AutoHistory)
         {
             return utcNow.AddDays(-Math.Max(1, cfg.DaysBack));
+        }
+
+        if (SendState.Load().LastSentUtc is { } last && last < utcNow && last > utcNow.AddDays(-62))
+        {
+            return last;
         }
 
         return PreviousSend(utcNow.ToLocalTime(), cfg).ToUniversalTime();

@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.1.0.0
+
+- A missed email is no longer lost: if the server is off (or Jellyfin is stopped) at the scheduled time,
+  the email goes out when Jellyfin starts again. After a long time off, only one email is sent.
+- If the next regular email is less than 12 hours away, a missed one is skipped and the next one covers the whole period.
+- If sending fails (for example the mail server can't be reached), it is retried every hour until it works.
+- The email covers the time since the last one actually sent.
+- The settings page shows when the last email went out.
+- The task in Scheduled Tasks no longer has a trigger of its own: the plugin starts it on schedule.
+  Running it by hand still sends right away.
+
 ## 2.0.0.0
 
 First public release, under the new name **What's Next** (previously "Newsletter settimanale", Italian only).

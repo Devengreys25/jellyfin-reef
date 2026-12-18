@@ -11,6 +11,6 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
     public void RegisterServices(IServiceCollection serviceCollection, IServerApplicationHost applicationHost)
     {
         serviceCollection.AddSingleton<NewsletterService>();
-        serviceCollection.AddHostedService<ScheduleSync>();
+        serviceCollection.AddHostedService<SendScheduler>();
     }
 }

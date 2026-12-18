@@ -12,6 +12,7 @@ haven't watched yet**, picked from what they watched recently.
 - **Only unwatched titles**: a series counts as watched as soon as one episode is, so half-watched shows are not suggested again.
 - **Your libraries, your choice**: pick which libraries the recommendations come from (for example only *Movies* and *TV shows*).
 - **Your schedule**: every week, twice a month or once a month, on the day and at the time you choose.
+  If the server is off at that time, the email goes out when Jellyfin starts again.
 - **No repeats**: a title that was recommended doesn't come back for a number of weeks you set.
 - **English and Italian**, for both the settings page and the emails.
 - **Private**: it only reads your Jellyfin library. No external services, no API keys, no accounts.
@@ -64,8 +65,10 @@ The script builds the plugin, removes older versions, installs it and restarts J
    user and an [app password](https://myaccount.google.com/apppasswords) (it needs 2-Step Verification).
 6. **Save**, then **Preview** to see the email in a new tab and **Send test** to get it right away.
 
-The scheduled task *Send What's Next emails* (Dashboard → Scheduled Tasks) follows these settings by itself. Running it by
-hand sends the emails at once.
+The plugin sends the emails at the chosen time by itself. If the server is off then, they go out when Jellyfin starts
+again (after a long time off, just one email; if the next one is less than 12 hours away, it waits for that). If sending
+fails, it tries again every hour. The settings page shows when the last email went out. The task *Send What's Next
+emails* (Dashboard → Scheduled Tasks) has no trigger of its own: run it by hand to send the emails at once.
 
 ## How the picks are made
 

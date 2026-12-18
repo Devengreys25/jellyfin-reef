@@ -31,6 +31,27 @@ public class WhatsNextController : ControllerBase
         _logger = logger;
     }
 
+    /// <summary>When the emails were last sent on schedule, and whether a scheduled one has not gone out yet.</summary>
+    [HttpGet("Status")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public ActionResult Status()
+    {
+        var cfg = Plugin.Instance?.Configuration;
+        if (cfg is null)
+        {
+            return NotFound();
+        }
+
+        var st = SendState.Load();
+        var now = DateTime.Now;
+        return Ok(new
+        {
+            LastSentUtc = st.LastSentUtc,
+            Overdue = SendScheduler.IsDue(cfg, st, DateTime.UtcNow, now),
+            NextUtc = Schedule.NextSend(now, cfg).ToUniversalTime(),
+        });
+    }
+
     /// <summary>Returns the HTML preview of the email for a user (sends nothing).</summary>
     [HttpGet("Preview/{userId}")]
     [ProducesResponseType(StatusCodes.Status200OK)]

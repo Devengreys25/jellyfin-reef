@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Jellyfin.Plugin.WhatsNext.Configuration;
 using Jellyfin.Plugin.WhatsNext.Newsletter;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Model.Tasks;
@@ -12,8 +11,9 @@ using Microsoft.Extensions.Logging;
 namespace Jellyfin.Plugin.WhatsNext;
 
 /// <summary>
-/// Scheduled task: sends the email to every enabled recipient.
-/// Day, time and frequency are chosen in the plugin settings (see <see cref="ScheduleSync"/>).
+/// The "send" task: emails every enabled recipient. It has no trigger of its own: <see cref="SendScheduler"/>
+/// starts it on the schedule chosen in the settings (and catches up on missed sends). Started by hand
+/// from Scheduled Tasks, it sends right away and leaves the schedule as it is.
 /// </summary>
 public class SendWhatsNextTask : IScheduledTask
 {
@@ -46,18 +46,8 @@ public class SendWhatsNextTask : IScheduledTask
             return;
         }
 
-        // The task runs every week on the chosen day; with "twice a month" or "once a month" the
-        // other weeks are skipped. Starting it by hand at any other time sends right away.
-        var localNow = DateTime.Now;
-        var looksScheduled = localNow.DayOfWeek == cfg.SendDay && Math.Abs(localNow.Hour - Schedule.Hour(cfg)) <= 1;
-        if (looksScheduled && !Schedule.IsSendDay(localNow, cfg))
-        {
-            _logger.LogInformation(
-                "What's Next: nothing due today ({Frequency}); next send {Next}",
-                cfg.Frequency,
-                Schedule.NextSend(localNow, cfg));
-            return;
-        }
+        // Set by the scheduler when it starts a scheduled send; null when the task is started by hand.
+        var pendingDue = SendState.Load().PendingDueUtc;
 
         var recipients = cfg.Recipients
             .Where(r => r.Enabled && !string.IsNullOrWhiteSpace(r.Email) && Guid.TryParse(r.UserId, out _))
@@ -65,6 +55,7 @@ public class SendWhatsNextTask : IScheduledTask
         if (recipients.Count == 0)
         {
             _logger.LogInformation("What's Next: no enabled recipients, nothing to send");
+            MarkSent(pendingDue);
             return;
         }
 
@@ -95,20 +86,33 @@ public class SendWhatsNextTask : IScheduledTask
 
         if (errors == recipients.Count)
         {
+            // Nothing went out: the scheduler tries again in an hour.
             throw new InvalidOperationException(Texts.For(cfg.EmailLanguage).ErrNothingSent);
         }
+
+        MarkSent(pendingDue);
     }
 
-    public IEnumerable<TaskTriggerInfo> GetDefaultTriggers()
+    /// <summary>Records a scheduled send as done, so the next email covers the time from now.</summary>
+    private static void MarkSent(DateTime? due)
     {
-        return [TriggerFor(Plugin.Instance?.Configuration ?? new PluginConfiguration())];
+        if (due is null)
+        {
+            return;
+        }
+
+        SendState.Update(st =>
+        {
+            if (st.LastDueUtc is null || due > st.LastDueUtc)
+            {
+                st.LastDueUtc = due;
+            }
+
+            st.LastSentUtc = DateTime.UtcNow;
+            st.PendingDueUtc = null;
+        });
     }
 
-    /// <summary>The weekly trigger matching the settings (day and time).</summary>
-    internal static TaskTriggerInfo TriggerFor(PluginConfiguration cfg) => new()
-    {
-        Type = TaskTriggerInfoType.WeeklyTrigger,
-        DayOfWeek = cfg.SendDay,
-        TimeOfDayTicks = TimeSpan.FromHours(Schedule.Hour(cfg)).Ticks,
-    };
+    /// <summary>No trigger: <see cref="SendScheduler"/> starts the task.</summary>
+    public IEnumerable<TaskTriggerInfo> GetDefaultTriggers() => [];
 }

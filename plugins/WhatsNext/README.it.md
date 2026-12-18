@@ -12,6 +12,7 @@ che non ha ancora visto**, scelti in base a cosa ha guardato di recente.
 - **Solo titoli non visti**: una serie conta come vista appena se ne è visto un episodio, quindi le serie lasciate a metà non vengono riproposte.
 - **Le librerie le scegli tu**: indichi da quali librerie prendere i consigli (per esempio solo *Film* e *Serie TV*).
 - **Il calendario lo scegli tu**: ogni settimana, due volte al mese o una volta al mese, nel giorno e all'ora che vuoi.
+  Se a quell'ora il server è spento, l'email parte quando Jellyfin viene riavviato.
 - **Niente ripetizioni**: un titolo già consigliato non torna per il numero di settimane che imposti.
 - **Italiano e inglese**, sia per la pagina delle impostazioni sia per le email.
 - **Privato**: legge solo la tua libreria Jellyfin. Nessun servizio esterno, nessuna chiave API, nessun account.
@@ -64,8 +65,11 @@ Lo script compila il plugin, toglie le versioni precedenti, lo installa e riavvi
    completo come utente e una [password per le app](https://myaccount.google.com/apppasswords) (serve la Verifica in due passaggi).
 6. **Salva**, poi **Anteprima** per vedere l'email in una nuova scheda e **Invia prova** per riceverla subito.
 
-L'attività pianificata *Invia le email di What's Next* (Pannello di controllo → Attività pianificate) segue da sola queste
-impostazioni. Se la lanci a mano, le email partono subito.
+Il plugin invia le email da solo all'ora scelta. Se a quell'ora il server è spento, partono quando Jellyfin viene
+riavviato (dopo un lungo periodo di spegnimento ne parte una sola; se la successiva è a meno di 12 ore, aspetta quella).
+Se l'invio non riesce, riprova ogni ora. La pagina delle impostazioni mostra quando è partito l'ultimo invio.
+L'attività *Invia le email di What's Next* (Pannello di controllo → Attività pianificate) non ha un orario suo:
+lanciala a mano per inviare subito.
 
 ## Come vengono scelti i titoli
 

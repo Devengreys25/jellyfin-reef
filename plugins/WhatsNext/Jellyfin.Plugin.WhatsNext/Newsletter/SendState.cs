@@ -1,0 +1,73 @@
+using System;
+using System.IO;
+using System.Text.Json;
+
+namespace Jellyfin.Plugin.WhatsNext.Newsletter;
+
+/// <summary>
+/// What the scheduler remembers between restarts (state.json in the plugin's data folder).
+/// </summary>
+public sealed class SendState
+{
+    private static readonly object Lock = new();
+
+    /// <summary>Gets or sets the scheduled time (UTC) that was last handled: sent, or skipped on purpose.</summary>
+    public DateTime? LastDueUtc { get; set; }
+
+    /// <summary>Gets or sets when the emails were last sent on schedule (UTC). The next email covers the time since.</summary>
+    public DateTime? LastSentUtc { get; set; }
+
+    /// <summary>Gets or sets the scheduled time (UTC) of a send that was started but has not succeeded yet.</summary>
+    public DateTime? PendingDueUtc { get; set; }
+
+    /// <summary>Gets or sets when a scheduled send was last started (UTC), to wait before retrying a failed one.</summary>
+    public DateTime? LastAttemptUtc { get; set; }
+
+    /// <summary>Gets or sets the schedule (frequency, day, hour) the state refers to.</summary>
+    public string? ScheduleKey { get; set; }
+
+    public static SendState Load()
+    {
+        lock (Lock)
+        {
+            return Read();
+        }
+    }
+
+    /// <summary>Reads, changes and writes the state in one step.</summary>
+    public static SendState Update(Action<SendState> change)
+    {
+        lock (Lock)
+        {
+            var state = Read();
+            change(state);
+            try
+            {
+                File.WriteAllText(Storage.File("state.json"), JsonSerializer.Serialize(state));
+            }
+            catch (IOException)
+            {
+                // Next check tries again.
+            }
+
+            return state;
+        }
+    }
+
+    private static SendState Read()
+    {
+        try
+        {
+            var path = Storage.File("state.json");
+            if (File.Exists(path))
+            {
+                return JsonSerializer.Deserialize<SendState>(File.ReadAllText(path)) ?? new SendState();
+            }
+        }
+        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException)
+        {
+        }
+
+        return new SendState();
+    }
+}
