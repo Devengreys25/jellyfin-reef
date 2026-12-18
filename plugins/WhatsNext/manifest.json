@@ -3,6 +3,14 @@
     "guid": "b4ae6f9e-d438-4dd3-8150-4de92132b06d",
     "versions": [
       {
+        "version": "2.2.0.0",
+        "changelog": "- Sequels, prequels and other films of a saga the user has already started are no longer recommended\n  (sagas come from the TMDB collection in the metadata). It can be turned off in the settings.\n- Themed picks: when a holiday or a film day comes before the next email, a section with up to 3 titles for it\n  is added. Christmas, Halloween and Valentine's Day (found by TMDB keywords); Star Wars Day, Back to the Future Day,\n  Groundhog Day, Back to Hogwarts, Hobbit Day and Ghostbusters Day (found by TMDB saga). Unseen titles come first,\n  seen ones are offered as a rewatch. It can be turned off in the settings.\n- Each built-in occasion can be switched off, and you can add your own occasions in the settings: a name, the days,\n  and where the titles come from (one of your collections, a genre or a TMDB keyword).\n- New section \"To finish\": films started and series with a next episode, left for a few days (how many titles and\n  after how many days can be set).\n- New \"in numbers\" summary: films, episodes, hours, favourite genres and most watched series. Once a month by default\n  (in the first email of the month, for the month before), in every email, or never; plus a year in review in the\n  first email of January.\n- New section \"Anniversaries\": films in your library that turn 10, 20, 25, 30… years before the next email.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-plugin-whatsnext/releases/download/v2.2.0.0/whats-next_2.2.0.0.zip",
+        "checksum": "630b168bcdb1c4829eb43d3d160a5de1",
+        "timestamp": "2026-12-18T18:41:59Z"
+      },
+      {
         "version": "2.1.0.0",
         "changelog": "- A missed email is no longer lost: if the server is off (or Jellyfin is stopped) at the scheduled time,\n  the email goes out when Jellyfin starts again. After a long time off, only one email is sent.\n- If the next regular email is less than 12 hours away, a missed one is skipped and the next one covers the whole period.\n- If sending fails (for example the mail server can't be reached), it is retried every hour until it works.\n- The email covers the time since the last one actually sent.\n- The settings page shows when the last email went out.\n- The task in Scheduled Tasks no longer has a trigger of its own: the plugin starts it on schedule.\n  Running it by hand still sends right away.",
         "targetAbi": "12.0.0.0",
