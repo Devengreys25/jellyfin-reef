@@ -29,6 +29,43 @@ public enum StatsFrequency
     Monthly,
 }
 
+/// <summary>How each title is laid out in the email.</summary>
+public enum EmailStyle
+{
+    /// <summary>Cards with a large poster, details and plot.</summary>
+    Cards,
+
+    /// <summary>A compact list: small poster and one or two lines.</summary>
+    List,
+}
+
+/// <summary>The colours of the email.</summary>
+public enum EmailTheme
+{
+    /// <summary>Light, or dark when the phone or computer is in dark mode (where the mail app supports it).</summary>
+    Auto,
+
+    Light,
+
+    Dark,
+}
+
+/// <summary>How the posters get into the email.</summary>
+public enum ImageMode
+{
+    /// <summary>From the server when a public address is set (no attachments), otherwise attached.</summary>
+    Auto,
+
+    /// <summary>Loaded from the Jellyfin server through its public address: no attachments.</summary>
+    Linked,
+
+    /// <summary>Sent inside the email (some mail apps show them as attachments).</summary>
+    Attached,
+
+    /// <summary>No posters.</summary>
+    None,
+}
+
 /// <summary>Where the titles of a custom occasion come from.</summary>
 public enum OccasionSource
 {
@@ -111,6 +148,65 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Gets or sets the ids of the libraries recommendations are taken from. Empty = all libraries.</summary>
     public string[] LibraryIds { get; set; } = [];
+
+    // --- Appearance (email and, where it applies, the other channels)
+
+    /// <summary>Gets or sets how titles are laid out.</summary>
+    public EmailStyle Style { get; set; } = EmailStyle.Cards;
+
+    /// <summary>Gets or sets the colours.</summary>
+    public EmailTheme Theme { get; set; } = EmailTheme.Auto;
+
+    /// <summary>Gets or sets the main colour, as #rrggbb.</summary>
+    public string AccentColor { get; set; } = "#7b5bd6";
+
+    /// <summary>Gets or sets how the posters get into the email.</summary>
+    public ImageMode Images { get; set; } = ImageMode.Auto;
+
+    /// <summary>Gets or sets a value indicating whether to show year, type, genres and length.</summary>
+    public bool ShowFacts { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether to show the rating.</summary>
+    public bool ShowRating { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether to show why a title was picked.</summary>
+    public bool ShowReason { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether to show the tagline.</summary>
+    public bool ShowTagline { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether to show the plot.</summary>
+    public bool ShowOverview { get; set; } = true;
+
+    /// <summary>Gets or sets the longest plot, in characters.</summary>
+    public int OverviewLength { get; set; } = 260;
+
+    /// <summary>Gets or sets a value indicating whether to show the "Open in Jellyfin" button (needs the public address).</summary>
+    public bool ShowButton { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether to show the "What you watched" section.</summary>
+    public bool ShowWatched { get; set; } = true;
+
+    /// <summary>Gets or sets how many watched titles to list.</summary>
+    public int WatchedCount { get; set; } = 8;
+
+    /// <summary>Gets or sets the subject. Empty = the default one. Placeholders: {name}, {range}, {count}.</summary>
+    public string CustomSubject { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the title at the top. Empty = the default one. Same placeholders.</summary>
+    public string CustomHeading { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets a line under the title, e.g. "Hi {name}!". Empty = none.</summary>
+    public string Greeting { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets a line at the bottom. Empty = none.</summary>
+    public string CustomFooter { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets the order of the sections: watched, stats, continue, picks, themed, anniversaries.
+    /// Missing ones are added in the default order.
+    /// </summary>
+    public string[] SectionOrder { get; set; } = [];
 
     /// <summary>Gets or sets the SMTP server.</summary>
     public string SmtpHost { get; set; } = string.Empty;

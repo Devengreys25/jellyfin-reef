@@ -23,6 +23,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- tools/EmailPreview renders sample emails in CI, to look at the layout -->
+    <InternalsVisibleTo Include="EmailPreview" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Remove="Web\config.html" />
     <None Remove="Web\config.js" />
     <EmbeddedResource Include="Web\config.html" />

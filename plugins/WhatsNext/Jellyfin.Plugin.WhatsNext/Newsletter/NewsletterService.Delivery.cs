@@ -73,9 +73,9 @@ public partial class NewsletterService
             await Try("Email", async () =>
             {
                 content.UnsubscribeUrl = UnsubscribeUrl(cfg, user.Id);
-                var posters = new PosterSet(this, inlineData: false);
+                var posters = PosterSet.For(this, cfg, preview: false);
                 var html = await HtmlRenderer.RenderAsync(content, cfg, posters, ct).ConfigureAwait(false);
-                var text = HtmlRenderer.RenderText(content);
+                var text = HtmlRenderer.RenderText(content, cfg);
                 await SendMailAsync(cfg, t, r.Email, content.Subject, html, text, posters.Attachments, content.UnsubscribeUrl, ct).ConfigureAwait(false);
             }).ConfigureAwait(false);
         }
@@ -293,7 +293,7 @@ public partial class NewsletterService
                         string.Format(CultureInfo.InvariantCulture, t.AdminUnsubSubject, user.Username),
                         null,
                         string.Format(CultureInfo.InvariantCulture, t.AdminUnsubBody, user.Username, r.Email, when),
-                        new Dictionary<string, (byte[] Data, string Mime)>(),
+                        new Dictionary<string, (byte[] Data, string Mime, string Name)>(),
                         null,
                         ct).ConfigureAwait(false);
                 }
@@ -311,15 +311,51 @@ public partial class NewsletterService
     // Telegram, Discord, ntfy
     // ------------------------------------------------------------------ //
 
-    /// <summary>The titles that go in chat messages: recommendations first, then the themed ones.</summary>
-    private static IEnumerable<(Pick Pick, string? Section)> ChatPicks(NewsletterContent c) =>
-        c.Picks.Select(p => (p, (string?)null)).Concat(c.Themed.Select(p => (p, c.ThemeTitle)));
+    /// <summary>A section of a chat message: a title and either some titles (with a line each) or a line of text.</summary>
+    private sealed record ChatBlock(string Id, string Title, IReadOnlyList<(BaseItem Item, string? Line)> Items, string? Text = null);
 
-    private static string Line(BaseItem item, NewsletterContent c, Func<string, string> bold)
+    /// <summary>The sections of a chat message, in the order and with the details chosen in the settings.</summary>
+    private static List<ChatBlock> ChatBlocks(NewsletterContent c, PluginConfiguration cfg)
     {
-        var year = item.ProductionYear is { } y ? $" ({y})" : string.Empty;
-        return bold(item.Name) + year;
+        var t = c.Texts;
+        var blocks = new List<ChatBlock>();
+        IReadOnlyList<(BaseItem, string?)> Picks(IEnumerable<Pick> picks) =>
+            picks.Select(p => (p.Item, cfg.ShowReason ? p.Reasons.FirstOrDefault() : null)).ToList();
+        foreach (var section in EmailLayout.Order(cfg))
+        {
+            switch (section)
+            {
+                case "watched" when cfg.ShowWatched && c.Watched.Count > 0:
+                    blocks.Add(new ChatBlock(section, t.WhatYouWatched, c.Watched.Take(Math.Max(1, cfg.WatchedCount))
+                        .Select(w => (w.Item, (string?)(w.Episodes > 1 ? string.Format(CultureInfo.InvariantCulture, t.Episodes, w.Episodes) : null)))
+                        .ToList()));
+                    break;
+                case "stats" when c.Stats is { } st:
+                    blocks.Add(new ChatBlock(section, st.Title, [], string.Create(
+                        CultureInfo.InvariantCulture,
+                        $"{st.Movies} {t.StatMovies} · {st.Episodes} {t.StatEpisodes} · {Math.Round(st.Hours)} {t.StatHours}")
+                        + (st.TopGenres.Count > 0 ? $"\n{t.StatGenres}: {string.Join(", ", st.TopGenres)}" : string.Empty)));
+                    break;
+                case "continue" when c.Continue.Count > 0:
+                    blocks.Add(new ChatBlock(section, t.ContinueTitle, c.Continue.Select(x => (x.Item, (string?)x.Detail)).ToList()));
+                    break;
+                case "picks" when c.Picks.Count > 0:
+                    blocks.Add(new ChatBlock(section, t.PicksTitle, Picks(c.Picks)));
+                    break;
+                case "themed" when c.ThemeTitle is { } title && c.Themed.Count > 0:
+                    blocks.Add(new ChatBlock(section, title, Picks(c.Themed)));
+                    break;
+                case "anniversaries" when c.Anniversaries.Count > 0:
+                    blocks.Add(new ChatBlock(section, t.AnniversariesTitle, Picks(c.Anniversaries)));
+                    break;
+            }
+        }
+
+        return blocks;
     }
+
+    private static string NameAndYear(BaseItem item) =>
+        item.ProductionYear is { } y ? $"{item.Name} ({y})" : item.Name;
 
     private async Task SendTelegramAsync(PluginConfiguration cfg, string chatId, NewsletterContent c, CancellationToken ct)
     {
@@ -329,21 +365,14 @@ public partial class NewsletterService
         }
 
         static string H(string? s) => System.Net.WebUtility.HtmlEncode(s ?? string.Empty);
-        var t = c.Texts;
         var sb = new StringBuilder();
         sb.Append("<b>").Append(H(c.Subject)).Append("</b>\n");
-        if (c.Continue.Count > 0)
+        if (!string.IsNullOrWhiteSpace(cfg.Greeting))
         {
-            sb.Append("\n<b>").Append(H(t.ContinueTitle)).Append("</b>\n");
-            foreach (var x in c.Continue)
-            {
-                sb.Append("• ").Append(H(x.Item.Name)).Append(" — ").Append(H(x.Detail)).Append('\n');
-            }
+            sb.Append(H(EmailLayout.Fill(cfg.Greeting, c))).Append('\n');
         }
 
-        sb.Append("\n<b>").Append(H(t.PicksTitle)).Append("</b>\n");
-        string? section = null;
-        foreach (var (p, s) in ChatPicks(c))
+        foreach (var block in ChatBlocks(c, cfg))
         {
             // Telegram takes up to 4096 characters: stop before, never in the middle of a tag.
             if (sb.Length > 3600)
@@ -351,15 +380,24 @@ public partial class NewsletterService
                 break;
             }
 
-            if (s is not null && s != section)
+            sb.Append("\n<b>").Append(H(block.Title)).Append("</b>\n");
+            if (block.Text is not null)
             {
-                section = s;
-                sb.Append("\n<b>").Append(H(s)).Append("</b>\n");
+                sb.Append(H(block.Text)).Append('\n');
             }
 
-            var link = JellyfinUrl(cfg, p.Item);
-            var title = Line(p.Item, c, n => link is null ? "<b>" + H(n) + "</b>" : $"<a href=\"{H(link)}\"><b>{H(n)}</b></a>");
-            sb.Append("• ").Append(title).Append("\n   <i>").Append(H(p.Reasons.FirstOrDefault())).Append("</i>\n");
+            foreach (var (item, line) in block.Items)
+            {
+                var link = cfg.ShowButton ? JellyfinUrl(cfg, item) : null;
+                var name = link is null ? H(NameAndYear(item)) : $"<a href=\"{H(link)}\">{H(NameAndYear(item))}</a>";
+                sb.Append("• ").Append(name);
+                if (!string.IsNullOrEmpty(line))
+                {
+                    sb.Append("\n   <i>").Append(H(line)).Append("</i>");
+                }
+
+                sb.Append('\n');
+            }
         }
 
         var text = sb.ToString();
@@ -375,44 +413,70 @@ public partial class NewsletterService
     private async Task SendDiscordAsync(PluginConfiguration cfg, string webhook, NewsletterContent c, CancellationToken ct)
     {
         var t = c.Texts;
+        var accent = Convert.ToInt32(EmailLayout.Accent(cfg)[1..], 16);
         var lines = new StringBuilder("**" + c.Subject + "**");
-        if (c.Continue.Count > 0)
+        if (!string.IsNullOrWhiteSpace(cfg.Greeting))
         {
-            lines.Append("\n\n**").Append(t.ContinueTitle).Append("**");
-            foreach (var x in c.Continue)
-            {
-                lines.Append("\n• ").Append(x.Item.Name).Append(" — ").Append(x.Detail);
-            }
+            lines.Append('\n').Append(EmailLayout.Fill(cfg.Greeting, c));
         }
 
-        // One card ("embed") per title, at most 10, each with its poster attached.
+        // Titles to watch become cards ("embeds", at most 10) with their poster; the other sections are text.
         using var form = new MultipartFormDataContent();
         var embeds = new List<object>();
         var n = 0;
-        foreach (var (p, s) in ChatPicks(c).Take(10))
+        foreach (var block in ChatBlocks(c, cfg))
         {
-            var facts = HtmlRenderer.Facts(p.Item, t);
-            var poster = await GetPosterAsync(p.Item, 300).ConfigureAwait(false);
-            string? thumb = null;
-            if (poster is { } img)
+            var cards = block.Id is "picks" or "themed" or "anniversaries";
+            if (!cards)
             {
-                var file = $"poster{n}.jpg";
-                var part = new ByteArrayContent(img.Data);
-                part.Headers.ContentType = new MediaTypeHeaderValue(img.Mime);
-                form.Add(part, $"files[{n}]", file);
-                thumb = "attachment://" + file;
+                lines.Append("\n\n**").Append(block.Title).Append("**");
+                if (block.Text is not null)
+                {
+                    lines.Append('\n').Append(block.Text);
+                }
+
+                foreach (var (item, line) in block.Items)
+                {
+                    lines.Append("\n• ").Append(NameAndYear(item));
+                    if (!string.IsNullOrEmpty(line))
+                    {
+                        lines.Append(" — ").Append(line);
+                    }
+                }
+
+                continue;
             }
 
-            embeds.Add(new
+            foreach (var (item, line) in block.Items)
             {
-                title = p.Item.Name,
-                url = JellyfinUrl(cfg, p.Item),
-                description = (p.Reasons.FirstOrDefault() ?? string.Empty) + (string.IsNullOrEmpty(facts) ? string.Empty : "\n" + facts),
-                color = 0x7b5bd6,
-                footer = s is null ? null : new { text = s },
-                thumbnail = thumb is null ? null : new { url = thumb },
-            });
-            n++;
+                if (n >= 10)
+                {
+                    break;
+                }
+
+                var facts = HtmlRenderer.Facts(item, t, cfg);
+                string? thumb = null;
+                if (cfg.Images != ImageMode.None && await GetPosterAsync(item, 300).ConfigureAwait(false) is { } img)
+                {
+                    var file = $"poster{n}.jpg";
+                    var part = new ByteArrayContent(img.Data);
+                    part.Headers.ContentType = new MediaTypeHeaderValue(img.Mime);
+                    form.Add(part, $"files[{n}]", file);
+                    thumb = "attachment://" + file;
+                }
+
+                var description = string.Join("\n", new[] { line, facts }.Where(x => !string.IsNullOrEmpty(x)));
+                embeds.Add(new
+                {
+                    title = item.Name,
+                    url = cfg.ShowButton ? JellyfinUrl(cfg, item) : null,
+                    description = string.IsNullOrEmpty(description) ? null : description,
+                    color = accent,
+                    footer = new { text = block.Title },
+                    thumbnail = thumb is null ? null : new { url = thumb },
+                });
+                n++;
+            }
         }
 
         var content = lines.ToString();
@@ -428,30 +492,32 @@ public partial class NewsletterService
 
     private async Task SendNtfyAsync(PluginConfiguration cfg, string topic, NewsletterContent c, CancellationToken ct)
     {
-        var t = c.Texts;
         var sb = new StringBuilder();
-        if (c.Continue.Count > 0)
+        if (!string.IsNullOrWhiteSpace(cfg.Greeting))
         {
-            sb.Append("**").Append(t.ContinueTitle).Append("**\n");
-            foreach (var x in c.Continue)
+            sb.Append(EmailLayout.Fill(cfg.Greeting, c)).Append("\n\n");
+        }
+
+        foreach (var block in ChatBlocks(c, cfg))
+        {
+            sb.Append("**").Append(block.Title).Append("**\n");
+            if (block.Text is not null)
             {
-                sb.Append("- ").Append(x.Item.Name).Append(" — ").Append(x.Detail).Append('\n');
+                sb.Append(block.Text).Append('\n');
+            }
+
+            foreach (var (item, line) in block.Items)
+            {
+                sb.Append("- **").Append(NameAndYear(item)).Append("**");
+                if (!string.IsNullOrEmpty(line))
+                {
+                    sb.Append(" — ").Append(line);
+                }
+
+                sb.Append('\n');
             }
 
             sb.Append('\n');
-        }
-
-        sb.Append("**").Append(t.PicksTitle).Append("**\n");
-        string? section = null;
-        foreach (var (p, s) in ChatPicks(c))
-        {
-            if (s is not null && s != section)
-            {
-                section = s;
-                sb.Append("\n**").Append(s).Append("**\n");
-            }
-
-            sb.Append("- ").Append(Line(p.Item, c, x => "**" + x + "**")).Append(" — ").Append(p.Reasons.FirstOrDefault()).Append('\n');
         }
 
         var server = string.IsNullOrWhiteSpace(cfg.NtfyServer) ? "https://ntfy.sh" : cfg.NtfyServer.Trim().TrimEnd('/');
@@ -459,7 +525,7 @@ public partial class NewsletterService
         {
             ["topic"] = topic,
             ["title"] = c.Subject,
-            ["message"] = sb.ToString(),
+            ["message"] = sb.ToString().TrimEnd(),
             ["markdown"] = true,
             ["tags"] = new[] { "clapper" },
         };

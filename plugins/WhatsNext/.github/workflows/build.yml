@@ -35,3 +35,12 @@ jobs:
         with:
           name: whats-next-dev
           path: whats-next-dev.zip
+
+      # Sample emails with made-up titles, to look at the layout (Artifacts → email-samples)
+      - name: Render sample emails
+        run: dotnet run --project tools/EmailPreview -c Release -- email-samples
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: email-samples
+          path: email-samples

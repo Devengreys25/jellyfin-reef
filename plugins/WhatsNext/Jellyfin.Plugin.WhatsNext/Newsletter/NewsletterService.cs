@@ -60,6 +60,9 @@ public sealed class NewsletterContent
 
     public string Heading { get; set; } = string.Empty;
 
+    /// <summary>Gets or sets the user's name, for the {name} placeholder.</summary>
+    public string UserName { get; set; } = string.Empty;
+
     public string? Note { get; set; }
 
     public List<WatchedTitle> Watched { get; set; } = [];
@@ -132,7 +135,8 @@ public partial class NewsletterService
     public async Task<string> PreviewAsync(User user, PluginConfiguration cfg, CancellationToken ct)
     {
         var content = await BuildAsync(user, cfg, ct).ConfigureAwait(false);
-        var posters = new PosterSet(this, inlineData: true);
+        content.UnsubscribeUrl = UnsubscribeUrl(cfg, user.Id);
+        var posters = PosterSet.For(this, cfg, preview: true);
         return await HtmlRenderer.RenderAsync(content, cfg, posters, ct).ConfigureAwait(false);
     }
 
@@ -149,7 +153,7 @@ public partial class NewsletterService
         var week = ISOWeek.GetWeekOfYear(now);
         var weekSeed = $"{now.Year}-{week}";
 
-        var content = new NewsletterContent { Texts = t, Heading = labels.Heading };
+        var content = new NewsletterContent { Texts = t, Heading = labels.Heading, UserName = user.Username };
         var titles = GetWatched(user, since);
         _logger.LogInformation("What's Next: {User} watched {Count} titles since {Since}", user.Username, titles.Count, since.ToLocalTime());
         if (titles.Count == 0)
@@ -197,7 +201,13 @@ public partial class NewsletterService
         }
 
         content.Range = t.DateRange(since.ToLocalTime(), now.ToLocalTime());
-        content.Subject = "🎬 " + labels.Subject + " · " + content.Range;
+        content.Subject = string.IsNullOrWhiteSpace(cfg.CustomSubject)
+            ? "🎬 " + labels.Subject + " · " + content.Range
+            : EmailLayout.Fill(cfg.CustomSubject, content);
+        if (!string.IsNullOrWhiteSpace(cfg.CustomHeading))
+        {
+            content.Heading = EmailLayout.Fill(cfg.CustomHeading, content);
+        }
         return content;
     }
 
@@ -297,7 +307,7 @@ public partial class NewsletterService
         var seedIds = seeds.Select(s => s.Item.Id).ToHashSet();
         var cands = new Dictionary<Guid, Pick>();
         var playedCache = new Dictionary<Guid, bool>();
-        var sagaCache = new Dictionary<string, bool>();
+        var sagaCache = new SagaCache();
         var libSet = libs.ToHashSet();
         var inLibsCache = new Dictionary<Guid, bool>();
 
@@ -424,35 +434,114 @@ public partial class NewsletterService
         return item.IsPlayed(user, null!);
     }
 
+    /// <summary>What the saga check has already looked up during one email.</summary>
+    private sealed class SagaCache
+    {
+        public Dictionary<string, bool> Tmdb { get; } = new();
+
+        public HashSet<string>? PlayedStems { get; set; }
+    }
+
     /// <summary>
-    /// True if the film belongs to a saga (its TMDB collection, e.g. all the "Harry Potter" films) of which
-    /// the user has already watched another film: a sequel or prequel of something seen is no discovery.
+    /// True if the film belongs to a saga of which the user has already watched another film: a sequel or
+    /// prequel of something seen is no discovery. The saga is the TMDB collection in the metadata (e.g. all the
+    /// "Harry Potter" films); when that is missing, as often for anime, films whose titles share the same name
+    /// before the part number ("… Parte 1", "…: Parte 3") count as one saga.
     /// Collections made by hand in Jellyfin are not used, as they are often themes ("Christmas") rather than sagas.
     /// </summary>
-    private bool InKnownSaga(User user, BaseItem item, Dictionary<string, bool> cache)
+    private bool InKnownSaga(User user, BaseItem item, SagaCache cache)
     {
-        if (item is not Movie
-            || !item.TryGetProviderId(MetadataProvider.TmdbCollection, out var saga)
-            || string.IsNullOrWhiteSpace(saga))
+        if (item is not Movie)
         {
             return false;
         }
 
-        if (!cache.TryGetValue(saga, out var known))
+        if (item.TryGetProviderId(MetadataProvider.TmdbCollection, out var saga) && !string.IsNullOrWhiteSpace(saga))
         {
-            known = _library.GetCount(new InternalItemsQuery(user)
+            if (!cache.Tmdb.TryGetValue(saga, out var known))
+            {
+                known = _library.GetCount(new InternalItemsQuery(user)
+                {
+                    IncludeItemTypes = [BaseItemKind.Movie],
+                    Recursive = true,
+                    IsPlayed = true,
+                    HasAnyProviderId = new Dictionary<string, string> { [nameof(MetadataProvider.TmdbCollection)] = saga },
+                    Limit = 1,
+                    DtoOptions = new DtoOptions(false),
+                }) > 0;
+                cache.Tmdb[saga] = known;
+            }
+
+            if (known)
+            {
+                return true;
+            }
+        }
+
+        if (TitleStem(item.Name) is not { } stem)
+        {
+            return false;
+        }
+
+        cache.PlayedStems ??= _library.GetItemList(new InternalItemsQuery(user)
             {
                 IncludeItemTypes = [BaseItemKind.Movie],
                 Recursive = true,
                 IsPlayed = true,
-                HasAnyProviderId = new Dictionary<string, string> { [nameof(MetadataProvider.TmdbCollection)] = saga },
-                Limit = 1,
+                Limit = 10000,
                 DtoOptions = new DtoOptions(false),
-            }) > 0;
-            cache[saga] = known;
+            })
+            .Select(m => TitleStem(m.Name))
+            .OfType<string>()
+            .ToHashSet();
+        return cache.PlayedStems.Contains(stem);
+    }
+
+    private static readonly string[] TitleCuts = [":", " - ", " – ", " — ", "("];
+    private static readonly HashSet<string> PartWords = ["parte", "part", "capitolo", "chapter", "episodio", "episode", "vol", "volume", "atto", "act"];
+    private static readonly HashSet<string> RomanNumbers = ["i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x"];
+
+    /// <summary>
+    /// The name a film shares with the rest of its saga: the title before a subtitle or part number, e.g.
+    /// "Puella Magi Madoka Magica Parte 1: L'inizio" → "puella magi madoka magica"; "Cars 2" → "cars".
+    /// Null when too short to be safe ("Up", "It").
+    /// </summary>
+    internal static string? TitleStem(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return null;
         }
 
-        return known;
+        var s = name.ToLowerInvariant();
+        foreach (var cut in TitleCuts)
+        {
+            var i = s.IndexOf(cut, StringComparison.Ordinal);
+            if (i > 0)
+            {
+                s = s[..i];
+            }
+        }
+
+        var words = new List<string>();
+        foreach (var w in new string(s.Select(ch => char.IsLetterOrDigit(ch) || ch == '\'' ? ch : ' ').ToArray())
+                     .Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (PartWords.Contains(w))
+            {
+                break;
+            }
+
+            words.Add(w);
+        }
+
+        while (words.Count > 0 && (words[^1].All(char.IsDigit) || RomanNumbers.Contains(words[^1])))
+        {
+            words.RemoveAt(words.Count - 1);
+        }
+
+        var stem = string.Join(' ', words);
+        return stem.Length >= 4 ? stem : null;
     }
 
     private IEnumerable<Pick> FallbackPicks(User user, int n, HashSet<Guid> exclude, Guid[] libs, bool skipSagas, Texts t, int seed)
@@ -474,7 +563,7 @@ public partial class NewsletterService
         }).Where(i => !exclude.Contains(i.Id) && !IsSeenOrStarted(user, i)).ToList();
         if (skipSagas)
         {
-            var sagaCache = new Dictionary<string, bool>();
+            var sagaCache = new SagaCache();
             pool = pool.Where(i => !InKnownSaga(user, i, sagaCache)).ToList();
         }
 
@@ -546,7 +635,7 @@ public partial class NewsletterService
         string subject,
         string? html,
         string text,
-        IReadOnlyDictionary<string, (byte[] Data, string Mime)> images,
+        IReadOnlyDictionary<string, (byte[] Data, string Mime, string Name)> images,
         string? unsubscribeUrl,
         CancellationToken ct)
     {
@@ -582,6 +671,7 @@ public partial class NewsletterService
             foreach (var (cid, img) in images)
             {
                 var res = new LinkedResource(new MemoryStream(img.Data), img.Mime) { ContentId = cid };
+                res.ContentType.Name = img.Name; // shown instead of "noname" by mail apps that list inline images
                 htmlView.LinkedResources.Add(res);
             }
 
@@ -694,38 +784,103 @@ public partial class NewsletterService
     }
 }
 
+/// <summary>How a poster set puts images in the email.</summary>
+public enum PosterMode
+{
+    /// <summary>data: URIs, for the preview in the browser.</summary>
+    Data,
+
+    /// <summary>Inline attachments (cid:), named after the title.</summary>
+    Attached,
+
+    /// <summary>Links to the Jellyfin server's image address: no attachments.</summary>
+    Linked,
+
+    /// <summary>No images.</summary>
+    None,
+}
+
 /// <summary>
-/// Collects the posters: as data: URIs for the preview, or as inline attachments (cid:) for the email.
+/// Collects the posters of an email: as links to the server, as attachments named after the title,
+/// as data: URIs for the preview, or none at all.
 /// </summary>
 public sealed class PosterSet
 {
     private readonly NewsletterService _service;
-    private readonly bool _inlineData;
-    private readonly Dictionary<string, (byte[] Data, string Mime)?> _store = new();
+    private readonly PosterMode _mode;
+    private readonly string _baseUrl;
+    private readonly Dictionary<string, (byte[] Data, string Mime, string Name)?> _store = new();
 
-    internal PosterSet(NewsletterService service, bool inlineData)
+    internal PosterSet(NewsletterService service, PosterMode mode, string? publicUrl)
     {
         _service = service;
-        _inlineData = inlineData;
+        _mode = mode;
+        _baseUrl = (publicUrl ?? string.Empty).Trim().TrimEnd('/');
     }
 
-    public IReadOnlyDictionary<string, (byte[] Data, string Mime)> Attachments =>
+    /// <summary>The mode the settings ask for: links need the public address, the preview always embeds.</summary>
+    internal static PosterSet For(NewsletterService service, PluginConfiguration cfg, bool preview)
+    {
+        var hasUrl = !string.IsNullOrWhiteSpace(cfg.PublicUrl);
+        var mode = cfg.Images switch
+        {
+            ImageMode.None => PosterMode.None,
+            _ when preview => PosterMode.Data,
+            ImageMode.Linked when hasUrl => PosterMode.Linked,
+            ImageMode.Auto when hasUrl => PosterMode.Linked,
+            _ => PosterMode.Attached,
+        };
+        return new PosterSet(service, mode, cfg.PublicUrl);
+    }
+
+    public bool Enabled => _mode != PosterMode.None;
+
+    public IReadOnlyDictionary<string, (byte[] Data, string Mime, string Name)> Attachments =>
         _store.Where(kv => kv.Value.HasValue).ToDictionary(kv => kv.Key, kv => kv.Value!.Value);
 
     public async Task<string?> SrcAsync(BaseItem item, int width)
     {
+        switch (_mode)
+        {
+            case PosterMode.None:
+                return null;
+            case PosterMode.Linked:
+                return item.GetImageInfo(ImageType.Primary, 0) is null
+                    ? null
+                    : $"{_baseUrl}/Items/{item.Id:N}/Images/Primary?maxWidth={width * 2}&quality=85";
+        }
+
         var key = $"p{item.Id:N}w{width}";
         if (!_store.TryGetValue(key, out var got))
         {
-            got = await _service.GetPosterAsync(item, width).ConfigureAwait(false);
+            var img = await _service.GetPosterAsync(item, width).ConfigureAwait(false);
+            got = img is { } i ? (i.Data, i.Mime, FileName(item.Name, i.Mime)) : null;
             _store[key] = got;
         }
 
-        if (got is not { } img)
+        if (got is not { } image)
         {
             return null;
         }
 
-        return _inlineData ? $"data:{img.Mime};base64,{Convert.ToBase64String(img.Data)}" : $"cid:{key}";
+        return _mode == PosterMode.Data ? $"data:{image.Mime};base64,{Convert.ToBase64String(image.Data)}" : $"cid:{key}";
+    }
+
+    /// <summary>A file name for an attached poster: the title, without characters files can't have.</summary>
+    private static string FileName(string? title, string mime)
+    {
+        var bad = Path.GetInvalidFileNameChars();
+        var name = new string((title ?? "poster").Where(c => !bad.Contains(c)).ToArray()).Trim();
+        if (name.Length == 0)
+        {
+            name = "poster";
+        }
+
+        if (name.Length > 60)
+        {
+            name = name[..60].Trim();
+        }
+
+        return name + (mime == "image/png" ? ".png" : mime == "image/webp" ? ".webp" : ".jpg");
     }
 }
