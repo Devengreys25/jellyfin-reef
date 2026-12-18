@@ -3,6 +3,14 @@
     "guid": "b4ae6f9e-d438-4dd3-8150-4de92132b06d",
     "versions": [
       {
+        "version": "2.3.0.0",
+        "changelog": "- Playlist: at every send, each user's playlist (\"What's Next\", or a name you choose) is filled with the titles just\n  recommended, so they are ready in the Jellyfin apps. A series goes in as its first unwatched episode.\n- Unsubscribe: every email has an unsubscribe link and supports the one-click \"Unsubscribe\" button of Gmail and other\n  mail apps (it needs the public address of Jellyfin). The recipient is switched off and you get an email about it.\n- Telegram, Discord and ntfy: the picks can also be sent there, besides email or instead of it. Each channel is switched\n  on in the settings, and each recipient gets their own destination. \"Send test\" tries every channel of a recipient.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-plugin-whatsnext/releases/download/v2.3.0.0/whats-next_2.3.0.0.zip",
+        "checksum": "c022e8ea30dda0d45b8b3b6e2e3c9c0f",
+        "timestamp": "2026-12-18T21:01:09Z"
+      },
+      {
         "version": "2.2.0.0",
         "changelog": "- Sequels, prequels and other films of a saga the user has already started are no longer recommended\n  (sagas come from the TMDB collection in the metadata). It can be turned off in the settings.\n- Themed picks: when a holiday or a film day comes before the next email, a section with up to 3 titles for it\n  is added. Christmas, Halloween and Valentine's Day (found by TMDB keywords); Star Wars Day, Back to the Future Day,\n  Groundhog Day, Back to Hogwarts, Hobbit Day and Ghostbusters Day (found by TMDB saga). Unseen titles come first,\n  seen ones are offered as a rewatch. It can be turned off in the settings.\n- Each built-in occasion can be switched off, and you can add your own occasions in the settings: a name, the days,\n  and where the titles come from (one of your collections, a genre or a TMDB keyword).\n- New section \"To finish\": films started and series with a next episode, left for a few days (how many titles and\n  after how many days can be set).\n- New \"in numbers\" summary: films, episodes, hours, favourite genres and most watched series. Once a month by default\n  (in the first email of the month, for the month before), in every email, or never; plus a year in review in the\n  first email of January.\n- New section \"Anniversaries\": films in your library that turn 10, 20, 25, 30… years before the next email.",
         "targetAbi": "12.0.0.0",
