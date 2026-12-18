@@ -140,6 +140,7 @@ public static class HtmlRenderer
         css.Append("@media (max-width:600px){")
             .Append(".wn-outer{padding:12px 6px !important}")
             .Append(".wn-head{padding:22px 18px 18px !important}")
+            .Append(".wn-headpic{padding:72px 18px 20px !important}")
             .Append(".wn-body{padding:18px 14px 4px !important}")
             .Append(".wn-h1{font-size:24px !important}")
             .Append(".wn-pcell{width:92px !important;padding:12px 0 12px 12px !important}")
@@ -217,7 +218,7 @@ public static class HtmlRenderer
         var kicker = string.IsNullOrWhiteSpace(cfg.CustomKicker) ? t.Kicker : EmailLayout.Fill(cfg.CustomKicker, c);
 
         var sb = new StringBuilder();
-        sb.Append(CultureInfo.InvariantCulture, $"<tr><td class=\"wn-head\" style=\"{background}border-radius:14px 14px 0 0;padding:{pad};color:{ink};text-align:{align};\">");
+        sb.Append(CultureInfo.InvariantCulture, $"<tr><td class=\"wn-head{(picture is null ? string.Empty : " wn-headpic")}\" style=\"{background}border-radius:14px 14px 0 0;padding:{pad};color:{ink};text-align:{align};\">");
         var top = "0";
         if (cfg.ShowKicker && !string.IsNullOrWhiteSpace(kicker))
         {
