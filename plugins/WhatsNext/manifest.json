@@ -3,6 +3,14 @@
     "guid": "b4ae6f9e-d438-4dd3-8150-4de92132b06d",
     "versions": [
       {
+        "version": "2.5.1.0",
+        "changelog": "- The inbox no longer shows the subject twice: next to it, mail apps now show the first titles recommended\n  (\"Picked for you: ...\").\n- No more emoji: none in the subject, and none in ntfy notifications.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-plugin-whatsnext/releases/download/v2.5.1.0/whats-next_2.5.1.0.zip",
+        "checksum": "3bfe438d23695748f8d31116a4702097",
+        "timestamp": "2026-12-18T22:19:32Z"
+      },
+      {
         "version": "2.5.0.0",
         "changelog": "- A film left halfway is no longer recommended: it only shows up in \"Pick up where you left off\". Films and series\n  started count as seen for sagas too.\n- At most one film per saga in each email (e.g. \"Paddington\" but not also \"Paddington 2\"). For a saga not started\n  yet, the first film is the one suggested. It can be turned off in the settings.\n- Top of the email in the settings: the small line above the title (your text, or hidden), the dates (shown or\n  hidden), centred or left text, text colour (white, black or your choice) and background: a shade of the main colour,\n  one colour, a shade between two colours, the background picture of the first title recommended, or a picture from a\n  web address, darkened so the text stays readable.",
         "targetAbi": "12.0.0.0",
