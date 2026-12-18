@@ -49,6 +49,23 @@ public sealed class Texts
         ErrNoEmail = "Email address missing",
         ErrNothingSent = "No email was sent: check the SMTP settings and the server log.",
         Rewatch = "Worth a rewatch",
+        CustomIntro = "For the occasion, from your library.",
+        ContinueTitle = "To finish",
+        ContinueIntro = "Left halfway: pick up where you stopped.",
+        NextEpisode = "Next: {0}",
+        StoppedAt = "Stopped at {0}",
+        StoppedAtOf = "Stopped at {0} of {1}",
+        StatsMonth = "Your {0} in numbers",
+        StatsYear = "Your {0} on Jellyfin",
+        StatsPeriod = "Your period in numbers",
+        StatMovies = "films",
+        StatEpisodes = "episodes",
+        StatHours = "hours",
+        StatGenres = "Favourite genres",
+        StatSeries = "Most watched series",
+        AnniversariesTitle = "Anniversaries",
+        AnniversariesIntro = "Films in your library that turn a round number of years before the next email.",
+        AnniversaryPill = "{0} years · released {1}",
         Occasions = new Dictionary<string, (string Title, string Intro, string Pill)>
         {
             ["groundhog"] = ("Groundhog Day is coming", "2 February is Groundhog Day: the perfect day to live it again… and again.", "Groundhog Day"),
@@ -103,6 +120,23 @@ public sealed class Texts
         ErrNoEmail = "Indirizzo email mancante",
         ErrNothingSent = "Nessuna email inviata: controlla le impostazioni SMTP e il log del server.",
         Rewatch = "Da rivedere",
+        CustomIntro = "Per l'occasione, dalla tua libreria.",
+        ContinueTitle = "Da finire",
+        ContinueIntro = "Lasciati a metà: riprendi da dove eri rimasto.",
+        NextEpisode = "Prossimo: {0}",
+        StoppedAt = "Fermo a {0}",
+        StoppedAtOf = "Fermo a {0} su {1}",
+        StatsMonth = "Il tuo {0} in numeri",
+        StatsYear = "Il tuo {0} su Jellyfin",
+        StatsPeriod = "Il tuo periodo in numeri",
+        StatMovies = "film",
+        StatEpisodes = "episodi",
+        StatHours = "ore",
+        StatGenres = "Generi preferiti",
+        StatSeries = "Serie più viste",
+        AnniversariesTitle = "Anniversari",
+        AnniversariesIntro = "Film della tua libreria che compiono gli anni prima della prossima email.",
+        AnniversaryPill = "{0} anni · uscito il {1}",
         Occasions = new Dictionary<string, (string Title, string Intro, string Pill)>
         {
             ["groundhog"] = ("Arriva il Giorno della Marmotta", "Il 2 febbraio è il Giorno della Marmotta: il giorno perfetto per riviverlo… e riviverlo.", "Giorno della Marmotta"),
@@ -185,6 +219,47 @@ public sealed class Texts
     public required string ErrNoEmail { get; init; }
 
     public required string ErrNothingSent { get; init; }
+
+    /// <summary>Gets the line under the title of an occasion made in the settings without one of its own.</summary>
+    public required string CustomIntro { get; init; }
+
+    public required string ContinueTitle { get; init; }
+
+    public required string ContinueIntro { get; init; }
+
+    /// <summary>Gets the next episode text; {0} = "S2·E5 – Title".</summary>
+    public required string NextEpisode { get; init; }
+
+    /// <summary>Gets the position in a film; {0} = time.</summary>
+    public required string StoppedAt { get; init; }
+
+    /// <summary>Gets the position in a film; {0} = time, {1} = length.</summary>
+    public required string StoppedAtOf { get; init; }
+
+    /// <summary>Gets the monthly summary title; {0} = month name.</summary>
+    public required string StatsMonth { get; init; }
+
+    /// <summary>Gets the year in review title; {0} = year.</summary>
+    public required string StatsYear { get; init; }
+
+    public required string StatsPeriod { get; init; }
+
+    public required string StatMovies { get; init; }
+
+    public required string StatEpisodes { get; init; }
+
+    public required string StatHours { get; init; }
+
+    public required string StatGenres { get; init; }
+
+    public required string StatSeries { get; init; }
+
+    public required string AnniversariesTitle { get; init; }
+
+    public required string AnniversariesIntro { get; init; }
+
+    /// <summary>Gets the anniversary label; {0} = years, {1} = release date.</summary>
+    public required string AnniversaryPill { get; init; }
 
     /// <summary>Gets the label of a themed title the user has already seen.</summary>
     public required string Rewatch { get; init; }

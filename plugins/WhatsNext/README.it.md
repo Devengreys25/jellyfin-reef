@@ -15,6 +15,11 @@ che non ha ancora visto**, scelti in base a cosa ha guardato di recente.
   Se a quell'ora il server è spento, l'email parte quando Jellyfin viene riavviato.
 - **Consigli a tema**: prima di Natale, Halloween, San Valentino o di una giornata dei film (lo Star Wars Day il 4 maggio,
   Ritorno al futuro il 21 ottobre…), una sezione con fino a 3 titoli per l'occasione.
+- **Da finire**: film iniziati e serie con il prossimo episodio da vedere, fermi da qualche giorno.
+- **In numeri**: un riepilogo mensile di cosa si è guardato (film, episodi, ore, generi), e il riepilogo dell'anno a gennaio.
+- **Anniversari**: film della libreria che compiono 10, 20, 25, 30… anni prima della prossima email.
+- **Le tue occasioni**: spegni quelle già pronte che non vuoi e aggiungi le tue (un nome, i giorni e una collezione,
+  un genere o una parola chiave da cui prendere i titoli).
 - **Niente ripetizioni**: un titolo già consigliato non torna per il numero di settimane che imposti.
 - **Italiano e inglese**, sia per la pagina delle impostazioni sia per le email.
 - **Privato**: legge solo la tua libreria Jellyfin. Nessun servizio esterno, nessuna chiave API, nessun account.
@@ -88,6 +93,10 @@ anche gli altri film di una saga già iniziata (visto un "Harry Potter", gli alt
 dei metadati, e si può disattivare nelle impostazioni. Se i consigli
 non bastano, la lista si completa con i titoli non visti meglio valutati. Se nel periodo l'utente non ha guardato
 niente, si usa il mese precedente.
+
+Il riepilogo "in numeri" conta ogni titolo nel giorno in cui è stato visto l'ultima volta: un film visto a marzo e
+rivisto a giugno conta a giugno. Jellyfin non conserva lo storico completo delle visioni, quindi i numeri sono una buona
+approssimazione, non un registro.
 
 ## Problemi frequenti
 

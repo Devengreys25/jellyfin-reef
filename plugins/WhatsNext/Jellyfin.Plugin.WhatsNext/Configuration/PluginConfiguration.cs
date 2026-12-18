@@ -16,6 +16,59 @@ public enum SendFrequency
     Monthly,
 }
 
+/// <summary>How often the "in numbers" summary is added to the email.</summary>
+public enum StatsFrequency
+{
+    /// <summary>Never.</summary>
+    Off,
+
+    /// <summary>In every email, for the period it covers.</summary>
+    EveryEmail,
+
+    /// <summary>In the first email of each month, for the month before.</summary>
+    Monthly,
+}
+
+/// <summary>Where the titles of a custom occasion come from.</summary>
+public enum OccasionSource
+{
+    /// <summary>A Jellyfin collection.</summary>
+    Collection,
+
+    /// <summary>A genre.</summary>
+    Genre,
+
+    /// <summary>A tag (TMDB keyword).</summary>
+    Tag,
+}
+
+/// <summary>An occasion created in the settings: a name, a window of days and where its titles come from.</summary>
+public class CustomOccasion
+{
+    /// <summary>Gets or sets the name, used as the section title.</summary>
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets a value indicating whether the occasion is used.</summary>
+    public bool Enabled { get; set; } = true;
+
+    public int FromMonth { get; set; } = 1;
+
+    public int FromDay { get; set; } = 1;
+
+    public int ToMonth { get; set; } = 1;
+
+    public int ToDay { get; set; } = 1;
+
+    /// <summary>Gets or sets where the titles come from.</summary>
+    public OccasionSource Source { get; set; } = OccasionSource.Collection;
+
+    /// <summary>Gets or sets the collection id, the genre name or the tag.</summary>
+    public string Value { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets an optional line shown under the title.</summary>
+    public string Intro { get; set; } = string.Empty;
+}
+
 /// <summary>A recipient: a Jellyfin user and the address their email goes to.</summary>
 public class Recipient
 {
@@ -91,6 +144,33 @@ public class PluginConfiguration : BasePluginConfiguration
     /// or a film day (Star Wars Day…) comes before the next email.
     /// </summary>
     public bool SeasonalPicks { get; set; } = true;
+
+    /// <summary>Gets or sets the ids of the built-in occasions that are switched off.</summary>
+    public string[] DisabledOccasions { get; set; } = [];
+
+    /// <summary>Gets or sets the occasions created in the settings.</summary>
+    public CustomOccasion[] CustomOccasions { get; set; } = [];
+
+    /// <summary>Gets or sets a value indicating whether to add the "to finish" section (films and series left halfway).</summary>
+    public bool ContinueWatching { get; set; } = true;
+
+    /// <summary>Gets or sets how many titles the "to finish" section shows.</summary>
+    public int ContinueCount { get; set; } = 4;
+
+    /// <summary>Gets or sets after how many days without watching a title counts as left halfway.</summary>
+    public int ContinueIdleDays { get; set; } = 3;
+
+    /// <summary>Gets or sets how often the "in numbers" summary is added.</summary>
+    public StatsFrequency Stats { get; set; } = StatsFrequency.Monthly;
+
+    /// <summary>Gets or sets a value indicating whether the first email of January has a summary of the year before.</summary>
+    public bool YearInReview { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether to add films that turn a round number of years before the next email.</summary>
+    public bool Anniversaries { get; set; } = true;
+
+    /// <summary>Gets or sets how many anniversaries to show.</summary>
+    public int AnniversaryCount { get; set; } = 3;
 
     /// <summary>Gets or sets how many weeks must pass before a title can be recommended again.</summary>
     public int AvoidRepeatWeeks { get; set; } = 8;

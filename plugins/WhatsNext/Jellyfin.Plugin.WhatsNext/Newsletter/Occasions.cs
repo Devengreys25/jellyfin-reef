@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Jellyfin.Plugin.WhatsNext.Configuration;
 
 namespace Jellyfin.Plugin.WhatsNext.Newsletter;
 
@@ -28,6 +29,9 @@ public sealed class Occasion
 
     /// <summary>Gets the TMDB film ids of this occasion.</summary>
     public string[] TmdbMovies { get; init; } = [];
+
+    /// <summary>Gets the occasion created in the settings this one comes from, or null for a built-in one.</summary>
+    public CustomOccasion? Custom { get; init; }
 
     /// <summary>True if the date falls in this occasion's window.</summary>
     public bool Covers(DateTime date)
@@ -83,12 +87,20 @@ public static class Occasions
 
     /// <summary>
     /// The occasion falling between today and the day of the next email (excluded), so the email
-    /// announces it in time; null when there is none.
+    /// announces it in time; null when there is none. Occasions created in the settings come first,
+    /// then the built-in ones that are not switched off.
     /// </summary>
-    public static Occasion? Upcoming(DateTime today, DateTime nextSendDay)
+    public static Occasion? Upcoming(DateTime today, DateTime nextSendDay, PluginConfiguration cfg)
     {
+        var custom = (cfg.CustomOccasions ?? [])
+            .Where(c => c.Enabled && !string.IsNullOrWhiteSpace(c.Name) && !string.IsNullOrWhiteSpace(c.Value)
+                && ValidDay(c.FromMonth, c.FromDay) && ValidDay(c.ToMonth, c.ToDay))
+            .Select(c => new Occasion { Id = "custom", From = (c.FromMonth, c.FromDay), To = (c.ToMonth, c.ToDay), Custom = c });
+        var disabled = new HashSet<string>(cfg.DisabledOccasions ?? [], StringComparer.OrdinalIgnoreCase);
+        var candidates = custom.Concat(All.Where(o => !disabled.Contains(o.Id)));
+
         var last = nextSendDay.Date > today.Date ? nextSendDay.Date : today.Date.AddDays(1);
-        foreach (var occasion in All)
+        foreach (var occasion in candidates)
         {
             for (var d = today.Date; d < last; d = d.AddDays(1))
             {
@@ -101,4 +113,6 @@ public static class Occasions
 
         return null;
     }
+
+    private static bool ValidDay(int month, int day) => month is >= 1 and <= 12 && day is >= 1 and <= 31;
 }

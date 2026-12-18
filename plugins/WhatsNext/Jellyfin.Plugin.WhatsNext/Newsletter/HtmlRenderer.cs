@@ -130,6 +130,64 @@ public static class HtmlRenderer
             sb.Append("</table>");
         }
 
+        // --- In numbers
+        if (c.Stats is { } st)
+        {
+            sb.Append(CultureInfo.InvariantCulture, $"<h2 style=\"font-family:Georgia,serif;font-size:21px;margin:26px 0 12px;\">{E(st.Title)}</h2>");
+            sb.Append("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr>");
+            foreach (var (value, label) in new[]
+            {
+                (st.Movies.ToString(CultureInfo.InvariantCulture), t.StatMovies),
+                (st.Episodes.ToString(CultureInfo.InvariantCulture), t.StatEpisodes),
+                (Math.Round(st.Hours).ToString(CultureInfo.InvariantCulture), t.StatHours),
+            })
+            {
+                sb.Append(CultureInfo.InvariantCulture, $"""
+<td width="33%" style="padding:0 4px;"><div style="background:#f6f3fd;border-radius:10px;padding:12px 6px;text-align:center;">
+<div style="font-family:Georgia,serif;font-size:28px;color:{Accent};line-height:1;">{value}</div>
+<div style="font-size:12px;color:{Muted};margin-top:4px;text-transform:uppercase;letter-spacing:1px;">{E(label)}</div></div></td>
+""");
+            }
+
+            sb.Append("</tr></table>");
+            if (st.TopGenres.Count > 0)
+            {
+                sb.Append(CultureInfo.InvariantCulture, $"<p style=\"font-size:14px;margin:12px 0 0;\"><b>{E(t.StatGenres)}:</b> {E(string.Join(", ", st.TopGenres))}</p>");
+            }
+
+            if (st.TopSeries.Count > 0)
+            {
+                var top = string.Join(", ", st.TopSeries.Select(x => $"{x.Name} ({string.Format(CultureInfo.InvariantCulture, t.Episodes, x.Episodes)})"));
+                sb.Append(CultureInfo.InvariantCulture, $"<p style=\"font-size:14px;margin:6px 0 0;\"><b>{E(t.StatSeries)}:</b> {E(top)}</p>");
+            }
+        }
+
+        // --- To finish
+        if (c.Continue.Count > 0)
+        {
+            sb.Append(CultureInfo.InvariantCulture, $"<h2 style=\"font-family:Georgia,serif;font-size:21px;margin:26px 0 4px;\">{E(t.ContinueTitle)}</h2>");
+            sb.Append(CultureInfo.InvariantCulture, $"<p style=\"font-size:14px;color:{Muted};margin:0 0 12px;\">{E(t.ContinueIntro)}</p>");
+            sb.Append("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\">");
+            foreach (var item in c.Continue)
+            {
+                ct.ThrowIfCancellationRequested();
+                var src = await posters.SrcAsync(item.Item, 120).ConfigureAwait(false);
+                var img = src is not null
+                    ? $"<img src=\"{E(src)}\" width=\"44\" height=\"66\" alt=\"\" style=\"display:block;border-radius:4px;object-fit:cover;\">"
+                    : "<div style=\"width:44px;height:66px;border-radius:4px;background:#e7e3f1;\"></div>";
+                var link = JellyfinLink(cfg, item.Item) is { } url
+                    ? $" <a href=\"{E(url)}\" style=\"font-size:13px;color:{Accent};text-decoration:none;\">{E(t.OpenInJellyfin)} →</a>"
+                    : string.Empty;
+                sb.Append(CultureInfo.InvariantCulture, $"""
+<tr><td width="56" style="padding:0 0 10px;vertical-align:middle;">{img}</td>
+<td style="padding:0 0 10px;vertical-align:middle;font-size:15px;"><b>{E(item.Item.Name)}</b><br>
+<span style="font-size:13px;color:{Muted};">{E(item.Detail)}</span>{link}</td></tr>
+""");
+            }
+
+            sb.Append("</table>");
+        }
+
         // --- Picks
         sb.Append(CultureInfo.InvariantCulture, $"<h2 style=\"font-family:Georgia,serif;font-size:21px;margin:26px 0 4px;\">{E(t.PicksTitle)}</h2>");
         sb.Append(CultureInfo.InvariantCulture, $"<p style=\"font-size:14px;color:{Muted};margin:0 0 16px;\">{E(t.PicksIntro)}</p>");
@@ -178,11 +236,22 @@ public static class HtmlRenderer
         }
 
         // --- Themed section (holiday or film day before the next email)
-        if (c.OccasionId is { } occasionId && c.Themed.Count > 0 && t.Occasions.TryGetValue(occasionId, out var occasion))
+        if (c.ThemeTitle is { } themeTitle && c.Themed.Count > 0)
         {
-            sb.Append(CultureInfo.InvariantCulture, $"<h2 style=\"font-family:Georgia,serif;font-size:21px;margin:30px 0 4px;\">{E(occasion.Title)}</h2>");
-            sb.Append(CultureInfo.InvariantCulture, $"<p style=\"font-size:14px;color:{Muted};margin:0 0 16px;\">{E(occasion.Intro)}</p>");
+            sb.Append(CultureInfo.InvariantCulture, $"<h2 style=\"font-family:Georgia,serif;font-size:21px;margin:30px 0 4px;\">{E(themeTitle)}</h2>");
+            sb.Append(CultureInfo.InvariantCulture, $"<p style=\"font-size:14px;color:{Muted};margin:0 0 16px;\">{E(c.ThemeIntro)}</p>");
             foreach (var p in c.Themed)
+            {
+                await CardAsync(p).ConfigureAwait(false);
+            }
+        }
+
+        // --- Anniversaries
+        if (c.Anniversaries.Count > 0)
+        {
+            sb.Append(CultureInfo.InvariantCulture, $"<h2 style=\"font-family:Georgia,serif;font-size:21px;margin:30px 0 4px;\">{E(t.AnniversariesTitle)}</h2>");
+            sb.Append(CultureInfo.InvariantCulture, $"<p style=\"font-size:14px;color:{Muted};margin:0 0 16px;\">{E(t.AnniversariesIntro)}</p>");
+            foreach (var p in c.Anniversaries)
             {
                 await CardAsync(p).ConfigureAwait(false);
             }
@@ -219,20 +288,51 @@ public static class HtmlRenderer
             sb.AppendLine();
         }
 
+        if (c.Stats is { } st)
+        {
+            sb.AppendLine(st.Title.ToUpperInvariant())
+                .AppendLine(string.Create(CultureInfo.InvariantCulture, $"{st.Movies} {t.StatMovies} · {st.Episodes} {t.StatEpisodes} · {Math.Round(st.Hours)} {t.StatHours}"));
+            if (st.TopGenres.Count > 0)
+            {
+                sb.AppendLine($"{t.StatGenres}: {string.Join(", ", st.TopGenres)}");
+            }
+
+            sb.AppendLine();
+        }
+
+        if (c.Continue.Count > 0)
+        {
+            sb.AppendLine(t.ContinueTitle.ToUpperInvariant());
+            foreach (var item in c.Continue)
+            {
+                sb.AppendLine($"- {item.Item.Name}: {item.Detail}");
+            }
+
+            sb.AppendLine();
+        }
+
         sb.AppendLine(t.PicksTitle.ToUpperInvariant());
         foreach (var p in c.Picks)
         {
             sb.AppendLine().AppendLine($"* {p.Item.Name} ({Facts(p.Item, t)})").AppendLine("  " + p.Reasons.FirstOrDefault());
         }
 
-        if (c.OccasionId is { } occasionId && c.Themed.Count > 0 && t.Occasions.TryGetValue(occasionId, out var occasion))
+        void Section(string? title, string? intro, IEnumerable<Pick> picks)
         {
-            sb.AppendLine().AppendLine(occasion.Title.ToUpperInvariant()).AppendLine(occasion.Intro);
-            foreach (var p in c.Themed)
+            if (string.IsNullOrEmpty(title) || !picks.Any())
+            {
+                return;
+            }
+
+            sb.AppendLine().AppendLine(title.ToUpperInvariant()).AppendLine(intro);
+            foreach (var p in picks)
             {
                 sb.AppendLine().AppendLine($"* {p.Item.Name} ({Facts(p.Item, t)})").AppendLine("  " + p.Reasons.FirstOrDefault());
             }
         }
+
+        Section(c.ThemeTitle, c.ThemeIntro, c.Themed);
+        Section(t.AnniversariesTitle, t.AnniversariesIntro, c.Anniversaries);
 
         return sb.ToString();
     }

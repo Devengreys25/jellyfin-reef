@@ -54,10 +54,6 @@
                     <div class="fieldDescription" data-i18n="skipSagasHelp">If a user has seen a film of a saga (e.g. one "Harry Potter"), the other films of that saga are left out: they already know them. Sagas come from the TMDB metadata.</div>
                 </div>
                 <div class="checkboxContainer">
-                    <label><input is="emby-checkbox" type="checkbox" id="SeasonalPicks" /><span data-i18n="seasonal">Themed picks for holidays and film days</span></label>
-                    <div class="fieldDescription" data-i18n="seasonalHelp">When an occasion comes before the next email, up to 3 titles for it are added: Christmas, Halloween, Valentine's Day, Star Wars Day (4 May), Back to the Future Day (21 October) and other film days. Titles are found by their TMDB keywords and sagas.</div>
-                </div>
-                <div class="checkboxContainer">
                     <label><input is="emby-checkbox" type="checkbox" id="AutoHistory" /><span data-i18n="autoHistory">Cover everything watched since the previous email</span></label>
                     <div class="fieldDescription" data-i18n="autoHistoryHelp">Recommended: a weekly email covers the last week, a monthly one the last month.</div>
                 </div>
@@ -67,6 +63,58 @@
                 <div class="inputContainer">
                     <input is="emby-input" type="text" id="PublicUrl" label="Public address of Jellyfin (optional)" data-i18n-label="publicUrl" />
                     <div class="fieldDescription" data-i18n="publicUrlHelp">E.g. https://jellyfin.example.com — adds an "Open in Jellyfin" button to each title.</div>
+                </div>
+
+                <h2 style="margin-top:2em;" data-i18n="sectionsTitle">Email sections</h2>
+
+                <div class="checkboxContainer">
+                    <label><input is="emby-checkbox" type="checkbox" id="ContinueWatching" /><span data-i18n="continue">To finish: films and series left halfway</span></label>
+                    <div class="fieldDescription" data-i18n="continueHelp">Films started and not finished, and series with a next episode to watch.</div>
+                </div>
+                <div id="wpContinueBox" style="padding-left:2.2em;">
+                    <div class="inputContainer">
+                        <input is="emby-input" type="number" id="ContinueCount" min="1" max="12" label="How many titles" data-i18n-label="continueCount" />
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="number" id="ContinueIdleDays" min="0" max="365" label="Days without watching before a title counts as left halfway" data-i18n-label="continueIdle" />
+                        <div class="fieldDescription" data-i18n="continueIdleHelp">So what someone is watching right now doesn't show up.</div>
+                    </div>
+                </div>
+
+                <div class="selectContainer">
+                    <select is="emby-select" id="Stats" label="Summary in numbers" data-i18n-label="stats">
+                        <option value="Monthly" data-i18n="statsMonthly">Once a month (in the first email of the month, for the month before)</option>
+                        <option value="EveryEmail" data-i18n="statsEvery">In every email, for its period</option>
+                        <option value="Off" data-i18n="statsOff">Never</option>
+                    </select>
+                    <div class="fieldDescription" data-i18n="statsHelp">Films, episodes and hours watched, favourite genres and most watched series.</div>
+                </div>
+                <div class="checkboxContainer">
+                    <label><input is="emby-checkbox" type="checkbox" id="YearInReview" /><span data-i18n="yearInReview">Year in review in the first email of January</span></label>
+                </div>
+
+                <div class="checkboxContainer">
+                    <label><input is="emby-checkbox" type="checkbox" id="Anniversaries" /><span data-i18n="anniversaries">Anniversaries: films that turn 10, 20, 25, 30… years before the next email</span></label>
+                </div>
+                <div id="wpAnniversaryBox" style="padding-left:2.2em;">
+                    <div class="inputContainer">
+                        <input is="emby-input" type="number" id="AnniversaryCount" min="1" max="10" label="How many films" data-i18n-label="anniversaryCount" />
+                    </div>
+                </div>
+
+                <h2 style="margin-top:2em;" data-i18n="occasionsTitle">Occasions</h2>
+                <div class="checkboxContainer">
+                    <label><input is="emby-checkbox" type="checkbox" id="SeasonalPicks" /><span data-i18n="seasonal">Themed picks for holidays and film days</span></label>
+                    <div class="fieldDescription" data-i18n="seasonalHelp">When an occasion comes before the next email, up to 3 titles for it are added: Christmas, Halloween, Valentine's Day, Star Wars Day (4 May), Back to the Future Day (21 October) and other film days. Titles are found by their TMDB keywords and sagas.</div>
+                </div>
+                <div id="wpOccasionsBox">
+                    <div class="fieldDescription" style="margin:.5em 0;" data-i18n="builtInHelp">Built-in occasions (untick the ones you don't want):</div>
+                    <div id="wpOccasions"></div>
+
+                    <h3 style="margin-top:1.5em;" data-i18n="customTitle">Your occasions</h3>
+                    <div class="fieldDescription" style="margin-bottom:.8em;" data-i18n="customHelp">Add your own: a name, the days, and where the titles come from (one of your collections, a genre or a TMDB keyword). They come before the built-in ones.</div>
+                    <div id="wpCustom"></div>
+                    <button is="emby-button" type="button" class="raised" id="wpAddCustom"><span data-i18n="addCustom">Add an occasion</span></button>
                 </div>
 
                 <h2 style="margin-top:2em;" data-i18n="smtpTitle">Email (SMTP)</h2>

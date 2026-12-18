@@ -15,6 +15,11 @@ haven't watched yet**, picked from what they watched recently.
   If the server is off at that time, the email goes out when Jellyfin starts again.
 - **Themed picks**: before Christmas, Halloween, Valentine's Day or a film day (Star Wars Day on 4 May, Back to the
   Future Day on 21 October…), a section with up to 3 titles for the occasion.
+- **To finish**: films started and series with a next episode, left for a few days.
+- **In numbers**: a monthly summary of what was watched (films, episodes, hours, genres), and a year in review in January.
+- **Anniversaries**: films in your library that turn 10, 20, 25, 30… years before the next email.
+- **Your own occasions**: switch off the built-in ones you don't want and add yours (a name, the days, and a collection,
+  genre or keyword to take the titles from).
 - **No repeats**: a title that was recommended doesn't come back for a number of weeks you set.
 - **English and Italian**, for both the settings page and the emails.
 - **Private**: it only reads your Jellyfin library. No external services, no API keys, no accounts.
@@ -87,6 +92,9 @@ of a saga the user has already started (one "Harry Potter" seen, the rest are kn
 the metadata and can be turned off in the settings. If there are not
 enough picks, the best-rated unwatched titles fill the list. If the user watched nothing in the period, the month
 before is used.
+
+The "in numbers" summary counts each title on the day it was last watched: a film watched in March and again in June
+counts in June. Jellyfin doesn't keep a full viewing history, so the numbers are a good approximation, not a log.
 
 ## Troubleshooting
 

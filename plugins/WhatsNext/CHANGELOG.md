@@ -8,6 +8,14 @@
   is added. Christmas, Halloween and Valentine's Day (found by TMDB keywords); Star Wars Day, Back to the Future Day,
   Groundhog Day, Back to Hogwarts, Hobbit Day and Ghostbusters Day (found by TMDB saga). Unseen titles come first,
   seen ones are offered as a rewatch. It can be turned off in the settings.
+- Each built-in occasion can be switched off, and you can add your own occasions in the settings: a name, the days,
+  and where the titles come from (one of your collections, a genre or a TMDB keyword).
+- New section "To finish": films started and series with a next episode, left for a few days (how many titles and
+  after how many days can be set).
+- New "in numbers" summary: films, episodes, hours, favourite genres and most watched series. Once a month by default
+  (in the first email of the month, for the month before), in every email, or never; plus a year in review in the
+  first email of January.
+- New section "Anniversaries": films in your library that turn 10, 20, 25, 30… years before the next email.
 
 ## 2.1.0.0
 

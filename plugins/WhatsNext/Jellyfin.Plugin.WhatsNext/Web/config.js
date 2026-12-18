@@ -1,7 +1,17 @@
 const pluginId = 'b4ae6f9e-d438-4dd3-8150-4de92132b06d';
 
 const textFields = ['SmtpHost', 'SmtpUser', 'SmtpPassword', 'FromAddress', 'FromName', 'PublicUrl'];
-const numberFields = ['SmtpPort', 'DaysBack', 'Recommendations', 'AvoidRepeatWeeks'];
+const numberFields = ['SmtpPort', 'DaysBack', 'Recommendations', 'AvoidRepeatWeeks', 'ContinueCount', 'ContinueIdleDays', 'AnniversaryCount'];
+// Checkboxes that are on unless the saved settings say otherwise
+const checkFields = ['SkipKnownSagas', 'SeasonalPicks', 'ContinueWatching', 'YearInReview', 'Anniversaries'];
+const statsValues = ['Off', 'EveryEmail', 'Monthly'];
+const sourceValues = ['Collection', 'Genre', 'Tag'];
+
+// Built-in occasions, same ids as the server (Newsletter/Occasions.cs)
+const builtInOccasions = ['christmas', 'halloween', 'valentine', 'starwars', 'backtothefuture', 'groundhog', 'hogwarts', 'hobbit', 'ghostbusters'];
+
+// Collections and genres the custom occasions can use, loaded with the page
+const sources = { collections: [], genres: [] };
 
 const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const frequencies = ['Weekly', 'TwiceMonthly', 'Monthly'];
@@ -62,6 +72,50 @@ const strings = {
         fromAddress: 'Sender address',
         fromAddressHelp: 'If empty, the SMTP user is used.',
         fromName: 'Sender name',
+        sectionsTitle: 'Email sections',
+        continue: 'To finish: films and series left halfway',
+        continueHelp: 'Films started and not finished, and series with a next episode to watch.',
+        continueCount: 'How many titles',
+        continueIdle: 'Days without watching before a title counts as left halfway',
+        continueIdleHelp: 'So what someone is watching right now doesn\'t show up.',
+        stats: 'Summary in numbers',
+        statsMonthly: 'Once a month (in the first email of the month, for the month before)',
+        statsEvery: 'In every email, for its period',
+        statsOff: 'Never',
+        statsHelp: 'Films, episodes and hours watched, favourite genres and most watched series.',
+        yearInReview: 'Year in review in the first email of January',
+        anniversaries: 'Anniversaries: films that turn 10, 20, 25, 30… years before the next email',
+        anniversaryCount: 'How many films',
+        occasionsTitle: 'Occasions',
+        builtInHelp: 'Built-in occasions (untick the ones you don\'t want):',
+        customTitle: 'Your occasions',
+        customHelp: 'Add your own: a name, the days, and where the titles come from (one of your collections, a genre or a TMDB keyword). They come before the built-in ones.',
+        addCustom: 'Add an occasion',
+        customOn: 'On',
+        customName: 'Name (e.g. Carnival)',
+        customFrom: 'From',
+        customTo: 'To',
+        customSource: 'Titles from',
+        srcCollection: 'A collection',
+        srcGenre: 'A genre',
+        srcTag: 'A TMDB keyword',
+        customCollection: 'Collection',
+        customGenre: 'Genre',
+        customTag: 'Keyword, in English (e.g. carnival)',
+        customIntro: 'Line under the title (optional)',
+        noCollections: 'No collections in your library',
+        remove: 'Remove',
+        occasionNames: {
+            christmas: 'Christmas (1 Dec – 6 Jan)',
+            halloween: 'Halloween (15–31 Oct)',
+            valentine: 'Valentine\'s Day (7–14 Feb)',
+            starwars: 'Star Wars Day (4 May)',
+            backtothefuture: 'Back to the Future Day (21 Oct)',
+            groundhog: 'Groundhog Day (2 Feb)',
+            hogwarts: 'Back to Hogwarts (1 Sep)',
+            hobbit: 'Hobbit Day (22 Sep)',
+            ghostbusters: 'Ghostbusters Day (8 Jun)'
+        },
         save: 'Save',
         preview: 'Preview',
         sendTest: 'Send test',
@@ -127,6 +181,50 @@ const strings = {
         fromAddress: 'Indirizzo mittente',
         fromAddressHelp: 'Se vuoto usa l\'utente SMTP.',
         fromName: 'Nome mittente',
+        sectionsTitle: 'Sezioni dell\'email',
+        continue: 'Da finire: film e serie lasciati a metà',
+        continueHelp: 'Film iniziati e non finiti, e serie con il prossimo episodio da vedere.',
+        continueCount: 'Quanti titoli',
+        continueIdle: 'Giorni senza guardarlo prima che un titolo conti come lasciato a metà',
+        continueIdleHelp: 'Così non compare quello che si sta guardando in questi giorni.',
+        stats: 'Riepilogo in numeri',
+        statsMonthly: 'Una volta al mese (nella prima email del mese, per il mese prima)',
+        statsEvery: 'In ogni email, per il suo periodo',
+        statsOff: 'Mai',
+        statsHelp: 'Film, episodi e ore guardate, generi preferiti e serie più viste.',
+        yearInReview: 'Riepilogo dell\'anno nella prima email di gennaio',
+        anniversaries: 'Anniversari: film che compiono 10, 20, 25, 30… anni prima della prossima email',
+        anniversaryCount: 'Quanti film',
+        occasionsTitle: 'Occasioni',
+        builtInHelp: 'Occasioni già pronte (togli la spunta a quelle che non vuoi):',
+        customTitle: 'Le tue occasioni',
+        customHelp: 'Aggiungine di tue: un nome, i giorni e da dove prendere i titoli (una tua collezione, un genere o una parola chiave TMDB). Hanno la precedenza su quelle già pronte.',
+        addCustom: 'Aggiungi un\'occasione',
+        customOn: 'Attiva',
+        customName: 'Nome (es. Carnevale)',
+        customFrom: 'Dal',
+        customTo: 'Al',
+        customSource: 'Titoli da',
+        srcCollection: 'Una collezione',
+        srcGenre: 'Un genere',
+        srcTag: 'Una parola chiave TMDB',
+        customCollection: 'Collezione',
+        customGenre: 'Genere',
+        customTag: 'Parola chiave, in inglese (es. carnival)',
+        customIntro: 'Riga sotto il titolo (facoltativa)',
+        noCollections: 'Nessuna collezione nella libreria',
+        remove: 'Rimuovi',
+        occasionNames: {
+            christmas: 'Natale (1 dic – 6 gen)',
+            halloween: 'Halloween (15–31 ott)',
+            valentine: 'San Valentino (7–14 feb)',
+            starwars: 'Star Wars Day (4 mag)',
+            backtothefuture: 'Ritorno al futuro (21 ott)',
+            groundhog: 'Giorno della Marmotta (2 feb)',
+            hogwarts: 'Ritorno a Hogwarts (1 set)',
+            hobbit: 'Hobbit Day (22 set)',
+            ghostbusters: 'Ghostbusters Day (8 giu)'
+        },
         save: 'Salva',
         preview: 'Anteprima',
         sendTest: 'Invia prova',
@@ -273,13 +371,102 @@ function renderLibraries(view, folders, selected) {
 </div>`).join('');
 }
 
+function toggleBoxes(view) {
+    view.querySelector('#wpContinueBox').style.display = view.querySelector('#ContinueWatching').checked ? '' : 'none';
+    view.querySelector('#wpAnniversaryBox').style.display = view.querySelector('#Anniversaries').checked ? '' : 'none';
+    view.querySelector('#wpOccasionsBox').style.display = view.querySelector('#SeasonalPicks').checked ? '' : 'none';
+}
+
+function renderBuiltInOccasions(view, disabled) {
+    const off = new Set((disabled || []).map(x => String(x).toLowerCase()));
+    view.querySelector('#wpOccasions').innerHTML = builtInOccasions.map(id => `
+<div class="checkboxContainer" style="margin-bottom:.2em;">
+  <label><input is="emby-checkbox" type="checkbox" class="wpOccasion" data-id="${id}" ${off.has(id) ? '' : 'checked'} /><span>${escapeHtml(S.occasionNames[id])}</span></label>
+</div>`).join('');
+}
+
+function options(values, selected) {
+    return values.map(([value, label]) => `<option value="${escapeHtml(value)}" ${String(value) === String(selected) ? 'selected' : ''}>${escapeHtml(label)}</option>`).join('');
+}
+
+function dayOptions(selected) {
+    return options(Array.from({ length: 31 }, (_, i) => [i + 1, i + 1]), selected);
+}
+
+function monthOptions(selected) {
+    return options(S.monthNames.map((m, i) => [i + 1, m]), selected);
+}
+
+// The field for the source's value: a list of collections, a list of genres, or a free keyword.
+function valueField(source, value) {
+    if (source === 'Collection') {
+        const items = sources.collections.length
+            ? sources.collections.map(c => [c.Id, c.Name])
+            : [['', S.noCollections]];
+        return `<select is="emby-select" class="cValue" label="${escapeHtml(S.customCollection)}">${options(items, value)}</select>`;
+    }
+    if (source === 'Genre') {
+        const names = sources.genres.map(g => g.Name);
+        if (value && !names.includes(value)) { names.unshift(value); }
+        return `<select is="emby-select" class="cValue" label="${escapeHtml(S.customGenre)}">${options(names.map(n => [n, n]), value)}</select>`;
+    }
+    return `<input is="emby-input" type="text" class="cValue" label="${escapeHtml(S.customTag)}" value="${escapeHtml(value)}" />`;
+}
+
+function customRow(o) {
+    const now = new Date();
+    o = Object.assign({ Name: '', Enabled: true, FromMonth: now.getMonth() + 1, FromDay: now.getDate(), ToMonth: now.getMonth() + 1, ToDay: now.getDate(), Source: 'Collection', Value: '', Intro: '' }, o || {});
+    const source = enumName(o.Source, sourceValues, 'Collection');
+    return `
+<div class="wpCustomRow" style="border:1px solid rgba(128,128,128,.3);border-radius:8px;padding:.6em 1em;margin-bottom:1em;">
+  <div style="display:flex;flex-wrap:wrap;gap:1em;align-items:center;">
+    <label><input is="emby-checkbox" type="checkbox" class="cEnabled" ${o.Enabled !== false ? 'checked' : ''} /><span>${escapeHtml(S.customOn)}</span></label>
+    <div class="inputContainer" style="flex:1;min-width:14em;margin:0;"><input is="emby-input" type="text" class="cName" label="${escapeHtml(S.customName)}" value="${escapeHtml(o.Name)}" /></div>
+    <button is="emby-button" type="button" class="raised cRemove"><span>${escapeHtml(S.remove)}</span></button>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:1em;">
+    <div class="selectContainer" style="min-width:5em;"><select is="emby-select" class="cFromDay" label="${escapeHtml(S.customFrom)}">${dayOptions(o.FromDay)}</select></div>
+    <div class="selectContainer" style="min-width:9em;"><select is="emby-select" class="cFromMonth" label="&nbsp;">${monthOptions(o.FromMonth)}</select></div>
+    <div class="selectContainer" style="min-width:5em;"><select is="emby-select" class="cToDay" label="${escapeHtml(S.customTo)}">${dayOptions(o.ToDay)}</select></div>
+    <div class="selectContainer" style="min-width:9em;"><select is="emby-select" class="cToMonth" label="&nbsp;">${monthOptions(o.ToMonth)}</select></div>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:1em;">
+    <div class="selectContainer" style="min-width:12em;"><select is="emby-select" class="cSource" label="${escapeHtml(S.customSource)}">${options([['Collection', S.srcCollection], ['Genre', S.srcGenre], ['Tag', S.srcTag]], source)}</select></div>
+    <div class="selectContainer cValueBox" style="flex:1;min-width:14em;">${valueField(source, o.Value)}</div>
+  </div>
+  <div class="inputContainer" style="margin-bottom:0;"><input is="emby-input" type="text" class="cIntro" label="${escapeHtml(S.customIntro)}" value="${escapeHtml(o.Intro)}" /></div>
+</div>`;
+}
+
+function renderCustomOccasions(view, list) {
+    view.querySelector('#wpCustom').innerHTML = (list || []).map(customRow).join('');
+}
+
+function readCustomOccasions(view) {
+    return Array.from(view.querySelectorAll('.wpCustomRow')).map(row => ({
+        Name: row.querySelector('.cName').value.trim(),
+        Enabled: row.querySelector('.cEnabled').checked,
+        FromDay: parseInt(row.querySelector('.cFromDay').value, 10) || 1,
+        FromMonth: parseInt(row.querySelector('.cFromMonth').value, 10) || 1,
+        ToDay: parseInt(row.querySelector('.cToDay').value, 10) || 1,
+        ToMonth: parseInt(row.querySelector('.cToMonth').value, 10) || 1,
+        Source: row.querySelector('.cSource').value,
+        Value: (row.querySelector('.cValue') || {}).value || '',
+        Intro: row.querySelector('.cIntro').value.trim()
+    })).filter(o => o.Name);
+}
+
 function readForm(view, config) {
     textFields.forEach(f => { config[f] = view.querySelector('#' + f).value.trim(); });
     numberFields.forEach(f => { config[f] = parseInt(view.querySelector('#' + f).value, 10) || 0; });
     config.SmtpUseTls = view.querySelector('#SmtpUseTls').checked;
     config.AutoHistory = view.querySelector('#AutoHistory').checked;
-    config.SkipKnownSagas = view.querySelector('#SkipKnownSagas').checked;
-    config.SeasonalPicks = view.querySelector('#SeasonalPicks').checked;
+    checkFields.forEach(f => { config[f] = view.querySelector('#' + f).checked; });
+    config.Stats = view.querySelector('#Stats').value;
+    config.DisabledOccasions = Array.from(view.querySelectorAll('.wpOccasion'))
+        .filter(cb => !cb.checked)
+        .map(cb => cb.dataset.id);
+    config.CustomOccasions = readCustomOccasions(view);
     config.EmailLanguage = view.querySelector('#EmailLanguage').value;
     config.Frequency = view.querySelector('#Frequency').value;
     config.SendDay = view.querySelector('#SendDay').value;
@@ -300,14 +487,21 @@ function load(view) {
     Promise.all([
         ApiClient.getPluginConfiguration(pluginId),
         ApiClient.getUsers(),
-        ApiClient.getVirtualFolders().catch(() => [])
-    ]).then(([config, users, folders]) => {
+        ApiClient.getVirtualFolders().catch(() => []),
+        ApiClient.getItems(ApiClient.getCurrentUserId(), { IncludeItemTypes: 'BoxSet', Recursive: true, SortBy: 'SortName' }).catch(() => ({ Items: [] })),
+        ApiClient.getGenres(ApiClient.getCurrentUserId(), { IncludeItemTypes: 'Movie,Series', Recursive: true, SortBy: 'SortName' }).catch(() => ({ Items: [] }))
+    ]).then(([config, users, folders, collections, genres]) => {
         textFields.forEach(f => { view.querySelector('#' + f).value = config[f] || ''; });
         numberFields.forEach(f => { view.querySelector('#' + f).value = config[f]; });
         view.querySelector('#SmtpUseTls').checked = !!config.SmtpUseTls;
         view.querySelector('#AutoHistory').checked = config.AutoHistory !== false;
-        view.querySelector('#SkipKnownSagas').checked = config.SkipKnownSagas !== false;
-        view.querySelector('#SeasonalPicks').checked = config.SeasonalPicks !== false;
+        checkFields.forEach(f => { view.querySelector('#' + f).checked = config[f] !== false; });
+        view.querySelector('#Stats').value = enumName(config.Stats, statsValues, 'Monthly');
+        sources.collections = (collections && collections.Items) || [];
+        sources.genres = (genres && genres.Items) || [];
+        renderBuiltInOccasions(view, config.DisabledOccasions);
+        renderCustomOccasions(view, config.CustomOccasions);
+        toggleBoxes(view);
         view.querySelector('#EmailLanguage').value = config.EmailLanguage === 'it' ? 'it' : 'en';
         view.querySelector('#Frequency').value = enumName(config.Frequency, frequencies, 'Weekly');
         view.querySelector('#SendDay').value = enumName(config.SendDay, days, 'Friday');
@@ -395,6 +589,21 @@ export default function (view) {
 
     ['#Frequency', '#SendDay', '#SendHour'].forEach(id => view.querySelector(id).addEventListener('change', () => updateNextSend(view)));
     view.querySelector('#AutoHistory').addEventListener('change', () => updateHistoryBox(view));
+    ['#ContinueWatching', '#Anniversaries', '#SeasonalPicks'].forEach(id => view.querySelector(id).addEventListener('change', () => toggleBoxes(view)));
+
+    // Custom occasions: add, remove, and switch the value field when the source changes
+    view.querySelector('#wpAddCustom').addEventListener('click', () => {
+        view.querySelector('#wpCustom').insertAdjacentHTML('beforeend', customRow());
+    });
+    view.querySelector('#wpCustom').addEventListener('click', e => {
+        const btn = e.target.closest('.cRemove');
+        if (btn) { btn.closest('.wpCustomRow').remove(); }
+    });
+    view.querySelector('#wpCustom').addEventListener('change', e => {
+        if (e.target.classList.contains('cSource')) {
+            e.target.closest('.wpCustomRow').querySelector('.cValueBox').innerHTML = valueField(e.target.value, '');
+        }
+    });
 
     view.addEventListener('viewshow', () => load(view));
 

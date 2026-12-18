@@ -20,6 +20,7 @@ using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.Movies;
 using MediaBrowser.Controller.Entities.TV;
 using MediaBrowser.Controller.Library;
+using MediaBrowser.Controller.TV;
 using MediaBrowser.Model.Drawing;
 using MediaBrowser.Model.Entities;
 using Microsoft.Extensions.Logging;
@@ -63,17 +64,29 @@ public sealed class NewsletterContent
 
     public List<Pick> Picks { get; set; } = [];
 
-    /// <summary>Gets or sets the occasion of the themed section, or null when there is none.</summary>
-    public string? OccasionId { get; set; }
+    /// <summary>Gets or sets the title of the themed section (holiday, film day or custom occasion).</summary>
+    public string? ThemeTitle { get; set; }
+
+    /// <summary>Gets or sets the line under the themed section's title.</summary>
+    public string? ThemeIntro { get; set; }
 
     /// <summary>Gets or sets the themed titles.</summary>
     public List<Pick> Themed { get; set; } = [];
+
+    /// <summary>Gets or sets the films and series left halfway.</summary>
+    public List<ContinueTitle> Continue { get; set; } = [];
+
+    /// <summary>Gets or sets the "in numbers" summary, or null.</summary>
+    public WatchStats? Stats { get; set; }
+
+    /// <summary>Gets or sets the films that turn a round number of years before the next email.</summary>
+    public List<Pick> Anniversaries { get; set; } = [];
 }
 
 /// <summary>
 /// Builds, lays out and sends the email.
 /// </summary>
-public class NewsletterService
+public partial class NewsletterService
 {
     private static readonly SemaphoreSlim HistoryLock = new(1, 1);
 
@@ -81,6 +94,7 @@ public class NewsletterService
     private readonly IUserDataManager _userData;
     private readonly ISimilarItemsManager _similar;
     private readonly IImageProcessor _images;
+    private readonly ITVSeriesManager _tv;
     private readonly ILogger<NewsletterService> _logger;
 
     public NewsletterService(
@@ -88,12 +102,14 @@ public class NewsletterService
         IUserDataManager userData,
         ISimilarItemsManager similar,
         IImageProcessor images,
+        ITVSeriesManager tv,
         ILogger<NewsletterService> logger)
     {
         _library = library;
         _userData = userData;
         _similar = similar;
         _images = images;
+        _tv = tv;
         _logger = logger;
     }
 
@@ -173,6 +189,18 @@ public class NewsletterService
         if (cfg.SeasonalPicks)
         {
             AddThemed(user, cfg, content, libs, exclude, StableHash(weekSeed + "theme"));
+        }
+
+        if (cfg.ContinueWatching)
+        {
+            AddContinue(user, cfg, content);
+        }
+
+        AddStats(user, cfg, content, since, now);
+
+        if (cfg.Anniversaries)
+        {
+            AddAnniversaries(user, cfg, content, libs);
         }
 
         content.Range = t.DateRange(since.ToLocalTime(), now.ToLocalTime());
@@ -401,77 +429,6 @@ public class NewsletterService
         }
 
         return item.IsPlayed(user, null!);
-    }
-
-    /// <summary>
-    /// Adds up to three titles for a holiday or film day that comes before the next email.
-    /// Unseen titles come first; seen ones are offered as a rewatch, as themed films often are.
-    /// Titles recommended in the last weeks are used only when there is nothing else.
-    /// </summary>
-    private void AddThemed(User user, PluginConfiguration cfg, NewsletterContent content, Guid[] libs, HashSet<Guid> recent, int seed)
-    {
-        var today = DateTime.Now;
-        var occasion = Occasions.Upcoming(today, Schedule.NextSend(today, cfg));
-        if (occasion is null || !content.Texts.Occasions.TryGetValue(occasion.Id, out var text))
-        {
-            return;
-        }
-
-        var query = new InternalItemsQuery(user)
-        {
-            IncludeItemTypes = [BaseItemKind.Movie, BaseItemKind.Series],
-            Recursive = true,
-            IsVirtualItem = false,
-            AncestorIds = libs,
-            Limit = 300,
-            DtoOptions = new DtoOptions(false),
-        };
-        if (occasion.Tags.Length > 0)
-        {
-            query.Tags = occasion.Tags;
-        }
-        else
-        {
-            var ids = new Dictionary<string, string[]>();
-            if (occasion.TmdbCollections.Length > 0)
-            {
-                ids[nameof(MetadataProvider.TmdbCollection)] = occasion.TmdbCollections;
-            }
-
-            if (occasion.TmdbMovies.Length > 0)
-            {
-                ids[nameof(MetadataProvider.Tmdb)] = occasion.TmdbMovies;
-            }
-
-            query.IncludeItemTypes = [BaseItemKind.Movie];
-            query.HasAnyProviderIds = ids;
-        }
-
-        var inPicks = content.Picks.Select(p => p.Item.Id).ToHashSet();
-        var rnd = new Random(seed);
-        var chosen = _library.GetItemList(query)
-            .Where(i => !inPicks.Contains(i.Id))
-            .Select(i => (Item: i, Seen: IsSeenOrStarted(user, i), Recent: recent.Contains(i.Id), Order: rnd.Next()))
-            .OrderBy(x => x.Recent)
-            .ThenBy(x => x.Seen)
-            .ThenByDescending(x => x.Item.CommunityRating >= 6.5f)
-            .ThenBy(x => x.Order)
-            .Take(3)
-            .ToList();
-        if (chosen.Count == 0)
-        {
-            return;
-        }
-
-        content.OccasionId = occasion.Id;
-        foreach (var (item, seen, _, _) in chosen)
-        {
-            var p = new Pick { Item = item };
-            p.Reasons.Add(seen ? content.Texts.Rewatch : text.Pill);
-            content.Themed.Add(p);
-        }
-
-        _logger.LogInformation("What's Next: themed section \"{Occasion}\" with {Count} titles", occasion.Id, chosen.Count);
     }
 
     /// <summary>
