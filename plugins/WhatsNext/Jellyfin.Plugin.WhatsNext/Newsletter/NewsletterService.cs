@@ -152,14 +152,14 @@ public class NewsletterService
         var exclude = await LoadExcludedAsync(user.Id, cfg.AvoidRepeatWeeks).ConfigureAwait(false);
         var libs = SelectedLibraries(cfg);
         var picks = titles.Count > 0
-            ? await RecommendAsync(user, titles, Math.Max(1, cfg.Recommendations), exclude, libs, t, ct).ConfigureAwait(false)
+            ? await RecommendAsync(user, titles, Math.Max(1, cfg.Recommendations), exclude, libs, cfg.SkipKnownSagas, t, ct).ConfigureAwait(false)
             : new List<Pick>();
         if (picks.Count < cfg.Recommendations)
         {
             var have = new HashSet<Guid>(exclude);
             have.UnionWith(picks.Select(p => p.Item.Id));
             have.UnionWith(titles.Select(x => x.Item.Id));
-            picks.AddRange(FallbackPicks(user, cfg.Recommendations - picks.Count, have, libs, t, StableHash(weekSeed)));
+            picks.AddRange(FallbackPicks(user, cfg.Recommendations - picks.Count, have, libs, cfg.SkipKnownSagas, t, StableHash(weekSeed)));
         }
 
         content.Picks = picks;
@@ -257,12 +257,14 @@ public class NewsletterService
         int n,
         HashSet<Guid> exclude,
         Guid[] libs,
+        bool skipSagas,
         Texts t,
         CancellationToken ct)
     {
         var seedIds = seeds.Select(s => s.Item.Id).ToHashSet();
         var cands = new Dictionary<Guid, Pick>();
         var playedCache = new Dictionary<Guid, bool>();
+        var sagaCache = new Dictionary<string, bool>();
         var libSet = libs.ToHashSet();
         var inLibsCache = new Dictionary<Guid, bool>();
 
@@ -296,7 +298,7 @@ public class NewsletterService
                 playedCache[it.Id] = played;
             }
 
-            if (played)
+            if (played || (skipSagas && InKnownSaga(user, it, sagaCache)))
             {
                 return;
             }
@@ -389,7 +391,38 @@ public class NewsletterService
         return item.IsPlayed(user, null!);
     }
 
-    private IEnumerable<Pick> FallbackPicks(User user, int n, HashSet<Guid> exclude, Guid[] libs, Texts t, int seed)
+    /// <summary>
+    /// True if the film belongs to a saga (its TMDB collection, e.g. all the "Harry Potter" films) of which
+    /// the user has already watched another film: a sequel or prequel of something seen is no discovery.
+    /// Collections made by hand in Jellyfin are not used, as they are often themes ("Christmas") rather than sagas.
+    /// </summary>
+    private bool InKnownSaga(User user, BaseItem item, Dictionary<string, bool> cache)
+    {
+        if (item is not Movie
+            || !item.TryGetProviderId(MetadataProvider.TmdbCollection, out var saga)
+            || string.IsNullOrWhiteSpace(saga))
+        {
+            return false;
+        }
+
+        if (!cache.TryGetValue(saga, out var known))
+        {
+            known = _library.GetCount(new InternalItemsQuery(user)
+            {
+                IncludeItemTypes = [BaseItemKind.Movie],
+                Recursive = true,
+                IsPlayed = true,
+                HasAnyProviderId = new Dictionary<string, string> { [nameof(MetadataProvider.TmdbCollection)] = saga },
+                Limit = 1,
+                DtoOptions = new DtoOptions(false),
+            }) > 0;
+            cache[saga] = known;
+        }
+
+        return known;
+    }
+
+    private IEnumerable<Pick> FallbackPicks(User user, int n, HashSet<Guid> exclude, Guid[] libs, bool skipSagas, Texts t, int seed)
     {
         if (n <= 0)
         {
@@ -406,6 +439,11 @@ public class NewsletterService
             Limit = 40,
             DtoOptions = new DtoOptions(false),
         }).Where(i => !exclude.Contains(i.Id) && !IsSeenOrStarted(user, i)).ToList();
+        if (skipSagas)
+        {
+            var sagaCache = new Dictionary<string, bool>();
+            pool = pool.Where(i => !InKnownSaga(user, i, sagaCache)).ToList();
+        }
 
         var rnd = new Random(seed);
         return pool.OrderBy(_ => rnd.Next()).Take(n).Select(i =>

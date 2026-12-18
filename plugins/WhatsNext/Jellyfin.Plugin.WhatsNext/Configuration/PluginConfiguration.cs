@@ -80,6 +80,12 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets how many titles to recommend.</summary>
     public int Recommendations { get; set; } = 6;
 
+    /// <summary>
+    /// Gets or sets a value indicating whether to leave out films of a saga the user has already started
+    /// (sequels, prequels…), as found in the TMDB collection Jellyfin downloads with the metadata.
+    /// </summary>
+    public bool SkipKnownSagas { get; set; } = true;
+
     /// <summary>Gets or sets how many weeks must pass before a title can be recommended again.</summary>
     public int AvoidRepeatWeeks { get; set; } = 8;
 

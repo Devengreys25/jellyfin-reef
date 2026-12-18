@@ -41,6 +41,8 @@ const strings = {
         emailLanguage: 'Email language',
         recommendations: 'How many titles to recommend',
         avoidRepeat: 'Weeks before a title can be recommended again',
+        skipSagas: 'Don\'t recommend sequels or other films of a saga already started',
+        skipSagasHelp: 'If a user has seen a film of a saga (e.g. one "Harry Potter"), the other films of that saga are left out: they already know them. Sagas come from the TMDB metadata.',
         autoHistory: 'Cover everything watched since the previous email',
         autoHistoryHelp: 'Recommended: a weekly email covers the last week, a monthly one the last month.',
         daysBack: 'Days of history to consider',
@@ -102,6 +104,8 @@ const strings = {
         emailLanguage: 'Lingua dell\'email',
         recommendations: 'Quanti titoli consigliare',
         avoidRepeat: 'Settimane prima di riproporre un titolo',
+        skipSagas: 'Non consigliare seguiti o altri film di una saga già iniziata',
+        skipSagasHelp: 'Se un utente ha visto un film di una saga (es. un "Harry Potter"), gli altri film della stessa saga vengono esclusi: li conosce già. Le saghe vengono dai metadati di TMDB.',
         autoHistory: 'Racconta tutto quello visto dall\'invio precedente',
         autoHistoryHelp: 'Consigliato: con l\'invio settimanale considera l\'ultima settimana, con quello mensile l\'ultimo mese.',
         daysBack: 'Giorni di cronologia da considerare',
@@ -270,6 +274,7 @@ function readForm(view, config) {
     numberFields.forEach(f => { config[f] = parseInt(view.querySelector('#' + f).value, 10) || 0; });
     config.SmtpUseTls = view.querySelector('#SmtpUseTls').checked;
     config.AutoHistory = view.querySelector('#AutoHistory').checked;
+    config.SkipKnownSagas = view.querySelector('#SkipKnownSagas').checked;
     config.EmailLanguage = view.querySelector('#EmailLanguage').value;
     config.Frequency = view.querySelector('#Frequency').value;
     config.SendDay = view.querySelector('#SendDay').value;
@@ -296,6 +301,7 @@ function load(view) {
         numberFields.forEach(f => { view.querySelector('#' + f).value = config[f]; });
         view.querySelector('#SmtpUseTls').checked = !!config.SmtpUseTls;
         view.querySelector('#AutoHistory').checked = config.AutoHistory !== false;
+        view.querySelector('#SkipKnownSagas').checked = config.SkipKnownSagas !== false;
         view.querySelector('#EmailLanguage').value = config.EmailLanguage === 'it' ? 'it' : 'en';
         view.querySelector('#Frequency').value = enumName(config.Frequency, frequencies, 'Weekly');
         view.querySelector('#SendDay').value = enumName(config.SendDay, days, 'Friday');

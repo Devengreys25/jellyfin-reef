@@ -81,7 +81,9 @@ Per i titoli guardati da ciascun utente nel periodo (fino a 8), What's Next cons
 | Altri titoli dello stesso regista | alto |
 | Altri titoli con gli stessi attori (i primi 4) | medio |
 
-Restano fuori i titoli che l'utente ha già visto o iniziato e quelli consigliati nelle ultime settimane. Se i consigli
+Restano fuori i titoli che l'utente ha già visto o iniziato e quelli consigliati nelle ultime settimane. Restano fuori
+anche gli altri film di una saga già iniziata (visto un "Harry Potter", gli altri li conosce): si usa la collezione TMDB
+dei metadati, e si può disattivare nelle impostazioni. Se i consigli
 non bastano, la lista si completa con i titoli non visti meglio valutati. Se nel periodo l'utente non ha guardato
 niente, si usa il mese precedente.
 

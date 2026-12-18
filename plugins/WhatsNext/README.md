@@ -80,7 +80,9 @@ For the titles each user watched in the period (up to 8), What's Next looks at:
 | Other titles by the same director | high |
 | Other titles with the same actors (top 4) | medium |
 
-Titles the user has watched or started, and titles recommended in the last weeks, are left out. If there are not
+Titles the user has watched or started, and titles recommended in the last weeks, are left out. So are other films
+of a saga the user has already started (one "Harry Potter" seen, the rest are known): this uses the TMDB collection in
+the metadata and can be turned off in the settings. If there are not
 enough picks, the best-rated unwatched titles fill the list. If the user watched nothing in the period, the month
 before is used.
 

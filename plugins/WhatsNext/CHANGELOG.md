@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.0.0
+
+- Sequels, prequels and other films of a saga the user has already started are no longer recommended
+  (sagas come from the TMDB collection in the metadata). It can be turned off in the settings.
+
 ## 2.1.0.0
 
 - A missed email is no longer lost: if the server is off (or Jellyfin is stopped) at the scheduled time,
