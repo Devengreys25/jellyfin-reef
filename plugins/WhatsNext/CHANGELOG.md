@@ -4,6 +4,10 @@
 
 - Sequels, prequels and other films of a saga the user has already started are no longer recommended
   (sagas come from the TMDB collection in the metadata). It can be turned off in the settings.
+- Themed picks: when a holiday or a film day comes before the next email, a section with up to 3 titles for it
+  is added. Christmas, Halloween and Valentine's Day (found by TMDB keywords); Star Wars Day, Back to the Future Day,
+  Groundhog Day, Back to Hogwarts, Hobbit Day and Ghostbusters Day (found by TMDB saga). Unseen titles come first,
+  seen ones are offered as a rewatch. It can be turned off in the settings.
 
 ## 2.1.0.0
 

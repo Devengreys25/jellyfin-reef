@@ -138,7 +138,7 @@ public static class HtmlRenderer
             sb.Append(CultureInfo.InvariantCulture, $"<p style=\"font-size:15px;\">{E(t.NoPicks)}</p>");
         }
 
-        foreach (var p in c.Picks)
+        async Task CardAsync(Pick p)
         {
             ct.ThrowIfCancellationRequested();
             var it = p.Item;
@@ -170,6 +170,22 @@ public static class HtmlRenderer
             }
 
             sb.Append("</td></tr></table>");
+        }
+
+        foreach (var p in c.Picks)
+        {
+            await CardAsync(p).ConfigureAwait(false);
+        }
+
+        // --- Themed section (holiday or film day before the next email)
+        if (c.OccasionId is { } occasionId && c.Themed.Count > 0 && t.Occasions.TryGetValue(occasionId, out var occasion))
+        {
+            sb.Append(CultureInfo.InvariantCulture, $"<h2 style=\"font-family:Georgia,serif;font-size:21px;margin:30px 0 4px;\">{E(occasion.Title)}</h2>");
+            sb.Append(CultureInfo.InvariantCulture, $"<p style=\"font-size:14px;color:{Muted};margin:0 0 16px;\">{E(occasion.Intro)}</p>");
+            foreach (var p in c.Themed)
+            {
+                await CardAsync(p).ConfigureAwait(false);
+            }
         }
 
         sb.Append(CultureInfo.InvariantCulture, $"""
@@ -207,6 +223,15 @@ public static class HtmlRenderer
         foreach (var p in c.Picks)
         {
             sb.AppendLine().AppendLine($"* {p.Item.Name} ({Facts(p.Item, t)})").AppendLine("  " + p.Reasons.FirstOrDefault());
+        }
+
+        if (c.OccasionId is { } occasionId && c.Themed.Count > 0 && t.Occasions.TryGetValue(occasionId, out var occasion))
+        {
+            sb.AppendLine().AppendLine(occasion.Title.ToUpperInvariant()).AppendLine(occasion.Intro);
+            foreach (var p in c.Themed)
+            {
+                sb.AppendLine().AppendLine($"* {p.Item.Name} ({Facts(p.Item, t)})").AppendLine("  " + p.Reasons.FirstOrDefault());
+            }
         }
 
         return sb.ToString();

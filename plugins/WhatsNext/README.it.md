@@ -13,6 +13,8 @@ che non ha ancora visto**, scelti in base a cosa ha guardato di recente.
 - **Le librerie le scegli tu**: indichi da quali librerie prendere i consigli (per esempio solo *Film* e *Serie TV*).
 - **Il calendario lo scegli tu**: ogni settimana, due volte al mese o una volta al mese, nel giorno e all'ora che vuoi.
   Se a quell'ora il server è spento, l'email parte quando Jellyfin viene riavviato.
+- **Consigli a tema**: prima di Natale, Halloween, San Valentino o di una giornata dei film (lo Star Wars Day il 4 maggio,
+  Ritorno al futuro il 21 ottobre…), una sezione con fino a 3 titoli per l'occasione.
 - **Niente ripetizioni**: un titolo già consigliato non torna per il numero di settimane che imposti.
 - **Italiano e inglese**, sia per la pagina delle impostazioni sia per le email.
 - **Privato**: legge solo la tua libreria Jellyfin. Nessun servizio esterno, nessuna chiave API, nessun account.

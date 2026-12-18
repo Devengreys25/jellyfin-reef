@@ -13,6 +13,8 @@ haven't watched yet**, picked from what they watched recently.
 - **Your libraries, your choice**: pick which libraries the recommendations come from (for example only *Movies* and *TV shows*).
 - **Your schedule**: every week, twice a month or once a month, on the day and at the time you choose.
   If the server is off at that time, the email goes out when Jellyfin starts again.
+- **Themed picks**: before Christmas, Halloween, Valentine's Day or a film day (Star Wars Day on 4 May, Back to the
+  Future Day on 21 October…), a section with up to 3 titles for the occasion.
 - **No repeats**: a title that was recommended doesn't come back for a number of weeks you set.
 - **English and Italian**, for both the settings page and the emails.
 - **Private**: it only reads your Jellyfin library. No external services, no API keys, no accounts.

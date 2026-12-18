@@ -1,6 +1,6 @@
 {
   "category": "General",
-  "changelog": "Sequels and other films of a saga already started are no longer recommended (can be turned off).",
+  "changelog": "Sequels and other films of a saga already started are no longer recommended; themed picks for holidays and film days. Both can be turned off.",
   "description": "Emails each user the titles in your own library they haven't watched yet, picked from what they watched recently: similar titles, same director, same actors. Weekly, twice a month or monthly, on the day and time you choose. Works only on your library: no external services.",
   "guid": "b4ae6f9e-d438-4dd3-8150-4de92132b06d",
   "name": "What's Next",

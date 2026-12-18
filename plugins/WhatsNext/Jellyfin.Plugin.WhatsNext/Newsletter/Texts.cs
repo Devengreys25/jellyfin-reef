@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Jellyfin.Plugin.WhatsNext.Newsletter;
 
@@ -47,6 +48,19 @@ public sealed class Texts
         ErrNoSmtp = "SMTP server not configured",
         ErrNoEmail = "Email address missing",
         ErrNothingSent = "No email was sent: check the SMTP settings and the server log.",
+        Rewatch = "Worth a rewatch",
+        Occasions = new Dictionary<string, (string Title, string Intro, string Pill)>
+        {
+            ["groundhog"] = ("Groundhog Day is coming", "2 February is Groundhog Day: the perfect day to live it again… and again.", "Groundhog Day"),
+            ["starwars"] = ("May the 4th be with you", "4 May is Star Wars Day: a good excuse for a trip to a galaxy far, far away.", "Star Wars Day"),
+            ["ghostbusters"] = ("Who you gonna call?", "8 June is Ghostbusters Day, the anniversary of the 1984 film.", "Ghostbusters Day"),
+            ["hogwarts"] = ("Back to Hogwarts", "On 1 September the Hogwarts Express leaves from platform 9¾.", "Back to Hogwarts"),
+            ["hobbit"] = ("Hobbit Day", "22 September is Bilbo and Frodo's birthday: time for an unexpected journey.", "Hobbit Day"),
+            ["backtothefuture"] = ("Back to the Future Day", "21 October is the day Marty McFly arrives in the future.", "Back to the Future Day"),
+            ["valentine"] = ("For Valentine's Day", "Something romantic from your library, for 14 February.", "Valentine's Day"),
+            ["halloween"] = ("Halloween is coming", "Something spooky from your library, for 31 October.", "Halloween"),
+            ["christmas"] = ("Films for the holidays", "Christmas films from your library.", "Christmas"),
+        },
     };
 
     public static readonly Texts Italian = new()
@@ -88,6 +102,19 @@ public sealed class Texts
         ErrNoSmtp = "Server SMTP non configurato",
         ErrNoEmail = "Indirizzo email mancante",
         ErrNothingSent = "Nessuna email inviata: controlla le impostazioni SMTP e il log del server.",
+        Rewatch = "Da rivedere",
+        Occasions = new Dictionary<string, (string Title, string Intro, string Pill)>
+        {
+            ["groundhog"] = ("Arriva il Giorno della Marmotta", "Il 2 febbraio è il Giorno della Marmotta: il giorno perfetto per riviverlo… e riviverlo.", "Giorno della Marmotta"),
+            ["starwars"] = ("May the 4th be with you", "Il 4 maggio è lo Star Wars Day: una buona scusa per un viaggio in una galassia lontana lontana.", "Star Wars Day"),
+            ["ghostbusters"] = ("Chi chiamerai?", "L'8 giugno è il Ghostbusters Day, l'anniversario del film del 1984.", "Ghostbusters Day"),
+            ["hogwarts"] = ("Si torna a Hogwarts", "Il 1° settembre l'Espresso per Hogwarts parte dal binario 9¾.", "Ritorno a Hogwarts"),
+            ["hobbit"] = ("Il giorno degli Hobbit", "Il 22 settembre è il compleanno di Bilbo e Frodo: ora di un viaggio inaspettato.", "Hobbit Day"),
+            ["backtothefuture"] = ("Il giorno di Ritorno al futuro", "Il 21 ottobre è il giorno in cui Marty McFly arriva nel futuro.", "Ritorno al futuro"),
+            ["valentine"] = ("Per San Valentino", "Qualcosa di romantico dalla tua libreria, per il 14 febbraio.", "San Valentino"),
+            ["halloween"] = ("Aspettando Halloween", "Qualcosa da brividi dalla tua libreria, per il 31 ottobre.", "Halloween"),
+            ["christmas"] = ("Film per le feste", "I film di Natale della tua libreria.", "Natale"),
+        },
     };
 
     public required string Lang { get; init; }
@@ -158,6 +185,12 @@ public sealed class Texts
     public required string ErrNoEmail { get; init; }
 
     public required string ErrNothingSent { get; init; }
+
+    /// <summary>Gets the label of a themed title the user has already seen.</summary>
+    public required string Rewatch { get; init; }
+
+    /// <summary>Gets the texts of each occasion (see <see cref="Newsletter.Occasions"/>): section title, intro and label.</summary>
+    public required IReadOnlyDictionary<string, (string Title, string Intro, string Pill)> Occasions { get; init; }
 
     /// <summary>The texts for a language code ("it", "it-IT", "en"…); English when not supported.</summary>
     public static Texts For(string? lang)

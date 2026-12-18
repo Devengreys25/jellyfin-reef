@@ -62,6 +62,12 @@ public sealed class NewsletterContent
     public List<WatchedTitle> Watched { get; set; } = [];
 
     public List<Pick> Picks { get; set; } = [];
+
+    /// <summary>Gets or sets the occasion of the themed section, or null when there is none.</summary>
+    public string? OccasionId { get; set; }
+
+    /// <summary>Gets or sets the themed titles.</summary>
+    public List<Pick> Themed { get; set; } = [];
 }
 
 /// <summary>
@@ -116,7 +122,8 @@ public class NewsletterService
 
         if (recordHistory)
         {
-            await UpdateHistoryAsync(user.Id, content.Picks.Select(p => p.Item.Id), cfg.AvoidRepeatWeeks).ConfigureAwait(false);
+            var sent = content.Picks.Concat(content.Themed).Select(p => p.Item.Id);
+            await UpdateHistoryAsync(user.Id, sent, cfg.AvoidRepeatWeeks).ConfigureAwait(false);
         }
     }
 
@@ -163,6 +170,11 @@ public class NewsletterService
         }
 
         content.Picks = picks;
+        if (cfg.SeasonalPicks)
+        {
+            AddThemed(user, cfg, content, libs, exclude, StableHash(weekSeed + "theme"));
+        }
+
         content.Range = t.DateRange(since.ToLocalTime(), now.ToLocalTime());
         content.Subject = "🎬 " + labels.Subject + " · " + content.Range;
         return content;
@@ -389,6 +401,77 @@ public class NewsletterService
         }
 
         return item.IsPlayed(user, null!);
+    }
+
+    /// <summary>
+    /// Adds up to three titles for a holiday or film day that comes before the next email.
+    /// Unseen titles come first; seen ones are offered as a rewatch, as themed films often are.
+    /// Titles recommended in the last weeks are used only when there is nothing else.
+    /// </summary>
+    private void AddThemed(User user, PluginConfiguration cfg, NewsletterContent content, Guid[] libs, HashSet<Guid> recent, int seed)
+    {
+        var today = DateTime.Now;
+        var occasion = Occasions.Upcoming(today, Schedule.NextSend(today, cfg));
+        if (occasion is null || !content.Texts.Occasions.TryGetValue(occasion.Id, out var text))
+        {
+            return;
+        }
+
+        var query = new InternalItemsQuery(user)
+        {
+            IncludeItemTypes = [BaseItemKind.Movie, BaseItemKind.Series],
+            Recursive = true,
+            IsVirtualItem = false,
+            AncestorIds = libs,
+            Limit = 300,
+            DtoOptions = new DtoOptions(false),
+        };
+        if (occasion.Tags.Length > 0)
+        {
+            query.Tags = occasion.Tags;
+        }
+        else
+        {
+            var ids = new Dictionary<string, string[]>();
+            if (occasion.TmdbCollections.Length > 0)
+            {
+                ids[nameof(MetadataProvider.TmdbCollection)] = occasion.TmdbCollections;
+            }
+
+            if (occasion.TmdbMovies.Length > 0)
+            {
+                ids[nameof(MetadataProvider.Tmdb)] = occasion.TmdbMovies;
+            }
+
+            query.IncludeItemTypes = [BaseItemKind.Movie];
+            query.HasAnyProviderIds = ids;
+        }
+
+        var inPicks = content.Picks.Select(p => p.Item.Id).ToHashSet();
+        var rnd = new Random(seed);
+        var chosen = _library.GetItemList(query)
+            .Where(i => !inPicks.Contains(i.Id))
+            .Select(i => (Item: i, Seen: IsSeenOrStarted(user, i), Recent: recent.Contains(i.Id), Order: rnd.Next()))
+            .OrderBy(x => x.Recent)
+            .ThenBy(x => x.Seen)
+            .ThenByDescending(x => x.Item.CommunityRating >= 6.5f)
+            .ThenBy(x => x.Order)
+            .Take(3)
+            .ToList();
+        if (chosen.Count == 0)
+        {
+            return;
+        }
+
+        content.OccasionId = occasion.Id;
+        foreach (var (item, seen, _, _) in chosen)
+        {
+            var p = new Pick { Item = item };
+            p.Reasons.Add(seen ? content.Texts.Rewatch : text.Pill);
+            content.Themed.Add(p);
+        }
+
+        _logger.LogInformation("What's Next: themed section \"{Occasion}\" with {Count} titles", occasion.Id, chosen.Count);
     }
 
     /// <summary>

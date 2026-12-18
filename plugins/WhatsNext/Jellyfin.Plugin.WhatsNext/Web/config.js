@@ -42,6 +42,8 @@ const strings = {
         recommendations: 'How many titles to recommend',
         avoidRepeat: 'Weeks before a title can be recommended again',
         skipSagas: 'Don\'t recommend sequels or other films of a saga already started',
+        seasonal: 'Themed picks for holidays and film days',
+        seasonalHelp: 'When an occasion comes before the next email, up to 3 titles for it are added: Christmas, Halloween, Valentine\'s Day, Star Wars Day (4 May), Back to the Future Day (21 October) and other film days. Titles are found by their TMDB keywords and sagas.',
         skipSagasHelp: 'If a user has seen a film of a saga (e.g. one "Harry Potter"), the other films of that saga are left out: they already know them. Sagas come from the TMDB metadata.',
         autoHistory: 'Cover everything watched since the previous email',
         autoHistoryHelp: 'Recommended: a weekly email covers the last week, a monthly one the last month.',
@@ -105,6 +107,8 @@ const strings = {
         recommendations: 'Quanti titoli consigliare',
         avoidRepeat: 'Settimane prima di riproporre un titolo',
         skipSagas: 'Non consigliare seguiti o altri film di una saga già iniziata',
+        seasonal: 'Consigli a tema per feste e giornate dei film',
+        seasonalHelp: 'Quando prima della prossima email cade un\'occasione, si aggiungono fino a 3 titoli a tema: Natale, Halloween, San Valentino, Star Wars Day (4 maggio), Ritorno al futuro (21 ottobre) e altre giornate dei film. I titoli si riconoscono dalle parole chiave e dalle saghe di TMDB.',
         skipSagasHelp: 'Se un utente ha visto un film di una saga (es. un "Harry Potter"), gli altri film della stessa saga vengono esclusi: li conosce già. Le saghe vengono dai metadati di TMDB.',
         autoHistory: 'Racconta tutto quello visto dall\'invio precedente',
         autoHistoryHelp: 'Consigliato: con l\'invio settimanale considera l\'ultima settimana, con quello mensile l\'ultimo mese.',
@@ -275,6 +279,7 @@ function readForm(view, config) {
     config.SmtpUseTls = view.querySelector('#SmtpUseTls').checked;
     config.AutoHistory = view.querySelector('#AutoHistory').checked;
     config.SkipKnownSagas = view.querySelector('#SkipKnownSagas').checked;
+    config.SeasonalPicks = view.querySelector('#SeasonalPicks').checked;
     config.EmailLanguage = view.querySelector('#EmailLanguage').value;
     config.Frequency = view.querySelector('#Frequency').value;
     config.SendDay = view.querySelector('#SendDay').value;
@@ -302,6 +307,7 @@ function load(view) {
         view.querySelector('#SmtpUseTls').checked = !!config.SmtpUseTls;
         view.querySelector('#AutoHistory').checked = config.AutoHistory !== false;
         view.querySelector('#SkipKnownSagas').checked = config.SkipKnownSagas !== false;
+        view.querySelector('#SeasonalPicks').checked = config.SeasonalPicks !== false;
         view.querySelector('#EmailLanguage').value = config.EmailLanguage === 'it' ? 'it' : 'en';
         view.querySelector('#Frequency').value = enumName(config.Frequency, frequencies, 'Weekly');
         view.querySelector('#SendDay').value = enumName(config.SendDay, days, 'Friday');

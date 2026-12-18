@@ -86,6 +86,12 @@ public class PluginConfiguration : BasePluginConfiguration
     /// </summary>
     public bool SkipKnownSagas { get; set; } = true;
 
+    /// <summary>
+    /// Gets or sets a value indicating whether to add a themed section when a holiday (Christmas, Halloween…)
+    /// or a film day (Star Wars Day…) comes before the next email.
+    /// </summary>
+    public bool SeasonalPicks { get; set; } = true;
+
     /// <summary>Gets or sets how many weeks must pass before a title can be recommended again.</summary>
     public int AvoidRepeatWeeks { get; set; } = 8;
 
