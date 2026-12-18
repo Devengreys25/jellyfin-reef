@@ -1,9 +1,13 @@
 const pluginId = 'b4ae6f9e-d438-4dd3-8150-4de92132b06d';
 
-const textFields = ['SmtpHost', 'SmtpUser', 'SmtpPassword', 'FromAddress', 'FromName', 'PublicUrl', 'PlaylistName', 'AdminEmail', 'TelegramBotToken', 'NtfyServer', 'NtfyToken'];
-const numberFields = ['SmtpPort', 'DaysBack', 'Recommendations', 'AvoidRepeatWeeks', 'ContinueCount', 'ContinueIdleDays', 'AnniversaryCount'];
+const textFields = ['SmtpHost', 'SmtpUser', 'SmtpPassword', 'FromAddress', 'FromName', 'PublicUrl', 'PlaylistName', 'AdminEmail', 'TelegramBotToken', 'NtfyServer', 'NtfyToken', 'CustomSubject', 'CustomHeading', 'Greeting', 'CustomFooter'];
+const numberFields = ['SmtpPort', 'DaysBack', 'Recommendations', 'AvoidRepeatWeeks', 'ContinueCount', 'ContinueIdleDays', 'AnniversaryCount', 'OverviewLength', 'WatchedCount'];
 // Checkboxes that are on unless the saved settings say otherwise
-const checkFields = ['SkipKnownSagas', 'SeasonalPicks', 'ContinueWatching', 'YearInReview', 'Anniversaries', 'UpdatePlaylist'];
+const checkFields = ['SkipKnownSagas', 'SeasonalPicks', 'ContinueWatching', 'YearInReview', 'Anniversaries', 'UpdatePlaylist',
+    'ShowFacts', 'ShowRating', 'ShowReason', 'ShowTagline', 'ShowOverview', 'ShowButton', 'ShowWatched'];
+// Choice lists: field → allowed values (first = default)
+const selectFields = { Style: ['Cards', 'List'], Theme: ['Auto', 'Light', 'Dark'], Images: ['Auto', 'Linked', 'Attached', 'None'] };
+const defaultOrder = ['watched', 'stats', 'continue', 'picks', 'themed', 'anniversaries'];
 // Channels: off unless switched on
 const channelFields = ['TelegramEnabled', 'DiscordEnabled', 'NtfyEnabled'];
 const statsValues = ['Off', 'EveryEmail', 'Monthly'];
@@ -140,6 +144,41 @@ const strings = {
         noChannel: 'Write an email address, or switch on a channel and fill in its field.',
         sentOn: 'Sent on: {0}.',
         failedOn: 'Not sent on: {0}',
+        lookTitle: 'Look of the email',
+        lookHelp: 'Use "Preview" next to a recipient to see the result. Order, sections and details also apply to Telegram, Discord and ntfy.',
+        style: 'Style',
+        styleCards: 'Cards with a large poster',
+        styleList: 'Compact list',
+        theme: 'Colours',
+        themeAuto: 'Automatic (dark when the phone is in dark mode)',
+        themeLight: 'Light',
+        themeDark: 'Dark',
+        accent: 'Main colour (header, buttons, labels)',
+        images: 'Posters',
+        imagesAuto: 'Automatic: from the server if the public address is set, otherwise attached',
+        imagesLinked: 'From the server (no attachments; needs the public address)',
+        imagesAttached: 'Attached to the email',
+        imagesNone: 'No posters',
+        detailsTitle: 'Details of each title',
+        showFacts: 'Year, type, genres and length',
+        showRating: 'Rating',
+        showReason: 'Why it was picked',
+        showTagline: 'Tagline',
+        showOverview: 'Plot',
+        overviewLength: 'Longest plot, in characters',
+        showButton: '"Open in Jellyfin" button (needs the public address)',
+        showWatched: '"What you watched" section',
+        watchedCount: 'How many watched titles',
+        orderTitle: 'Order of the sections',
+        moveUp: 'Move up',
+        moveDown: 'Move down',
+        sectionNames: { watched: 'What you watched', stats: 'In numbers', continue: 'To finish', picks: 'Up next (the picks)', themed: 'Themed (occasions)', anniversaries: 'Anniversaries' },
+        textsTitle: 'Your texts',
+        textsHelp: 'Leave empty for the default ones. You can use {name} (the user\'s name), {range} (the dates covered) and {count} (how many titles).',
+        customSubject: 'Subject',
+        customHeading: 'Title at the top',
+        greeting: 'Greeting under the title (e.g. Hi {name}!)',
+        customFooter: 'Line at the bottom',
         save: 'Save',
         preview: 'Preview',
         sendTest: 'Send test',
@@ -271,6 +310,41 @@ const strings = {
         noChannel: 'Scrivi un indirizzo email, oppure attiva un canale e compila il suo campo.',
         sentOn: 'Inviata su: {0}.',
         failedOn: 'Non inviata su: {0}',
+        lookTitle: 'Aspetto dell\'email',
+        lookHelp: 'Usa "Anteprima" accanto a un destinatario per vedere il risultato. Ordine, sezioni e dettagli valgono anche per Telegram, Discord e ntfy.',
+        style: 'Stile',
+        styleCards: 'Schede con copertina grande',
+        styleList: 'Lista compatta',
+        theme: 'Colori',
+        themeAuto: 'Automatico (scuro quando il telefono è in modalità scura)',
+        themeLight: 'Chiaro',
+        themeDark: 'Scuro',
+        accent: 'Colore principale (intestazione, pulsanti, etichette)',
+        images: 'Copertine',
+        imagesAuto: 'Automatico: dal server se c\'è l\'indirizzo pubblico, altrimenti allegate',
+        imagesLinked: 'Dal server (niente allegati; serve l\'indirizzo pubblico)',
+        imagesAttached: 'Allegate all\'email',
+        imagesNone: 'Nessuna copertina',
+        detailsTitle: 'Dettagli di ogni titolo',
+        showFacts: 'Anno, tipo, generi e durata',
+        showRating: 'Voto',
+        showReason: 'Perché è stato scelto',
+        showTagline: 'Frase di lancio',
+        showOverview: 'Trama',
+        overviewLength: 'Lunghezza massima della trama, in caratteri',
+        showButton: 'Pulsante "Apri in Jellyfin" (serve l\'indirizzo pubblico)',
+        showWatched: 'Sezione "Cosa hai guardato"',
+        watchedCount: 'Quanti titoli visti mostrare',
+        orderTitle: 'Ordine delle sezioni',
+        moveUp: 'Sposta su',
+        moveDown: 'Sposta giù',
+        sectionNames: { watched: 'Cosa hai guardato', stats: 'In numeri', continue: 'Da finire', picks: 'Da vedere (i consigli)', themed: 'A tema (occasioni)', anniversaries: 'Anniversari' },
+        textsTitle: 'I tuoi testi',
+        textsHelp: 'Lascia vuoto per usare quelli predefiniti. Puoi usare {nome} (il nome dell\'utente), {periodo} (le date) e {numero} (quanti titoli).',
+        customSubject: 'Oggetto',
+        customHeading: 'Titolo in alto',
+        greeting: 'Saluto sotto il titolo (es. Ciao {nome}!)',
+        customFooter: 'Riga in fondo',
         save: 'Salva',
         preview: 'Anteprima',
         sendTest: 'Invia prova',
@@ -433,7 +507,20 @@ function renderLibraries(view, folders, selected) {
 </div>`).join('');
 }
 
+function renderOrder(view, order) {
+    const chosen = (order || []).map(x => String(x).toLowerCase()).filter(x => defaultOrder.includes(x));
+    const all = [...new Set([...chosen, ...defaultOrder])];
+    view.querySelector('#wpOrder').innerHTML = all.map(id => `
+<div class="wpOrderRow" data-id="${id}" style="display:flex;align-items:center;gap:.6em;padding:.35em 0;border-bottom:1px solid rgba(128,128,128,.2);">
+  <span style="flex:1;">${escapeHtml(S.sectionNames[id])}</span>
+  <button is="emby-button" type="button" class="raised wpUp" title="${escapeHtml(S.moveUp)}"><span>↑</span></button>
+  <button is="emby-button" type="button" class="raised wpDown" title="${escapeHtml(S.moveDown)}"><span>↓</span></button>
+</div>`).join('');
+}
+
 function toggleBoxes(view) {
+    view.querySelector('#wpOverviewBox').style.display = view.querySelector('#ShowOverview').checked ? '' : 'none';
+    view.querySelector('#wpWatchedBox').style.display = view.querySelector('#ShowWatched').checked ? '' : 'none';
     view.querySelector('#wpContinueBox').style.display = view.querySelector('#ContinueWatching').checked ? '' : 'none';
     view.querySelector('#wpAnniversaryBox').style.display = view.querySelector('#Anniversaries').checked ? '' : 'none';
     view.querySelector('#wpOccasionsBox').style.display = view.querySelector('#SeasonalPicks').checked ? '' : 'none';
@@ -531,6 +618,9 @@ function readForm(view, config) {
     config.AutoHistory = view.querySelector('#AutoHistory').checked;
     checkFields.forEach(f => { config[f] = view.querySelector('#' + f).checked; });
     config.Stats = view.querySelector('#Stats').value;
+    Object.keys(selectFields).forEach(f => { config[f] = view.querySelector('#' + f).value; });
+    config.AccentColor = view.querySelector('#AccentColor').value || '#7b5bd6';
+    config.SectionOrder = Array.from(view.querySelectorAll('.wpOrderRow')).map(r => r.dataset.id);
     config.DisabledOccasions = Array.from(view.querySelectorAll('.wpOccasion'))
         .filter(cb => !cb.checked)
         .map(cb => cb.dataset.id);
@@ -575,6 +665,9 @@ function load(view) {
         checkFields.forEach(f => { view.querySelector('#' + f).checked = config[f] !== false; });
         channelFields.forEach(f => { view.querySelector('#' + f).checked = !!config[f]; });
         view.querySelector('#Stats').value = enumName(config.Stats, statsValues, 'Monthly');
+        Object.entries(selectFields).forEach(([f, values]) => { view.querySelector('#' + f).value = enumName(config[f], values, values[0]); });
+        view.querySelector('#AccentColor').value = /^#[0-9a-fA-F]{6}$/.test(config.AccentColor || '') ? config.AccentColor : '#7b5bd6';
+        renderOrder(view, config.SectionOrder);
         sources.collections = (collections && collections.Items) || [];
         sources.genres = (genres && genres.Items) || [];
         renderBuiltInOccasions(view, config.DisabledOccasions);
@@ -678,8 +771,20 @@ export default function (view) {
 
     ['#Frequency', '#SendDay', '#SendHour'].forEach(id => view.querySelector(id).addEventListener('change', () => updateNextSend(view)));
     view.querySelector('#AutoHistory').addEventListener('change', () => updateHistoryBox(view));
-    ['#ContinueWatching', '#Anniversaries', '#SeasonalPicks', '#UpdatePlaylist', '#TelegramEnabled', '#DiscordEnabled', '#NtfyEnabled']
+    ['#ContinueWatching', '#Anniversaries', '#SeasonalPicks', '#UpdatePlaylist', '#TelegramEnabled', '#DiscordEnabled', '#NtfyEnabled', '#ShowOverview', '#ShowWatched']
         .forEach(id => view.querySelector(id).addEventListener('change', () => toggleBoxes(view)));
+
+    // Order of the sections: move a row up or down
+    view.querySelector('#wpOrder').addEventListener('click', e => {
+        const btn = e.target.closest('button');
+        if (!btn) { return; }
+        const row = btn.closest('.wpOrderRow');
+        if (btn.classList.contains('wpUp') && row.previousElementSibling) {
+            row.parentNode.insertBefore(row, row.previousElementSibling);
+        } else if (btn.classList.contains('wpDown') && row.nextElementSibling) {
+            row.parentNode.insertBefore(row.nextElementSibling, row);
+        }
+    });
 
     // Custom occasions: add, remove, and switch the value field when the source changes
     view.querySelector('#wpAddCustom').addEventListener('click', () => {

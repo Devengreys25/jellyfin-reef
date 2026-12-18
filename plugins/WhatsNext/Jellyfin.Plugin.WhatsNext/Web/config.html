@@ -124,6 +124,60 @@
                     <button is="emby-button" type="button" class="raised" id="wpAddCustom"><span data-i18n="addCustom">Add an occasion</span></button>
                 </div>
 
+                <h2 style="margin-top:2em;" data-i18n="lookTitle">Look of the email</h2>
+                <div class="fieldDescription" style="margin-bottom:1em;" data-i18n="lookHelp">Use "Preview" next to a recipient to see the result. Order, sections and details also apply to Telegram, Discord and ntfy.</div>
+
+                <div class="selectContainer">
+                    <select is="emby-select" id="Style" label="Style" data-i18n-label="style">
+                        <option value="Cards" data-i18n="styleCards">Cards with a large poster</option>
+                        <option value="List" data-i18n="styleList">Compact list</option>
+                    </select>
+                </div>
+                <div class="selectContainer">
+                    <select is="emby-select" id="Theme" label="Colours" data-i18n-label="theme">
+                        <option value="Auto" data-i18n="themeAuto">Automatic (dark when the phone is in dark mode)</option>
+                        <option value="Light" data-i18n="themeLight">Light</option>
+                        <option value="Dark" data-i18n="themeDark">Dark</option>
+                    </select>
+                </div>
+                <div class="inputContainer" style="display:flex;align-items:center;gap:1em;">
+                    <input type="color" id="AccentColor" style="width:3em;height:2.2em;border:0;background:none;padding:0;" />
+                    <span data-i18n="accent">Main colour (header, buttons, labels)</span>
+                </div>
+                <div class="selectContainer">
+                    <select is="emby-select" id="Images" label="Posters" data-i18n-label="images">
+                        <option value="Auto" data-i18n="imagesAuto">Automatic: from the server if the public address is set, otherwise attached</option>
+                        <option value="Linked" data-i18n="imagesLinked">From the server (no attachments; needs the public address)</option>
+                        <option value="Attached" data-i18n="imagesAttached">Attached to the email</option>
+                        <option value="None" data-i18n="imagesNone">No posters</option>
+                    </select>
+                </div>
+
+                <h3 data-i18n="detailsTitle">Details of each title</h3>
+                <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="ShowFacts" /><span data-i18n="showFacts">Year, type, genres and length</span></label></div>
+                <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="ShowRating" /><span data-i18n="showRating">Rating</span></label></div>
+                <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="ShowReason" /><span data-i18n="showReason">Why it was picked</span></label></div>
+                <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="ShowTagline" /><span data-i18n="showTagline">Tagline</span></label></div>
+                <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="ShowOverview" /><span data-i18n="showOverview">Plot</span></label></div>
+                <div class="inputContainer" id="wpOverviewBox" style="padding-left:2.2em;">
+                    <input is="emby-input" type="number" id="OverviewLength" min="60" max="2000" label="Longest plot, in characters" data-i18n-label="overviewLength" />
+                </div>
+                <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="ShowButton" /><span data-i18n="showButton">"Open in Jellyfin" button (needs the public address)</span></label></div>
+                <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="ShowWatched" /><span data-i18n="showWatched">"What you watched" section</span></label></div>
+                <div class="inputContainer" id="wpWatchedBox" style="padding-left:2.2em;">
+                    <input is="emby-input" type="number" id="WatchedCount" min="1" max="30" label="How many watched titles" data-i18n-label="watchedCount" />
+                </div>
+
+                <h3 data-i18n="orderTitle">Order of the sections</h3>
+                <div id="wpOrder"></div>
+
+                <h3 data-i18n="textsTitle">Your texts</h3>
+                <div class="fieldDescription" style="margin-bottom:1em;" data-i18n="textsHelp">Leave empty for the default ones. You can use {name} (the user's name), {range} (the dates covered) and {count} (how many titles).</div>
+                <div class="inputContainer"><input is="emby-input" type="text" id="CustomSubject" label="Subject" data-i18n-label="customSubject" /></div>
+                <div class="inputContainer"><input is="emby-input" type="text" id="CustomHeading" label="Title at the top" data-i18n-label="customHeading" /></div>
+                <div class="inputContainer"><input is="emby-input" type="text" id="Greeting" label="Greeting under the title (e.g. Hi {name}!)" data-i18n-label="greeting" /></div>
+                <div class="inputContainer"><input is="emby-input" type="text" id="CustomFooter" label="Line at the bottom" data-i18n-label="customFooter" /></div>
+
                 <h2 style="margin-top:2em;" data-i18n="smtpTitle">Email (SMTP)</h2>
                 <div class="inputContainer">
                     <input is="emby-input" type="text" id="SmtpHost" label="SMTP server" data-i18n-label="smtpHost" />
