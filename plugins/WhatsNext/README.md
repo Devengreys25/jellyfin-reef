@@ -2,7 +2,7 @@
 
 ![What's Next](images/whats-next.png)
 
-*[Leggi in italiano](README.it.md)*
+*[Leggi in italiano](README.it.md)* · **[Documentation with screenshots](https://devengreys25.github.io/jellyfin-plugin-whatsnext/)**
 
 What's Next emails each user of your Jellyfin server a short list of **titles already in your library that they
 haven't watched yet**, picked from what they watched recently.
