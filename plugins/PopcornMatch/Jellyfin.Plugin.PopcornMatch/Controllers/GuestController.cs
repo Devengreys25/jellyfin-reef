@@ -272,6 +272,27 @@ public class GuestController : ControllerBase
         return sent.Value;
     }
 
+    /// <summary>Gives the wheel the guest's push.</summary>
+    /// <param name="request">Wheel and strength.</param>
+    /// <returns>The wheel.</returns>
+    [HttpPost("WheelPush")]
+    [RequestSizeLimit(512)]
+    public ActionResult<WheelDto> WheelPush([FromBody] WheelPushRequest request)
+    {
+        if (!Check(out var session, out var pid, out var fail))
+        {
+            return Failure(fail);
+        }
+
+        var wheel = session!.PushWheel(pid, request.Id, request.Power);
+        if (wheel is null)
+        {
+            return BadRequest("wheel_refused");
+        }
+
+        return wheel;
+    }
+
     /// <summary>Tells the room that the guest is looking through the matches.</summary>
     /// <returns>No content.</returns>
     [HttpPost("Looking")]

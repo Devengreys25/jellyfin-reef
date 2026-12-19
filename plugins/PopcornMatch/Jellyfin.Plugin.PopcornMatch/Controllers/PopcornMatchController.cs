@@ -285,6 +285,77 @@ public class PopcornMatchController : ControllerBase
         return result;
     }
 
+    /// <summary>Starts the team wheel of fortune with the matches.</summary>
+    /// <param name="code">The code.</param>
+    /// <returns>The wheel.</returns>
+    [HttpPost("Sessions/{code}/Wheel")]
+    public ActionResult<WheelDto> StartWheel([FromRoute] string code)
+    {
+        var wheel = _store.Get(code)?.StartWheel(Pid());
+        if (wheel is null)
+        {
+            return BadRequest("wheel_refused");
+        }
+
+        return wheel;
+    }
+
+    /// <summary>Gives the wheel your push.</summary>
+    /// <param name="code">The code.</param>
+    /// <param name="request">Wheel and strength.</param>
+    /// <returns>The wheel.</returns>
+    [HttpPost("Sessions/{code}/Wheel/Push")]
+    public ActionResult<WheelDto> PushWheel([FromRoute] string code, [FromBody] WheelPushRequest request)
+    {
+        var wheel = _store.Get(code)?.PushWheel(Pid(), request.Id, request.Power);
+        if (wheel is null)
+        {
+            return BadRequest("wheel_refused");
+        }
+
+        return wheel;
+    }
+
+    /// <summary>Spins now with the pushes so far (who started it, or the host).</summary>
+    /// <param name="code">The code.</param>
+    /// <returns>The wheel.</returns>
+    [HttpPost("Sessions/{code}/Wheel/Spin")]
+    public ActionResult<WheelDto> SpinWheel([FromRoute] string code)
+    {
+        var wheel = _store.Get(code)?.SpinWheelNow(Pid());
+        if (wheel is null)
+        {
+            return BadRequest("wheel_refused");
+        }
+
+        return wheel;
+    }
+
+    /// <summary>Puts the wheel away after it has spun.</summary>
+    /// <param name="code">The code.</param>
+    /// <returns>No content.</returns>
+    [HttpPost("Sessions/{code}/Wheel/Close")]
+    public ActionResult CloseWheel([FromRoute] string code)
+    {
+        _store.Get(code)?.CloseWheel(Pid());
+        return NoContent();
+    }
+
+    /// <summary>The big-screen view of a group session, for a TV (read only).</summary>
+    /// <param name="code">The code.</param>
+    /// <returns>The board.</returns>
+    [HttpGet("Sessions/{code}/Board")]
+    public ActionResult<BoardDto> Board([FromRoute] string code)
+    {
+        var session = _store.Get(code);
+        if (session is null || session.Solo)
+        {
+            return NotFound("no_session");
+        }
+
+        return session.Board();
+    }
+
     /// <summary>Tells the room that the caller is looking through the matches.</summary>
     /// <param name="code">The code.</param>
     /// <returns>No content.</returns>

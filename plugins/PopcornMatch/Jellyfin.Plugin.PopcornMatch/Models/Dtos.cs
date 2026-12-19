@@ -238,6 +238,9 @@ public class SessionStateDto
     /// <summary>Gets or sets the last event sequence number.</summary>
     public long LastSeq { get; set; }
 
+    /// <summary>Gets or sets the wheel of fortune, while one is on.</summary>
+    public WheelDto? Wheel { get; set; }
+
     /// <summary>Gets or sets a value indicating whether guests can ask to join (host only).</summary>
     public bool GuestsOpen { get; set; }
 
@@ -246,6 +249,69 @@ public class SessionStateDto
 
     /// <summary>Gets or sets the guests waiting for the host's answer (host only).</summary>
     public List<GuestRequestDto> PendingGuests { get; set; } = new();
+}
+
+/// <summary>The team wheel of fortune: everyone pushes, the server decides where it stops.</summary>
+public class WheelDto
+{
+    /// <summary>Gets or sets the wheel id (a new one each time).</summary>
+    public int Id { get; set; }
+
+    /// <summary>Gets or sets the titles on the wheel, in order.</summary>
+    public List<CardDto> Items { get; set; } = new();
+
+    /// <summary>Gets or sets who has pushed, with their strength (0-100).</summary>
+    public Dictionary<string, int> Pushes { get; set; } = new();
+
+    /// <summary>Gets or sets who still has to push.</summary>
+    public List<string> Waiting { get; set; } = new();
+
+    /// <summary>Gets or sets the index of the winner once it has spun, otherwise -1.</summary>
+    public int Winner { get; set; } = -1;
+
+    /// <summary>Gets or sets how many full turns it makes.</summary>
+    public int Turns { get; set; }
+
+    /// <summary>Gets or sets who started it.</summary>
+    public string StartedBy { get; set; } = string.Empty;
+}
+
+/// <summary>The big-screen view of a session (read only, for a TV).</summary>
+public class BoardDto
+{
+    /// <summary>Gets or sets the code.</summary>
+    public string Code { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the host's name.</summary>
+    public string Host { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the filters.</summary>
+    public CreateSessionRequest? Filters { get; set; }
+
+    /// <summary>Gets or sets the number of titles in the deck.</summary>
+    public int DeckSize { get; set; }
+
+    /// <summary>Gets or sets the people (likes of the current deck, votes).</summary>
+    public List<ParticipantDto> Participants { get; set; } = new();
+
+    /// <summary>Gets or sets the matches, newest last.</summary>
+    public List<CardDto> Matches { get; set; } = new();
+
+    /// <summary>Gets or sets the wheel, if one is on.</summary>
+    public WheelDto? Wheel { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether everyone has finished the deck.</summary>
+    public bool AllDone { get; set; }
+}
+
+/// <summary>Body of POST PopcornMatch/Sessions/{code}/Wheel/Push.</summary>
+public class WheelPushRequest
+{
+    /// <summary>Gets or sets the wheel id.</summary>
+    public int Id { get; set; }
+
+    /// <summary>Gets or sets the strength, 0 to 100.</summary>
+    public int Power { get; set; }
 }
 
 /// <summary>A group session in progress, as listed on the start screen.</summary>

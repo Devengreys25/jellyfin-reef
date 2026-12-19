@@ -301,6 +301,9 @@ public class SwipeSession
     // Each "more titles" starts a new round (deck). Cards of the first deck are round 0.
     private readonly Dictionary<Guid, int> _cardRound = new();
     private int _round;
+    private int _allDoneRound = -1;
+    private Wheel? _wheel;
+    private int _wheelSeq;
     private string? _inviteHash;
     private DateTime _inviteUntil;
     private long _seq;
@@ -684,6 +687,155 @@ public class SwipeSession
 
     private int RoundOf(Guid itemId) => _cardRound.TryGetValue(itemId, out var r) ? r : 0;
 
+    private bool EveryoneDone() => Deck.Count > 0 && _participants.Values.All(p => Deck.All(id => p.Votes.ContainsKey(id)));
+
+    /// <summary>Starts the team wheel of fortune with the matches (at least 2, at most 12).</summary>
+    /// <param name="pid">Caller.</param>
+    /// <returns>The wheel, or null if not possible.</returns>
+    public WheelDto? StartWheel(string pid)
+    {
+        lock (_lock)
+        {
+            if (Solo || !_participants.TryGetValue(pid, out var me) || _matches.Count < 2)
+            {
+                return null;
+            }
+
+            if (_wheel is not null && _wheel.Winner < 0)
+            {
+                return WheelState(); // one is already waiting for pushes
+            }
+
+            _wheel = new Wheel(++_wheelSeq, _matches.TakeLast(12).ToList(), me.Name);
+            foreach (var p in _participants.Values.Where(p => p.Id != pid))
+            {
+                AddEvent(p, "wheel", null, me.Name, _wheel.Id.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            }
+
+            return WheelState();
+        }
+    }
+
+    /// <summary>Someone gives the wheel their push. When everyone has pushed, it spins.</summary>
+    /// <param name="pid">Caller.</param>
+    /// <param name="wheelId">Which wheel.</param>
+    /// <param name="power">Strength, 0 to 100.</param>
+    /// <returns>The wheel, or null if not possible.</returns>
+    public WheelDto? PushWheel(string pid, int wheelId, int power)
+    {
+        lock (_lock)
+        {
+            if (_wheel is null || _wheel.Id != wheelId || _wheel.Winner >= 0 || !_participants.ContainsKey(pid))
+            {
+                return null;
+            }
+
+            _wheel.Pushes[pid] = Math.Clamp(power, 0, 100);
+            if (_participants.Keys.All(k => _wheel.Pushes.ContainsKey(k)))
+            {
+                SpinLocked();
+            }
+
+            return WheelState();
+        }
+    }
+
+    /// <summary>Spins now with the pushes given so far (whoever started it, or the host).</summary>
+    /// <param name="pid">Caller.</param>
+    /// <returns>The wheel, or null if not possible.</returns>
+    public WheelDto? SpinWheelNow(string pid)
+    {
+        lock (_lock)
+        {
+            if (_wheel is null || _wheel.Winner >= 0 || _wheel.Pushes.Count == 0
+                || !_participants.TryGetValue(pid, out var me) || !(pid == HostId || me.Name == _wheel.StartedBy))
+            {
+                return null;
+            }
+
+            SpinLocked();
+            return WheelState();
+        }
+    }
+
+    /// <summary>Closes the wheel for everyone.</summary>
+    /// <param name="pid">Caller.</param>
+    public void CloseWheel(string pid)
+    {
+        lock (_lock)
+        {
+            if (_participants.ContainsKey(pid) && _wheel is not null && _wheel.Winner >= 0)
+            {
+                _wheel = null;
+            }
+        }
+    }
+
+    private void SpinLocked()
+    {
+        // Everyone's push counts, plus a pinch of server luck nobody controls.
+        var w = _wheel!;
+        long mix = System.Security.Cryptography.RandomNumberGenerator.GetInt32(1, 1000);
+        foreach (var push in w.Pushes.OrderBy(p => p.Key, StringComparer.Ordinal))
+        {
+            mix = (mix * 31) + push.Value + 7;
+        }
+
+        w.Winner = (int)(Math.Abs(mix) % w.Items.Count);
+        w.Turns = 4 + (int)Math.Round(w.Pushes.Values.Average() / 25.0);
+        foreach (var p in _participants.Values)
+        {
+            AddEvent(p, "wheelspin", w.Items[w.Winner], w.StartedBy, w.Id.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+    }
+
+    private WheelDto? WheelState()
+    {
+        if (_wheel is null)
+        {
+            return null;
+        }
+
+        return new WheelDto
+        {
+            Id = _wheel.Id,
+            Items = _wheel.Items.Where(_cards.ContainsKey).Select(id => _cards[id]).ToList(),
+            Pushes = _wheel.Pushes.Where(p => _participants.ContainsKey(p.Key)).ToDictionary(p => _participants[p.Key].Name, p => p.Value),
+            Waiting = _participants.Values.Where(p => !_wheel.Pushes.ContainsKey(p.Id)).Select(p => p.Name).ToList(),
+            Winner = _wheel.Winner,
+            Turns = _wheel.Turns,
+            StartedBy = _wheel.StartedBy
+        };
+    }
+
+    /// <summary>The read-only big-screen view (for a TV). Any signed-in user of the server may watch.</summary>
+    /// <returns>The board.</returns>
+    public BoardDto Board()
+    {
+        lock (_lock)
+        {
+            var showLikes = Config.ShowOthersLikeCount;
+            return new BoardDto
+            {
+                Code = Code,
+                Host = _participants.TryGetValue(HostId, out var h) ? h.Name : string.Empty,
+                Filters = Filters,
+                DeckSize = Deck.Count,
+                Participants = _participants.Values.Select(p => new ParticipantDto
+                {
+                    Name = p.Name,
+                    IsHost = p.Id == HostId,
+                    IsGuest = p.IsGuest,
+                    Voted = p.Votes.Count,
+                    Likes = showLikes ? p.Votes.Count(v => v.Value.Kind != VoteKind.Nope && RoundOf(v.Key) == _round) : null
+                }).ToList(),
+                Matches = _matches.Where(_cards.ContainsKey).Select(id => _cards[id]).ToList(),
+                Wheel = WheelState(),
+                AllDone = !Solo && _participants.Count > 1 && EveryoneDone()
+            };
+        }
+    }
+
     /// <summary>The Jellyfin user of the host.</summary>
     /// <returns>The user id, or empty.</returns>
     public Guid HostUserId()
@@ -870,6 +1022,16 @@ public class SwipeSession
                 }
             }
 
+            // The last one to finish the deck: tell everyone (once per deck).
+            if (!Solo && _participants.Count > 1 && _allDoneRound != _round && EveryoneDone())
+            {
+                _allDoneRound = _round;
+                foreach (var p in _participants.Values)
+                {
+                    AddEvent(p, "alldone", null, me.Name, _matches.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                }
+            }
+
             result.SuperLikesLeft = me.SuperLikesLeft;
             result.UndoLeft = me.History.Count;
             return result;
@@ -1032,6 +1194,7 @@ public class SwipeSession
                     Likes = p.Id == pid || showLikes ? p.Votes.Count(v => v.Value.Kind != VoteKind.Nope && RoundOf(v.Key) == _round) : null
                 }).ToList(),
                 Events = me.Events.Where(e => e.Seq > since).ToList(),
+                Wheel = WheelState(),
                 GuestsOpen = isHost && _inviteHash is not null && DateTime.UtcNow < _inviteUntil,
                 GuestsUntil = isHost && _inviteHash is not null ? _inviteUntil : null,
                 PendingGuests = isHost ? _pending.Select(p => new GuestRequestDto { Id = p.Key, Name = p.Value.Name }).ToList() : new List<GuestRequestDto>()
@@ -1118,6 +1281,28 @@ public class SwipeSession
     private sealed record VoteEntry(VoteKind Kind, string? Message);
 
     private sealed record PendingGuest(string SecretHash, string Name);
+
+    private sealed class Wheel
+    {
+        public Wheel(int id, List<Guid> items, string startedBy)
+        {
+            Id = id;
+            Items = items;
+            StartedBy = startedBy;
+        }
+
+        public int Id { get; }
+
+        public List<Guid> Items { get; }
+
+        public string StartedBy { get; }
+
+        public Dictionary<string, int> Pushes { get; } = new(StringComparer.Ordinal);
+
+        public int Winner { get; set; } = -1;
+
+        public int Turns { get; set; }
+    }
 
     private sealed class Participant
     {
