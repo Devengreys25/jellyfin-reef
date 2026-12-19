@@ -2307,7 +2307,7 @@ var qrcode = function() {
   // Guest page (PopcornMatch/Guest): someone without a Jellyfin account. They have no Jellyfin
   // token at all; the only thing they can reach is the guest API, and only after the host lets them in.
   var GUEST = document.documentElement.getAttribute('data-pm-guest') === '1';
-  var GUEST_ALLOWED = { closeLayer: 1, details: 1, endSession: 1, forceNope: 1, like: 1, menu: 1, near: 1, nearLike: 1, nope: 1, openMatch: 1, openNear: 1, rethink: 1, sad: 1, sendSuper: 1, super: 1, toList: 1, toSwipe: 1, undo: 1, guestJoin: 1, guestLeave: 1 };
+  var GUEST_ALLOWED = { tourVote: 1, closeLayer: 1, details: 1, endSession: 1, forceNope: 1, like: 1, menu: 1, near: 1, nearLike: 1, nope: 1, openMatch: 1, openNear: 1, rethink: 1, sad: 1, sendSuper: 1, super: 1, toList: 1, toSwipe: 1, undo: 1, guestJoin: 1, guestLeave: 1 };
   var REDUCE = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var MAX_LIKES_SHOWN = 99;
 
@@ -2334,7 +2334,7 @@ var qrcode = function() {
       plot: 'Trama', director: 'Regia', runtime: 'Durata', audio: 'Audio', subtitles: 'Sottotitoli', cast: 'Cast',
       minutes: '{h}h {m}m', minutesOnly: '{m} min',
       superTitle: 'Super ♥ a {title}', superText: 'Gli altri vedranno la card evidenziata. Aggiungi una provocazione per convincerli?',
-      lookingMatches: '{name} sta guardando i match ({n})', allDoneTitle: 'Avete finito tutti!', allDoneText: '{name} ha votato l\u2019ultima carta. Match di questo giro: {n}.', allDoneNone: 'Nessun match in questo giro: guardate i possibili match o pescate altri titoli.', wheelBtn: 'Ruota della fortuna', wheelTitle: 'Ruota della fortuna', wheelHelp: 'Ognuno dà la sua spinta: tieni premuto e lascia quando la barra è al punto giusto. Quando tutti hanno spinto, la ruota gira.', wheelHold: 'Tieni premuto per spingere', wheelRelease: 'Lascia!', wheelPushed: 'Spinta data! Aspettiamo: {names}', wheelWaiting: 'Mancano: {names}', wheelSpinNow: 'Gira adesso', wheelStarted: '{name} ha avviato la ruota della fortuna', wheelDecided: 'LA RUOTA HA DECISO', wheelSpinning: 'Gira, gira…', wheelNeed2: 'Servono almeno 2 match per la ruota.', boardBtn: 'Schermo grande', boardTitle: 'Serata di {host}', boardJoin: 'Inquadra per entrare', boardPeople: 'Chi gioca', boardMatches: 'Match', boardNoMatches: 'Ancora nessun match… swipe!', boardVotes: '{n} di {of}', boardAllDone: 'Avete finito tutti! Scegliete dai match o pescate altri titoli.', boardGone: 'La serata è finita.', manyMatches: '{n} nuovi match!', manyMatchesText: 'Mentre eri via sono scattati più match. Toccane uno per aprirlo.', seeAllMatches: 'Vedi tutti i match', keepSwiping2: 'Continua', superBack: 'Nuovo mazzo: il super \u2665 è di nuovo disponibile', swiping: 'sta scorrendo · {n} voti', notStarted: 'non ha ancora iniziato', startedSwiping: '{name} ha iniziato a scorrere', openClose: 'Chiudi', openCloseAll: 'Chiudi tutte le mie serate ({n})', openClosed: 'Serata chiusa', openClosedN: '{n} serate chiuse', openSolo: 'La tua serata da solo', iosSyncTitle: 'SyncPlay non funziona nell\u2019app iOS', iosSyncText: 'L\u2019app Jellyfin per iPhone non segue i gruppi SyncPlay. Apri Jellyfin in Safari e da lì premi «Guardate insieme».', iosSyncOpen: 'Apri in Safari', iosSyncCopy: 'Copia l\u2019indirizzo', syncAuto: 'Si entra da soli tra {n} s', syncInviteTitle2: '{name} ha avviato SyncPlay',
+      lookingMatches: '{name} sta guardando i match ({n})', tourBtn: 'Sfida a coppie', tourTitle: 'Sfida a coppie', tourFinal: 'FINALE', tourSemi: 'SEMIFINALE', tourQuarter: 'QUARTI DI FINALE', tourRound: 'TURNO DA {n}', tourHelp: 'Tocca il film che preferisci. Quando hanno votato tutti, il vincitore passa avanti.', tourWaiting: 'Mancano: {names}', tourVoted: 'Voto dato! Mancano: {names}', tourNext: 'Decidi questa sfida', tourStarted: '{name} ha avviato la sfida a coppie', tourWon: 'Passa {title} ({a}–{b})', tourTie: 'Pareggio: passa {title} per sorteggio', tourChampion: 'HA VINTO IL TORNEO', tourNeed2: 'Servono almeno 2 match per la sfida.', allDoneTitle: 'Avete finito tutti!', allDoneText: '{name} ha votato l\u2019ultima carta. Match di questo giro: {n}.', allDoneNone: 'Nessun match in questo giro: guardate i possibili match o pescate altri titoli.', wheelBtn: 'Ruota della fortuna', wheelTitle: 'Ruota della fortuna', wheelHelp: 'Ognuno dà la sua spinta: tieni premuto e lascia quando la barra è al punto giusto. Quando tutti hanno spinto, la ruota gira.', wheelHold: 'Tieni premuto per spingere', wheelRelease: 'Lascia!', wheelPushed: 'Spinta data! Aspettiamo: {names}', wheelWaiting: 'Mancano: {names}', wheelSpinNow: 'Gira adesso', wheelStarted: '{name} ha avviato la ruota della fortuna', wheelDecided: 'LA RUOTA HA DECISO', wheelSpinning: 'Gira, gira…', wheelNeed2: 'Servono almeno 2 match per la ruota.', boardBtn: 'Schermo grande', boardTitle: 'Serata di {host}', boardJoin: 'Inquadra per entrare', boardPeople: 'Chi gioca', boardMatches: 'Match', boardNoMatches: 'Ancora nessun match… swipe!', boardVotes: '{n} di {of}', boardAllDone: 'Avete finito tutti! Scegliete dai match o pescate altri titoli.', boardGone: 'La serata è finita.', manyMatches: '{n} nuovi match!', manyMatchesText: 'Mentre eri via sono scattati più match. Toccane uno per aprirlo.', seeAllMatches: 'Vedi tutti i match', keepSwiping2: 'Continua', superBack: 'Nuovo mazzo: il super \u2665 è di nuovo disponibile', swiping: 'sta scorrendo · {n} voti', notStarted: 'non ha ancora iniziato', startedSwiping: '{name} ha iniziato a scorrere', openClose: 'Chiudi', openCloseAll: 'Chiudi tutte le mie serate ({n})', openClosed: 'Serata chiusa', openClosedN: '{n} serate chiuse', openSolo: 'La tua serata da solo', iosSyncTitle: 'SyncPlay non funziona nell\u2019app iOS', iosSyncText: 'L\u2019app Jellyfin per iPhone non segue i gruppi SyncPlay. Apri Jellyfin in Safari e da lì premi «Guardate insieme».', iosSyncOpen: 'Apri in Safari', iosSyncCopy: 'Copia l\u2019indirizzo', syncAuto: 'Si entra da soli tra {n} s', syncInviteTitle2: '{name} ha avviato SyncPlay',
       syncBtn: 'Guardate insieme con SyncPlay', syncHostTitle: 'SyncPlay: {title}', syncHostText: 'Ho invitato gli altri. Quando sono dentro, premi «Avvia per tutti» e il film parte insieme su ogni dispositivo.', syncIn: 'Nel gruppo', syncStartAll: 'Avvia per tutti', syncCancel: 'Annulla SyncPlay', syncInviteTitle: '{name} vi aspetta su SyncPlay', syncInviteText: 'Per guardare «{title}» tutti insieme, in sincrono.', syncJoin: 'Guarda insieme', syncLater: 'Non ora', syncJoined: 'Sei nel gruppo SyncPlay: il film parte quando lo avvia {name}.', syncNoPerm: 'Il tuo profilo Jellyfin non può usare SyncPlay: chiedi a un amministratore.', syncErr: 'SyncPlay non ha risposto. Riprova.', syncGone: 'Quel gruppo SyncPlay non esiste più.',
       collSave: 'Salva in una raccolta', collTitle: 'Salva i match in una raccolta', collHelp: 'I {n} titoli finiscono in una raccolta di Jellyfin, visibile in tutte le app.', collNew: 'Nuova raccolta', collName: 'Nome della raccolta', collExisting: 'Oppure aggiungili a una che hai già', collOk: 'Salva', collDone: '{n} titoli aggiunti a «{name}»', collNone: 'Erano già tutti in «{name}»', collNoPerm: 'Il tuo profilo Jellyfin non può gestire le raccolte: chiedi a un amministratore.', collErr: 'Non sono riuscito a salvare la raccolta.', collDefault: 'Popcorn Match · {date}',
       provoMore: '\ud83d\udd04 Altre frasi', provoRandom: '\ud83c\udfb2 Sorprendimi', sendNoMessage: 'Invia senza messaggio', cancel: 'Annulla', superSent: 'Super ♥ inviato', superSentMsg: 'Super ♥ e provocazione inviati',
@@ -2391,7 +2391,7 @@ var qrcode = function() {
       plot: 'Plot', director: 'Director', runtime: 'Runtime', audio: 'Audio', subtitles: 'Subtitles', cast: 'Cast',
       minutes: '{h}h {m}m', minutesOnly: '{m} min',
       superTitle: 'Super ♥ for {title}', superText: 'The others will see this card highlighted. Add a little provocation to win them over?',
-      lookingMatches: '{name} is looking at the matches ({n})', allDoneTitle: 'Everyone\u2019s done!', allDoneText: '{name} voted the last card. Matches this round: {n}.', allDoneNone: 'No matches this round: look at the possible matches or draw more titles.', wheelBtn: 'Wheel of fortune', wheelTitle: 'Wheel of fortune', wheelHelp: 'Everyone gives it a push: hold and let go when the bar is just right. Once everyone has pushed, the wheel spins.', wheelHold: 'Hold to push', wheelRelease: 'Let go!', wheelPushed: 'Pushed! Waiting for: {names}', wheelWaiting: 'Still to push: {names}', wheelSpinNow: 'Spin now', wheelStarted: '{name} started the wheel of fortune', wheelDecided: 'THE WHEEL HAS SPOKEN', wheelSpinning: 'Round and round…', wheelNeed2: 'The wheel needs at least 2 matches.', boardBtn: 'Big screen', boardTitle: '{host}\u2019s session', boardJoin: 'Scan to join', boardPeople: 'Playing', boardMatches: 'Matches', boardNoMatches: 'No matches yet… swipe!', boardVotes: '{n} of {of}', boardAllDone: 'Everyone\u2019s done! Pick from the matches or draw more titles.', boardGone: 'The session is over.', manyMatches: '{n} new matches!', manyMatchesText: 'Several matches came in at once. Tap one to open it.', seeAllMatches: 'See all matches', keepSwiping2: 'Continue', superBack: 'New deck: your super \u2665 is back', swiping: 'swiping · {n} votes', notStarted: 'hasn\u2019t started yet', startedSwiping: '{name} started swiping', openClose: 'Close', openCloseAll: 'Close all my sessions ({n})', openClosed: 'Session closed', openClosedN: '{n} sessions closed', openSolo: 'Your solo session', iosSyncTitle: 'SyncPlay doesn\u2019t work in the iOS app', iosSyncText: 'The Jellyfin app for iPhone doesn\u2019t follow SyncPlay groups. Open Jellyfin in Safari and tap \u201cWatch together\u201d there.', iosSyncOpen: 'Open in Safari', iosSyncCopy: 'Copy the address', syncAuto: 'Joining by itself in {n} s', syncInviteTitle2: '{name} started SyncPlay',
+      lookingMatches: '{name} is looking at the matches ({n})', tourBtn: 'Head-to-head', tourTitle: 'Head-to-head', tourFinal: 'FINAL', tourSemi: 'SEMI-FINAL', tourQuarter: 'QUARTER-FINALS', tourRound: 'ROUND OF {n}', tourHelp: 'Tap the film you prefer. Once everyone has voted, the winner goes through.', tourWaiting: 'Still to vote: {names}', tourVoted: 'Voted! Still to vote: {names}', tourNext: 'Decide this duel', tourStarted: '{name} started a head-to-head', tourWon: '{title} goes through ({a}\u2013{b})', tourTie: 'Tie: {title} goes through by draw', tourChampion: 'TOURNAMENT WINNER', tourNeed2: 'A head-to-head needs at least 2 matches.', allDoneTitle: 'Everyone\u2019s done!', allDoneText: '{name} voted the last card. Matches this round: {n}.', allDoneNone: 'No matches this round: look at the possible matches or draw more titles.', wheelBtn: 'Wheel of fortune', wheelTitle: 'Wheel of fortune', wheelHelp: 'Everyone gives it a push: hold and let go when the bar is just right. Once everyone has pushed, the wheel spins.', wheelHold: 'Hold to push', wheelRelease: 'Let go!', wheelPushed: 'Pushed! Waiting for: {names}', wheelWaiting: 'Still to push: {names}', wheelSpinNow: 'Spin now', wheelStarted: '{name} started the wheel of fortune', wheelDecided: 'THE WHEEL HAS SPOKEN', wheelSpinning: 'Round and round…', wheelNeed2: 'The wheel needs at least 2 matches.', boardBtn: 'Big screen', boardTitle: '{host}\u2019s session', boardJoin: 'Scan to join', boardPeople: 'Playing', boardMatches: 'Matches', boardNoMatches: 'No matches yet… swipe!', boardVotes: '{n} of {of}', boardAllDone: 'Everyone\u2019s done! Pick from the matches or draw more titles.', boardGone: 'The session is over.', manyMatches: '{n} new matches!', manyMatchesText: 'Several matches came in at once. Tap one to open it.', seeAllMatches: 'See all matches', keepSwiping2: 'Continue', superBack: 'New deck: your super \u2665 is back', swiping: 'swiping · {n} votes', notStarted: 'hasn\u2019t started yet', startedSwiping: '{name} started swiping', openClose: 'Close', openCloseAll: 'Close all my sessions ({n})', openClosed: 'Session closed', openClosedN: '{n} sessions closed', openSolo: 'Your solo session', iosSyncTitle: 'SyncPlay doesn\u2019t work in the iOS app', iosSyncText: 'The Jellyfin app for iPhone doesn\u2019t follow SyncPlay groups. Open Jellyfin in Safari and tap \u201cWatch together\u201d there.', iosSyncOpen: 'Open in Safari', iosSyncCopy: 'Copy the address', syncAuto: 'Joining by itself in {n} s', syncInviteTitle2: '{name} started SyncPlay',
       syncBtn: 'Watch together with SyncPlay', syncHostTitle: 'SyncPlay: {title}', syncHostText: 'The others have been invited. Once they\u2019re in, tap \u201cStart for everyone\u201d and the film starts together on every device.', syncIn: 'In the group', syncStartAll: 'Start for everyone', syncCancel: 'Cancel SyncPlay', syncInviteTitle: '{name} is waiting on SyncPlay', syncInviteText: 'To watch \u201c{title}\u201d all together, in sync.', syncJoin: 'Watch together', syncLater: 'Not now', syncJoined: 'You\u2019re in the SyncPlay group: the film starts when {name} starts it.', syncNoPerm: 'Your Jellyfin profile can\u2019t use SyncPlay: ask an administrator.', syncErr: 'SyncPlay didn\u2019t answer. Try again.', syncGone: 'That SyncPlay group no longer exists.',
       collSave: 'Save to a collection', collTitle: 'Save the matches to a collection', collHelp: 'The {n} titles go into a Jellyfin collection, visible in every app.', collNew: 'New collection', collName: 'Collection name', collExisting: 'Or add them to one you already have', collOk: 'Save', collDone: '{n} titles added to \u201c{name}\u201d', collNone: 'They were all already in \u201c{name}\u201d', collNoPerm: 'Your Jellyfin profile can\u2019t manage collections: ask an administrator.', collErr: 'Couldn\u2019t save the collection.', collDefault: 'Popcorn Match · {date}',
       provoMore: '\ud83d\udd04 More lines', provoRandom: '\ud83c\udfb2 Surprise me', sendNoMessage: 'Send without a message', cancel: 'Cancel', superSent: 'Super ♥ sent', superSentMsg: 'Super ♥ and provocation sent',
@@ -2565,6 +2565,7 @@ var qrcode = function() {
     var m = /^Sessions\/[^/?]*\?since=(\d+)$/.exec(path);
     if (m) return 'Guest/State?since=' + m[1];
     if (/^Sessions\/[^/?]*\/Wheel\/Push$/.test(path)) return 'Guest/WheelPush';
+    if (/^Sessions\/[^/?]*\/Tourney\/Vote$/.test(path)) return 'Guest/TourneyVote';
     m = /^Sessions\/[^/?]*\/(Deck|Vote|Undo|Near|Sad|Leave|Looking)(\?.*)?$/.exec(path);
     if (m) return 'Guest/' + m[1];
     if (path.indexOf('Guest/') === 0) return path;
@@ -3028,6 +3029,7 @@ var qrcode = function() {
       }
       if (!S.layer) showQueued();
       if (S.layer && S.layer.type === 'wheel') wheelShow();
+      else if (S.layer && S.layer.type === 'tourney') tourShow();
       else if (S.layer && S.layer.type === 'board') { /* not used */ }
       else if (S.layer) refreshHeader();
       else if (S.view === 'lobby' || S.view === 'list') render();
@@ -3059,6 +3061,11 @@ var qrcode = function() {
     } else if (ev.Type === 'alldone') {
       S.queue.push({ type: 'alldone', from: ev.From, n: parseInt(ev.Message || '0', 10) });
       if (!S.layer) showQueued();
+    } else if (ev.Type === 'tourney') {
+      showToast(t('tourStarted', { name: ev.From }));
+      tourShow();
+    } else if (ev.Type === 'duel' || ev.Type === 'champion') {
+      tourShow();
     } else if (ev.Type === 'wheel') {
       showToast(t('wheelStarted', { name: ev.From }));
       wheelShow();
@@ -3085,6 +3092,55 @@ var qrcode = function() {
       if (!S.layer) showQueued();
     }
   }
+  /* ---------------------------------------------------------------- head-to-head */
+  function tourRoundName(n) {
+    if (n <= 2) return t('tourFinal');
+    if (n <= 4) return t('tourSemi');
+    if (n <= 8) return t('tourQuarter');
+    return t('tourRound', { n: n });
+  }
+  function tourResultText(last) {
+    if (!last || !last.Winner) return '';
+    return last.Tie ? t('tourTie', { title: last.Winner.Title }) : t('tourWon', { title: last.Winner.Title, a: last.For, b: last.Against });
+  }
+  function tourDuelHtml(tr, interactive) {
+    function side(c, i) {
+      var chosen = tr.MyVote === i, cls = 'sn-duel-side' + (chosen ? ' on' : '') + (tr.MyVote >= 0 && !chosen ? ' off' : '');
+      var inner = '<span class="sn-duel-poster">' + poster(c.Id) + '</span><strong>' + esc(c.Title) + '</strong><span class="sn-meta">' + esc(meta(c)) + '</span>';
+      return interactive && tr.MyVote < 0
+        ? '<button class="' + cls + '" data-a="tourVote" data-v="' + i + '">' + inner + '</button>'
+        : '<div class="' + cls + '">' + inner + '</div>';
+    }
+    return '<div class="sn-duel">' + side(tr.Left, 0) + '<span class="sn-vs">VS</span>' + side(tr.Right, 1) + '</div>';
+  }
+  function tourShow() {
+    var tr = S.session && S.session.Tourney;
+    if (!tr) return;
+    if (!(S.root && S.root.parentNode)) { S.lang = resolveLang(); ensureRoot(); lockPage(); safe(showEntry); }
+    if (tr.Last && S.tourSeen !== tr.Last.Duel) {
+      S.tourSeen = tr.Last.Duel;
+      showToast(tourResultText(tr.Last));
+    }
+    if (tr.Champion) {
+      if (S.tourDone === tr.Id) return;
+      S.tourDone = tr.Id;
+      var entry = entryById(tr.Champion.Id) || { Card: tr.Champion };
+      S.layer = { type: 'match', entry: entry, tourney: true };
+      render();
+      api('Sessions/' + S.session.Code + '/Tourney/Close', 'POST').catch(function () {});
+      return;
+    }
+    if (!S.layer || S.layer.type !== 'tourney') {
+      if (S.layer && S.layer.type !== 'menu' && S.layer.type !== 'scan') S.queue.unshift(S.layer);
+      S.layer = { type: 'tourney' };
+    }
+    render();
+    if (!S.tourTimer) S.tourTimer = setTimeout(function () {
+      S.tourTimer = null;
+      if (S.layer && S.layer.type === 'tourney') pollOnce();
+    }, 1000);
+  }
+
   /* ---------------------------------------------------------------- big screen (TV) */
   // Read only: watches a group session without joining it. Polls the board every 2 s.
   function boardStart(code) {
@@ -3114,7 +3170,7 @@ var qrcode = function() {
           wheelSpinAnim(S.root, w, function () { b.animating = false; b.winner = w.Items[w.Winner]; b.party = true; render(); });
         }
       }
-      var quick = d.Wheel && d.Wheel.Winner < 0;
+      var quick = (d.Wheel && d.Wheel.Winner < 0) || (d.Tourney && !d.Tourney.Champion);
       b.timer = setTimeout(boardPoll, quick ? 1000 : 2000);
     }).catch(function (e) {
       if (S.board !== b) return;
@@ -3144,7 +3200,15 @@ var qrcode = function() {
     });
     h += '</div><div class="sn-board-main">';
     if (d.AllDone) h += '<div class="sn-board-banner">\ud83c\udf7f ' + esc(t('boardAllDone')) + '</div>';
-    if (d.Wheel && (d.Wheel.Winner < 0 || b.animating)) {
+    if (d.Tourney && d.Tourney.Left && d.Tourney.Right) {
+      h += '<div class="sn-board-wheel"><span class="sn-kicker">' + esc(tourRoundName(d.Tourney.InRound)) + '</span>' +
+        (d.Tourney.Last ? '<p class="sn-meta" style="color:var(--sn-teal)">' + esc(tourResultText(d.Tourney.Last)) + '</p>' : '') +
+        tourDuelHtml(d.Tourney, false) +
+        '<p class="sn-meta">' + esc(t('tourWaiting', { names: d.Tourney.Waiting.join(', ') || '…' })) + '</p></div>';
+    } else if (d.Tourney && d.Tourney.Champion) {
+      if (b.champ !== d.Tourney.Id) { b.champ = d.Tourney.Id; b.party = true; }
+      h += '<div class="sn-board-winner"><span class="sn-kicker">' + esc(t('tourChampion')) + '</span><div class="sn-board-poster">' + poster(d.Tourney.Champion.Id) + '</div><strong>' + esc(d.Tourney.Champion.Title) + '</strong></div>';
+    } else if (d.Wheel && (d.Wheel.Winner < 0 || b.animating)) {
       h += '<div class="sn-board-wheel"><span class="sn-kicker">' + esc(t('wheelTitle').toUpperCase()) + '</span>' + wheelSvg(d.Wheel, 420) +
         (d.Wheel.Winner < 0 ? '<p class="sn-meta">' + esc(t('wheelWaiting', { names: (d.Wheel.Waiting || []).join(', ') || '…' })) + '</p>' : '') + '</div>';
     } else if (b.winner) {
@@ -4045,7 +4109,8 @@ var qrcode = function() {
     });
     h += '</div></div><div class="sn-bottom">';
     if (items.length) h += '<button class="sn-primary" data-a="pick">' + esc(t('pickForMe')) + '</button>';
-    if (items.length >= 2 && !isSolo()) h += '<button class="sn-secondary" data-a="wheelOpen">\ud83c\udfa1 ' + esc(t('wheelBtn')) + '</button>';
+    if (items.length >= 2 && !isSolo()) h += '<button class="sn-secondary" data-a="tourOpen">\u2694\ufe0f ' + esc(t('tourBtn')) + '</button>' +
+      '<button class="sn-secondary" data-a="wheelOpen">\ud83c\udfa1 ' + esc(t('wheelBtn')) + '</button>';
     if (items.length && !GUEST) h += '<button class="sn-secondary" data-a="collOpen">' + esc(t('collSave')) + '</button>';
     h += '<button class="sn-secondary" data-a="toSwipe">' + esc(t('backToSwipe')) + '</button>' +
       '<button class="sn-secondary" data-a="' + (amHost() || isSolo() ? 'askEnd' : 'endSession') + '">' + esc(amHost() || isSolo() ? t('endForAll') : t('leaveSession')) + '</button></div>';
@@ -4144,7 +4209,7 @@ var qrcode = function() {
       var solo = !L.near && (isSolo() || L.picked);
       var people = others().length + 1;
       return '<div class="sn-layer full">' + (L.near || L.seen ? '' : confetti()) +
-        '<span class="sn-kicker">' + esc(L.wheel ? t('wheelDecided') : (L.near ? t('nearTitle').toUpperCase() : (solo ? t('tonight') : t('itsMatch')))) + '</span>' +
+        '<span class="sn-kicker">' + esc(L.tourney ? t('tourChampion') : L.wheel ? t('wheelDecided') : (L.near ? t('nearTitle').toUpperCase() : (solo ? t('tonight') : t('itsMatch')))) + '</span>' +
         '<h2 class="sn-big">' + esc(L.near ? t('likedBy', { names: L.near.LikedBy.join(', ') }) : (solo ? t('pickedForYou') : (people > 2 ? t('likedByAll') : t('likedByBoth')))) + '</h2>' +
         '<div class="sn-match-poster">' + poster(c.Id) + '</div>' +
         '<strong style="font-size:18px">' + esc(c.Title) + '</strong><span class="sn-meta">' + esc(meta(c)) + '</span>' +
@@ -4176,10 +4241,23 @@ var qrcode = function() {
         '<span style="font-size:52px;line-height:1" aria-hidden="true">\ud83c\udf7f</span>' +
         '<h2 class="sn-big" style="font-size:24px">' + esc(t('allDoneTitle')) + '</h2>' +
         '<p class="sn-help">' + esc(L.n ? t('allDoneText', { name: L.from, n: L.n }) : t('allDoneNone')) + '</p>' +
-        (canWheel ? '<button class="sn-primary" data-a="wheelOpen" data-autofocus>\ud83c\udfa1 ' + esc(t('wheelBtn')) + '</button>' : '') +
+        (canWheel ? '<button class="sn-primary" data-a="tourOpen" data-autofocus>\u2694\ufe0f ' + esc(t('tourBtn')) + '</button>' +
+          '<button class="sn-secondary" data-a="wheelOpen">\ud83c\udfa1 ' + esc(t('wheelBtn')) + '</button>' : '') +
         ((S.session.Matches || []).length ? '<button class="sn-' + (canWheel ? 'secondary' : 'primary') + '" data-a="toList">' + esc(t('seeAllMatches')) + '</button>'
           : '<button class="sn-primary" data-a="near">' + esc(t('seeNear')) + '</button>') +
         '<button class="sn-secondary" style="border:0" data-a="closeLayer">' + esc(t('keepSwiping2')) + '</button></div></div>';
+    }
+    if (L.type === 'tourney') {
+      var tr = S.session && S.session.Tourney;
+      if (!tr || !tr.Left || !tr.Right) return '';
+      var meT = me(), canNext = tr.Voted.length > 0 && (amHost() || (meT && meT.Name === tr.StartedBy));
+      return '<div class="sn-layer full sn-tour-layer"><span class="sn-kicker">' + esc(tourRoundName(tr.InRound)) + '</span>' +
+        (tr.Last ? '<p class="sn-meta" style="color:var(--sn-teal)">' + esc(tourResultText(tr.Last)) + '</p>' : '<p class="sn-help" style="text-align:center">' + esc(t('tourHelp')) + '</p>') +
+        tourDuelHtml(tr, true) +
+        '<div style="width:100%;display:flex;flex-direction:column;gap:10px;margin-top:auto">' +
+        '<p class="sn-meta" style="text-align:center">' + esc((tr.MyVote >= 0 ? t('tourVoted', { names: tr.Waiting.join(', ') || '…' }) : t('tourWaiting', { names: tr.Waiting.join(', ') || '…' }))) + '</p>' +
+        (canNext ? '<button class="sn-secondary" data-a="tourNext">' + esc(t('tourNext')) + '</button>' : '') +
+        '<button class="sn-secondary" style="border:0" data-a="closeLayer">' + esc(t('cancel')) + '</button></div></div>';
     }
     if (L.type === 'wheel') {
       var w = S.session && S.session.Wheel;
@@ -4381,6 +4459,24 @@ var qrcode = function() {
         S.layer = null;
         api('Sessions/' + S.session.Code + '/Wheel', 'POST').then(function (w) { S.session.Wheel = w; wheelShow(); })
           .catch(function () { showToast(t('wheelNeed2')); });
+        break;
+      case 'tourOpen':
+        if ((S.session.Matches || []).length < 2) { showToast(t('tourNeed2')); break; }
+        S.layer = null;
+        api('Sessions/' + S.session.Code + '/Tourney', 'POST').then(function (tr) { S.session.Tourney = tr; tourShow(); })
+          .catch(function () { showToast(t('tourNeed2')); });
+        break;
+      case 'tourVote': {
+        var trv = S.session && S.session.Tourney;
+        if (!trv || trv.MyVote >= 0) break;
+        trv.MyVote = parseInt(v, 10); render();
+        api('Sessions/' + S.session.Code + '/Tourney/Vote', 'POST', { Id: trv.Id, Duel: trv.Duel, Side: trv.MyVote })
+          .then(function (r) { if (r) S.session.Tourney = r; tourShow(); })
+          .catch(function () { pollOnce(); });
+        break;
+      }
+      case 'tourNext':
+        api('Sessions/' + S.session.Code + '/Tourney/Next', 'POST').then(function (r) { if (r) S.session.Tourney = r; tourShow(); }).catch(function () {});
         break;
       case 'wheelSpin':
         api('Sessions/' + S.session.Code + '/Wheel/Spin', 'POST').then(function (w) { S.session.Wheel = w; wheelShow(); }).catch(function () {});

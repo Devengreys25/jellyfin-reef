@@ -4,6 +4,8 @@ Tutte le modifiche rilevanti / All notable changes.
 
 ## 1.0.14
 
+- Sfida a coppie: torneo tra i match con tabellone casuale; due locandine alla volta, tutti votano insieme, chi vince passa al turno dopo (pareggio deciso per sorteggio) fino al vincitore. Si vede anche sullo schermo grande.
+  Head-to-head: a tournament between the matches with a random bracket; two posters at a time, everyone votes together, the winner goes through (ties settled by draw) until the champion. Also shown on the big screen.
 - «Avete finito tutti!»: quando l'ultimo vota l'ultima carta, tutti ricevono l'avviso con il numero di match e le scorciatoie (ruota, match, possibili match).
   "Everyone's done!": when the last person votes the last card, everyone is told, with the number of matches and shortcuts (wheel, matches, possible matches).
 - Ruota della fortuna di squadra: ognuno dà la sua spinta tenendo premuto e lasciando al momento giusto; quando tutti hanno spinto il server decide e la ruota gira uguale su ogni dispositivo.
