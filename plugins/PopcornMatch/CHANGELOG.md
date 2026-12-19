@@ -8,6 +8,8 @@ Tutte le modifiche rilevanti / All notable changes.
   Safer with the Jellyfin iOS app: the button is no longer put inside Jellyfin's header (managed by React) but floats next to search. Putting it inside could crash the interface.
 - Niente più osservazione continua della pagina: un controllo leggero ogni 0,8 s, che si ferma da solo in caso di errori.
   No more watching every page change: a light check every 0.8 s that stops by itself on errors.
+- Su telefono la schermata non scorre più su e giù durante lo swipe: la pagina di Jellyfin sotto resta ferma e solo gli elenchi lunghi scorrono, senza trascinare tutto oltre i bordi.
+  On phones the screen no longer moves up and down while swiping: Jellyfin's page underneath stays still and only long lists scroll, without dragging everything past their ends.
 - Nuova impostazione «Mostra Popcorn Match nell'interfaccia di Jellyfin» per spegnerlo su tutti i dispositivi.
   New setting "Show Popcorn Match in Jellyfin's interface" to turn it off on every device.
 - Interruttore d'emergenza per un solo browser: `?popcornmatch=off` / `?popcornmatch=on`.

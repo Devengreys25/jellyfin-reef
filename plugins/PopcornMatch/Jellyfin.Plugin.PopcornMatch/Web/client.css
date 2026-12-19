@@ -24,7 +24,16 @@
   line-height: 1.4;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+  -webkit-overflow-scrolling: auto;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
+#sn-root input, #sn-root textarea { -webkit-user-select: text; user-select: text; }
+#sn-root .sn-scroll, #sn-root .sn-sheet, #sn-root .sn-layer.full { overscroll-behavior: contain; }
+#sn-root .sn-screen, #sn-root .sn-card, #sn-root .sn-actions { touch-action: none; }
+#sn-root .sn-scroll, #sn-root .sn-sheet, #sn-root .sn-layer.full { touch-action: pan-y; }
 #sn-root *, #sn-root *::before, #sn-root *::after { box-sizing: border-box; }
 #sn-root button { font: inherit; color: inherit; cursor: pointer; }
 #sn-root button:disabled { cursor: default; opacity: .4; }

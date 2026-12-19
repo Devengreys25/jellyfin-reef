@@ -2610,6 +2610,50 @@ var qrcode = function() {
     document.head.appendChild(link);
   }
 
+  var touch = null;
+  function scrollerFor(el) {
+    while (el && el !== S.root) {
+      var oy = getComputedStyle(el).overflowY;
+      if ((oy === 'auto' || oy === 'scroll') && el.scrollHeight > el.clientHeight + 1) return el;
+      el = el.parentElement;
+    }
+    return null;
+  }
+  function onTouchStart(e) {
+    if (e.touches.length !== 1) { touch = null; return; }
+    touch = { y: e.touches[0].clientY, box: scrollerFor(e.target) };
+  }
+  function onTouchMove(e) {
+    var t = e.target;
+    if (t && t.closest && t.closest('input[type=range]')) return;
+    if (drag || !touch || !touch.box || e.touches.length !== 1) { if (e.cancelable) e.preventDefault(); return; }
+    var box = touch.box, dy = e.touches[0].clientY - touch.y;
+    var atTop = box.scrollTop <= 0, atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 1;
+    if ((dy > 0 && atTop) || (dy < 0 && atEnd)) { if (e.cancelable) e.preventDefault(); }
+  }
+
+  // Freeze Jellyfin's page while the overlay is open (iOS ignores overflow:hidden alone).
+  var pageLock = null;
+  function lockPage() {
+    if (pageLock) return;
+    var b = document.body, y = window.scrollY || 0;
+    pageLock = { y: y, css: b.style.cssText };
+    b.style.position = 'fixed';
+    b.style.top = -y + 'px';
+    b.style.left = '0';
+    b.style.right = '0';
+    b.style.width = '100%';
+    b.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+  }
+  function unlockPage() {
+    if (!pageLock) return;
+    document.body.style.cssText = pageLock.css;
+    document.documentElement.style.overflow = '';
+    window.scrollTo(0, pageLock.y);
+    pageLock = null;
+  }
+
   function ensureRoot() {
     ensureStyles();
     if (!S.root) {
@@ -2620,6 +2664,10 @@ var qrcode = function() {
       S.root.addEventListener('click', onClick);
       S.root.addEventListener('change', onChange);
       S.root.addEventListener('input', onInput);
+      // Phones: no page movement behind or inside the overlay. Only a list that really has
+      // more to show may scroll, and never past its ends (that pulled the whole page around).
+      S.root.addEventListener('touchstart', onTouchStart, { passive: true });
+      S.root.addEventListener('touchmove', onTouchMove, { passive: false });
       S.root.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (S.layer) closeLayer(); else close(); } });
     }
     if (!S.root.parentNode) document.body.appendChild(S.root);
@@ -2630,7 +2678,7 @@ var qrcode = function() {
     var go = function () {
       S.lang = resolveLang();
       ensureRoot();
-      document.documentElement.style.overflow = 'hidden';
+      lockPage();
       var last = null;
       try { last = JSON.parse(getKey('localStorage', 'pm-last') || 'null'); } catch (e) { last = null; }
       var saved = last && last.code;
@@ -2651,7 +2699,7 @@ var qrcode = function() {
     stopScan();
     stopPolling();
     if (S.root && S.root.parentNode) S.root.parentNode.removeChild(S.root);
-    document.documentElement.style.overflow = '';
+    unlockPage();
     S.layer = null;
   }
 
