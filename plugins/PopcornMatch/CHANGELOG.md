@@ -2,10 +2,7 @@
 
 Tutte le modifiche rilevanti / All notable changes.
 
-## 1.0.3
-
-- Il pulsante si mette prima di tutto il gruppo di icone in alto a destra (SyncPlay, trasmetti, ricerca) invece di sovrapporsi a una di esse.
-  The button goes before the whole group of top-right icons (SyncPlay, cast, search) instead of overlapping one of them.
+## 1.0.4
 
 - Fine mazzo in modalità insieme: «Possibili match» divisi in «I tuoi possibili match» (manca il ♥ di qualcuno, con chi manca) e «Piaciuti agli altri», con il pulsante «♥ Anche a me» che può far scattare il match. Disponibile anche quando ci sono già match.
   End of deck in group mode: "Possible matches" split into "Your possible matches" (who is still missing) and "Liked by the others", with a "♥ Me too" button that can trigger a match. Also offered when there are already matches.
@@ -13,6 +10,11 @@ Tutte le modifiche rilevanti / All notable changes.
   The heartbroken face after a turned-down super ♥ now really reaches the other person, who can reconsider with one tap.
 - Scansione del QR: su http spiega che serve scattare la foto; dal vivo legge meglio i QR piccoli e vibra quando lo trova.
   QR scanning: on http it explains that a photo is needed; live scanning reads small QRs better and vibrates when it finds one.
+
+## 1.0.3
+
+- Il pulsante si mette prima di tutto il gruppo di icone in alto a destra (SyncPlay, trasmetti, ricerca) invece di sovrapporsi a una di esse.
+  The button goes before the whole group of top-right icons (SyncPlay, cast, search) instead of overlapping one of them.
 
 ## 1.0.2
 
