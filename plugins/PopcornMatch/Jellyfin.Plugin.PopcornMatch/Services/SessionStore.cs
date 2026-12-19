@@ -691,7 +691,7 @@ public class SwipeSession
 
     private bool EveryoneDone() => Deck.Count > 0 && _participants.Values.All(p => Deck.All(id => p.Votes.ContainsKey(id)));
 
-    /// <summary>Starts the team wheel of fortune with the matches (at least 2, at most 12).</summary>
+    /// <summary>Starts the team wheel of fortune with the matches (at least 2, at most 40).</summary>
     /// <param name="pid">Caller.</param>
     /// <returns>The wheel, or null if not possible.</returns>
     public WheelDto? StartWheel(string pid)
@@ -708,7 +708,7 @@ public class SwipeSession
                 return WheelState(); // one is already waiting for pushes
             }
 
-            _wheel = new Wheel(++_wheelSeq, _matches.TakeLast(12).ToList(), me.Name);
+            _wheel = new Wheel(++_wheelSeq, _matches.TakeLast(40).ToList(), me.Name);
             foreach (var p in _participants.Values.Where(p => p.Id != pid))
             {
                 AddEvent(p, "wheel", null, me.Name, _wheel.Id.ToString(System.Globalization.CultureInfo.InvariantCulture));
