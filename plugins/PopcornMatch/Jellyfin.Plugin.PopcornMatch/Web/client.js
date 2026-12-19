@@ -3770,6 +3770,30 @@ var qrcode = function() {
     return !!hit && (hit === el || el.contains(hit));
   }
 
+  // Jellyfin puts other icons next to search (SyncPlay, cast...). Walk left across that row
+  // of icons and return where the row starts, so our button sits before all of them.
+  function rowStart(icon) {
+    var r = icon.getBoundingClientRect(), mid = r.top + r.height / 2, x = r.left;
+    var bar = icon.closest('.MuiToolbar-root, .MuiAppBar-root, header, .skinHeader') || document.body;
+    var items = [].slice.call(bar.querySelectorAll('button, a, [role=button]')).filter(function (el) {
+      if (el.closest('.sn-header-float') || isHidden(el)) return false;
+      var b = el.getBoundingClientRect();
+      return b.width > 0 && b.width < 80 && Math.abs(b.top + b.height / 2 - mid) < 12;
+    }).map(function (el) { return el.getBoundingClientRect(); });
+    for (var moved = true; moved;) {
+      moved = false;
+      for (var i = 0; i < items.length; i++) {
+        if (items[i].left < x - 1 && items[i].right >= x - 24) { x = items[i].left; moved = true; }
+      }
+    }
+    return { left: x, top: r.top, height: r.height };
+  }
+  function placeFloat(float, icon) {
+    var g = rowStart(icon);
+    float.style.left = Math.round(g.left - 52) + 'px';
+    float.style.top = Math.round(g.top + (g.height - 40) / 2) + 'px';
+  }
+
   function hideEntry(cls) {
     var el = document.querySelector('.' + cls);
     if (el) el.remove();
@@ -3787,9 +3811,7 @@ var qrcode = function() {
         float.style.cssText = 'position:fixed;z-index:1200;width:40px;height:40px;margin:0;padding:0;border:0;border-radius:50%;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;';
         document.body.appendChild(float);
       }
-      var r = icon.getBoundingClientRect();
-      float.style.left = Math.round(r.left - 44) + 'px';
-      float.style.top = Math.round(r.top + (r.height - 40) / 2) + 'px';
+      placeFloat(float, icon);
       float.style.color = getComputedStyle(icon).color || '#fff';
       return;
     }
@@ -3834,10 +3856,7 @@ var qrcode = function() {
     el.style.display = show ? 'flex' : 'none';
     if (show && el.classList.contains('sn-header-float')) {
       var icon = searchIcon();
-      if (icon) {
-        var r = icon.getBoundingClientRect();
-        if (r.width) { el.style.left = Math.round(r.left - 44) + 'px'; el.style.top = Math.round(r.top + (r.height - 40) / 2) + 'px'; }
-      }
+      if (icon && icon.getBoundingClientRect().width) placeFloat(el, icon);
     }
   }
   var placing = false;
@@ -3846,7 +3865,12 @@ var qrcode = function() {
     if (!signedIn()) { placing = false; return; }   // retried after sign-in (page change)
     tries++;
     var icon = searchIcon();
-    if ((icon && onTop(icon)) || (tries >= 15 && onHomePage())) { addHeaderButton(); placed = true; placing = false; return; }
+    if ((icon && onTop(icon)) || (tries >= 15 && onHomePage())) {
+      addHeaderButton(); placed = true; placing = false;
+      setTimeout(function () { safe(showEntry); }, 2000);
+      setTimeout(function () { safe(showEntry); }, 6000);
+      return;
+    }
     if (tries < 15) setTimeout(function () { safe(tryPlace); }, 1000);
     else placing = false;
   }
