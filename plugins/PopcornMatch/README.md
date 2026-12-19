@@ -17,13 +17,23 @@ likes a title it's a **match**. Start it on the TV and get the popcorn.
 - **Details on tap**: plot, tagline, director, cast, runtime, audio and subtitle languages, quality (1080p, 4K, HDR).
 - **Scores**: audience rating and, when your metadata has it, the **Rotten Tomatoes** score.
 - **Undo**: go back up to 3 swipes. Matches already found are kept.
-- **Super like**: one per session, with a cheeky **provocation** ("Say no and you're on popcorn duty tonight").
-  The others see the card highlighted, get a "Hold it." if they try to pass, and if they pass anyway you get a
-  **heartbreak message**.
+- **Super like**: one per deck (refilled with each new deck), with a cheeky **provocation**: 40 lines, 4 at random
+  each time, or "Surprise me". The others see the card highlighted, get a "Hold it." if they try to pass, and if they
+  pass anyway you get a **heartbreak message** and can send back a heartbroken face.
+- **Sessions in progress**: the start screen lists the open sessions on your server: **Join** with one tap, no QR or
+  code. Your own old sessions can be closed from there too.
+- **Match celebration**: popcorn and confetti; several matches arriving together show in one window.
+- **Everyone's done!**: when the last person votes the last card, everyone is told.
+- **Head-to-head**: a tournament between the matches, two posters at a time, everyone votes together (up to 16).
+- **Team wheel of fortune**: everyone gives it a push; the server decides and it spins the same on every phone (up to 40).
+- **Big screen**: a scoreboard for the TV with the QR, who's swiping, live matches, the duel or the wheel.
+- **Save to a collection**: all the matches into a new or existing Jellyfin collection.
+- **SyncPlay**: watch a match together, in sync, from Jellyfin's own SyncPlay (browsers; not the iOS app).
+- **Guests without an account** (off by default): host-approved, swipe only. See below.
 - **Others' likes**: each avatar shows how many ♥ that person gave so far (can be turned off).
 - **Watch later**: the bookmark saves a title to your own playlist, visible in every Jellyfin app.
 - **Play on TV**: from a match, start the title on any of your devices with Jellyfin open.
-- **No match?** See the **near matches** (who liked what) or **draw more titles** and keep the session going.
+- **No match?** See the **possible matches** (yours and the others', with "♥ Me too") or **draw more titles** and keep going.
 - **⋯ menu**: restart the deck, show the QR again, or end the session for everyone.
 - **English and Italian**, for both the swipe screen and the settings page.
 - **Private**: everything stays on your server. No external services, no API keys, no accounts.
@@ -93,6 +103,21 @@ document.head.appendChild(s);
 **Solo**: same filters, then ♥ whatever tempts you and tap **Done** to see your list. **Pick one for me** chooses one of
 the best rated.
 
+### Deciding together
+
+![Deciding together](assets/screens2-en.png)
+
+Too many matches? Start a **Head-to-head** (random bracket, everyone votes each duel, ties by draw) or the
+**Wheel of fortune** (each person holds and lets go to push it; with more than 16 matches the head-to-head button
+hands over to the wheel). The winner can go straight to a device, to SyncPlay, or into a collection.
+
+### On the big screen
+
+![Big screen](assets/board-en.png)
+
+Open Popcorn Match on the TV and tap the TV icon next to a session in **Sessions in progress**. The TV only watches:
+it doesn't join the session.
+
 ### Guests without an account
 
 Off by default; an administrator turns it on in the settings. The host then taps **Invite guests** in the lobby and shows a second QR. A guest opens it with the phone's own camera, types a name and waits: **the host has to let each guest in**.
@@ -140,7 +165,8 @@ What keeps it safe:
   `http://` you take a photo of the QR and it is read from it.
 - **The QR doesn't work outside home**: it holds the address you opened Jellyfin with; `192.168.x.x` only works on your Wi-Fi.
 - **No Rotten Tomatoes score**: Jellyfin stores it as the critic rating, usually from the OMDb metadata provider.
-- **Jellyfin doesn't open in the iOS app after installing**: update to 1.0.2 or later. To rule Popcorn Match out, untick **Show Popcorn Match in Jellyfin's interface** in its settings (from a browser) and reload the app. In a single browser, `?popcornmatch=off` at the end of the address turns it off.
+- **SyncPlay doesn't start on the iPhone**: the Jellyfin iOS app doesn't follow SyncPlay groups. Use Safari (Share → Add to Home Screen).
+- **Black screen in the iOS app or Safari after installing or updating**: update to 1.0.6 or later. To rule Popcorn Match out, untick **Show Popcorn Match in Jellyfin's interface** in its settings (from a browser) and reload the app. In a single browser, `?popcornmatch=off` at the end of the address turns it off.
 - **Several people, one Jellyfin profile**: that's fine. Each phone counts as its own person; set **Your name in the session** so you can tell each other apart.
 - **No devices to play on**: open the Jellyfin app on the TV, signed in with your user.
 

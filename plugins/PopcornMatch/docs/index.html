@@ -54,6 +54,9 @@ nav.scroll a:hover{background:#ffffff14;color:#fff}
   <nav class="scroll" aria-label="Sections">
     <a href="#install"><span class="l-en">Install</span><span class="l-it">Installa</span></a>
     <a href="#together"><span class="l-en">Together</span><span class="l-it">Insieme</span></a>
+    <a href="#decide"><span class="l-en">Deciding</span><span class="l-it">Decidere</span></a>
+    <a href="#bigscreen"><span class="l-en">Big screen</span><span class="l-it">Schermo grande</span></a>
+    <a href="#guests"><span class="l-en">Guests</span><span class="l-it">Ospiti</span></a>
     <a href="#solo"><span class="l-en">Solo</span><span class="l-it">Da solo</span></a>
     <a href="#settings"><span class="l-en">Settings</span><span class="l-it">Impostazioni</span></a>
     <a href="#faq"><span class="l-en">Problems</span><span class="l-it">Problemi</span></a>
@@ -207,6 +210,7 @@ cd popcorn-match
 .gal img{border-radius:26px;border:6px solid #05060a;aspect-ratio:390/844;object-fit:cover;object-position:top;width:100%;background:#0E1018}
 .gal figcaption{font-size:15px;margin-top:10px;color:var(--muted)}
 .gal figcaption b{color:var(--ink);display:block}
+.wide{width:100%;border-radius:18px;border:6px solid #05060a;margin-top:22px;background:#0E1018}
 .galhead{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .galnav{display:flex;gap:10px}
 .galnav button{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:20px}
@@ -224,21 +228,68 @@ cd popcorn-match
     <div class="galnav"><button type="button" data-gal="g1" data-dir="-1" aria-label="Previous">←</button><button type="button" data-gal="g1" data-dir="1" aria-label="Next">→</button></div>
   </div>
   <div class="gal" id="g1" tabindex="0" aria-label="Screenshots">
-    <figure><img class="l-en" src="img/start-en.jpg" alt="New session screen" loading="lazy"><img class="l-it" src="img/start-it.jpg" alt="Schermata nuova serata" loading="lazy"><figcaption class="l-en"><b>1 · Start</b>Together or solo, movies or TV, genres, maximum length, only unwatched. Got a code? Join from here, or scan the QR.</figcaption><figcaption class="l-it"><b>1 · Si parte</b>Insieme o da soli, film o serie, generi, durata massima, solo non visti. Hai un codice? Entri da qui, o inquadri il QR.</figcaption></figure>
+    <figure><img class="l-en" src="img/start-en.jpg" alt="New session screen" loading="lazy"><img class="l-it" src="img/start-it.jpg" alt="Schermata nuova serata" loading="lazy"><figcaption class="l-en"><b>1 · Start</b>Sessions in progress on your server: Join with one tap, watch on the TV, or close your old ones. Then together or solo, movies or TV, genres, length.</figcaption><figcaption class="l-it"><b>1 · Si parte</b>Le serate in corso sul server: Entra con un tocco, guardale sulla TV o chiudi le tue vecchie. Poi insieme o da soli, film o serie, generi, durata.</figcaption></figure>
     <figure><img class="l-en" src="img/qr-en.jpg" alt="QR and code" loading="lazy"><img class="l-it" src="img/qr-it.jpg" alt="QR e codice" loading="lazy"><figcaption class="l-en"><b>2 · QR and code</b>The others scan the QR with their camera, or tap Scan the QR in the app, or type the code.</figcaption><figcaption class="l-it"><b>2 · QR e codice</b>Gli altri inquadrano il QR con la fotocamera, o toccano Inquadra il QR nell'app, o scrivono il codice.</figcaption></figure>
+    <figure><img class="l-en" src="img/lobby-en.jpg" alt="Lobby" loading="lazy"><img class="l-it" src="img/lobby-it.jpg" alt="Sala d'attesa" loading="lazy"><figcaption class="l-en"><b>2b · Who's swiping</b>The lobby shows who has started and how many votes so far. A guest QR too, if you allow guests.</figcaption><figcaption class="l-it"><b>2b · Chi sta scorrendo</b>La sala d'attesa mostra chi ha iniziato e quanti voti ha dato. Anche il QR ospiti, se li permetti.</figcaption></figure>
     <figure><img class="l-en" src="img/swipe-en.jpg" alt="Swipe card" loading="lazy"><img class="l-it" src="img/swipe-it.jpg" alt="Card dello swipe" loading="lazy"><figcaption class="l-en"><b>3 · Swipe</b>Drag the card or use the buttons. At the top, how many ♥ each person gave so far.</figcaption><figcaption class="l-it"><b>3 · Swipe</b>Trascini la card o usi i pulsanti. In alto, quanti ♥ ha messo finora ciascuno.</figcaption></figure>
     <figure><img class="l-en" src="img/details-en.jpg" alt="Details" loading="lazy"><img class="l-it" src="img/details-it.jpg" alt="Dettagli" loading="lazy"><figcaption class="l-en"><b>4 · Details</b>Tap the card: plot, director, cast, languages, quality, scores. Vote or save it for later from here.</figcaption><figcaption class="l-it"><b>4 · Dettagli</b>Tocca la card: trama, regia, cast, lingue, qualità, voti. Da qui voti o salvi per dopo.</figcaption></figure>
-    <figure><img class="l-en" src="img/super-en.jpg" alt="Super like" loading="lazy"><img class="l-it" src="img/super-it.jpg" alt="Super mi piace" loading="lazy"><figcaption class="l-en"><b>5 · Super like</b>One per night. Add a provocation to win the others over.</figcaption><figcaption class="l-it"><b>5 · Super mi piace</b>Uno a serata. Aggiungi una provocazione per convincere gli altri.</figcaption></figure>
+    <figure><img class="l-en" src="img/super-en.jpg" alt="Super like" loading="lazy"><img class="l-it" src="img/super-it.jpg" alt="Super mi piace" loading="lazy"><figcaption class="l-en"><b>5 · Super like</b>One per deck, refilled with each new deck. 40 cheeky lines, 4 at random each time, or "Surprise me".</figcaption><figcaption class="l-it"><b>5 · Super mi piace</b>Uno per mazzo, ricaricato a ogni mazzo nuovo. 40 frasi provocatorie, 4 a caso ogni volta, o «Sorprendimi».</figcaption></figure>
     <figure><img class="l-en" src="img/stop-en.jpg" alt="Hold it" loading="lazy"><img class="l-it" src="img/stop-it.jpg" alt="Fermo lì" loading="lazy"><figcaption class="l-en"><b>6 · "Hold it."</b>Try to pass on someone's super like and they get one last chance to convince you.</figcaption><figcaption class="l-it"><b>6 · «Fermo lì.»</b>Se provi a scartare un super mi piace altrui, hai un'ultima occasione per ripensarci.</figcaption></figure>
-    <figure><img class="l-en" src="img/heartbreak-en.jpg" alt="Heartbreak" loading="lazy"><img class="l-it" src="img/heartbreak-it.jpg" alt="Spezzacuore" loading="lazy"><figcaption class="l-en"><b>7 · Heartbreak</b>Passed anyway? The super liker finds out. They can send a heartbroken face.</figcaption><figcaption class="l-it"><b>7 · Spezzacuore</b>Scartato lo stesso? Chi l'ha mandato lo scopre, e può rispondere con una faccina affranta.</figcaption></figure>
-    <figure><img class="l-en" src="img/match-en.jpg" alt="Match" loading="lazy"><img class="l-it" src="img/match-it.jpg" alt="Match" loading="lazy"><figcaption class="l-en"><b>8 · It's a match</b>Everyone liked it. Play it on a device, or watch it right there.</figcaption><figcaption class="l-it"><b>8 · È un match</b>Piace a tutti. Avvialo su un dispositivo, o guardalo lì.</figcaption></figure>
+    <figure><img class="l-en" src="img/heartbreak-en.jpg" alt="Heartbreak" loading="lazy"><img class="l-it" src="img/heartbreak-it.jpg" alt="Spezzacuore" loading="lazy"><figcaption class="l-en"><b>7 · Heartbreak</b>Passed anyway? The super liker finds out and can send a heartbroken face, which lets the other person reconsider with one tap.</figcaption><figcaption class="l-it"><b>7 · Spezzacuore</b>Scartato lo stesso? Chi l'ha mandato lo scopre e può rispondere con una faccina affranta, che permette all'altro di ripensarci con un tocco.</figcaption></figure>
+    <figure><img class="l-en" src="img/match-en.jpg" alt="Match" loading="lazy"><img class="l-it" src="img/match-it.jpg" alt="Match" loading="lazy"><figcaption class="l-en"><b>8 · It's a match</b>Popcorn and confetti. Play it on a device, watch it right there, or together in sync with SyncPlay.</figcaption><figcaption class="l-it"><b>8 · È un match</b>Popcorn e coriandoli. Avvialo su un dispositivo, guardalo lì, o tutti insieme in sincrono con SyncPlay.</figcaption></figure>
     <figure><img class="l-en" src="img/devices-en.jpg" alt="Devices" loading="lazy"><img class="l-it" src="img/devices-it.jpg" alt="Dispositivi" loading="lazy"><figcaption class="l-en"><b>9 · On the TV</b>Any of your devices with Jellyfin open and remote control on.</figcaption><figcaption class="l-it"><b>9 · Sulla TV</b>Qualsiasi tuo dispositivo con Jellyfin aperto e il controllo remoto attivo.</figcaption></figure>
     <figure><img class="l-en" src="img/menu-en.jpg" alt="Session menu" loading="lazy"><img class="l-it" src="img/menu-it.jpg" alt="Menu della serata" loading="lazy"><figcaption class="l-en"><b>10 · ⋯ menu</b>Restart the deck, show the QR again, or end the session for everyone.</figcaption><figcaption class="l-it"><b>10 · Menu ⋯</b>Ricomincia il mazzo, rivedi il QR, o termina la serata per tutti.</figcaption></figure>
   </div>
-  <div class="note"><p class="l-en"><b>No match at the end of the deck?</b> See the <b>near matches</b>: the titles most of you liked, and by whom. Or draw more titles with the same filters and keep going.</p><p class="l-it"><b>Nessun match a fine mazzo?</b> Guardate i <b>quasi match</b>: i titoli piaciuti a più persone, e a chi. Oppure pescate altri titoli con gli stessi filtri e continuate.</p></div>
+  <div class="note"><p class="l-en"><b>No match at the end of the deck?</b> See the <b>possible matches</b>: yours (and whose ♥ is missing) and the ones the others liked, with a "♥ Me too" button that can trigger the match. Or draw more titles and keep going.</p><p class="l-it"><b>Nessun match a fine mazzo?</b> Guardate i <b>possibili match</b>: i vostri (e di chi manca il ♥) e quelli piaciuti agli altri, con il pulsante «♥ Anche a me» che può far scattare il match. Oppure pescate altri titoli e continuate.</p></div>
 </div></section>
 
-<section class="band" id="solo" style="background:var(--card)"><div class="wrap">
+<section class="band" id="decide" style="background:var(--card)"><div class="wrap">
+  <div class="galhead">
+    <div>
+      <h2 class="l-en">Deciding, together</h2>
+      <h2 class="l-it">Decidere, tutti insieme</h2>
+      <p class="l-en">Too many matches? When the last person finishes, everyone is told. Then settle it as a group: a head-to-head tournament, or the team wheel of fortune.</p>
+      <p class="l-it">Troppi match? Quando l'ultimo finisce, lo sanno tutti. Poi si decide in gruppo: un torneo a coppie, o la ruota della fortuna di squadra.</p>
+    </div>
+    <div class="galnav"><button type="button" data-gal="g3" data-dir="-1" aria-label="Previous">←</button><button type="button" data-gal="g3" data-dir="1" aria-label="Next">→</button></div>
+  </div>
+  <div class="gal" id="g3" tabindex="0" aria-label="Screenshots">
+    <figure><img class="l-en" src="img/many-en.jpg" alt="Several matches" loading="lazy"><img class="l-it" src="img/many-it.jpg" alt="Più match" loading="lazy"><figcaption class="l-en"><b>Several at once</b>Matches arriving together show in one window, instead of one after another.</figcaption><figcaption class="l-it"><b>Più match insieme</b>I match arrivati insieme compaiono in una sola finestra, non uno dopo l'altro.</figcaption></figure>
+    <figure><img class="l-en" src="img/alldone-en.jpg" alt="Everyone is done" loading="lazy"><img class="l-it" src="img/alldone-it.jpg" alt="Avete finito tutti" loading="lazy"><figcaption class="l-en"><b>Everyone's done!</b>The last vote of the deck reaches everyone, with shortcuts to decide.</figcaption><figcaption class="l-it"><b>Avete finito tutti!</b>L'ultimo voto del mazzo arriva a tutti, con le scorciatoie per decidere.</figcaption></figure>
+    <figure><img class="l-en" src="img/tourney-en.jpg" alt="Head-to-head" loading="lazy"><img class="l-it" src="img/tourney-it.jpg" alt="Sfida a coppie" loading="lazy"><figcaption class="l-en"><b>Head-to-head</b>Random bracket, two posters at a time, everyone votes together. Ties by draw. Up to 16 matches.</figcaption><figcaption class="l-it"><b>Sfida a coppie</b>Tabellone sorteggiato, due locandine alla volta, votano tutti insieme. Pareggi per sorteggio. Fino a 16 match.</figcaption></figure>
+    <figure><img class="l-en" src="img/matches-en.jpg" alt="Your matches" loading="lazy"><img class="l-it" src="img/matches-it.jpg" alt="I vostri match" loading="lazy"><figcaption class="l-en"><b>Your matches</b>Pick one for me, head-to-head, wheel, or save them all to a Jellyfin collection.</figcaption><figcaption class="l-it"><b>I vostri match</b>Scegli tu, sfida a coppie, ruota, o salvali tutti in una raccolta di Jellyfin.</figcaption></figure>
+    <figure><img class="l-en" src="img/wheel-en.jpg" alt="Wheel of fortune" loading="lazy"><img class="l-it" src="img/wheel-it.jpg" alt="Ruota della fortuna" loading="lazy"><figcaption class="l-en"><b>Team wheel</b>Everyone holds and lets go at the right moment. When all have pushed, the server decides and it spins the same on every phone.</figcaption><figcaption class="l-it"><b>Ruota di squadra</b>Ognuno tiene premuto e lascia al momento giusto. Quando hanno spinto tutti, decide il server e gira uguale su ogni telefono.</figcaption></figure>
+    <figure><img class="l-en" src="img/wheelwin-en.jpg" alt="The wheel has spoken" loading="lazy"><img class="l-it" src="img/wheelwin-it.jpg" alt="La ruota ha deciso" loading="lazy"><figcaption class="l-en"><b>The wheel has spoken</b>More than 16 matches? The wheel takes them all, up to 40.</figcaption><figcaption class="l-it"><b>La ruota ha deciso</b>Più di 16 match? La ruota li prende tutti, fino a 40.</figcaption></figure>
+    <figure><img class="l-en" src="img/collection-en.jpg" alt="Save to a collection" loading="lazy"><img class="l-it" src="img/collection-it.jpg" alt="Salva in una raccolta" loading="lazy"><figcaption class="l-en"><b>Into a collection</b>All the matches into a new or existing Jellyfin collection, for every app.</figcaption><figcaption class="l-it"><b>In una raccolta</b>Tutti i match in una raccolta di Jellyfin, nuova o esistente, per ogni app.</figcaption></figure>
+    <figure><img class="l-en" src="img/syncplay-en.jpg" alt="SyncPlay" loading="lazy"><img class="l-it" src="img/syncplay-it.jpg" alt="SyncPlay" loading="lazy"><figcaption class="l-en"><b>Watch together</b>Jellyfin SyncPlay: the others join by themselves, then "Start for everyone". Works in browsers (Safari on iPhone); the iOS app doesn't follow groups.</figcaption><figcaption class="l-it"><b>Guardate insieme</b>SyncPlay di Jellyfin: gli altri entrano da soli, poi «Avvia per tutti». Funziona nei browser (Safari su iPhone); l'app iOS non segue i gruppi.</figcaption></figure>
+  </div>
+</div></section>
+
+<section class="band" id="bigscreen"><div class="wrap">
+  <h2 class="l-en">On the big screen</h2>
+  <h2 class="l-it">Sullo schermo grande</h2>
+  <p class="l-en">Open Popcorn Match on the TV and tap the TV icon next to a session in progress: the TV becomes the scoreboard. Big QR to join, who is playing and how far along, matches arriving live, the duel or the wheel. Phones swipe, the TV shows.</p>
+  <p class="l-it">Apri Popcorn Match sulla TV e tocca l'icona della TV accanto a una serata in corso: la TV diventa il tabellone. QR grande per entrare, chi gioca e a che punto è, i match in diretta, la sfida o la ruota. I telefoni fanno swipe, la TV mostra.</p>
+  <img class="l-en wide" src="img/board-en.jpg" alt="Big-screen board on a TV" loading="lazy"><img class="l-it wide" src="img/board-it.jpg" alt="Tabellone sullo schermo grande" loading="lazy">
+</div></section>
+
+<section class="band" id="guests" style="background:var(--card)"><div class="wrap">
+  <div class="galhead">
+    <div>
+      <h2 class="l-en">Guests without an account</h2>
+      <h2 class="l-it">Ospiti senza account</h2>
+      <p class="l-en">Off by default. The host shows a guest QR; the guest opens it with the phone camera, picks a name and waits. The host lets each one in. A guest can only swipe in that session: no library, no playback, no Jellyfin.</p>
+      <p class="l-it">Spento di default. L'host mostra un QR ospiti; l'ospite lo apre con la fotocamera, sceglie un nome e aspetta. L'host fa entrare ognuno. Un ospite può solo fare swipe in quella serata: niente libreria, niente riproduzione, niente Jellyfin.</p>
+    </div>
+  </div>
+  <div class="gal" id="g4" tabindex="0" aria-label="Screenshots">
+    <figure><img class="l-en" src="img/guest-en.jpg" alt="Guest page" loading="lazy"><img class="l-it" src="img/guest-it.jpg" alt="Pagina ospite" loading="lazy"><figcaption class="l-en"><b>The guest</b>Opens the link, types a name, asks to join. No app, no account.</figcaption><figcaption class="l-it"><b>L'ospite</b>Apre il link, scrive un nome, chiede di entrare. Niente app, niente account.</figcaption></figure>
+    <figure><img class="l-en" src="img/guestask-en.jpg" alt="Host approval" loading="lazy"><img class="l-it" src="img/guestask-it.jpg" alt="Approvazione dell'host" loading="lazy"><figcaption class="l-en"><b>The host decides</b>"Anna wants to join": let them in, or not. Guests can be removed at any time.</figcaption><figcaption class="l-it"><b>Decide l'host</b>«Anna vuole entrare»: la fai entrare, o no. Gli ospiti si possono rimuovere in qualsiasi momento.</figcaption></figure>
+  </div>
+  <div class="note"><p class="l-en"><b>Safety:</b> one-hour 256-bit invite kept after <code>#</code> (never in server logs), hashes only on the server, rate limits, strict security headers. Details in the README.</p><p class="l-it"><b>Sicurezza:</b> invito da 256 bit valido un'ora dopo il <code>#</code> (mai nei log del server), solo impronte sul server, limiti ai tentativi, intestazioni di sicurezza rigide. Dettagli nel README.</p></div>
+</div></section>
+
+<section class="band" id="solo"><div class="wrap">
   <div class="galhead">
     <div>
       <h2 class="l-en">On your own</h2>
@@ -270,10 +321,12 @@ cd popcorn-match
   <p class="l-it">Pannello di controllo → Plugin → <strong>Popcorn Match</strong>. La pagina è in italiano e in inglese. Funziona tutto già così com'è.</p>
   <div class="l-en"><table class="stack"><thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead><tbody>
     <tr><td>Interface language</td><td>Automatic</td><td>Each user's Jellyfin language (Italian or English), or fixed.</td></tr>
+    <tr><td>Show Popcorn Match in Jellyfin</td><td>On</td><td>Off removes the button from every device, phone apps included.</td></tr>
+    <tr><td>Show sessions in progress</td><td>On</td><td>Users of the server see open group sessions and join with one tap.</td></tr>
     <tr><td>Guests without an account</td><td>Off</td><td>Hosts may show a guest QR. Each guest must be let in by the host and can only swipe in that session: no library, no playback, no access to Jellyfin.</td></tr>
     <tr><td>Most guests per session</td><td>4</td><td>From 1 to 10.</td></tr>
     <tr><td>Solo mode</td><td>On</td><td>Offers "Solo" next to "Together".</td></tr>
-    <tr><td>Super likes</td><td>On, 1 per session</td><td>How many super likes each person gets per session (0–10).</td></tr>
+    <tr><td>Super likes</td><td>On, 1 per deck</td><td>How many super likes each person gets, refilled with each new deck (0–10).</td></tr>
     <tr><td>Swipes that can be undone</td><td>3</td><td>From 0 to 10 in a row.</td></tr>
     <tr><td>Show others' likes</td><td>On</td><td>The ♥ count next to each avatar. Fun, but it can sway choices.</td></tr>
     <tr><td>Rotten Tomatoes score</td><td>On</td><td>Shown when the title has it in its metadata.</td></tr>
@@ -287,10 +340,12 @@ cd popcorn-match
   </tbody></table></div>
   <div class="l-it"><table class="stack"><thead><tr><th>Impostazione</th><th>Predefinito</th><th>A cosa serve</th></tr></thead><tbody>
     <tr><td>Lingua dell'interfaccia</td><td>Automatica</td><td>La lingua di Jellyfin di ogni utente (italiano o inglese), oppure fissa.</td></tr>
+    <tr><td>Mostra Popcorn Match in Jellyfin</td><td>Attivo</td><td>Spento toglie il pulsante da tutti i dispositivi, app comprese.</td></tr>
+    <tr><td>Mostra le serate in corso</td><td>Attivo</td><td>Gli utenti del server vedono le serate di gruppo aperte e ci entrano con un tocco.</td></tr>
     <tr><td>Ospiti senza account</td><td>Spento</td><td>Gli host possono mostrare un QR ospiti. Ogni ospite va fatto entrare dall'host e può solo fare swipe in quella serata: niente libreria, niente riproduzione, nessun accesso a Jellyfin.</td></tr>
     <tr><td>Ospiti massimi per serata</td><td>4</td><td>Da 1 a 10.</td></tr>
     <tr><td>Modalità da solo</td><td>Attiva</td><td>Mostra «Da solo» accanto a «Insieme».</td></tr>
-    <tr><td>Super mi piace</td><td>Attivo, 1 a serata</td><td>Quanti super ♥ ha ciascuno per serata (0–10).</td></tr>
+    <tr><td>Super mi piace</td><td>Attivo, 1 per mazzo</td><td>Quanti super ♥ ha ciascuno, ricaricati a ogni mazzo nuovo (0–10).</td></tr>
     <tr><td>Swipe annullabili</td><td>3</td><td>Da 0 a 10 di fila.</td></tr>
     <tr><td>Mostra i mi piace degli altri</td><td>Attivo</td><td>Il numero di ♥ accanto agli avatar. Divertente, ma può influenzare.</td></tr>
     <tr><td>Punteggio Rotten Tomatoes</td><td>Attivo</td><td>Compare se il titolo lo ha nei metadati.</td></tr>
@@ -314,7 +369,8 @@ cd popcorn-match
   <h2 class="l-it">Se qualcosa non va</h2>
   <div class="l-en">
     <details><summary>I don't see the button</summary><p>Check that File Transformation is installed, then look at the log: <code>journalctl -u jellyfin | grep "Popcorn Match"</code> must say "script added to the web interface". Reload with Ctrl+Shift+R; on the phone, close the Jellyfin app completely and reopen it. With themes that hide the header, a round purple button appears at the bottom right of Home.</p></details>
-    <details><summary>Jellyfin doesn't open in the iOS app after installing</summary><p>Update to 1.0.2 or later: the button no longer goes inside Jellyfin's own header. To rule Popcorn Match out, untick <b>Show Popcorn Match in Jellyfin's interface</b> in its settings (from a browser) and reload the app. In a single browser, add <code>?popcornmatch=off</code> to the address to switch it off there (<code>?popcornmatch=on</code> to switch it back).</p></details>
+    <details><summary>Black screen in the iOS app or Safari after installing or updating</summary><p>Update to 1.0.6 or later: older versions could also alter one of Jellyfin's own script files. To rule Popcorn Match out, untick <b>Show Popcorn Match in Jellyfin's interface</b> in its settings (from a browser) and reload. In a single browser, add <code>?popcornmatch=off</code> to the address (<code>?popcornmatch=on</code> to switch it back).</p></details>
+    <details><summary>SyncPlay doesn't start on the iPhone</summary><p>The Jellyfin app for iOS doesn't follow SyncPlay groups. Open Jellyfin in <b>Safari</b> (tip: Share → Add to Home Screen) and SyncPlay works. In the iOS app, "Watch together" explains this and offers the address.</p></details>
     <details><summary>"Scan the QR" takes a photo instead of a live viewfinder</summary><p>Browsers only allow the live camera over HTTPS. Over <code>http://</code> the phone camera opens: take a photo of the QR and it is read from it. Behind an HTTPS reverse proxy you get the live viewfinder.</p></details>
     <details><summary>The QR doesn't work outside home</summary><p>The QR holds the address you opened Jellyfin with. A home address like <code>192.168.x.x</code> only works on your home Wi-Fi. The code always works from inside the app.</p></details>
     <details><summary>No Rotten Tomatoes score</summary><p>Jellyfin stores it as the critic rating, usually from the OMDb metadata provider. Enable it for the library and refresh metadata.</p></details>
@@ -325,7 +381,8 @@ cd popcorn-match
   </div>
   <div class="l-it">
     <details><summary>Non vedo il pulsante</summary><p>Controlla che File Transformation sia installato, poi guarda il log: <code>journalctl -u jellyfin | grep "Popcorn Match"</code> deve dire «script added to the web interface». Ricarica con Ctrl+Shift+R; sul telefono chiudi del tutto l'app Jellyfin e riaprila. Con temi che nascondono l'intestazione compare un pulsante viola rotondo in basso a destra nella Home.</p></details>
-    <details><summary>Dopo l'installazione Jellyfin non si apre nell'app iOS</summary><p>Aggiorna alla 1.0.2 o successiva: il pulsante non viene più inserito dentro l'intestazione di Jellyfin. Per escludere Popcorn Match, togli la spunta a <b>Mostra Popcorn Match nell'interfaccia di Jellyfin</b> nelle sue impostazioni (da un browser) e ricarica l'app. Su un solo browser aggiungi <code>?popcornmatch=off</code> all'indirizzo per spegnerlo lì (<code>?popcornmatch=on</code> per riaccenderlo).</p></details>
+    <details><summary>Schermata nera nell'app iOS o in Safari dopo l'installazione o un aggiornamento</summary><p>Aggiorna alla 1.0.6 o successiva: le versioni precedenti potevano modificare anche uno degli script di Jellyfin. Per escludere Popcorn Match, togli la spunta a <b>Mostra Popcorn Match nell'interfaccia di Jellyfin</b> nelle impostazioni (da un browser) e ricarica. Su un solo browser aggiungi <code>?popcornmatch=off</code> all'indirizzo (<code>?popcornmatch=on</code> per riaccenderlo).</p></details>
+    <details><summary>SyncPlay non parte sull'iPhone</summary><p>L'app Jellyfin per iOS non segue i gruppi SyncPlay. Apri Jellyfin in <b>Safari</b> (consiglio: Condividi → Aggiungi alla schermata Home) e SyncPlay funziona. Nell'app iOS, «Guardate insieme» lo spiega e propone l'indirizzo.</p></details>
     <details><summary>«Inquadra il QR» scatta una foto invece del mirino</summary><p>I browser concedono la fotocamera dal vivo solo su HTTPS. Su <code>http://</code> si apre la fotocamera del telefono: scatti una foto al QR e viene letta. Dietro un reverse proxy HTTPS hai il mirino dal vivo.</p></details>
     <details><summary>Il QR non funziona fuori casa</summary><p>Il QR contiene l'indirizzo con cui hai aperto Jellyfin. Un indirizzo di casa come <code>192.168.x.x</code> funziona solo sul Wi-Fi di casa. Il codice funziona sempre dall'app.</p></details>
     <details><summary>Non vedo il punteggio Rotten Tomatoes</summary><p>Jellyfin lo salva come voto della critica, di solito dal provider di metadati OMDb. Attivalo nella libreria e aggiorna i metadati.</p></details>

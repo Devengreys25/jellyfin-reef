@@ -17,13 +17,23 @@ quando un titolo piace a tutti scatta il **match**. Lo avviate sulla TV e via co
 - **Dettagli al tocco**: trama, slogan, regia, cast, durata, lingue audio e sottotitoli, qualità (1080p, 4K, HDR).
 - **Voti**: il voto del pubblico e, se i metadati ce l'hanno, il punteggio **Rotten Tomatoes**.
 - **Annulla**: torni indietro fino a 3 swipe. I match già trovati restano.
-- **Super mi piace**: uno a serata, con una **provocazione** («Se dici no, stasera i popcorn li fai tu»). Gli altri
-  vedono la card evidenziata, se provano a scartarla compare «Fermo lì.» e se la scartano lo stesso ti arriva il
-  **messaggio spezzacuore**.
+- **Super mi piace**: uno per mazzo (ricaricato a ogni mazzo nuovo), con una **provocazione**: 40 frasi, 4 a caso
+  ogni volta, o «Sorprendimi». Gli altri vedono la card evidenziata, se provano a scartarla compare «Fermo lì.» e se
+  la scartano lo stesso ti arriva il **messaggio spezzacuore**, a cui puoi rispondere con una faccina affranta.
+- **Serate in corso**: la schermata iniziale elenca le serate aperte sul server: **Entra** con un tocco, senza QR né
+  codice. Da lì chiudi anche le tue serate vecchie.
+- **Festeggiamento sul match**: popcorn e coriandoli; più match arrivati insieme compaiono in una sola finestra.
+- **Avete finito tutti!**: quando l'ultimo vota l'ultima carta, lo sanno tutti.
+- **Sfida a coppie**: un torneo tra i match, due locandine alla volta, votano tutti insieme (fino a 16).
+- **Ruota della fortuna di squadra**: ognuno dà la sua spinta; decide il server e gira uguale su ogni telefono (fino a 40).
+- **Schermo grande**: un tabellone per la TV con il QR, chi sta scorrendo, i match in diretta, la sfida o la ruota.
+- **Salva in una raccolta**: tutti i match in una raccolta di Jellyfin, nuova o esistente.
+- **SyncPlay**: guardate un match insieme, in sincrono, con il SyncPlay di Jellyfin (nei browser; non nell'app iOS).
+- **Ospiti senza account** (spento di default): approvati dall'host, solo swipe. Vedi sotto.
 - **I mi piace degli altri**: accanto agli avatar compare quanti ♥ ha messo finora ciascuno (si può disattivare).
 - **Da vedere**: il segnalibro salva un titolo nella tua playlist, visibile in tutte le app Jellyfin.
 - **Avvio sulla TV**: dal match avvii il titolo su un tuo dispositivo con Jellyfin aperto.
-- **Nessun match?** Guardate i **quasi match** (chi ha messo ♥ a cosa) o **pescate altri titoli** e continuate la serata.
+- **Nessun match?** Guardate i **possibili match** (i vostri e quelli degli altri, con «♥ Anche a me») o **pescate altri titoli** e continuate.
 - **Menu ⋯**: ricomincia il mazzo, rivedi il QR, o termina la serata per tutti.
 - **Italiano e inglese**, sia nella schermata a swipe sia nelle impostazioni.
 - **Privato**: resta tutto sul tuo server. Nessun servizio esterno, nessuna chiave API, nessun account.
@@ -93,6 +103,21 @@ document.head.appendChild(s);
 **Da solo**: stessi filtri, poi metti ♥ a quello che ti ispira e premi **Fatto** per vedere la tua lista.
 **Scegli tu per me** ne sceglie uno tra i più votati.
 
+### Decidere tutti insieme
+
+![Decidere insieme](assets/screens2-it.png)
+
+Troppi match? Avviate la **Sfida a coppie** (tabellone sorteggiato, votano tutti ogni sfida, pareggi per sorteggio)
+o la **Ruota della fortuna** (ognuno tiene premuto e lascia per spingerla; con più di 16 match il pulsante della
+sfida passa la mano alla ruota). Il vincitore va dritto su un dispositivo, su SyncPlay o in una raccolta.
+
+### Sullo schermo grande
+
+![Schermo grande](assets/board-it.png)
+
+Apri Popcorn Match sulla TV e tocca l'icona della TV accanto a una serata in **Serate in corso**. La TV guarda
+soltanto: non entra nella serata.
+
 ### Ospiti senza account
 
 Spento di default: lo attiva un amministratore nelle impostazioni. Poi l'host tocca **Invita ospiti** nella sala d'attesa e mostra un secondo QR. L'ospite lo apre con la fotocamera normale del telefono, scrive un nome e aspetta: **ogni ospite va fatto entrare dall'host**.
@@ -139,7 +164,8 @@ Cosa lo rende sicuro:
   Su `http://` scatti una foto al QR e viene letta da lì.
 - **Il QR non funziona fuori casa**: contiene l'indirizzo con cui hai aperto Jellyfin; `192.168.x.x` funziona solo sul tuo Wi-Fi.
 - **Non vedo il punteggio Rotten Tomatoes**: Jellyfin lo salva come voto della critica, di solito dal provider OMDb.
-- **Dopo l'installazione Jellyfin non si apre nell'app iOS**: aggiorna alla 1.0.2 o successiva. Per escludere Popcorn Match, togli la spunta a **Mostra Popcorn Match nell'interfaccia di Jellyfin** nelle sue impostazioni (da un browser) e ricarica l'app. Su un solo browser, `?popcornmatch=off` alla fine dell'indirizzo lo spegne.
+- **SyncPlay non parte sull'iPhone**: l'app Jellyfin per iOS non segue i gruppi SyncPlay. Usa Safari (Condividi → Aggiungi alla schermata Home).
+- **Schermata nera nell'app iOS o in Safari dopo l'installazione o un aggiornamento**: aggiorna alla 1.0.6 o successiva. Per escludere Popcorn Match, togli la spunta a **Mostra Popcorn Match nell'interfaccia di Jellyfin** nelle sue impostazioni (da un browser) e ricarica l'app. Su un solo browser, `?popcornmatch=off` alla fine dell'indirizzo lo spegne.
 - **Più persone, un solo profilo Jellyfin**: nessun problema. Ogni telefono conta come una persona; scrivete **Il tuo nome nella serata** per distinguervi.
 - **Nessun dispositivo su cui avviare**: apri l'app Jellyfin sulla TV con il tuo utente.
 
