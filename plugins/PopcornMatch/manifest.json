@@ -3,6 +3,14 @@
     "guid": "3df06303-fa29-46ac-a264-afa704ce2d3e",
     "versions": [
       {
+        "version": "1.0.10.0",
+        "changelog": "- SyncPlay: l'invito entra da solo nel gruppo dopo 5 secondi (si può dire «Non ora»), e Popcorn Match si chiude appena il film parte sul dispositivo, così il player non resta mai nascosto dietro la lista dei match.\nSyncPlay: the invite joins the group by itself after 5 seconds (\"Not now\" is still there), and Popcorn Match closes as soon as the film starts on the device, so the player is never hidden behind the matches list.\n- Avviso alla stanza: quando qualcuno apre la lista dei match, gli altri vedono «Giulia sta guardando i match (3)».\nRoom notice: when someone opens the matches list, the others see \"Giulia is looking at the matches (3)\".\n- Il pulsante di Popcorn Match non compare più durante la riproduzione di un video, a schermo intero o sulle altre pagine (anche quando Jellyfin cambia pagina senza cambiare indirizzo).\nThe Popcorn Match button no longer shows during video playback, in fullscreen or on other pages (also when Jellyfin changes page without changing address).\n- SyncPlay: l'invito arriva anche a chi ha chiuso Popcorn Match durante una serata di gruppo.\nSyncPlay: the invite also reaches people who closed Popcorn Match during a group session.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/popcorn-match/releases/download/v1.0.10/popcorn-match_1.0.10.0.zip",
+        "checksum": "6d7cf0d1f77e148fce659d6670ec68f7",
+        "timestamp": "2026-12-19T18:21:25Z"
+      },
+      {
         "version": "1.0.9.0",
         "changelog": "- SyncPlay: da un match, «Guardate insieme con SyncPlay» crea un gruppo SyncPlay di Jellyfin, invita gli altri della serata (con account) e con «Avvia per tutti» fa partire il film in sincrono su ogni dispositivo. Usa i permessi SyncPlay di ogni utente.\nSyncPlay: from a match, \"Watch together with SyncPlay\" creates a Jellyfin SyncPlay group, invites the others in the session (with an account) and \"Start for everyone\" plays the film in sync on every device. Uses each user's SyncPlay permissions.",
         "targetAbi": "12.0.0.0",
