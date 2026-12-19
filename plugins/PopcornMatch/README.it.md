@@ -1,0 +1,142 @@
+# Popcorn Match per Jellyfin
+
+![Popcorn Match](assets/banner.png)
+
+*[Read in English](README.md)* · **[Documentazione con screenshot](https://devengreys25.github.io/popcorn-match/)**
+
+Popcorn Match chiude per sempre la discussione «cosa guardiamo?». Un pulsante nell'intestazione di Jellyfin apre
+una schermata a swipe: tutti scorrono lo stesso mazzo di titoli della vostra libreria, ♥ se va bene, ✕ se no, e
+quando un titolo piace a tutti scatta il **match**. Lo avviate sulla TV e via con i popcorn.
+
+![Schermate](assets/screens.png)
+
+- **Insieme o da soli**: una serata per tutto il divano con i match, oppure un giro da soli che finisce con la tua lista.
+- **Si entra con un QR**: a schermo compaiono un QR grande e un codice di 4 caratteri. Gli altri lo inquadrano con la
+  fotocamera, toccano **Inquadra il QR** nell'app, o scrivono il codice.
+- **Filtri**: film o serie, generi, durata massima, solo titoli non visti.
+- **Dettagli al tocco**: trama, slogan, regia, cast, durata, lingue audio e sottotitoli, qualità (1080p, 4K, HDR).
+- **Voti**: il voto del pubblico e, se i metadati ce l'hanno, il punteggio **Rotten Tomatoes**.
+- **Annulla**: torni indietro fino a 3 swipe. I match già trovati restano.
+- **Super mi piace**: uno a serata, con una **provocazione** («Se dici no, stasera i popcorn li fai tu»). Gli altri
+  vedono la card evidenziata, se provano a scartarla compare «Fermo lì.» e se la scartano lo stesso ti arriva il
+  **messaggio spezzacuore**.
+- **I mi piace degli altri**: accanto agli avatar compare quanti ♥ ha messo finora ciascuno (si può disattivare).
+- **Da vedere**: il segnalibro salva un titolo nella tua playlist, visibile in tutte le app Jellyfin.
+- **Avvio sulla TV**: dal match avvii il titolo su un tuo dispositivo con Jellyfin aperto.
+- **Nessun match?** Guardate i **quasi match** (chi ha messo ♥ a cosa) o **pescate altri titoli** e continuate la serata.
+- **Menu ⋯**: ricomincia il mazzo, rivedi il QR, o termina la serata per tutti.
+- **Italiano e inglese**, sia nella schermata a swipe sia nelle impostazioni.
+- **Privato**: resta tutto sul tuo server. Nessun servizio esterno, nessuna chiave API, nessun account.
+
+Servono **Jellyfin 12.x** e il plugin **File Transformation**, che aggiunge il pulsante all'interfaccia di Jellyfin
+senza modificare file. Funziona nel browser e nelle app Jellyfin per iOS e Android (quelle che mostrano l'interfaccia
+web di Jellyfin).
+
+## Installazione
+
+1. In Jellyfin vai su **Pannello di controllo → Plugin → Repository** e aggiungi tutti e due:
+   ```
+   https://raw.githubusercontent.com/Devengreys25/popcorn-match/main/manifest.json
+   https://www.iamparadox.dev/jellyfin/plugins/manifest.json
+   ```
+2. Apri il **Catalogo**, installa **File Transformation** e **Popcorn Match**, e riavvia Jellyfin.
+3. Ricarica Jellyfin con Ctrl+Shift+R (sul telefono chiudi e riapri l'app). In alto a destra compare il pulsante con le due carte.
+
+Poi gli aggiornamenti arrivano in Jellyfin come per qualsiasi altro plugin.
+
+<details>
+<summary>Installazione a mano</summary>
+
+Scarica lo zip dell'ultima [release](https://github.com/Devengreys25/popcorn-match/releases), estrailo in una
+cartella chiamata `Popcorn Match_<versione>` dentro la cartella `plugins` di Jellyfin
+(`/var/lib/jellyfin/plugins` su Debian/Ubuntu, `config/plugins` con Docker) e riavvia Jellyfin.
+
+</details>
+
+<details>
+<summary>Compilarlo dal sorgente</summary>
+
+Con il [.NET SDK 10](https://dotnet.microsoft.com/download) (o Docker) sul server Jellyfin:
+
+```bash
+git clone https://github.com/Devengreys25/popcorn-match.git
+cd popcorn-match
+bash install.sh                   # oppure: bash install.sh /percorso/di/jellyfin/config/plugins
+```
+
+Lo script compila il plugin, toglie le versioni precedenti, lo installa e riavvia Jellyfin (systemd).
+
+</details>
+
+<details>
+<summary>Senza File Transformation</summary>
+
+Installa il plugin **JavaScript Injector** e aggiungi questo script:
+
+```js
+const s = document.createElement('script');
+s.src = '../PopcornMatch/client.js';
+s.defer = true;
+document.head.appendChild(s);
+```
+
+</details>
+
+## Come funziona una serata
+
+1. Tocca il pulsante con le due carte, scegli **Insieme**, imposta i filtri e premi **Crea la serata e mostra il QR**.
+2. Gli altri inquadrano il QR (o aprono Popcorn Match nell'app e scrivono il codice). Ognuno deve avere il suo utente Jellyfin.
+3. Ognuno scorre lo stesso mazzo sul proprio telefono. Tocca una card per i dettagli.
+4. Quando un titolo piace a tutti: **È un match**. Lo avvii su un dispositivo o lo guardi lì.
+5. A fine mazzo: i match, oppure i quasi match e **Pesca altri titoli**.
+
+**Da solo**: stessi filtri, poi metti ♥ a quello che ti ispira e premi **Fatto** per vedere la tua lista.
+**Scegli tu per me** ne sceglie uno tra i più votati.
+
+## Impostazioni
+
+**Pannello di controllo → Plugin → Popcorn Match** (in italiano e inglese). Funziona tutto già con i valori predefiniti.
+
+| Impostazione | Predefinito | A cosa serve |
+|---|---|---|
+| Lingua dell'interfaccia | Automatica | La lingua di Jellyfin di ogni utente (italiano o inglese), oppure fissa |
+| Modalità da solo | Attiva | Mostra «Da solo» accanto a «Insieme» |
+| Super mi piace | Attivo, 1 a serata | Quanti super ♥ ha ciascuno per serata (0–10) |
+| Swipe annullabili | 3 | Da 0 a 10 di fila |
+| Mostra i mi piace degli altri | Attivo | Il numero di ♥ accanto agli avatar |
+| Punteggio Rotten Tomatoes | Attivo | Compare se il titolo lo ha nei metadati |
+| «Scegli tu per me» | Tra i 3 migliori | A caso tra i tre più votati, sempre il migliore, o a caso |
+| Titoli per mazzo | 40 | Da 5 a 200 |
+| Durata massima proposta | 150 min | Preselezionata quando crei la serata; 0 = qualsiasi |
+| Aggiornamenti tra telefoni | 3 s | Ogni quanto i telefoni controllano le novità (1–10 s) |
+| Chiudi le serate inattive dopo | 240 min | Le serate restano solo in memoria |
+| Nome della playlist | Da vedere / Watch later | Una playlist per utente |
+| Provocazioni e messaggi spezzacuore | Quelli del plugin | I tuoi, uno per riga, per lingua |
+
+## Se qualcosa non va
+
+- **Non vedo il pulsante**: controlla che File Transformation sia installato e che
+  `journalctl -u jellyfin | grep "Popcorn Match"` dica «script added to the web interface». Ricarica con Ctrl+Shift+R.
+  Con temi che nascondono l'intestazione compare un pulsante viola rotondo in basso a destra nella Home.
+- **La fotocamera scatta una foto invece del mirino**: i browser concedono la fotocamera dal vivo solo su HTTPS.
+  Su `http://` scatti una foto al QR e viene letta da lì.
+- **Il QR non funziona fuori casa**: contiene l'indirizzo con cui hai aperto Jellyfin; `192.168.x.x` funziona solo sul tuo Wi-Fi.
+- **Non vedo il punteggio Rotten Tomatoes**: Jellyfin lo salva come voto della critica, di solito dal provider OMDb.
+- **Niente match anche se è piaciuto a entrambi**: entrate con due utenti Jellyfin diversi.
+- **Nessun dispositivo su cui avviare**: apri l'app Jellyfin sulla TV con il tuo utente.
+
+Il controllo parentale è rispettato: il mazzo viene dalla libreria di chi crea la serata, con le sue restrizioni.
+
+## Traduzioni
+
+I testi sono in `Jellyfin.Plugin.PopcornMatch/Web/client.js` (schermata a swipe) e
+`Jellyfin.Plugin.PopcornMatch/Configuration/configPage.html` (impostazioni). Per aggiungere una lingua copia il
+blocco inglese in entrambi, traducilo e apri una pull request.
+
+## Licenza
+
+[MIT](LICENSE). Popcorn Match non è affiliato al progetto Jellyfin né a Rotten Tomatoes.
+
+Terze parti: **qrcode-generator** 2.0.4 di Kazuhiko Arase (MIT, in `Web/client.js`; «QR Code» è un marchio registrato
+di DENSO WAVE INCORPORATED) e **jsQR** 1.4.0 di Cosmo Wolfe (Apache-2.0, `Web/jsqr.js`, licenza in
+[`licenses/jsQR-LICENSE.txt`](licenses/jsQR-LICENSE.txt)).

@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Popcorn Match documentation</title>
+<meta name="claude:search" content="Documentation for Popcorn Match, a free Jellyfin 12 plugin to pick what to watch by swiping, together or alone: matches, super likes with provocations, QR to join, Rotten Tomatoes scores, watch later playlist and play on TV. It explains how to install it, how a session works, solo mode, every setting and common problems. A dark page in English and Italian with phone screenshots.">
+<meta name="description" content="Popcorn Match for Jellyfin: pick what to watch by swiping, together or alone. Matches, super likes, QR to join, play on TV. Install and usage guide.">
+<meta property="og:title" content="Popcorn Match for Jellyfin">
+<meta property="og:description" content="Pick what to watch by swiping, together or alone, right inside Jellyfin.">
+<meta property="og:image" content="https://devengreys25.github.io/popcorn-match/img/banner.png">
+<link rel="icon" href="img/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Figtree:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--night:#0E1018;--night2:#171A25;--paper:light-dark(#fbfaf7,#0c0d13);--card:light-dark(#ffffff,#171a25);--ink:light-dark(#1b1c24,#eef0f6);--muted:light-dark(#5c5f70,#a3a8b8);--line:light-dark(#e4e4ec,#262a3a);--accent:#6D5AE6;--accent2:light-dark(#5b47d6,#a99cf8);--hot:#F2C66D;--red:#E8452C;--code:light-dark(#f1f0f7,#1e2230)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Newsreader,Georgia,serif;font-weight:600;line-height:1.08;margin:0 0 .5em}
+h2{font-size:clamp(32px,4.4vw,48px)}h3{font-size:24px;margin-top:1.4em}
+p{margin:0 0 1em;max-width:68ch}
+a{color:var(--accent2)}
+img{max-width:100%;display:block}
+code{font:15px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code);padding:.1em .35em;border-radius:5px;overflow-wrap:anywhere}
+pre,.scroll{overflow-x:auto}
+.band{padding-block:clamp(40px,6vw,88px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+html[lang=it] .l-en,html[lang=en] .l-it{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0!important;padding:3px 0!important;padding-inline-start:8em!important;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted);font-weight:600}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const t=c.closest('table'),h=t.querySelector('thead tr');if(h)c.dataset.l=h.cells[i]?.innerText||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+header.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--night) 92%,transparent);backdrop-filter:blur(8px);color:#fff;border-bottom:1px solid #ffffff1a}
+header.top .wrap{display:flex;align-items:center;gap:16px;padding:10px max(5vw,16px);max-width:none}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:700;white-space:nowrap}
+.brand img{width:34px;height:34px;border-radius:8px}
+nav.scroll{display:flex;gap:4px;flex:1;scrollbar-width:none}
+nav.scroll a{flex:none;color:#d4d7e3;text-decoration:none;padding:10px 10px;border-radius:8px;font-size:15px;white-space:nowrap}
+nav.scroll a:hover{background:#ffffff14;color:#fff}
+.lang{display:flex;border:1px solid #ffffff33;border-radius:999px;overflow:hidden;flex:none}
+.lang button{background:none;border:0;color:#d4d7e3;padding:8px 12px;min-height:40px;font-weight:600}
+.lang button[aria-pressed=true]{background:#fff;color:var(--night)}
+@media(max-width:760px){header.top .wrap{flex-wrap:wrap;row-gap:2px;padding-bottom:4px}.brand{flex:1}nav.scroll{order:3;flex:0 0 100%;margin-inline:-10px}}
+</style>
+<header class="top"><div class="wrap">
+  <a class="brand" href="#top"><img src="img/logo.png" alt="">Popcorn Match</a>
+  <nav class="scroll" aria-label="Sections">
+    <a href="#install"><span class="l-en">Install</span><span class="l-it">Installa</span></a>
+    <a href="#together"><span class="l-en">Together</span><span class="l-it">Insieme</span></a>
+    <a href="#solo"><span class="l-en">Solo</span><span class="l-it">Da solo</span></a>
+    <a href="#settings"><span class="l-en">Settings</span><span class="l-it">Impostazioni</span></a>
+    <a href="#faq"><span class="l-en">Problems</span><span class="l-it">Problemi</span></a>
+  </nav>
+  <div class="lang" role="group" aria-label="Language">
+    <button id="b-en" type="button" aria-pressed="true">EN</button><button id="b-it" type="button" aria-pressed="false">IT</button>
+  </div>
+</div></header>
+
+<style>
+.hero{background:var(--night);color:#f2f3f7;position:relative;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,5vw,72px);align-items:center}
+.hero h1{font-size:clamp(44px,7vw,84px);letter-spacing:-.01em;margin-bottom:.25em}
+.hero .lead{font-size:clamp(18px,2vw,22px);color:#d4d7e3;max-width:36ch}
+.hero .lead strong{color:#fff}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0 22px}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:12px;font-weight:700;text-decoration:none;border:0}
+.btn.main{background:var(--hot);color:#1a1206}
+.btn.ghost{background:#ffffff14;color:#fff;border:1px solid #ffffff2e}
+.facts{display:flex;flex-wrap:wrap;gap:8px 18px;padding:0;margin:0;list-style:none;color:#b9bdcc;font-size:15px}
+.facts li::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:2px}
+.phones{position:relative;display:grid;justify-items:center}
+.phone{width:min(290px,70vw);aspect-ratio:390/844;border-radius:44px;background:#05060a;padding:10px;box-shadow:0 30px 60px #0009,inset 0 0 0 2px #2c3040;flex:none}
+.phone .screen{height:100%;border-radius:35px;overflow:hidden;background:#0E1018}
+.phone .screen img{width:100%;height:100%;object-fit:cover;object-position:top}
+.phone.back{transform:translateX(24%) rotate(6deg) scale(.86);opacity:.9;position:absolute;right:0;top:30px}
+.phone.front{position:relative;z-index:2;transform:translateX(-14%)}
+.glow{position:absolute;width:640px;height:640px;right:-120px;top:-80px;border-radius:50%;background:radial-gradient(closest-side,#6D5AE655,transparent)}
+@media(max-width:860px){.hero .wrap{grid-template-columns:1fr}.phone.back{display:none}.phone.front{transform:none}}
+</style>
+<section class="hero band" id="top">
+  <div class="glow" aria-hidden="true"></div>
+  <div class="wrap">
+    <div>
+      <h1>Popcorn Match</h1>
+      <p class="lead l-en">A Jellyfin plugin to <strong>pick what to watch by swiping</strong>, together or alone. Everyone swipes the same deck from your library and when a title is liked by all, it's a match: start it on the TV and get the popcorn.</p>
+      <p class="lead l-it">Un plugin per Jellyfin per <strong>scegliere cosa guardare a colpi di swipe</strong>, insieme o da soli. Tutti scorrono lo stesso mazzo della vostra libreria e quando un titolo piace a tutti è match: lo avviate sulla TV e via con i popcorn.</p>
+      <div class="cta">
+        <a class="btn main" href="#install"><span class="l-en">Install in 2 minutes</span><span class="l-it">Installa in 2 minuti</span></a>
+        <a class="btn ghost" href="https://github.com/Devengreys25/popcorn-match">GitHub</a>
+      </div>
+      <ul class="facts">
+        <li>Jellyfin 12.x</li>
+        <li class="l-en">Free, MIT</li><li class="l-it">Gratis, MIT</li>
+        <li class="l-en">English and Italian</li><li class="l-it">Inglese e italiano</li>
+        <li class="l-en">Web, iOS and Android apps</li><li class="l-it">Web, app iOS e Android</li>
+        <li class="l-en">No external services</li><li class="l-it">Nessun servizio esterno</li>
+      </ul>
+    </div>
+    <div class="phones">
+      <div class="phone back" aria-hidden="true"><div class="screen"><img class="l-en" src="img/match-en.jpg" alt=""><img class="l-it" src="img/match-it.jpg" alt=""></div></div>
+      <div class="phone front"><div class="screen"><img class="l-en" src="img/swipe-en.jpg" alt="The swipe screen: a poster card with title, Rotten Tomatoes and audience scores, a super like from Giulia with her message, and the undo, pass, super like, like and save buttons."><img class="l-it" src="img/swipe-it.jpg" alt="La schermata di swipe: una card con locandina, titolo, punteggio Rotten Tomatoes e voto del pubblico, un super mi piace di Giulia con il suo messaggio, e i pulsanti annulla, passo, super, mi piace e salva."></div></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.what .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:2px;background:var(--line);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-top:28px}
+.what .grid div{background:var(--card);padding:22px 22px 18px}
+.what .grid b{display:block;font-size:18px;margin-bottom:4px}
+.what .grid p{color:var(--muted);margin:0;font-size:16px}
+</style>
+<section class="band what"><div class="wrap">
+  <h2 class="l-en">The end of "what shall we watch?"</h2>
+  <h2 class="l-it">La fine del «cosa guardiamo?»</h2>
+  <p class="l-en">A button in the Jellyfin header opens a full-screen swipe view, in the browser and in the Jellyfin apps for iOS and Android. Everything comes from your own server: titles, posters, plots, and the play button at the end.</p>
+  <p class="l-it">Un pulsante nell'intestazione di Jellyfin apre una schermata a swipe a tutto schermo, nel browser e nelle app Jellyfin per iOS e Android. Tutto arriva dal vostro server: titoli, locandine, trame, e il pulsante play alla fine.</p>
+  <div class="grid l-en">
+    <div><b>Together or alone</b><p>Matches when everyone likes a title, or your own shortlist when you're on your own.</p></div>
+    <div><b>Join with a QR</b><p>A big QR and a 4-character code on screen. Scan it, or type the code in the app.</p></div>
+    <div><b>Details on tap</b><p>Plot, director, cast, runtime, audio and subtitle languages, 1080p, 4K, HDR.</p></div>
+    <div><b>Scores</b><p>Audience rating and, when your metadata has it, the Rotten Tomatoes score.</p></div>
+    <div><b>Super like</b><p>One per night, with a cheeky provocation. Turn it down and a heartbreak message follows.</p></div>
+    <div><b>Undo</b><p>Up to 3 swipes back. Matches already found stay.</p></div>
+    <div><b>Watch later</b><p>The bookmark saves a title to your own playlist, in every Jellyfin app.</p></div>
+    <div><b>Play on TV</b><p>From a match, start the title on any of your devices with Jellyfin open.</p></div>
+  </div>
+  <div class="grid l-it">
+    <div><b>Insieme o da soli</b><p>Il match quando un titolo piace a tutti, o la tua lista quando sei da solo.</p></div>
+    <div><b>Si entra con un QR</b><p>Un QR grande e un codice di 4 caratteri a schermo. Lo inquadri, o scrivi il codice nell'app.</p></div>
+    <div><b>Dettagli al tocco</b><p>Trama, regia, cast, durata, lingue audio e sottotitoli, 1080p, 4K, HDR.</p></div>
+    <div><b>Voti</b><p>Il voto del pubblico e, se i metadati ce l'hanno, il punteggio Rotten Tomatoes.</p></div>
+    <div><b>Super mi piace</b><p>Uno a serata, con una provocazione. Se viene rifiutato arriva il messaggio spezzacuore.</p></div>
+    <div><b>Annulla</b><p>Fino a 3 swipe indietro. I match già trovati restano.</p></div>
+    <div><b>Da vedere</b><p>Il segnalibro salva un titolo nella tua playlist, in tutte le app Jellyfin.</p></div>
+    <div><b>Avvio sulla TV</b><p>Dal match avvii il titolo su un tuo dispositivo con Jellyfin aperto.</p></div>
+  </div>
+</div></section>
+
+<style>
+.install{background:var(--night2);color:#f2f3f7}
+.install p{color:#d4d7e3}
+.steps{list-style:none;padding:0;margin:28px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px;counter-reset:s}
+.steps li{counter-increment:s;background:#ffffff0d;border:1px solid #ffffff1f;border-radius:18px;padding:24px}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--hot);color:#1a1206;font-weight:700;margin-bottom:12px}
+.steps b{color:#fff;font-size:19px;display:block;margin-bottom:6px}
+.copy{display:flex;gap:8px;align-items:stretch;margin:12px 0 4px;background:#07080d;border-radius:10px;padding:6px 6px 6px 12px}
+.copy code{background:none;color:#e6e8f2;font-size:14px;padding:8px 0;flex:1}
+.copy button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:0 14px;min-height:44px;font-weight:600;flex:none}
+.install details{margin-top:22px;background:#ffffff0a;border-radius:14px;padding:14px 18px}
+.install summary{cursor:pointer;font-weight:600;color:#fff;min-height:28px}
+.install code{background:#07080d;color:#e6e8f2}
+.install pre{background:#07080d;color:#e6e8f2;padding:14px;border-radius:10px}
+.install pre code{padding:0}
+</style>
+<section class="band install" id="install"><div class="wrap">
+  <h2 class="l-en">Install from inside Jellyfin</h2>
+  <h2 class="l-it">Installalo da dentro Jellyfin</h2>
+  <p class="l-en">You need Jellyfin 12.x and an administrator account. Popcorn Match uses the <strong>File Transformation</strong> plugin to add its button to Jellyfin's interface without changing any file, so you add two repositories.</p>
+  <p class="l-it">Ti servono Jellyfin 12.x e un account amministratore. Popcorn Match usa il plugin <strong>File Transformation</strong> per aggiungere il suo pulsante all'interfaccia di Jellyfin senza modificare file, quindi aggiungi due repository.</p>
+  <ol class="steps">
+    <li>
+      <b class="l-en">Add the repositories</b><b class="l-it">Aggiungi i repository</b>
+      <span class="l-en">Dashboard → Plugins → Repositories → <strong>+</strong>, once for each address:</span>
+      <span class="l-it">Pannello di controllo → Plugin → Repository → <strong>+</strong>, una volta per indirizzo:</span>
+      <div class="copy"><code id="repo">https://raw.githubusercontent.com/Devengreys25/popcorn-match/main/manifest.json</code><button type="button" data-copy="repo"><span class="l-en">Copy</span><span class="l-it">Copia</span></button></div>
+      <div class="copy"><code id="repoft">https://www.iamparadox.dev/jellyfin/plugins/manifest.json</code><button type="button" data-copy="repoft"><span class="l-en">Copy</span><span class="l-it">Copia</span></button></div>
+    </li>
+    <li>
+      <b class="l-en">Install both</b><b class="l-it">Installali tutti e due</b>
+      <span class="l-en">Open the <strong>Catalog</strong> and install <strong>File Transformation</strong> and <strong>Popcorn Match</strong>.</span>
+      <span class="l-it">Apri il <strong>Catalogo</strong> e installa <strong>File Transformation</strong> e <strong>Popcorn Match</strong>.</span>
+    </li>
+    <li>
+      <b class="l-en">Restart and reload</b><b class="l-it">Riavvia e ricarica</b>
+      <span class="l-en">Restart Jellyfin, then reload the page with Ctrl+Shift+R. The two-cards button appears at the top right.</span>
+      <span class="l-it">Riavvia Jellyfin, poi ricarica la pagina con Ctrl+Shift+R. Il pulsante con le due carte compare in alto a destra.</span>
+    </li>
+  </ol>
+  <details>
+    <summary class="l-en">Install by hand</summary>
+    <summary class="l-it">Installazione a mano</summary>
+    <p class="l-en">Download the zip of the latest <a href="https://github.com/Devengreys25/popcorn-match/releases">release</a>, unzip it into a folder called <code>Popcorn Match_&lt;version&gt;</code> inside Jellyfin's <code>plugins</code> folder (<code>/var/lib/jellyfin/plugins</code> on Debian/Ubuntu, <code>config/plugins</code> in Docker) and restart Jellyfin.</p>
+    <p class="l-it">Scarica lo zip dell'ultima <a href="https://github.com/Devengreys25/popcorn-match/releases">release</a>, estrailo in una cartella <code>Popcorn Match_&lt;versione&gt;</code> dentro la cartella <code>plugins</code> di Jellyfin (<code>/var/lib/jellyfin/plugins</code> su Debian/Ubuntu, <code>config/plugins</code> con Docker) e riavvia Jellyfin.</p>
+  </details>
+  <details>
+    <summary class="l-en">Build from source</summary>
+    <summary class="l-it">Compilarlo dal sorgente</summary>
+    <p class="l-en">With the .NET 10 SDK:</p><p class="l-it">Con il .NET SDK 10:</p>
+<pre><code>git clone https://github.com/Devengreys25/popcorn-match.git
+cd popcorn-match
+./install.sh</code></pre>
+    <p class="l-en"><code>install.sh</code> builds the plugin, copies it into <code>/var/lib/jellyfin/plugins</code> and restarts Jellyfin.</p>
+    <p class="l-it"><code>install.sh</code> compila il plugin, lo copia in <code>/var/lib/jellyfin/plugins</code> e riavvia Jellyfin.</p>
+  </details>
+</div></section>
+
+<style>
+.gal{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 16px;margin-top:26px}
+.gal figure{flex:none;width:min(250px,72vw);margin:0;scroll-snap-align:start}
+.gal img{border-radius:26px;border:6px solid #05060a;aspect-ratio:390/844;object-fit:cover;object-position:top;width:100%;background:#0E1018}
+.gal figcaption{font-size:15px;margin-top:10px;color:var(--muted)}
+.gal figcaption b{color:var(--ink);display:block}
+.galhead{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.galnav{display:flex;gap:10px}
+.galnav button{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:20px}
+.note{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;padding:16px 20px;margin-top:22px}
+.note p{margin:0}
+</style>
+<section class="band" id="together"><div class="wrap">
+  <div class="galhead">
+    <div>
+      <h2 class="l-en">A movie night, step by step</h2>
+      <h2 class="l-it">Una serata, passo per passo</h2>
+      <p class="l-en">One person creates the session, the others join with the QR or the code, and everyone swipes the same deck on their own phone.</p>
+      <p class="l-it">Una persona crea la serata, gli altri entrano con il QR o il codice, e ognuno scorre lo stesso mazzo sul proprio telefono.</p>
+    </div>
+    <div class="galnav"><button type="button" data-gal="g1" data-dir="-1" aria-label="Previous">←</button><button type="button" data-gal="g1" data-dir="1" aria-label="Next">→</button></div>
+  </div>
+  <div class="gal" id="g1" tabindex="0" aria-label="Screenshots">
+    <figure><img class="l-en" src="img/start-en.jpg" alt="New session screen" loading="lazy"><img class="l-it" src="img/start-it.jpg" alt="Schermata nuova serata" loading="lazy"><figcaption class="l-en"><b>1 · Start</b>Together or solo, movies or TV, genres, maximum length, only unwatched. Got a code? Join from here, or scan the QR.</figcaption><figcaption class="l-it"><b>1 · Si parte</b>Insieme o da soli, film o serie, generi, durata massima, solo non visti. Hai un codice? Entri da qui, o inquadri il QR.</figcaption></figure>
+    <figure><img class="l-en" src="img/qr-en.jpg" alt="QR and code" loading="lazy"><img class="l-it" src="img/qr-it.jpg" alt="QR e codice" loading="lazy"><figcaption class="l-en"><b>2 · QR and code</b>The others scan the QR with their camera, or tap Scan the QR in the app, or type the code.</figcaption><figcaption class="l-it"><b>2 · QR e codice</b>Gli altri inquadrano il QR con la fotocamera, o toccano Inquadra il QR nell'app, o scrivono il codice.</figcaption></figure>
+    <figure><img class="l-en" src="img/swipe-en.jpg" alt="Swipe card" loading="lazy"><img class="l-it" src="img/swipe-it.jpg" alt="Card dello swipe" loading="lazy"><figcaption class="l-en"><b>3 · Swipe</b>Drag the card or use the buttons. At the top, how many ♥ each person gave so far.</figcaption><figcaption class="l-it"><b>3 · Swipe</b>Trascini la card o usi i pulsanti. In alto, quanti ♥ ha messo finora ciascuno.</figcaption></figure>
+    <figure><img class="l-en" src="img/details-en.jpg" alt="Details" loading="lazy"><img class="l-it" src="img/details-it.jpg" alt="Dettagli" loading="lazy"><figcaption class="l-en"><b>4 · Details</b>Tap the card: plot, director, cast, languages, quality, scores. Vote or save it for later from here.</figcaption><figcaption class="l-it"><b>4 · Dettagli</b>Tocca la card: trama, regia, cast, lingue, qualità, voti. Da qui voti o salvi per dopo.</figcaption></figure>
+    <figure><img class="l-en" src="img/super-en.jpg" alt="Super like" loading="lazy"><img class="l-it" src="img/super-it.jpg" alt="Super mi piace" loading="lazy"><figcaption class="l-en"><b>5 · Super like</b>One per night. Add a provocation to win the others over.</figcaption><figcaption class="l-it"><b>5 · Super mi piace</b>Uno a serata. Aggiungi una provocazione per convincere gli altri.</figcaption></figure>
+    <figure><img class="l-en" src="img/stop-en.jpg" alt="Hold it" loading="lazy"><img class="l-it" src="img/stop-it.jpg" alt="Fermo lì" loading="lazy"><figcaption class="l-en"><b>6 · "Hold it."</b>Try to pass on someone's super like and they get one last chance to convince you.</figcaption><figcaption class="l-it"><b>6 · «Fermo lì.»</b>Se provi a scartare un super mi piace altrui, hai un'ultima occasione per ripensarci.</figcaption></figure>
+    <figure><img class="l-en" src="img/heartbreak-en.jpg" alt="Heartbreak" loading="lazy"><img class="l-it" src="img/heartbreak-it.jpg" alt="Spezzacuore" loading="lazy"><figcaption class="l-en"><b>7 · Heartbreak</b>Passed anyway? The super liker finds out. They can send a heartbroken face.</figcaption><figcaption class="l-it"><b>7 · Spezzacuore</b>Scartato lo stesso? Chi l'ha mandato lo scopre, e può rispondere con una faccina affranta.</figcaption></figure>
+    <figure><img class="l-en" src="img/match-en.jpg" alt="Match" loading="lazy"><img class="l-it" src="img/match-it.jpg" alt="Match" loading="lazy"><figcaption class="l-en"><b>8 · It's a match</b>Everyone liked it. Play it on a device, or watch it right there.</figcaption><figcaption class="l-it"><b>8 · È un match</b>Piace a tutti. Avvialo su un dispositivo, o guardalo lì.</figcaption></figure>
+    <figure><img class="l-en" src="img/devices-en.jpg" alt="Devices" loading="lazy"><img class="l-it" src="img/devices-it.jpg" alt="Dispositivi" loading="lazy"><figcaption class="l-en"><b>9 · On the TV</b>Any of your devices with Jellyfin open and remote control on.</figcaption><figcaption class="l-it"><b>9 · Sulla TV</b>Qualsiasi tuo dispositivo con Jellyfin aperto e il controllo remoto attivo.</figcaption></figure>
+    <figure><img class="l-en" src="img/menu-en.jpg" alt="Session menu" loading="lazy"><img class="l-it" src="img/menu-it.jpg" alt="Menu della serata" loading="lazy"><figcaption class="l-en"><b>10 · ⋯ menu</b>Restart the deck, show the QR again, or end the session for everyone.</figcaption><figcaption class="l-it"><b>10 · Menu ⋯</b>Ricomincia il mazzo, rivedi il QR, o termina la serata per tutti.</figcaption></figure>
+  </div>
+  <div class="note"><p class="l-en"><b>No match at the end of the deck?</b> See the <b>near matches</b>: the titles most of you liked, and by whom. Or draw more titles with the same filters and keep going.</p><p class="l-it"><b>Nessun match a fine mazzo?</b> Guardate i <b>quasi match</b>: i titoli piaciuti a più persone, e a chi. Oppure pescate altri titoli con gli stessi filtri e continuate.</p></div>
+</div></section>
+
+<section class="band" id="solo" style="background:var(--card)"><div class="wrap">
+  <div class="galhead">
+    <div>
+      <h2 class="l-en">On your own</h2>
+      <h2 class="l-it">Da solo</h2>
+      <p class="l-en">Swipe, give ♥ to whatever tempts you and tap <b>Done</b> when you like. Choose from your list, or let Popcorn Match pick.</p>
+      <p class="l-it">Scorri, metti ♥ a quello che ti ispira e premi <b>Fatto</b> quando vuoi. Scegli dalla tua lista, o lascia scegliere a Popcorn Match.</p>
+    </div>
+    <div class="galnav"><button type="button" data-gal="g2" data-dir="-1" aria-label="Previous">←</button><button type="button" data-gal="g2" data-dir="1" aria-label="Next">→</button></div>
+  </div>
+  <div class="gal" id="g2" tabindex="0" aria-label="Screenshots">
+    <figure><img class="l-en" src="img/solo-en.jpg" alt="Solo swipe" loading="lazy"><img class="l-it" src="img/solo-it.jpg" alt="Swipe da solo" loading="lazy"><figcaption class="l-en"><b>Just for me</b>Your ♥ count at the top, Done whenever you're ready.</figcaption><figcaption class="l-it"><b>Solo per me</b>In alto i tuoi ♥, Fatto quando sei pronto.</figcaption></figure>
+    <figure><img class="l-en" src="img/list-en.jpg" alt="Your list" loading="lazy"><img class="l-it" src="img/list-it.jpg" alt="La tua lista" loading="lazy"><figcaption class="l-en"><b>Your list</b>Everything you liked, with year, length and rating.</figcaption><figcaption class="l-it"><b>La tua lista</b>Tutto quello che ti è piaciuto, con anno, durata e voto.</figcaption></figure>
+    <figure><img class="l-en" src="img/pick-en.jpg" alt="Picked for you" loading="lazy"><img class="l-it" src="img/pick-it.jpg" alt="Scelto per te" loading="lazy"><figcaption class="l-en"><b>Picked for you</b>One of the best rated on your list, ready to play.</figcaption><figcaption class="l-it"><b>Scelto per te</b>Uno dei più votati della tua lista, pronto da guardare.</figcaption></figure>
+  </div>
+</div></section>
+
+<style>
+.settings table{width:100%;border-collapse:collapse;font-size:16px;margin-top:8px}
+.settings th{text-align:left;font-size:14px;color:var(--muted);font-weight:600;padding:8px 10px;border-bottom:2px solid var(--ink)}
+.settings td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+.settings td:first-child{font-weight:600;width:30%}
+.settings td:nth-child(2){white-space:nowrap;color:var(--accent2);font-weight:600;width:18%}
+@media(max-width:600px){.settings td:nth-child(2){white-space:normal}.settings td:first-child{width:auto}}
+</style>
+<section class="band settings" id="settings"><div class="wrap">
+  <h2 class="l-en">Every setting, and where it starts</h2>
+  <h2 class="l-it">Tutte le impostazioni, e da dove partono</h2>
+  <p class="l-en">Dashboard → Plugins → <strong>Popcorn Match</strong>. The settings page is in English and Italian. Everything works out of the box.</p>
+  <p class="l-it">Pannello di controllo → Plugin → <strong>Popcorn Match</strong>. La pagina è in italiano e in inglese. Funziona tutto già così com'è.</p>
+  <div class="l-en"><table class="stack"><thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead><tbody>
+    <tr><td>Interface language</td><td>Automatic</td><td>Each user's Jellyfin language (Italian or English), or fixed.</td></tr>
+    <tr><td>Solo mode</td><td>On</td><td>Offers "Solo" next to "Together".</td></tr>
+    <tr><td>Super likes</td><td>On, 1 per session</td><td>How many super likes each person gets per session (0–10).</td></tr>
+    <tr><td>Swipes that can be undone</td><td>3</td><td>From 0 to 10 in a row.</td></tr>
+    <tr><td>Show others' likes</td><td>On</td><td>The ♥ count next to each avatar. Fun, but it can sway choices.</td></tr>
+    <tr><td>Rotten Tomatoes score</td><td>On</td><td>Shown when the title has it in its metadata.</td></tr>
+    <tr><td>"Pick one for me"</td><td>Among the top 3</td><td>Among the three best rated, always the best, or completely at random.</td></tr>
+    <tr><td>Titles per deck</td><td>40</td><td>From 5 to 200. "Draw more titles" adds another deck.</td></tr>
+    <tr><td>Suggested maximum length</td><td>150 min</td><td>Preselected when creating a session. 0 = any.</td></tr>
+    <tr><td>Update interval</td><td>3 s</td><td>How often phones check for news (1–10 s).</td></tr>
+    <tr><td>Close idle sessions after</td><td>240 min</td><td>Sessions live in memory only.</td></tr>
+    <tr><td>Watch later playlist name</td><td>Da vedere / Watch later</td><td>One playlist per user.</td></tr>
+    <tr><td>Provocations and heartbreak lines</td><td>Built-in</td><td>Your own, one per line, in Italian and English.</td></tr>
+  </tbody></table></div>
+  <div class="l-it"><table class="stack"><thead><tr><th>Impostazione</th><th>Predefinito</th><th>A cosa serve</th></tr></thead><tbody>
+    <tr><td>Lingua dell'interfaccia</td><td>Automatica</td><td>La lingua di Jellyfin di ogni utente (italiano o inglese), oppure fissa.</td></tr>
+    <tr><td>Modalità da solo</td><td>Attiva</td><td>Mostra «Da solo» accanto a «Insieme».</td></tr>
+    <tr><td>Super mi piace</td><td>Attivo, 1 a serata</td><td>Quanti super ♥ ha ciascuno per serata (0–10).</td></tr>
+    <tr><td>Swipe annullabili</td><td>3</td><td>Da 0 a 10 di fila.</td></tr>
+    <tr><td>Mostra i mi piace degli altri</td><td>Attivo</td><td>Il numero di ♥ accanto agli avatar. Divertente, ma può influenzare.</td></tr>
+    <tr><td>Punteggio Rotten Tomatoes</td><td>Attivo</td><td>Compare se il titolo lo ha nei metadati.</td></tr>
+    <tr><td>«Scegli tu per me»</td><td>Tra i 3 migliori</td><td>A caso tra i tre più votati, sempre il migliore, o del tutto a caso.</td></tr>
+    <tr><td>Titoli per mazzo</td><td>40</td><td>Da 5 a 200. «Pesca altri titoli» aggiunge un altro mazzo.</td></tr>
+    <tr><td>Durata massima proposta</td><td>150 min</td><td>Preselezionata quando crei la serata. 0 = qualsiasi.</td></tr>
+    <tr><td>Aggiornamenti tra telefoni</td><td>3 s</td><td>Ogni quanto i telefoni controllano le novità (1–10 s).</td></tr>
+    <tr><td>Chiudi le serate inattive dopo</td><td>240 min</td><td>Le serate restano solo in memoria.</td></tr>
+    <tr><td>Nome della playlist</td><td>Da vedere / Watch later</td><td>Una playlist per utente.</td></tr>
+    <tr><td>Provocazioni e messaggi spezzacuore</td><td>Quelli del plugin</td><td>I tuoi, uno per riga, in italiano e inglese.</td></tr>
+  </tbody></table></div>
+</div></section>
+
+<style>
+.faq details{border-bottom:1px solid var(--line);padding:14px 0}
+.faq summary{cursor:pointer;font-weight:600;font-size:18px;min-height:28px}
+.faq details p{margin:10px 0 0;color:var(--muted)}
+</style>
+<section class="band faq" id="faq" style="background:var(--card)"><div class="wrap">
+  <h2 class="l-en">If something doesn't work</h2>
+  <h2 class="l-it">Se qualcosa non va</h2>
+  <div class="l-en">
+    <details><summary>I don't see the button</summary><p>Check that File Transformation is installed, then look at the log: <code>journalctl -u jellyfin | grep "Popcorn Match"</code> must say "script added to the web interface". Reload with Ctrl+Shift+R; on the phone, close the Jellyfin app completely and reopen it. With themes that hide the header, a round purple button appears at the bottom right of Home.</p></details>
+    <details><summary>"Scan the QR" takes a photo instead of a live viewfinder</summary><p>Browsers only allow the live camera over HTTPS. Over <code>http://</code> the phone camera opens: take a photo of the QR and it is read from it. Behind an HTTPS reverse proxy you get the live viewfinder.</p></details>
+    <details><summary>The QR doesn't work outside home</summary><p>The QR holds the address you opened Jellyfin with. A home address like <code>192.168.x.x</code> only works on your home Wi-Fi. The code always works from inside the app.</p></details>
+    <details><summary>No Rotten Tomatoes score</summary><p>Jellyfin stores it as the critic rating, usually from the OMDb metadata provider. Enable it for the library and refresh metadata.</p></details>
+    <details><summary>No devices to play on</summary><p>The TV must have the Jellyfin app open, signed in with your own user. Native apps like Swiftfin or Android TV can receive the title even though they don't show the swipe screen.</p></details>
+    <details><summary>No match even though we both liked it</summary><p>Join with two different Jellyfin users: with the same user the plugin sees one person.</p></details>
+    <details><summary>What do the others see about me?</summary><p>During a session: how many ♥ you gave (if that setting is on), your super likes and message and, at the end of a deck with no match, which titles you liked. Nothing is saved: sessions end on restart or after the idle timeout.</p></details>
+    <details><summary>Parental controls</summary><p>Respected. The deck comes from the session creator's library, with their permissions and restrictions.</p></details>
+  </div>
+  <div class="l-it">
+    <details><summary>Non vedo il pulsante</summary><p>Controlla che File Transformation sia installato, poi guarda il log: <code>journalctl -u jellyfin | grep "Popcorn Match"</code> deve dire «script added to the web interface». Ricarica con Ctrl+Shift+R; sul telefono chiudi del tutto l'app Jellyfin e riaprila. Con temi che nascondono l'intestazione compare un pulsante viola rotondo in basso a destra nella Home.</p></details>
+    <details><summary>«Inquadra il QR» scatta una foto invece del mirino</summary><p>I browser concedono la fotocamera dal vivo solo su HTTPS. Su <code>http://</code> si apre la fotocamera del telefono: scatti una foto al QR e viene letta. Dietro un reverse proxy HTTPS hai il mirino dal vivo.</p></details>
+    <details><summary>Il QR non funziona fuori casa</summary><p>Il QR contiene l'indirizzo con cui hai aperto Jellyfin. Un indirizzo di casa come <code>192.168.x.x</code> funziona solo sul Wi-Fi di casa. Il codice funziona sempre dall'app.</p></details>
+    <details><summary>Non vedo il punteggio Rotten Tomatoes</summary><p>Jellyfin lo salva come voto della critica, di solito dal provider di metadati OMDb. Attivalo nella libreria e aggiorna i metadati.</p></details>
+    <details><summary>Nessun dispositivo su cui avviare</summary><p>Sulla TV deve essere aperta l'app Jellyfin con il tuo stesso utente. Le app native come Swiftfin o Android TV ricevono il titolo anche se non mostrano lo swipe.</p></details>
+    <details><summary>Niente match anche se è piaciuto a entrambi</summary><p>Entrate con due utenti Jellyfin diversi: con lo stesso utente il plugin vede una persona sola.</p></details>
+    <details><summary>Cosa vedono gli altri di me?</summary><p>Durante la serata: quanti ♥ hai messo (se l'opzione è attiva), i tuoi super ♥ con il messaggio e, a fine mazzo senza match, i titoli a cui hai messo ♥. Non si salva niente: le serate finiscono al riavvio o dopo il tempo di inattività.</p></details>
+    <details><summary>Controllo parentale</summary><p>Rispettato. Il mazzo viene dalla libreria di chi crea la serata, con i suoi permessi e le sue restrizioni.</p></details>
+  </div>
+</div></section>
+
+<style>
+footer{background:var(--night);color:#b9bdcc;font-size:15px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between;align-items:center}
+footer a{color:#e6e8f2}
+</style>
+<footer class="band"><div class="wrap">
+  <span class="l-en">Popcorn Match is free software under the <a href="https://github.com/Devengreys25/popcorn-match/blob/main/LICENSE">MIT license</a>. Not affiliated with Jellyfin or Rotten Tomatoes. Sample posters and titles are made up.</span>
+  <span class="l-it">Popcorn Match è software libero con licenza <a href="https://github.com/Devengreys25/popcorn-match/blob/main/LICENSE">MIT</a>. Non è affiliato a Jellyfin né a Rotten Tomatoes. Locandine e titoli di esempio sono inventati.</span>
+  <span><a href="https://github.com/Devengreys25/popcorn-match">GitHub</a> · <a href="https://github.com/Devengreys25/popcorn-match/releases"><span class="l-en">Releases</span><span class="l-it">Versioni</span></a> · <a href="https://github.com/Devengreys25/popcorn-match/issues"><span class="l-en">Report a problem</span><span class="l-it">Segnala un problema</span></a></span>
+</div></footer>
+
+<script>
+{
+  const root = document.documentElement;
+  const setLang = l => {
+    root.lang = l;
+    document.getElementById('b-en').setAttribute('aria-pressed', l === 'en');
+    document.getElementById('b-it').setAttribute('aria-pressed', l === 'it');
+    try { localStorage.setItem('pm-lang', l); } catch (e) {}
+  };
+  let saved = null;
+  try { saved = localStorage.getItem('pm-lang'); } catch (e) {}
+  setLang(saved || ((navigator.language || 'en').toLowerCase().startsWith('it') ? 'it' : 'en'));
+  document.getElementById('b-en').addEventListener('click', () => setLang('en'));
+  document.getElementById('b-it').addEventListener('click', () => setLang('it'));
+
+  document.querySelectorAll('[data-copy]').forEach(btn => btn.addEventListener('click', async () => {
+    const was = btn.innerHTML, code = document.getElementById(btn.dataset.copy);
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+      btn.textContent = root.lang === 'it' ? 'Copiato' : 'Copied';
+    } catch (e) {
+      const r = document.createRange(); r.selectNodeContents(code);
+      const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      btn.textContent = root.lang === 'it' ? 'Selezionato' : 'Selected';
+    }
+    setTimeout(() => { btn.innerHTML = was; }, 1800);
+  }));
+
+  const step = (gal, dir) => {
+    const fig = [...gal.querySelectorAll('figure')].find(f => f.offsetParent);
+    gal.scrollBy({ left: dir * ((fig ? fig.getBoundingClientRect().width : 250) + 18), behavior: 'smooth' });
+  };
+  document.querySelectorAll('[data-gal]').forEach(b => b.addEventListener('click', () => step(document.getElementById(b.dataset.gal), +b.dataset.dir)));
+  document.querySelectorAll('.gal').forEach(gal => gal.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') { e.preventDefault(); step(gal, 1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); step(gal, -1); }
+  }));
+}
+</script>
+</body>
+</html>
