@@ -3,6 +3,14 @@
     "guid": "3df06303-fa29-46ac-a264-afa704ce2d3e",
     "versions": [
       {
+        "version": "1.0.8.0",
+        "changelog": "- Super ♥: 40 frasi per lingua, 4 pescate a caso ogni volta, più «Altre frasi» e «Sorprendimi». 20 messaggi spezza cuore per lingua.\nSuper ♥: 40 lines per language, 4 picked at random each time, plus \"More lines\" and \"Surprise me\". 20 heartbreak lines per language.\n- «Salva in una raccolta»: a fine serata tutti i match (o la lista da solo) finiscono in una raccolta di Jellyfin, nuova o già esistente. Serve il permesso di gestire le raccolte.\n\"Save to a collection\": at the end, all matches (or the solo list) go into a Jellyfin collection, new or existing. Requires permission to manage collections.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/popcorn-match/releases/download/v1.0.8/popcorn-match_1.0.8.0.zip",
+        "checksum": "f420c30e8abdaab89ce5d7f40fb95d78",
+        "timestamp": "2026-12-19T17:52:15Z"
+      },
+      {
         "version": "1.0.7.0",
         "changelog": "- «Serate in corso» nella schermata iniziale: le serate di gruppo aperte sul server, con «Entra» per unirsi con un tocco, senza QR né codice. Si può spegnere nelle impostazioni.\n\"Sessions in progress\" on the start screen: open group sessions on the server, with \"Join\" to hop in with one tap, no QR or code. Can be turned off in the settings.",
         "targetAbi": "12.0.0.0",
