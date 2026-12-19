@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <!-- back card -->
+  <rect x="58" y="22" width="104" height="146" rx="16" fill="#2B2550" transform="rotate(12 110 95)"/>
+  <!-- front card -->
+  <rect x="38" y="30" width="104" height="146" rx="16" fill="#6D5AE6" transform="rotate(-6 90 103)"/>
+  <!-- bucket -->
+  <g transform="translate(0,6)">
+    <path d="M62 92 L138 92 L128 168 L72 168 Z" fill="#F2F3F7"/>
+    <path d="M77 92 L83 168 L72 168 L62 92 Z" fill="#E8452C"/>
+    <path d="M100 92 L100 168 L111 168 L112 92 Z" fill="#E8452C" transform="translate(-6 0)"/>
+    <path d="M125 92 L138 92 L128 168 L118 168 Z" fill="#E8452C"/>
+    <!-- popcorn -->
+    <g fill="#FFF4D6">
+      <circle cx="70" cy="88" r="12"/><circle cx="88" cy="80" r="14"/><circle cx="108" cy="78" r="14"/>
+      <circle cx="128" cy="86" r="12"/><circle cx="98" cy="66" r="12"/><circle cx="118" cy="64" r="10"/><circle cx="80" cy="66" r="10"/>
+    </g>
+    <g fill="#F2C66D" opacity=".85"><circle cx="92" cy="76" r="4"/><circle cx="112" cy="70" r="3.5"/><circle cx="74" cy="86" r="3"/><circle cx="126" cy="84" r="3"/></g>
+    <!-- heart -->
+    <path d="M100 150 s-17-10.5-17-23.5 a9.5 9.5 0 0 1 17-6 a9.5 9.5 0 0 1 17 6 c0 13-17 23.5-17 23.5z" fill="#6D5AE6"/>
+  </g>
+</svg>

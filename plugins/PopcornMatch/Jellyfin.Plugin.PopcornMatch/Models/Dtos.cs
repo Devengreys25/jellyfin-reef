@@ -1,0 +1,300 @@
+using System;
+using System.Collections.Generic;
+
+namespace Jellyfin.Plugin.PopcornMatch.Models;
+
+/// <summary>Body of POST PopcornMatch/Sessions.</summary>
+public class CreateSessionRequest
+{
+    /// <summary>Gets or sets "group" or "solo".</summary>
+    public string Mode { get; set; } = "group";
+
+    /// <summary>Gets or sets "Movie" or "Series".</summary>
+    public string ItemType { get; set; } = "Movie";
+
+    /// <summary>Gets or sets the genres to keep. Empty = all.</summary>
+    public List<string> Genres { get; set; } = new();
+
+    /// <summary>Gets or sets the maximum runtime in minutes. Null or 0 = any.</summary>
+    public int? MaxRuntimeMinutes { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether to keep only unwatched titles.</summary>
+    public bool UnwatchedOnly { get; set; } = true;
+}
+
+/// <summary>Body of POST PopcornMatch/Sessions/{code}/Vote.</summary>
+public class VoteRequest
+{
+    /// <summary>Gets or sets the item voted on.</summary>
+    public Guid ItemId { get; set; }
+
+    /// <summary>Gets or sets "like", "nope" or "super".</summary>
+    public string Kind { get; set; } = "like";
+
+    /// <summary>Gets or sets the optional provocation sent with a super like.</summary>
+    public string? Message { get; set; }
+}
+
+/// <summary>Body of POST PopcornMatch/Play.</summary>
+public class PlayOnDeviceRequest
+{
+    /// <summary>Gets or sets the item to play.</summary>
+    public Guid ItemId { get; set; }
+
+    /// <summary>Gets or sets the session (device) that should play it.</summary>
+    public string TargetSessionId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the device id of the phone sending the command.</summary>
+    public string? DeviceId { get; set; }
+}
+
+/// <summary>One title as shown on a card.</summary>
+public class CardDto
+{
+    /// <summary>Gets or sets the item id.</summary>
+    public Guid Id { get; set; }
+
+    /// <summary>Gets or sets the title.</summary>
+    public string Title { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the release year.</summary>
+    public int? Year { get; set; }
+
+    /// <summary>Gets or sets the runtime in minutes.</summary>
+    public int? RuntimeMinutes { get; set; }
+
+    /// <summary>Gets or sets the genres.</summary>
+    public List<string> Genres { get; set; } = new();
+
+    /// <summary>Gets or sets the community rating.</summary>
+    public float? Rating { get; set; }
+
+    /// <summary>Gets or sets the critic score (Rotten Tomatoes, 0–100) when the metadata has one.</summary>
+    public float? CriticRating { get; set; }
+
+    /// <summary>Gets or sets the parental rating.</summary>
+    public string? OfficialRating { get; set; }
+
+    /// <summary>Gets or sets the tagline.</summary>
+    public string? Tagline { get; set; }
+
+    /// <summary>Gets or sets the plot.</summary>
+    public string? Overview { get; set; }
+
+    /// <summary>Gets or sets the directors.</summary>
+    public List<string> Directors { get; set; } = new();
+
+    /// <summary>Gets or sets the main cast.</summary>
+    public List<string> Cast { get; set; } = new();
+
+    /// <summary>Gets or sets audio language codes.</summary>
+    public List<string> AudioLanguages { get; set; } = new();
+
+    /// <summary>Gets or sets subtitle language codes.</summary>
+    public List<string> SubtitleLanguages { get; set; } = new();
+
+    /// <summary>Gets or sets a quality label such as "4K HDR".</summary>
+    public string? Quality { get; set; }
+}
+
+/// <summary>A super like someone else gave to a card.</summary>
+public class SuperFromDto
+{
+    /// <summary>Gets or sets who sent it.</summary>
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the provocation, if any.</summary>
+    public string? Message { get; set; }
+}
+
+/// <summary>A card plus how the session sees it right now.</summary>
+public class DeckCardDto
+{
+    /// <summary>Gets or sets the card.</summary>
+    public CardDto Card { get; set; } = new();
+
+    /// <summary>Gets or sets the caller's vote: null, "like", "nope" or "super".</summary>
+    public string? MyVote { get; set; }
+
+    /// <summary>Gets or sets the super likes others gave this card.</summary>
+    public List<SuperFromDto> SuperFrom { get; set; } = new();
+
+    /// <summary>Gets or sets a value indicating whether it is a match (or, solo, on the list).</summary>
+    public bool Matched { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether it is in the caller's watch later playlist.</summary>
+    public bool Saved { get; set; }
+}
+
+/// <summary>A title some (not all) of the group liked.</summary>
+public class NearMatchDto
+{
+    /// <summary>Gets or sets the card.</summary>
+    public CardDto Card { get; set; } = new();
+
+    /// <summary>Gets or sets who liked it.</summary>
+    public List<string> LikedBy { get; set; } = new();
+
+    /// <summary>Gets or sets who gave it a super like.</summary>
+    public List<string> SuperBy { get; set; } = new();
+
+    /// <summary>Gets or sets how many people are in the session.</summary>
+    public int Of { get; set; }
+}
+
+/// <summary>Someone in the session.</summary>
+public class ParticipantDto
+{
+    /// <summary>Gets or sets the user id.</summary>
+    public Guid UserId { get; set; }
+
+    /// <summary>Gets or sets the display name.</summary>
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the number of likes (null when hidden).</summary>
+    public int? Likes { get; set; }
+
+    /// <summary>Gets or sets how many cards they voted on.</summary>
+    public int Voted { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether this is the caller.</summary>
+    public bool IsMe { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether they created the session.</summary>
+    public bool IsHost { get; set; }
+}
+
+/// <summary>Something that happened, for the polling client.</summary>
+public class SwipeEventDto
+{
+    /// <summary>Gets or sets the sequence number.</summary>
+    public long Seq { get; set; }
+
+    /// <summary>Gets or sets "match", "super", "heartbreak", "joined" or "left".</summary>
+    public string Type { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the item, if any.</summary>
+    public Guid? ItemId { get; set; }
+
+    /// <summary>Gets or sets the item title, if any.</summary>
+    public string? Title { get; set; }
+
+    /// <summary>Gets or sets who caused it.</summary>
+    public string? From { get; set; }
+
+    /// <summary>Gets or sets an attached message.</summary>
+    public string? Message { get; set; }
+}
+
+/// <summary>The session as seen by the caller.</summary>
+public class SessionStateDto
+{
+    /// <summary>Gets or sets the join code.</summary>
+    public string Code { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets "group" or "solo".</summary>
+    public string Mode { get; set; } = "group";
+
+    /// <summary>Gets or sets a short description of the filters.</summary>
+    public CreateSessionRequest Filters { get; set; } = new();
+
+    /// <summary>Gets or sets the people in the session.</summary>
+    public List<ParticipantDto> Participants { get; set; } = new();
+
+    /// <summary>Gets or sets the matched item ids (solo: the caller's list).</summary>
+    public List<Guid> Matches { get; set; } = new();
+
+    /// <summary>Gets or sets the number of cards.</summary>
+    public int DeckSize { get; set; }
+
+    /// <summary>Gets or sets the caller's remaining super likes.</summary>
+    public int SuperLikesLeft { get; set; }
+
+    /// <summary>Gets or sets how many swipes the caller can still undo.</summary>
+    public int UndoLeft { get; set; }
+
+    /// <summary>Gets or sets new events since the "since" parameter.</summary>
+    public List<SwipeEventDto> Events { get; set; } = new();
+
+    /// <summary>Gets or sets the last event sequence number.</summary>
+    public long LastSeq { get; set; }
+}
+
+/// <summary>Answer to a vote.</summary>
+public class VoteResultDto
+{
+    /// <summary>Gets or sets a value indicating whether this vote created a new match.</summary>
+    public bool NewMatch { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether someone already turned down the super like.</summary>
+    public string? AlreadyRejectedBy { get; set; }
+
+    /// <summary>Gets or sets the caller's remaining super likes.</summary>
+    public int SuperLikesLeft { get; set; }
+
+    /// <summary>Gets or sets how many swipes the caller can still undo.</summary>
+    public int UndoLeft { get; set; }
+}
+
+/// <summary>Answer to an undo.</summary>
+public class UndoResultDto
+{
+    /// <summary>Gets or sets the item to show again.</summary>
+    public Guid ItemId { get; set; }
+
+    /// <summary>Gets or sets how many swipes the caller can still undo.</summary>
+    public int UndoLeft { get; set; }
+
+    /// <summary>Gets or sets the caller's remaining super likes.</summary>
+    public int SuperLikesLeft { get; set; }
+}
+
+/// <summary>A device that can be told to play.</summary>
+public class DeviceDto
+{
+    /// <summary>Gets or sets the session id.</summary>
+    public string SessionId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the device name.</summary>
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the client app name.</summary>
+    public string Client { get; set; } = string.Empty;
+}
+
+/// <summary>Settings the web client needs.</summary>
+public class ClientConfigDto
+{
+    /// <summary>Gets or sets "auto", "it" or "en".</summary>
+    public string Language { get; set; } = "auto";
+
+    /// <summary>Gets or sets a value indicating whether solo mode is on.</summary>
+    public bool EnableSoloMode { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether super likes are on.</summary>
+    public bool EnableSuperLike { get; set; }
+
+    /// <summary>Gets or sets super likes per session.</summary>
+    public int SuperLikesPerSession { get; set; }
+
+    /// <summary>Gets or sets the undo limit.</summary>
+    public int MaxUndo { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether like counts of others are shown.</summary>
+    public bool ShowOthersLikeCount { get; set; }
+
+    /// <summary>Gets or sets the preselected maximum runtime.</summary>
+    public int DefaultMaxRuntimeMinutes { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the critic score is shown.</summary>
+    public bool ShowCriticRating { get; set; }
+
+    /// <summary>Gets or sets the polling interval in seconds.</summary>
+    public int PollSeconds { get; set; }
+
+    /// <summary>Gets or sets custom provocations by language ("it", "en").</summary>
+    public Dictionary<string, List<string>> Provocations { get; set; } = new();
+
+    /// <summary>Gets or sets custom heartbreak lines by language ("it", "en").</summary>
+    public Dictionary<string, List<string>> Heartbreak { get; set; } = new();
+}
