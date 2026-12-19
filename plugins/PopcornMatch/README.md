@@ -93,6 +93,21 @@ document.head.appendChild(s);
 **Solo**: same filters, then ♥ whatever tempts you and tap **Done** to see your list. **Pick one for me** chooses one of
 the best rated.
 
+### Guests without an account
+
+Off by default; an administrator turns it on in the settings. The host then taps **Invite guests** in the lobby and shows a second QR. A guest opens it with the phone's own camera, types a name and waits: **the host has to let each guest in**.
+
+What keeps it safe:
+
+- A guest can only swipe in that one session (like, pass, super like, undo, possible matches). No library, no playback, no watch later list, no other page of Jellyfin, no Jellyfin account or token at all.
+- The guest QR holds a random 256-bit invite, valid for one hour, that the host can renew or close at any time. It sits after `#` in the link, so it never reaches the server's logs and is removed from the address bar as soon as the page reads it.
+- Each guest gets their own random 256-bit secret; the server keeps only hashes of invites and secrets.
+- Every failed or refused join looks the same from outside. Joining is limited to 6 tries per address every 10 minutes, waiting guests to 5, guests to 1–10 per session (4 by default).
+- Guests never see the session code or anyone's Jellyfin user id. The host can remove a guest at any moment; turning the setting off shuts all guests out at once.
+- The guest page sends strict security headers (a Content Security Policy that allows only its own files, no framing, no caching, no referrer).
+- Posters come from Jellyfin's own image address, which Jellyfin already serves without sign-in.
+
+
 ## Settings
 
 **Dashboard → Plugins → Popcorn Match** (in English and Italian). Everything works with the defaults.
@@ -100,6 +115,8 @@ the best rated.
 | Setting | Default | What it does |
 |---|---|---|
 | Interface language | Automatic | Each user's Jellyfin language (Italian or English), or fixed |
+| Guests without an account | Off | Hosts may invite guests who can only swipe; see above |
+| Most guests per session | 4 | From 1 to 10 |
 | Solo mode | On | Offers "Solo" next to "Together" |
 | Super likes | On, 1 per session | Super likes per person per session (0–10) |
 | Swipes that can be undone | 3 | From 0 to 10 in a row |

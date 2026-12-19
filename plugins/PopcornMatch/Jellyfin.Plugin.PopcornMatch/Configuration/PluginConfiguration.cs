@@ -16,6 +16,15 @@ public class PluginConfiguration : BasePluginConfiguration
     /// </summary>
     public bool EnableInterface { get; set; } = true;
 
+    /// <summary>
+    /// Gets or sets a value indicating whether hosts may invite guests without a Jellyfin account.
+    /// Off by default. Guests can only swipe in the session they were let into.
+    /// </summary>
+    public bool EnableGuests { get; set; }
+
+    /// <summary>Gets or sets the most guests one session can have (1 to 10).</summary>
+    public int MaxGuestsPerSession { get; set; } = 4;
+
     /// <summary>Gets or sets a value indicating whether solo mode is offered.</summary>
     public bool EnableSoloMode { get; set; } = true;
 

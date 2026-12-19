@@ -89,6 +89,7 @@ public class PopcornMatchController : ControllerBase
         return new ClientConfigDto
         {
             Language = c.Language,
+            EnableGuests = c.EnableGuests,
             EnableSoloMode = c.EnableSoloMode,
             EnableSuperLike = c.EnableSuperLike,
             SuperLikesPerSession = c.SuperLikesPerSession,
@@ -363,6 +364,83 @@ public class PopcornMatchController : ControllerBase
         }
 
         _store.Remove(session.Code);
+        return NoContent();
+    }
+
+    /// <summary>Opens (or renews for 60 minutes) the guest invite. Host only.</summary>
+    /// <param name="code">The code.</param>
+    /// <returns>The invite token.</returns>
+    [HttpPost("Sessions/{code}/Guests/Open")]
+    public ActionResult<GuestInviteDto> OpenGuests([FromRoute] string code)
+    {
+        var session = _store.Get(code);
+        if (session is null)
+        {
+            return NotFound("no_session");
+        }
+
+        if (!Config.EnableGuests)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, "guests_off");
+        }
+
+        var invite = _store.OpenGuests(session, Pid());
+        if (invite is null)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, "not_host");
+        }
+
+        _logger.LogInformation("Popcorn Match: guest invite opened for session {Code}", session.Code);
+        return invite;
+    }
+
+    /// <summary>Closes the guest invite. Host only.</summary>
+    /// <param name="code">The code.</param>
+    /// <returns>No content.</returns>
+    [HttpPost("Sessions/{code}/Guests/Close")]
+    public ActionResult CloseGuests([FromRoute] string code)
+    {
+        var session = _store.Get(code);
+        if (session is null || !_store.CloseGuests(session, Pid()))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, "not_host");
+        }
+
+        return NoContent();
+    }
+
+    /// <summary>Lets a waiting guest in, or not. Host only.</summary>
+    /// <param name="code">The code.</param>
+    /// <param name="requestId">The request.</param>
+    /// <param name="accept">True to let them in.</param>
+    /// <returns>No content.</returns>
+    [HttpPost("Sessions/{code}/Guests/{requestId}")]
+    public ActionResult DecideGuest([FromRoute] string code, [FromRoute] string requestId, [FromQuery] bool accept)
+    {
+        var session = _store.Get(code);
+        if (session is null || !Config.EnableGuests
+            || !session.DecideGuest(Pid(), requestId, accept, Math.Clamp(Config.MaxGuestsPerSession, 1, 10)))
+        {
+            return BadRequest("guest_refused");
+        }
+
+        _logger.LogInformation("Popcorn Match: guest {Decision} in session {Code}", accept ? "let in" : "turned away", session.Code);
+        return NoContent();
+    }
+
+    /// <summary>Sends a guest away. Host only.</summary>
+    /// <param name="code">The code.</param>
+    /// <param name="name">The guest's name.</param>
+    /// <returns>No content.</returns>
+    [HttpPost("Sessions/{code}/Guests/Remove")]
+    public ActionResult RemoveGuest([FromRoute] string code, [FromQuery] string name)
+    {
+        var session = _store.Get(code);
+        if (session is null || !session.RemoveGuest(Pid(), name ?? string.Empty))
+        {
+            return BadRequest("guest_refused");
+        }
+
         return NoContent();
     }
 

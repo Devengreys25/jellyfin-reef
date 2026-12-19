@@ -40,6 +40,7 @@
     <EmbeddedResource Include="Web\client.css" />
     <None Remove="Web\jsqr.js" />
     <EmbeddedResource Include="Web\jsqr.js" />
+    <EmbeddedResource Include="Web\guest.html" />
   </ItemGroup>
 
 </Project>

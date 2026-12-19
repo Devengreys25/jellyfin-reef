@@ -4,6 +4,8 @@ Tutte le modifiche rilevanti / All notable changes.
 
 ## 1.0.4
 
+- Ospiti senza account Jellyfin (spento di default): QR ospiti con invito da 256 bit valido un'ora, ogni ospite va approvato dall'host, l'ospite può solo fare swipe in quella serata. Solo hash lato server, limiti ai tentativi, intestazioni di sicurezza rigide, l'host può rimuovere gli ospiti.
+  Guests without a Jellyfin account (off by default): guest QR with a 256-bit invite valid for an hour, each guest approved by the host, guests can only swipe in that session. Hashes only on the server, rate limits, strict security headers, the host can remove guests.
 - Fine mazzo in modalità insieme: «Possibili match» divisi in «I tuoi possibili match» (manca il ♥ di qualcuno, con chi manca) e «Piaciuti agli altri», con il pulsante «♥ Anche a me» che può far scattare il match. Disponibile anche quando ci sono già match.
   End of deck in group mode: "Possible matches" split into "Your possible matches" (who is still missing) and "Liked by the others", with a "♥ Me too" button that can trigger a match. Also offered when there are already matches.
 - La faccina affranta dopo un super ♥ respinto ora arriva davvero all'altra persona, che può ripensarci con un tocco.

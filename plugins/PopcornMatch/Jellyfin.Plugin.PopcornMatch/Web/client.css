@@ -202,3 +202,12 @@
 #sn-root .sn-near-head span { font-size: 12px; font-weight: 600; background: #241F47; color: var(--sn-accent-text); border-radius: 10px; padding: 2px 8px; }
 #sn-root .sn-near-row { display: flex; flex-direction: column; gap: 6px; }
 #sn-root .sn-metoo { align-self: flex-end; border: 1px solid var(--sn-accent); background: transparent; color: var(--sn-accent-text); border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: 600; }
+
+/* Guests (no Jellyfin account): only swiping. These controls are also refused by the server. */
+#sn-root.sn-guest [data-a="close"], #sn-root.sn-guest [data-a="save"], #sn-root.sn-guest [data-a="more"],
+#sn-root.sn-guest [data-a="devices"], #sn-root.sn-guest [data-a="watchHere"], #sn-root.sn-guest [data-a="pick"],
+#sn-root.sn-guest [data-a="restartDeck"], #sn-root.sn-guest [data-a="showLobby"], #sn-root.sn-guest [data-a="share"],
+#sn-root.sn-guest [data-a="askEnd"], #sn-root.sn-guest [data-a="playOn"], #sn-root.sn-guest [data-a="scan"] { display: none !important; }
+#sn-root .sn-wait-dot { width: 18px; height: 18px; border-radius: 50%; background: var(--sn-accent); animation: sn-pulse 1.2s ease-in-out infinite; }
+@keyframes sn-pulse { 0%, 100% { opacity: .35; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.15); } }
+@media (prefers-reduced-motion: reduce) { #sn-root .sn-wait-dot { animation: none; } }

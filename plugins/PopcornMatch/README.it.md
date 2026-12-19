@@ -93,6 +93,20 @@ document.head.appendChild(s);
 **Da solo**: stessi filtri, poi metti ♥ a quello che ti ispira e premi **Fatto** per vedere la tua lista.
 **Scegli tu per me** ne sceglie uno tra i più votati.
 
+### Ospiti senza account
+
+Spento di default: lo attiva un amministratore nelle impostazioni. Poi l'host tocca **Invita ospiti** nella sala d'attesa e mostra un secondo QR. L'ospite lo apre con la fotocamera normale del telefono, scrive un nome e aspetta: **ogni ospite va fatto entrare dall'host**.
+
+Cosa lo rende sicuro:
+
+- Un ospite può solo fare swipe in quella serata (♥, passa, super ♥, annulla, possibili match). Niente libreria, niente riproduzione, niente lista «Da vedere», nessun'altra pagina di Jellyfin, nessun account o token di Jellyfin.
+- Il QR ospiti contiene un invito casuale da 256 bit, valido un'ora, che l'host può rinnovare o chiudere quando vuole. Sta dopo il `#` del link, quindi non finisce mai nei log del server, e viene tolto dalla barra degli indirizzi appena la pagina lo legge.
+- Ogni ospite riceve un suo segreto casuale da 256 bit; il server conserva solo le impronte (hash) di inviti e segreti.
+- Ogni tentativo fallito o respinto risponde allo stesso modo. Massimo 6 tentativi d'ingresso per indirizzo ogni 10 minuti, 5 ospiti in attesa, da 1 a 10 ospiti per serata (4 di default).
+- Gli ospiti non vedono mai il codice della serata né l'id utente Jellyfin di nessuno. L'host può rimuovere un ospite in qualsiasi momento; spegnendo l'opzione tutti gli ospiti vengono esclusi subito.
+- La pagina ospiti invia intestazioni di sicurezza rigide (una Content Security Policy che permette solo i suoi file, niente incorniciamento, niente cache, niente referrer).
+- Le locandine arrivano dall'indirizzo delle immagini di Jellyfin, che Jellyfin serve già senza login.
+
 ## Impostazioni
 
 **Pannello di controllo → Plugin → Popcorn Match** (in italiano e inglese). Funziona tutto già con i valori predefiniti.
@@ -100,6 +114,8 @@ document.head.appendChild(s);
 | Impostazione | Predefinito | A cosa serve |
 |---|---|---|
 | Lingua dell'interfaccia | Automatica | La lingua di Jellyfin di ogni utente (italiano o inglese), oppure fissa |
+| Ospiti senza account | Spento | Gli host possono invitare ospiti che possono solo fare swipe; vedi sopra |
+| Ospiti massimi per serata | 4 | Da 1 a 10 |
 | Modalità da solo | Attiva | Mostra «Da solo» accanto a «Insieme» |
 | Super mi piace | Attivo, 1 a serata | Quanti super ♥ ha ciascuno per serata (0–10) |
 | Swipe annullabili | 3 | Da 0 a 10 di fila |

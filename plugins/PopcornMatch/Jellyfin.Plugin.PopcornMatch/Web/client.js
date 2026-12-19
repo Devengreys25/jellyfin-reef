@@ -10,7 +10,7 @@
   try {
     var sw = /[?&]popcornmatch=(off|on)\b/i.exec(location.hash + location.search);
     if (sw) localStorage.setItem('pm-off', sw[1].toLowerCase() === 'off' ? '1' : '0');
-    if (localStorage.getItem('pm-off') === '1') return;
+    if (localStorage.getItem('pm-off') === '1' && document.documentElement.getAttribute('data-pm-guest') !== '1') return;
   } catch (e) { /* storage blocked: keep going */ }
 
   /* ---- QR Code Generator for JavaScript, qrcode-generator 2.0.4 (MIT), embedded unchanged ---- */
@@ -2304,6 +2304,10 @@ var qrcode = function() {
   /* ---- end of qrcode-generator ---- */
 
   var SCRIPT_URL = (document.currentScript && document.currentScript.src) || '';
+  // Guest page (PopcornMatch/Guest): someone without a Jellyfin account. They have no Jellyfin
+  // token at all; the only thing they can reach is the guest API, and only after the host lets them in.
+  var GUEST = document.documentElement.getAttribute('data-pm-guest') === '1';
+  var GUEST_ALLOWED = { closeLayer: 1, details: 1, endSession: 1, forceNope: 1, like: 1, menu: 1, near: 1, nearLike: 1, nope: 1, openMatch: 1, openNear: 1, rethink: 1, sad: 1, sendSuper: 1, super: 1, toList: 1, toSwipe: 1, undo: 1, guestJoin: 1, guestLeave: 1 };
   var REDUCE = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var MAX_LIKES_SHOWN = 99;
 
@@ -2358,7 +2362,7 @@ var qrcode = function() {
       endForAll: 'Termina la serata', endForAllHelp: 'La chiude per tutti e torni alla scelta tra Insieme e Da solo.', leaveSession: 'Esci dalla serata', leaveHelp: 'Torni alla scelta tra Insieme e Da solo. Per gli altri la serata continua.',
       endConfirmTitle: 'Terminare la serata?', endConfirmText: 'La serata {code} verrà chiusa per tutti. Voti e match non si potranno recuperare.', endConfirmOk: 'Sì, termina', endSoloText: 'Voti e lista di questa serata non si potranno recuperare.', sessionClosed: 'La serata è stata chiusa',
       nearTitle: 'Possibili match', seeNear: 'Vedi i possibili match', nearIntro: 'Titoli piaciuti ad almeno una persona ma non ancora a tutti. Toccane uno per guardarlo lo stesso.', nearEmpty: 'Nessuno ha messo ♥ a niente. Pescate altri titoli!', nearMine: 'I tuoi possibili match', nearMineHelp: 'Ti sono piaciuti: manca il ♥ di qualcun altro.', nearMineEmpty: 'Per ora nessuno dei tuoi ♥ è rimasto in sospeso.', nearOthers: 'Piaciuti agli altri', nearOthersHelp: 'A loro sono piaciuti, a te no. Se cambi idea, metti il tuo ♥: potrebbe scattare il match.', nearOthersEmpty: 'Gli altri non hanno ♥ in sospeso.', missing: 'manca: {names}', meToo: '♥ Anche a me', meTooDone: 'Aggiunto il tuo ♥.', sadKicker: 'FACCINA AFFRANTA', sadTitle: '{name} ci è rimasto male per {title}', sadText: 'Aveva messo un super ♥ e tu hai passato. Ci ripensi?', rethink: '♥ Va bene, ci ripenso', standFirm: 'Resto della mia idea', sadFailed: 'Non sono riuscito a mandare la faccina. Riprova.', likedBy: '♥ {names}', ofPeople: '{n} su {of}', superBy: '★ super di {names}',
-      scanQr: 'Inquadra il QR', scanTitle: 'Inquadra il QR', scanText: 'Punta la fotocamera sul QR che vedi sullo schermo di chi ha creato la serata.', usePhoto: 'Scatta o scegli una foto', scanNotFound: 'Non trovo un QR nella foto. Riprova un po\u2019 più vicino.', scanNoCamera: 'Non riesco ad aprire la fotocamera qui: scatta una foto del QR.', scanWrong: 'Questo QR non è di una serata Popcorn Match.', scanHowTitle: 'Scatta una foto al QR', scanHowText: 'Jellyfin è aperto con un indirizzo http, e su http il telefono non permette a una pagina di usare la fotocamera dal vivo. Si aprirà la fotocamera: inquadra il QR, scatta e conferma la foto. Il codice lo leggo io.', scanHowTip: 'Per inquadrare in automatico serve Jellyfin su https.', takePhoto: 'Apri la fotocamera', scanFound: 'QR trovato, entro…',
+      scanQr: 'Inquadra il QR', scanTitle: 'Inquadra il QR', scanText: 'Punta la fotocamera sul QR che vedi sullo schermo di chi ha creato la serata.', usePhoto: 'Scatta o scegli una foto', scanNotFound: 'Non trovo un QR nella foto. Riprova un po\u2019 più vicino.', scanNoCamera: 'Non riesco ad aprire la fotocamera qui: scatta una foto del QR.', scanWrong: 'Questo QR non è di una serata Popcorn Match.', guestsTitle: 'Ospiti senza account', guestsHelp: 'Chi non ha un account Jellyfin può entrare da questo QR con la fotocamera del telefono. Dovrai far entrare ogni ospite tu, e potrà solo fare swipe in questa serata.', guestsOpen: 'Invita ospiti', guestsRenew: 'Mostra un nuovo QR ospiti', guestsClose: 'Chiudi l\u2019ingresso ospiti', guestsUntil: 'QR ospiti valido fino alle {time}', guestsLost: 'L\u2019ingresso ospiti è aperto fino alle {time}. Per vedere di nuovo il QR creane uno nuovo: quello vecchio smetterà di funzionare.', guestBadge: 'ospite', guestRemove: 'Rimuovi', guestAskTitle: '{name} vuole entrare', guestAskText: 'È un ospite senza account Jellyfin: potrà solo fare swipe in questa serata, nient\u2019altro.', guestLetIn: 'Fai entrare', guestNo: 'Non ora', guestWaitingList: 'In attesa di entrare', guestErr: 'Operazione non riuscita.', guestWelcome: 'Sei invitato a una serata Popcorn Match', guestIntro: 'Scegli un nome: chi ha creato la serata ti farà entrare. Non serve un account.', guestAsk: 'Chiedi di entrare', guestWaitTitle: 'In attesa di {host}', guestWaitText: 'Quando {host} ti fa entrare, si parte. Tieni aperta questa pagina.', guestRefused: 'Non sei stato fatto entrare in questa serata.', guestRemoved: 'Sei stato rimosso dalla serata.', guestEnded: 'La serata è finita. Grazie per aver giocato!', guestBadLink: 'Questo invito non è valido o è scaduto. Chiedi a chi ha creato la serata di mostrarti un nuovo QR.', guestLeft: 'Sei uscito dalla serata.', guestTooMany: 'Troppi tentativi. Riprova tra qualche minuto.', guestNoPlay: 'Il film lo farà partire chi ha creato la serata.', guestNameNeeded: 'Scrivi un nome per entrare.', guestLeaveHelp: 'Per rientrare dovrai inquadrare di nuovo il QR.', guestNamePh: 'Es. Giulia', scanHowTitle: 'Scatta una foto al QR', scanHowText: 'Jellyfin è aperto con un indirizzo http, e su http il telefono non permette a una pagina di usare la fotocamera dal vivo. Si aprirà la fotocamera: inquadra il QR, scatta e conferma la foto. Il codice lo leggo io.', scanHowTip: 'Per inquadrare in automatico serve Jellyfin su https.', takePhoto: 'Apri la fotocamera', scanFound: 'QR trovato, entro…',
       yourName: 'Il tuo nome nella serata', namePlaceholder: 'Facoltativo, es. Giulia', nameHelp: 'Utile se più persone usano lo stesso profilo Jellyfin: così ognuno ha il suo nome e i suoi voti.',
       menu: 'Opzioni della serata', restartDeck: 'Ricomincia il mazzo', restartDeckHelp: 'Cancella i tuoi voti e riparti dal primo titolo. I match già trovati restano.', restartDeckHelpSolo: 'Cancella i tuoi voti e svuota la lista, poi riparti dal primo titolo.',
       newSessionHelp: 'Esci da questa serata e scegli nuovi filtri.', showCode: 'Codice e partecipanti', restarted: 'Si riparte dal primo titolo'
@@ -2412,7 +2416,7 @@ var qrcode = function() {
       endForAll: 'End the session', endForAllHelp: 'Closes it for everyone and takes you back to choosing Together or Solo.', leaveSession: 'Leave the session', leaveHelp: 'Takes you back to choosing Together or Solo. The others keep going.',
       endConfirmTitle: 'End the session?', endConfirmText: 'Session {code} will close for everyone. Votes and matches can\u2019t be recovered.', endConfirmOk: 'Yes, end it', endSoloText: 'Votes and the list of this session can\u2019t be recovered.', sessionClosed: 'The session was closed',
       nearTitle: 'Possible matches', seeNear: 'See possible matches', nearIntro: 'Titles liked by at least one person but not by everyone yet. Tap one to watch it anyway.', nearEmpty: 'Nobody gave ♥ to anything. Draw more titles!', nearMine: 'Your possible matches', nearMineHelp: 'You liked these: someone else\u2019s ♥ is missing.', nearMineEmpty: 'None of your ♥ is waiting on anyone right now.', nearOthers: 'Liked by the others', nearOthersHelp: 'They liked these, you didn\u2019t. Changed your mind? Add your ♥: it might be a match.', nearOthersEmpty: 'The others have no ♥ waiting.', missing: 'missing: {names}', meToo: '♥ Me too', meTooDone: 'Your ♥ is in.', sadKicker: 'HEARTBROKEN FACE', sadTitle: '{name} is gutted about {title}', sadText: 'They gave it a super ♥ and you passed. Second thoughts?', rethink: '♥ Fine, I\u2019ll reconsider', standFirm: 'I\u2019m sticking to it', sadFailed: 'Couldn\u2019t send the face. Try again.', likedBy: '♥ {names}', ofPeople: '{n} of {of}', superBy: '★ super from {names}',
-      scanQr: 'Scan the QR', scanTitle: 'Scan the QR', scanText: 'Point the camera at the QR on the screen of whoever created the session.', usePhoto: 'Take or pick a photo', scanNotFound: 'No QR found in that photo. Try again a little closer.', scanNoCamera: 'The camera can\u2019t open here: take a photo of the QR instead.', scanWrong: 'This QR isn\u2019t a Popcorn Match session.', scanHowTitle: 'Take a photo of the QR', scanHowText: 'Jellyfin is open over plain http, and on http the phone doesn\u2019t let a page use the live camera. The camera will open: point it at the QR, take the shot and confirm it. I\u2019ll read the code.', scanHowTip: 'Scanning without a photo needs Jellyfin over https.', takePhoto: 'Open the camera', scanFound: 'QR found, joining…',
+      scanQr: 'Scan the QR', scanTitle: 'Scan the QR', scanText: 'Point the camera at the QR on the screen of whoever created the session.', usePhoto: 'Take or pick a photo', scanNotFound: 'No QR found in that photo. Try again a little closer.', scanNoCamera: 'The camera can\u2019t open here: take a photo of the QR instead.', scanWrong: 'This QR isn\u2019t a Popcorn Match session.', guestsTitle: 'Guests without an account', guestsHelp: 'People without a Jellyfin account can join from this QR with their phone camera. You let each guest in yourself, and they can only swipe in this session.', guestsOpen: 'Invite guests', guestsRenew: 'Show a new guest QR', guestsClose: 'Close guest entry', guestsUntil: 'Guest QR valid until {time}', guestsLost: 'Guest entry is open until {time}. To see the QR again, make a new one: the old one will stop working.', guestBadge: 'guest', guestRemove: 'Remove', guestAskTitle: '{name} wants to join', guestAskText: 'A guest without a Jellyfin account: they can only swipe in this session, nothing else.', guestLetIn: 'Let them in', guestNo: 'Not now', guestWaitingList: 'Waiting to join', guestErr: 'That didn\u2019t work.', guestWelcome: 'You\u2019re invited to a Popcorn Match session', guestIntro: 'Pick a name: whoever created the session will let you in. No account needed.', guestAsk: 'Ask to join', guestWaitTitle: 'Waiting for {host}', guestWaitText: 'As soon as {host} lets you in, you\u2019re off. Keep this page open.', guestRefused: 'You weren\u2019t let into this session.', guestRemoved: 'You were removed from the session.', guestEnded: 'The session is over. Thanks for playing!', guestBadLink: 'This invite isn\u2019t valid or has expired. Ask whoever created the session to show you a new QR.', guestLeft: 'You left the session.', guestTooMany: 'Too many attempts. Try again in a few minutes.', guestNoPlay: 'Whoever created the session will start the film.', guestNameNeeded: 'Type a name to join.', guestLeaveHelp: 'To come back you\u2019ll need to scan the QR again.', guestNamePh: 'E.g. Julia', scanHowTitle: 'Take a photo of the QR', scanHowText: 'Jellyfin is open over plain http, and on http the phone doesn\u2019t let a page use the live camera. The camera will open: point it at the QR, take the shot and confirm it. I\u2019ll read the code.', scanHowTip: 'Scanning without a photo needs Jellyfin over https.', takePhoto: 'Open the camera', scanFound: 'QR found, joining…',
       yourName: 'Your name in the session', namePlaceholder: 'Optional, e.g. Julia', nameHelp: 'Handy when several people use the same Jellyfin profile: everyone gets their own name and votes.',
       menu: 'Session options', restartDeck: 'Restart the deck', restartDeckHelp: 'Clears your votes and starts again from the first title. Matches already found are kept.', restartDeckHelpSolo: 'Clears your votes and empties your list, then starts again from the first title.',
       newSessionHelp: 'Leave this session and pick new filters.', showCode: 'Code and people', restarted: 'Starting again from the first title'
@@ -2485,7 +2489,40 @@ var qrcode = function() {
     return id;
   }
 
+  function guestSecret() { return getKey('sessionStorage', 'pm-guest'); }
+  function guestPath(path) {
+    if (path === 'Config' || path === 'Guest/Config') return 'Guest/Config';
+    if (path === 'Guest/Join') return path;
+    var m = /^Sessions\/[^/?]*\?since=(\d+)$/.exec(path);
+    if (m) return 'Guest/State?since=' + m[1];
+    m = /^Sessions\/[^/?]*\/(Deck|Vote|Undo|Near|Sad|Leave)(\?.*)?$/.exec(path);
+    if (m) return 'Guest/' + m[1];
+    if (path.indexOf('Guest/') === 0) return path;
+    return null;
+  }
   function api(path, method, body) {
+    if (GUEST) {
+      var gp = guestPath(path);
+      if (!gp) { var no = new Error('guest_forbidden'); no.status = 403; no.code = 'guest_forbidden'; return Promise.reject(no); }
+      return fetch(url(gp), {
+        method: method || 'GET',
+        credentials: 'omit',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json', 'X-PopcornMatch-Guest': guestSecret() || '' },
+        body: body === undefined ? undefined : JSON.stringify(body)
+      }).then(function (r) {
+        if (!r.ok) return r.text().then(function (txt) { var e = new Error(txt || String(r.status)); e.status = r.status; e.code = (txt || '').replace(/"/g, ''); throw e; });
+        if (r.status === 204) return null;
+        return r.json();
+      }).then(function (data) {
+        // The guest state wraps the session: unwrap it, or report where the guest stands.
+        if (/^Guest\/State/.test(gp) && data) {
+          if (data.Status === 'in' && data.State) return data.State;
+          var e = new Error(data.Status); e.status = data.Status === 'waiting' ? 202 : 410; e.code = data.Status; e.guest = data; throw e;
+        }
+        return data;
+      });
+    }
     return fetch(url(path), {
       method: method || 'GET',
       headers: { 'Authorization': 'MediaBrowser Token="' + token() + '"', 'Content-Type': 'application/json', 'X-PopcornMatch-Client': clientId() },
@@ -2582,7 +2619,7 @@ var qrcode = function() {
     return '<span class="sn-avatar" style="' + dim + 'background:' + col[0] + ';color:' + col[1] + '">' + esc((p.Name || '?').charAt(0).toUpperCase()) + '</span>';
   }
   function poster(id, cls, height, eager) {
-    return '<img alt="" draggable="false" decoding="async"' + (eager ? '' : ' loading="lazy"') + ' src="' + esc(imageUrl(id, height)) + '" onerror="this.remove()"' + (cls ? ' class="' + cls + '"' : '') + '>';
+    return '<img alt="" draggable="false" decoding="async"' + (eager ? '' : ' loading="lazy"') + ' src="' + esc(imageUrl(id, height)) + '"' + (cls ? ' class="' + cls + '"' : '') + '>';
   }
   var POSTER_H = 720;
   var BLUR_H = 32;
@@ -2662,6 +2699,9 @@ var qrcode = function() {
       S.root.setAttribute('role', 'dialog');
       S.root.setAttribute('aria-modal', 'true');
       S.root.addEventListener('click', onClick);
+      // Broken posters just disappear (no inline handlers: the guest page forbids them).
+      S.root.addEventListener('error', function (e) { if (e.target && e.target.tagName === 'IMG') e.target.remove(); }, true);
+      if (GUEST) S.root.className = 'sn-guest';
       S.root.addEventListener('change', onChange);
       S.root.addEventListener('input', onInput);
       // Phones: no page movement behind or inside the overlay. Only a list that really has
@@ -2709,6 +2749,11 @@ var qrcode = function() {
   function amHost() { var m = me(); return !!(m && m.IsHost); }
 
   function endSession() {
+    if (GUEST) {
+      api('Guest/Leave', 'POST').catch(function () {});
+      guestDone('left');
+      return;
+    }
     if (S.session) {
       var forAll = amHost() || isSolo();
       api('Sessions/' + S.session.Code + (forAll ? '/End' : '/Leave'), 'POST').catch(function () {});
@@ -2782,6 +2827,75 @@ var qrcode = function() {
     });
   }
 
+  /* ---------------------------------------------------------------- guests */
+  function guestStart() {
+    S.lang = resolveLang();
+    ensureRoot();
+    // The invite is read once from the link, then removed from the address bar.
+    var inv = (location.hash || '').replace(/^#/, '');
+    if (/^[A-Za-z0-9_-]{43}$/.test(inv)) setKey('sessionStorage', 'pm-invite', inv);
+    if (location.hash) history.replaceState(null, '', location.pathname);
+    var go = function () {
+      S.lang = resolveLang();
+      ensureRoot();
+      S.form.name = getKey('localStorage', 'pm-name') || '';
+      if (guestSecret()) { S.view = 'guestWait'; render(); guestCheck(); return; }
+      if (getKey('sessionStorage', 'pm-invite')) { S.view = 'guestJoin'; render(); return; }
+      S.guestEnd = 'bad'; S.view = 'guestDone'; render();
+    };
+    api('Config').then(function (c) { S.cfg = c; go(); }).catch(function () { S.cfg = { Language: 'auto', EnableSuperLike: true, MaxUndo: 3 }; go(); });
+  }
+  function guestJoin() {
+    if (S.busy) return;
+    var name = (S.form.name || '').trim();
+    if (!name) { showToast(t('guestNameNeeded')); return; }
+    S.busy = true; render();
+    api('Guest/Join', 'POST', { Invite: getKey('sessionStorage', 'pm-invite'), Name: name }).then(function (r) {
+      S.busy = false;
+      setKey('sessionStorage', 'pm-guest', r.Secret);
+      setKey('sessionStorage', 'pm-invite', null);
+      S.guestHost = r.Host;
+      S.view = 'guestWait'; render();
+      guestCheck();
+    }).catch(function (e) {
+      S.busy = false;
+      if (e && e.status === 429) { render(); showToast(t('guestTooMany')); return; }
+      setKey('sessionStorage', 'pm-invite', null);
+      S.guestEnd = 'bad'; S.view = 'guestDone'; render();
+    });
+  }
+  function guestCheck() {
+    if (S.guestTimer) clearTimeout(S.guestTimer);
+    S.guestTimer = null;
+    api('Sessions/?since=0').then(function (state) {
+      S.session = state; S.since = state.LastSeq || 0;
+      return api('Sessions//Deck').then(function (deck) {
+        S.deck = deck || [];
+        S.view = 'swipe';
+        render(true);
+        startPolling();
+      });
+    }).catch(function (e) {
+      if (e && e.status === 202) {
+        if (e.guest && e.guest.Host && S.guestHost !== e.guest.Host) { S.guestHost = e.guest.Host; render(); }
+        S.guestTimer = setTimeout(guestCheck, 2000);
+        return;
+      }
+      if (e && (e.status === 429 || e.status === 0 || !e.status)) { S.guestTimer = setTimeout(guestCheck, 5000); return; }
+      guestDone(e && e.code);
+    });
+  }
+  function guestDone(code) {
+    stopPolling();
+    if (S.guestTimer) clearTimeout(S.guestTimer);
+    S.guestTimer = null;
+    setKey('sessionStorage', 'pm-guest', null);
+    S.session = null; S.deck = []; S.layer = null; S.queue = [];
+    S.guestEnd = code === 'refused' || code === 'removed' || code === 'left' ? code : 'ended';
+    S.view = 'guestDone';
+    render(true);
+  }
+
   function startPolling() {
     stopPolling();
     var every = Math.max(1, Math.min(10, (S.cfg && S.cfg.PollSeconds) || 3));
@@ -2801,6 +2915,7 @@ var qrcode = function() {
       else if (S.view === 'lobby' || S.view === 'list') render();
       else { refreshHeader(); refreshActions(); }
     }).catch(function (e) {
+      if (GUEST) { if (e && (e.status === 410 || e.status === 403 || e.status === 404)) guestDone(e.code); return; }
       if (e && e.status === 404) { resetLocal(); showToast(t('sessionClosed')); }
     });
   }
@@ -2817,6 +2932,9 @@ var qrcode = function() {
       if (S.view === 'swipe' && !S.layer) render();
     } else if (ev.Type === 'heartbreak') {
       S.queue.push({ type: 'heartbreak', from: ev.From, title: ev.Title, item: ev.ItemId, line: heartbreakLine() });
+    } else if (ev.Type === 'guest' && amHost()) {
+      S.queue.push({ type: 'guestAsk', name: ev.From, id: ev.Message });
+      if (!S.layer) showQueued();
     } else if (ev.Type === 'sad') {
       S.queue.push({ type: 'sad', from: ev.From, title: ev.Title, item: ev.ItemId });
       if (!S.layer) showQueued();
@@ -3181,6 +3299,8 @@ var qrcode = function() {
 
   /* ---------------------------------------------------------------- views */
   function viewHtml() {
+    if (S.view === 'guestJoin' || S.view === 'guestWait' || S.view === 'guestDone') return viewGuest();
+    if (GUEST && (S.view === 'start' || S.view === 'lobby')) return viewGuest();
     if (S.view === 'start') return viewStart();
     if (S.view === 'lobby') return viewLobby();
     if (S.view === 'list') return viewList();
@@ -3287,6 +3407,58 @@ var qrcode = function() {
     return h;
   }
 
+  function viewGuest() {
+    var h = '<div class="sn-top"><span style="width:8px"></span><div class="sn-top-text"><h1>Popcorn Match</h1><p>' + esc(t('guestBadge')) + '</p></div></div><div class="sn-scroll" style="justify-content:center;text-align:center;align-items:center">';
+    h += '<div class="sn-dialog" style="background:#171A25;border:1px solid var(--sn-line)">';
+    if (S.view === 'guestJoin') {
+      h += '<span style="font-size:54px;line-height:1" aria-hidden="true">\ud83c\udf7f</span>' +
+        '<h2 class="sn-big" style="font-size:24px">' + esc(t('guestWelcome')) + '</h2>' +
+        '<p class="sn-help">' + esc(t('guestIntro')) + '</p>' +
+        '<label class="sn-label" for="sn-name" style="align-self:flex-start">' + esc(t('yourName')) + '</label>' +
+        '<input id="sn-name" class="sn-input sn-name" maxlength="24" autocomplete="nickname" placeholder="' + esc(t('guestNamePh')) + '" value="' + esc(S.form.name || '') + '" data-c="name">' +
+        '<button class="sn-primary" data-a="guestJoin"' + (S.busy ? ' disabled' : '') + '>' + esc(S.busy ? t('loading') : t('guestAsk')) + '</button>';
+    } else if (S.view === 'guestWait') {
+      h += '<span class="sn-wait-dot" aria-hidden="true"></span>' +
+        '<h2 class="sn-big" style="font-size:24px">' + esc(t('guestWaitTitle', { host: S.guestHost || '' })) + '</h2>' +
+        '<p class="sn-help">' + esc(t('guestWaitText', { host: S.guestHost || '' })) + '</p>' +
+        '<button class="sn-secondary" data-a="guestLeave">' + esc(t('cancel')) + '</button>';
+    } else {
+      var why = { refused: 'guestRefused', removed: 'guestRemoved', ended: 'guestEnded', left: 'guestLeft', bad: 'guestBadLink' }[S.guestEnd] || 'guestEnded';
+      h += '<span style="font-size:54px;line-height:1" aria-hidden="true">' + (S.guestEnd === 'ended' || S.guestEnd === 'left' ? '\ud83c\udf7f' : '\ud83d\udeaa') + '</span>' +
+        '<p class="sn-help" style="font-size:16px">' + esc(t(why)) + '</p>';
+    }
+    return h + '</div></div>';
+  }
+
+  function hhmm(iso) {
+    try { return new Date(iso).toLocaleTimeString(S.lang, { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; }
+  }
+  function guestLink(token) { return url('Guest') + '#' + token; }
+
+  // Host only: invite people without an account. The QR holds a one-hour invite; each guest
+  // still has to be let in by the host.
+  function guestsBox() {
+    var s = S.session;
+    if (!S.cfg || !S.cfg.EnableGuests || !amHost() || isSolo()) return '';
+    var h = '<div class="sn-box" style="align-items:center;text-align:center"><span class="sn-label" style="color:var(--sn-text);font-size:15px">' + esc(t('guestsTitle')) + '</span>';
+    var inv = S.guestInvite && s.GuestsOpen ? S.guestInvite : null;
+    if (inv) {
+      h += '<div style="background:#fff;border-radius:16px;padding:8px;line-height:0">' + qrSvg(guestLink(inv.token), 200) + '</div>' +
+        '<span class="sn-meta">' + esc(t('guestsUntil', { time: hhmm(inv.until) })) + '</span>';
+    } else if (s.GuestsOpen) {
+      h += '<p class="sn-meta">' + esc(t('guestsLost', { time: hhmm(s.GuestsUntil) })) + '</p>';
+    }
+    h += '<p class="sn-help">' + esc(t('guestsHelp')) + '</p>';
+    (s.PendingGuests || []).forEach(function (g) {
+      h += '<div class="sn-row" style="width:100%"><span style="flex:1;text-align:left">' + esc(g.Name) + ' <span class="sn-meta">· ' + esc(t('guestWaitingList')) + '</span></span>' +
+        '<button class="sn-chip-btn" data-a="guestYes" data-v="' + esc(g.Id) + '">' + esc(t('guestLetIn')) + '</button>' +
+        '<button class="sn-chip-btn" data-a="guestNo" data-v="' + esc(g.Id) + '">' + esc(t('guestNo')) + '</button></div>';
+    });
+    h += '<button class="sn-secondary" data-a="guestsOpen">' + esc(s.GuestsOpen ? t('guestsRenew') : t('guestsOpen')) + '</button>';
+    if (s.GuestsOpen) h += '<button class="sn-secondary" style="border:0" data-a="guestsClose">' + esc(t('guestsClose')) + '</button>';
+    return h + '</div>';
+  }
+
   function viewLobby() {
     var s = S.session;
     var h = '<div class="sn-top"><button class="sn-icon-btn" data-a="close" aria-label="' + esc(t('close')) + '">' + I.close + '</button>' +
@@ -3297,10 +3469,13 @@ var qrcode = function() {
       '<span class="sn-label">' + esc(t('sessionCode')) + '</span>' +
       '<span class="sn-code">' + esc(s.Code) + '</span><p class="sn-help">' + esc(t('scanHelp')) + '</p>' +
       '<button class="sn-secondary" data-a="share">' + esc(t('share')) + '</button></div>';
+    h += guestsBox();
     h += '<div class="sn-field"><span class="sn-label">' + esc(t('inGroup', { n: s.Participants.length })) + '</span>';
     s.Participants.forEach(function (p, i) {
       h += '<div class="sn-row">' + avatar(p, i) + '<span style="flex:1">' + esc(p.Name) + (p.IsMe ? ' (' + esc(t('you')) + ')' : '') + '</span>' +
-        (p.IsHost ? '<span class="sn-meta">' + esc(t('host')) + '</span>' : '') + '</div>';
+        (p.IsHost ? '<span class="sn-meta">' + esc(t('host')) + '</span>' : '') +
+        (p.IsGuest ? '<span class="sn-meta">' + esc(t('guestBadge')) + '</span>' : '') +
+        (p.IsGuest && amHost() ? '<button class="sn-chip-btn" data-a="guestRemove" data-v="' + esc(p.Name) + '">' + esc(t('guestRemove')) + '</button>' : '') + '</div>';
     });
     h += '<p class="sn-meta">' + esc(t('waiting')) + '</p></div></div>';
     h += '<div class="sn-bottom"><button class="sn-primary" data-a="toSwipe">' + esc(t('startSwiping')) + '</button></div>';
@@ -3544,9 +3719,9 @@ var qrcode = function() {
       };
       return '<div class="sn-layer" data-a="closeLayer"><div class="sn-sheet" data-stop><div class="sn-grabber" aria-hidden="true"></div>' +
         '<h2 style="font-size:21px">' + esc(t('menu')) + '</h2><div class="sn-list">' +
-        opt('restartDeck', t('restartDeck'), isSolo() ? t('restartDeckHelpSolo') : t('restartDeckHelp')) +
-        (isSolo() ? '' : opt('showLobby', t('showCode'), S.session.Code)) +
-        (amHost() || isSolo() ? opt('askEnd', t('endForAll'), t('endForAllHelp')) : opt('endSession', t('leaveSession'), t('leaveHelp'))) +
+        (GUEST ? '' : opt('restartDeck', t('restartDeck'), isSolo() ? t('restartDeckHelpSolo') : t('restartDeckHelp'))) +
+        (isSolo() || GUEST ? '' : opt('showLobby', t('showCode'), S.session.Code)) +
+        (amHost() || isSolo() ? opt('askEnd', t('endForAll'), t('endForAllHelp')) : opt('endSession', t('leaveSession'), GUEST ? t('guestLeaveHelp') : t('leaveHelp'))) +
         '</div><button class="sn-secondary" style="border:0" data-a="closeLayer" data-autofocus>' + esc(t('cancel')) + '</button></div></div>';
     }
     if (L.type === 'scanHow') {
@@ -3602,9 +3777,10 @@ var qrcode = function() {
         '<div class="sn-match-poster">' + poster(c.Id) + '</div>' +
         '<strong style="font-size:18px">' + esc(c.Title) + '</strong><span class="sn-meta">' + esc(meta(c)) + '</span>' +
         '<div style="width:100%;display:flex;flex-direction:column;gap:10px;margin-top:auto">' +
-        '<button class="sn-primary" data-a="devices" data-autofocus>' + I.tv + esc(t('playOn')) + '</button>' +
+        (GUEST ? '<p class="sn-help" style="text-align:center">' + esc(t('guestNoPlay')) + '</p>' :
+        '<button class="sn-primary" data-a="devices" data-autofocus>' + I.tv + esc(t('playOn')) + '</button>') +
         (L.near && !L.near.Mine ? '<button class="sn-secondary" style="border-color:var(--sn-accent);color:var(--sn-accent-text)" data-a="nearLike" data-v="' + esc(c.Id) + '">' + esc(t('meToo')) + '</button>' : '') +
-        '<button class="sn-secondary" data-a="watchHere">' + esc(t('watchHere')) + '</button>' +
+        (GUEST ? '' : '<button class="sn-secondary" data-a="watchHere">' + esc(t('watchHere')) + '</button>') +
         '<button class="sn-secondary" style="border:0" data-a="closeLayer">' + esc(S.view === 'list' || S.view === 'near' ? t('backToList') : t('keepSwiping')) + '</button>' +
         '</div></div>';
     }
@@ -3620,6 +3796,14 @@ var qrcode = function() {
         '<h2 style="font-size:21px">' + esc(t('devicesTitle')) + '</h2><span class="sn-meta">' + esc(c.Title) + '</span>' +
         '<div class="sn-list">' + body + '</div>' +
         '<button class="sn-secondary" style="border:0" data-a="closeLayer" data-autofocus>' + esc(t('cancel')) + '</button></div></div>';
+    }
+    if (L.type === 'guestAsk') {
+      return '<div class="sn-layer center"><div class="sn-dialog" role="alertdialog" style="background:#171A25;border:1px solid var(--sn-accent)">' +
+        '<span style="font-size:48px;line-height:1" aria-hidden="true">\ud83d\udc4b</span>' +
+        '<h2 class="sn-big" style="font-size:24px">' + esc(t('guestAskTitle', { name: L.name })) + '</h2>' +
+        '<p class="sn-help">' + esc(t('guestAskText')) + '</p>' +
+        '<button class="sn-primary" data-a="guestYes" data-v="' + esc(L.id) + '" data-autofocus>' + esc(t('guestLetIn')) + '</button>' +
+        '<button class="sn-secondary" data-a="guestNo" data-v="' + esc(L.id) + '">' + esc(t('guestNo')) + '</button></div></div>';
     }
     if (L.type === 'sad') {
       return '<div class="sn-layer center"><div class="sn-dialog pink" role="alertdialog">' +
@@ -3708,6 +3892,7 @@ var qrcode = function() {
     // Clicks inside a sheet must not close it through the backdrop.
     if (el.classList.contains('sn-layer') && e.target.closest('[data-stop]')) return;
     var a = el.getAttribute('data-a'), v = el.getAttribute('data-v');
+    if (GUEST && !GUEST_ALLOWED[a]) return;
     var i = currentIndex(), entry = i >= 0 ? S.deck[i] : null;
     switch (a) {
       case 'close': close(); break;
@@ -3785,6 +3970,30 @@ var qrcode = function() {
         break;
       }
       case 'rethink': S.layer = null; render(); if (v) voteItem(v, 'like', t('meTooDone')); setTimeout(function () { if (!S.layer) showQueued(); }, 300); break;
+      case 'guestsOpen':
+        api('Sessions/' + S.session.Code + '/Guests/Open', 'POST').then(function (r) {
+          S.guestInvite = { token: r.Invite, until: r.Until };
+          S.session.GuestsOpen = true; S.session.GuestsUntil = r.Until;
+          render();
+        }).catch(function () { showToast(t('guestErr')); });
+        break;
+      case 'guestsClose':
+        api('Sessions/' + S.session.Code + '/Guests/Close', 'POST').then(function () {
+          S.guestInvite = null; S.session.GuestsOpen = false; S.session.PendingGuests = []; render();
+        }).catch(function () { showToast(t('guestErr')); });
+        break;
+      case 'guestYes':
+      case 'guestNo':
+        if (S.layer && S.layer.type === 'guestAsk') { S.layer = null; render(); setTimeout(function () { if (!S.layer) showQueued(); }, 300); }
+        api('Sessions/' + S.session.Code + '/Guests/' + encodeURIComponent(v) + '?accept=' + (a === 'guestYes'), 'POST')
+          .then(function () { S.session.PendingGuests = (S.session.PendingGuests || []).filter(function (g) { return g.Id !== v; }); pollOnce(); render(); })
+          .catch(function () { showToast(t('guestErr')); pollOnce(); });
+        break;
+      case 'guestRemove':
+        api('Sessions/' + S.session.Code + '/Guests/Remove?name=' + encodeURIComponent(v), 'POST').then(pollOnce).catch(function () { showToast(t('guestErr')); });
+        break;
+      case 'guestJoin': guestJoin(); break;
+      case 'guestLeave': endSession(); break;
       case 'nearLike': if (S.layer) { S.layer = null; render(); } voteItem(v, 'like', t('meTooDone')); break;
       default: break;
     }
@@ -3954,6 +4163,17 @@ var qrcode = function() {
     if (placed || placing) return;
     placing = true; tries = 0;
     safe(tryPlace);
+  }
+
+  if (GUEST) {
+    // Guest page: no Jellyfin interface here, just the session.
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && S.poll) pollOnce(); });
+    // A new invite opened in the same tab.
+    window.addEventListener('hashchange', function () {
+      if (/^#[A-Za-z0-9_-]{43}$/.test(location.hash) && !S.session && !guestSecret()) safe(guestStart);
+    });
+    safe(guestStart);
+    return;
   }
 
   window.addEventListener('hashchange', function () {

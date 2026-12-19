@@ -78,6 +78,19 @@
                     </select>
                 </div>
 
+                <h3 class="sectionTitle" data-sn="sectionGuests"></h3>
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label class="emby-checkbox-label">
+                        <input is="emby-checkbox" type="checkbox" id="snGuests">
+                        <span data-sn="guests"></span>
+                    </label>
+                    <div class="fieldDescription checkboxFieldDescription" data-sn="guestsHelp"></div>
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="snMaxGuests" data-sn="maxGuests"></label>
+                    <input is="emby-input" type="number" id="snMaxGuests" min="1" max="10">
+                </div>
+
                 <h3 class="sectionTitle" data-sn="sectionDeck"></h3>
                 <div class="inputContainer">
                     <label class="inputLabel inputLabelUnfocused" for="snDeck" data-sn="deck"></label>
@@ -151,6 +164,10 @@ document.head.appendChild(s);</pre>
                     languageHelp: 'Automatica usa la lingua dell\u2019app di ciascun utente: italiano se \u00e8 italiano, altrimenti inglese.',
                     iface: 'Mostra Popcorn Match nell\u2019interfaccia di Jellyfin',
                     ifaceHelp: 'Se la togli, il pulsante sparisce da tutti i dispositivi, app per telefono comprese, dopo aver ricaricato Jellyfin. Utile se un\u2019app d\u00e0 problemi. Su un solo browser puoi spegnerlo aprendo Jellyfin con ?popcornmatch=off alla fine dell\u2019indirizzo.',
+                    sectionGuests: 'Ospiti senza account',
+                    guests: 'Permetti agli host di invitare ospiti senza account Jellyfin',
+                    guestsHelp: 'Spento di default. Chi crea una serata pu\u00f2 mostrare un QR per ospiti, valido un\u2019ora; ogni ospite va fatto entrare a mano dall\u2019host. Un ospite pu\u00f2 solo fare swipe in quella serata: niente libreria, niente riproduzione, niente liste, nessun accesso a Jellyfin. Spegnendo questa opzione gli ospiti vengono esclusi subito.',
+                    maxGuests: 'Numero massimo di ospiti per serata (1-10)',
                     sectionModes: 'Modalit\u00e0',
                     solo: 'Permetti la modalit\u00e0 da solo',
                     super: 'Permetti il super mi piace',
@@ -191,6 +208,10 @@ document.head.appendChild(s);</pre>
                     languageHelp: 'Automatic follows each user\u2019s app language: Italian when it is Italian, English otherwise.',
                     iface: 'Show Popcorn Match in Jellyfin\u2019s interface',
                     ifaceHelp: 'Turn it off and the button disappears from every device, phone apps included, once Jellyfin is reloaded. Handy if an app misbehaves. On a single browser you can switch it off by opening Jellyfin with ?popcornmatch=off at the end of the address.',
+                    sectionGuests: 'Guests without an account',
+                    guests: 'Let hosts invite guests without a Jellyfin account',
+                    guestsHelp: 'Off by default. A host can show a guest QR, valid for one hour; each guest must be let in by the host. A guest can only swipe in that session: no library, no playback, no lists, no access to Jellyfin. Turning this off shuts guests out at once.',
+                    maxGuests: 'Most guests per session (1-10)',
                     sectionModes: 'Modes',
                     solo: 'Allow solo mode',
                     super: 'Allow super likes',
@@ -263,6 +284,8 @@ document.head.appendChild(s);</pre>
                 ApiClient.getPluginConfiguration(pluginId).then(function (c) {
                     set('snLanguage', c.Language || 'auto');
                     set('snInterface', c.EnableInterface !== false);
+                    set('snGuests', !!c.EnableGuests);
+                    page.querySelector('#snMaxGuests').value = c.MaxGuestsPerSession || 4;
                     set('snSolo', c.EnableSoloMode);
                     set('snSuper', c.EnableSuperLike);
                     set('snSuperCount', c.SuperLikesPerSession);
@@ -290,6 +313,8 @@ document.head.appendChild(s);</pre>
                 ApiClient.getPluginConfiguration(pluginId).then(function (c) {
                     c.Language = page.querySelector('#snLanguage').value;
                     c.EnableInterface = page.querySelector('#snInterface').checked;
+                    c.EnableGuests = page.querySelector('#snGuests').checked;
+                    c.MaxGuestsPerSession = Math.max(1, Math.min(10, num('snMaxGuests', 4)));
                     c.EnableSoloMode = page.querySelector('#snSolo').checked;
                     c.EnableSuperLike = page.querySelector('#snSuper').checked;
                     c.SuperLikesPerSession = Math.max(0, Math.min(10, num('snSuperCount', 1)));

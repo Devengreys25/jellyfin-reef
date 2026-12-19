@@ -31,6 +31,10 @@ public class SessionStore
 
     private readonly ConcurrentDictionary<string, SwipeSession> _sessions = new(StringComparer.OrdinalIgnoreCase);
 
+    // Guests: hash of an invite or of a guest secret -> session code. Tokens themselves are never kept.
+    private readonly ConcurrentDictionary<string, string> _invites = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, string> _guests = new(StringComparer.Ordinal);
+
     private static PluginConfiguration Config => Plugin.Instance?.Configuration ?? new PluginConfiguration();
 
     /// <summary>Creates a session and makes the caller its host.</summary>
@@ -67,7 +71,143 @@ public class SessionStore
 
     /// <summary>Removes a session.</summary>
     /// <param name="code">The code.</param>
-    public void Remove(string code) => _sessions.TryRemove(code, out _);
+    public void Remove(string code)
+    {
+        _sessions.TryRemove(code, out _);
+        DropGuestLinks();
+    }
+
+    /// <summary>Opens (or renews) the guest invite of a session. Host only.</summary>
+    /// <param name="session">The session.</param>
+    /// <param name="pid">Caller.</param>
+    /// <returns>The invite, or null if not allowed.</returns>
+    public GuestInviteDto? OpenGuests(SwipeSession session, string pid)
+    {
+        if (!Config.EnableGuests)
+        {
+            return null;
+        }
+
+        var token = GuestGate.NewToken();
+        var hash = GuestGate.Hash(token)!;
+        var until = session.OpenGuests(pid, hash, TimeSpan.FromMinutes(60), out var oldHash);
+        if (until is null)
+        {
+            return null;
+        }
+
+        if (oldHash is not null)
+        {
+            _invites.TryRemove(oldHash, out _);
+        }
+
+        _invites[hash] = session.Code;
+        return new GuestInviteDto { Invite = token, Until = until.Value };
+    }
+
+    /// <summary>Closes the guest invite. Guests already in stay.</summary>
+    /// <param name="session">The session.</param>
+    /// <param name="pid">Caller.</param>
+    /// <returns>False if not the host.</returns>
+    public bool CloseGuests(SwipeSession session, string pid)
+    {
+        var old = session.CloseGuests(pid);
+        if (old is null)
+        {
+            return false;
+        }
+
+        if (old.Length > 0)
+        {
+            _invites.TryRemove(old, out _);
+        }
+
+        return true;
+    }
+
+    /// <summary>A guest asks to join with an invite. Every failure looks the same from outside.</summary>
+    /// <param name="invite">Invite token.</param>
+    /// <param name="name">Guest name.</param>
+    /// <returns>The guest's secret and the host's name, or null.</returns>
+    public GuestJoinResultDto? RequestGuest(string? invite, string? name)
+    {
+        Cleanup();
+        var hash = GuestGate.Hash(invite);
+        var clean = GuestGate.CleanName(name);
+        if (hash is null || clean is null || !Config.EnableGuests
+            || !_invites.TryGetValue(hash, out var code) || !_sessions.TryGetValue(code, out var session))
+        {
+            return null;
+        }
+
+        var secret = GuestGate.NewToken();
+        var secretHash = GuestGate.Hash(secret)!;
+        var host = session.RequestGuest(hash, secretHash, clean, Math.Clamp(Config.MaxGuestsPerSession, 1, 10));
+        if (host is null)
+        {
+            return null;
+        }
+
+        _guests[secretHash] = session.Code;
+        return new GuestJoinResultDto { Secret = secret, Host = host };
+    }
+
+    /// <summary>Finds the session of a guest from the secret they sent.</summary>
+    /// <param name="secret">The secret.</param>
+    /// <param name="pid">The guest's participant id.</param>
+    /// <returns>The session, or null.</returns>
+    public SwipeSession? FindGuest(string? secret, out string pid)
+    {
+        pid = string.Empty;
+        var hash = GuestGate.Hash(secret);
+        if (hash is null || !_guests.TryGetValue(hash, out var code))
+        {
+            return null;
+        }
+
+        pid = SwipeSession.GuestPid(hash);
+        return Get(code);
+    }
+
+    /// <summary>Checks a guest secret, also for sessions that are over.</summary>
+    /// <param name="secret">The secret.</param>
+    /// <returns>True if the secret was ever handed out and is still remembered.</returns>
+    public bool KnowsGuest(string? secret)
+    {
+        var hash = GuestGate.Hash(secret);
+        return hash is not null && _guests.ContainsKey(hash);
+    }
+
+    /// <summary>Forgets a guest (they left or were sent away).</summary>
+    /// <param name="secret">The secret.</param>
+    public void ForgetGuest(string? secret)
+    {
+        var hash = GuestGate.Hash(secret);
+        if (hash is not null)
+        {
+            _guests.TryRemove(hash, out _);
+        }
+    }
+
+    private void DropGuestLinks()
+    {
+        foreach (var pair in _invites)
+        {
+            if (!_sessions.TryGetValue(pair.Value, out var s) || !s.InviteIs(pair.Key))
+            {
+                _invites.TryRemove(pair.Key, out _);
+            }
+        }
+
+        // Guests of a finished session are remembered for a while, so they can be told it ended.
+        foreach (var pair in _guests)
+        {
+            if (!_sessions.ContainsKey(pair.Value) && _guests.Count > 200)
+            {
+                _guests.TryRemove(pair.Key, out _);
+            }
+        }
+    }
 
     private void Cleanup()
     {
@@ -79,6 +219,8 @@ public class SessionStore
                 _sessions.TryRemove(pair.Key, out _);
             }
         }
+
+        DropGuestLinks();
     }
 
     private string NewCode()
@@ -109,6 +251,11 @@ public class SwipeSession
     private readonly Dictionary<string, Participant> _participants = new(StringComparer.Ordinal);
     private readonly List<Guid> _matches = new();
     private readonly Dictionary<Guid, CardDto> _cards;
+    private readonly Dictionary<string, PendingGuest> _pending = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _refused = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _removed = new(StringComparer.Ordinal);
+    private string? _inviteHash;
+    private DateTime _inviteUntil;
     private long _seq;
 
     /// <summary>Initializes a new instance of the <see cref="SwipeSession"/> class.</summary>
@@ -232,26 +379,213 @@ public class SwipeSession
                 return false;
             }
 
-            // Same Jellyfin profile on several phones: keep the names apart.
-            name = string.IsNullOrWhiteSpace(name) ? "?" : name.Trim();
-            if (name.Length > 24)
+            AddLocked(pid, userId, name, superLikes, false);
+            return true;
+        }
+    }
+
+    /// <summary>The participant id of a guest, from the hash of their secret.</summary>
+    /// <param name="secretHash">Hash of the secret.</param>
+    /// <returns>The id.</returns>
+    public static string GuestPid(string secretHash) => "guest:" + secretHash;
+
+    /// <summary>Checks whether this is the current, unexpired invite.</summary>
+    /// <param name="inviteHash">Hash of the invite.</param>
+    /// <returns>True if so.</returns>
+    public bool InviteIs(string inviteHash)
+    {
+        lock (_lock)
+        {
+            return _inviteHash is not null && DateTime.UtcNow < _inviteUntil
+                && CryptographicOperations.FixedTimeEquals(
+                    System.Text.Encoding.ASCII.GetBytes(_inviteHash),
+                    System.Text.Encoding.ASCII.GetBytes(inviteHash));
+        }
+    }
+
+    /// <summary>Opens or renews the guest invite. Host only, group sessions only.</summary>
+    /// <param name="pid">Caller.</param>
+    /// <param name="inviteHash">Hash of the new invite.</param>
+    /// <param name="ttl">How long it works.</param>
+    /// <param name="oldHash">The invite it replaces, if any.</param>
+    /// <returns>When it stops working, or null if not allowed.</returns>
+    public DateTime? OpenGuests(string pid, string inviteHash, TimeSpan ttl, out string? oldHash)
+    {
+        lock (_lock)
+        {
+            oldHash = null;
+            if (Solo || pid != HostId)
             {
-                name = name[..24];
+                return null;
             }
 
-            var unique = name;
-            for (var n = 2; _participants.Values.Any(p => string.Equals(p.Name, unique, StringComparison.OrdinalIgnoreCase)); n++)
+            oldHash = _inviteHash;
+            _inviteHash = inviteHash;
+            _inviteUntil = DateTime.UtcNow + ttl;
+            return _inviteUntil;
+        }
+    }
+
+    /// <summary>Closes the guest invite and turns away anyone still waiting. Host only.</summary>
+    /// <param name="pid">Caller.</param>
+    /// <returns>The old invite hash ("" if none), or null if not the host.</returns>
+    public string? CloseGuests(string pid)
+    {
+        lock (_lock)
+        {
+            if (pid != HostId)
             {
-                unique = name + " " + n;
+                return null;
             }
 
-            _participants[pid] = new Participant(pid, userId, unique, Math.Max(0, superLikes));
-            foreach (var other in _participants.Values.Where(p => p.Id != pid))
+            var old = _inviteHash ?? string.Empty;
+            _inviteHash = null;
+            foreach (var p in _pending.Values)
             {
-                AddEvent(other, "joined", null, unique, null);
+                _refused.Add(GuestPid(p.SecretHash));
+            }
+
+            _pending.Clear();
+            return old;
+        }
+    }
+
+    /// <summary>Records a guest's request to join; the host decides.</summary>
+    /// <param name="inviteHash">Hash of the invite used.</param>
+    /// <param name="secretHash">Hash of the guest's secret.</param>
+    /// <param name="name">Guest name, already cleaned.</param>
+    /// <param name="maxGuests">Most guests allowed.</param>
+    /// <returns>The host's name, or null if refused.</returns>
+    public string? RequestGuest(string inviteHash, string secretHash, string name, int maxGuests)
+    {
+        lock (_lock)
+        {
+            if (Solo || _inviteHash is null || DateTime.UtcNow >= _inviteUntil || _inviteHash != inviteHash)
+            {
+                return null;
+            }
+
+            var guests = _participants.Values.Count(p => p.IsGuest);
+            if (guests + _pending.Count >= maxGuests || _pending.Count >= 5
+                || !_participants.TryGetValue(HostId, out var host))
+            {
+                return null;
+            }
+
+            var id = GuestGate.NewToken()[..16];
+            _pending[id] = new PendingGuest(secretHash, name);
+            AddEvent(host, "guest", null, name, id);
+            return host.Name;
+        }
+    }
+
+    /// <summary>The host lets a guest in, or not.</summary>
+    /// <param name="pid">Caller (must be the host).</param>
+    /// <param name="requestId">The request.</param>
+    /// <param name="accept">True to let them in.</param>
+    /// <param name="maxGuests">Most guests allowed.</param>
+    /// <returns>False if not allowed or unknown.</returns>
+    public bool DecideGuest(string pid, string requestId, bool accept, int maxGuests)
+    {
+        lock (_lock)
+        {
+            if (pid != HostId || !_pending.Remove(requestId, out var req))
+            {
+                return false;
+            }
+
+            var gpid = GuestPid(req.SecretHash);
+            if (!accept || _participants.Values.Count(p => p.IsGuest) >= maxGuests)
+            {
+                _refused.Add(gpid);
+                return accept ? false : true;
+            }
+
+            AddLocked(gpid, Guid.Empty, req.Name, Config.SuperLikesPerSession, true);
+            return true;
+        }
+    }
+
+    /// <summary>The host sends a guest away.</summary>
+    /// <param name="pid">Caller (must be the host).</param>
+    /// <param name="name">The guest's name.</param>
+    /// <returns>False if not allowed or not a guest.</returns>
+    public bool RemoveGuest(string pid, string name)
+    {
+        lock (_lock)
+        {
+            if (pid != HostId)
+            {
+                return false;
+            }
+
+            var guest = _participants.Values.FirstOrDefault(p => p.IsGuest && string.Equals(p.Name, name, StringComparison.Ordinal));
+            if (guest is null)
+            {
+                return false;
+            }
+
+            _participants.Remove(guest.Id);
+            _removed.Add(guest.Id);
+            foreach (var other in _participants.Values)
+            {
+                AddEvent(other, "left", null, guest.Name, null);
             }
 
             return true;
+        }
+    }
+
+    /// <summary>Where a guest stands: "in", "waiting", "refused" or "removed".</summary>
+    /// <param name="gpid">The guest's participant id.</param>
+    /// <returns>The status.</returns>
+    public string GuestStatus(string gpid)
+    {
+        lock (_lock)
+        {
+            if (_participants.ContainsKey(gpid))
+            {
+                return "in";
+            }
+
+            if (_pending.Values.Any(p => GuestPid(p.SecretHash) == gpid))
+            {
+                return "waiting";
+            }
+
+            return _removed.Contains(gpid) ? "removed" : "refused";
+        }
+    }
+
+    /// <summary>The host's name.</summary>
+    /// <returns>The name.</returns>
+    public string HostName()
+    {
+        lock (_lock)
+        {
+            return _participants.TryGetValue(HostId, out var h) ? h.Name : string.Empty;
+        }
+    }
+
+    private void AddLocked(string pid, Guid userId, string name, int superLikes, bool isGuest)
+    {
+        // Same Jellyfin profile on several phones: keep the names apart.
+        name = string.IsNullOrWhiteSpace(name) ? "?" : name.Trim();
+        if (name.Length > 24)
+        {
+            name = name[..24];
+        }
+
+        var unique = name;
+        for (var n = 2; _participants.Values.Any(p => string.Equals(p.Name, unique, StringComparison.OrdinalIgnoreCase)); n++)
+        {
+            unique = name + " " + n;
+        }
+
+        _participants[pid] = new Participant(pid, userId, unique, Math.Max(0, superLikes)) { IsGuest = isGuest };
+        foreach (var other in _participants.Values.Where(p => p.Id != pid))
+        {
+            AddEvent(other, "joined", null, unique, null);
         }
     }
 
@@ -518,9 +852,11 @@ public class SwipeSession
             }
 
             var showLikes = Config.ShowOthersLikeCount;
+            var isHost = pid == HostId;
             var state = new SessionStateDto
             {
-                Code = Code,
+                // A guest never sees the join code or anyone's Jellyfin user id.
+                Code = me.IsGuest ? string.Empty : Code,
                 Mode = Solo ? "solo" : "group",
                 Filters = Filters,
                 DeckSize = Deck.Count,
@@ -530,14 +866,18 @@ public class SwipeSession
                 LastSeq = _seq,
                 Participants = _participants.Values.Select(p => new ParticipantDto
                 {
-                    UserId = p.UserId,
+                    UserId = me.IsGuest ? Guid.Empty : p.UserId,
                     Name = p.Name,
                     IsMe = p.Id == pid,
                     IsHost = p.Id == HostId,
+                    IsGuest = p.IsGuest,
                     Voted = p.Votes.Count,
                     Likes = p.Id == pid || showLikes ? p.Votes.Values.Count(v => v.Kind != VoteKind.Nope) : null
                 }).ToList(),
-                Events = me.Events.Where(e => e.Seq > since).ToList()
+                Events = me.Events.Where(e => e.Seq > since).ToList(),
+                GuestsOpen = isHost && _inviteHash is not null && DateTime.UtcNow < _inviteUntil,
+                GuestsUntil = isHost && _inviteHash is not null ? _inviteUntil : null,
+                PendingGuests = isHost ? _pending.Select(p => new GuestRequestDto { Id = p.Key, Name = p.Value.Name }).ToList() : new List<GuestRequestDto>()
             };
 
             return state;
@@ -620,6 +960,8 @@ public class SwipeSession
 
     private sealed record VoteEntry(VoteKind Kind, string? Message);
 
+    private sealed record PendingGuest(string SecretHash, string Name);
+
     private sealed class Participant
     {
         public Participant(string id, Guid userId, string name, int superLikes)
@@ -643,5 +985,7 @@ public class SwipeSession
         public List<Guid> History { get; } = new();
 
         public List<SwipeEventDto> Events { get; } = new();
+
+        public bool IsGuest { get; init; }
     }
 }

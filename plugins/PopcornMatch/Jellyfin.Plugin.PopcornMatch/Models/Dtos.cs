@@ -178,6 +178,9 @@ public class ParticipantDto
 
     /// <summary>Gets or sets a value indicating whether they created the session.</summary>
     public bool IsHost { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether this is a guest without an account.</summary>
+    public bool IsGuest { get; set; }
 }
 
 /// <summary>Something that happened, for the polling client.</summary>
@@ -234,6 +237,68 @@ public class SessionStateDto
 
     /// <summary>Gets or sets the last event sequence number.</summary>
     public long LastSeq { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether guests can ask to join (host only).</summary>
+    public bool GuestsOpen { get; set; }
+
+    /// <summary>Gets or sets when the guest invite stops working (host only).</summary>
+    public DateTime? GuestsUntil { get; set; }
+
+    /// <summary>Gets or sets the guests waiting for the host's answer (host only).</summary>
+    public List<GuestRequestDto> PendingGuests { get; set; } = new();
+}
+
+/// <summary>A guest asking to join.</summary>
+public class GuestRequestDto
+{
+    /// <summary>Gets or sets the request id.</summary>
+    public string Id { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the name the guest typed.</summary>
+    public string Name { get; set; } = string.Empty;
+}
+
+/// <summary>Answer to POST PopcornMatch/Sessions/{code}/Guests/Open.</summary>
+public class GuestInviteDto
+{
+    /// <summary>Gets or sets the invite token. It goes after # in the link, so it never reaches server logs.</summary>
+    public string Invite { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets when it stops working.</summary>
+    public DateTime Until { get; set; }
+}
+
+/// <summary>Body of POST PopcornMatch/Guest/Join.</summary>
+public class GuestJoinRequest
+{
+    /// <summary>Gets or sets the invite token from the link.</summary>
+    public string? Invite { get; set; }
+
+    /// <summary>Gets or sets the guest's name.</summary>
+    public string? Name { get; set; }
+}
+
+/// <summary>Answer to POST PopcornMatch/Guest/Join.</summary>
+public class GuestJoinResultDto
+{
+    /// <summary>Gets or sets the guest's secret, sent back in the X-PopcornMatch-Guest header.</summary>
+    public string Secret { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the host's name.</summary>
+    public string Host { get; set; } = string.Empty;
+}
+
+/// <summary>Answer to GET PopcornMatch/Guest/State.</summary>
+public class GuestStateDto
+{
+    /// <summary>Gets or sets "waiting", "in", "refused", "removed" or "ended".</summary>
+    public string Status { get; set; } = "ended";
+
+    /// <summary>Gets or sets the host's name.</summary>
+    public string? Host { get; set; }
+
+    /// <summary>Gets or sets the session, once the guest is in.</summary>
+    public SessionStateDto? State { get; set; }
 }
 
 /// <summary>Answer to a vote.</summary>
@@ -281,6 +346,9 @@ public class DeviceDto
 /// <summary>Settings the web client needs.</summary>
 public class ClientConfigDto
 {
+    /// <summary>Gets or sets a value indicating whether hosts may invite guests without an account.</summary>
+    public bool EnableGuests { get; set; }
+
     /// <summary>Gets or sets "auto", "it" or "en".</summary>
     public string Language { get; set; } = "auto";
 
