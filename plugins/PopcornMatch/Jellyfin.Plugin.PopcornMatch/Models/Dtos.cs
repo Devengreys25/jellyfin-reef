@@ -241,6 +241,9 @@ public class SessionStateDto
     /// <summary>Gets or sets the wheel of fortune, while one is on.</summary>
     public WheelDto? Wheel { get; set; }
 
+    /// <summary>Gets or sets the head-to-head tournament, while one is on.</summary>
+    public TourneyDto? Tourney { get; set; }
+
     /// <summary>Gets or sets a value indicating whether guests can ask to join (host only).</summary>
     public bool GuestsOpen { get; set; }
 
@@ -276,6 +279,78 @@ public class WheelDto
     public string StartedBy { get; set; } = string.Empty;
 }
 
+/// <summary>Head-to-head tournament between the matches: everyone votes each duel.</summary>
+public class TourneyDto
+{
+    /// <summary>Gets or sets the tournament id.</summary>
+    public int Id { get; set; }
+
+    /// <summary>Gets or sets the number of the current duel (goes up by one each time).</summary>
+    public int Duel { get; set; }
+
+    /// <summary>Gets or sets how many titles are still in this round (2 = final).</summary>
+    public int InRound { get; set; }
+
+    /// <summary>Gets or sets the left title of the current duel.</summary>
+    public CardDto? Left { get; set; }
+
+    /// <summary>Gets or sets the right title of the current duel.</summary>
+    public CardDto? Right { get; set; }
+
+    /// <summary>Gets or sets who has voted this duel.</summary>
+    public List<string> Voted { get; set; } = new();
+
+    /// <summary>Gets or sets who still has to vote.</summary>
+    public List<string> Waiting { get; set; } = new();
+
+    /// <summary>Gets or sets the caller's vote in this duel: 0 left, 1 right, -1 none.</summary>
+    public int MyVote { get; set; } = -1;
+
+    /// <summary>Gets or sets the duel just decided.</summary>
+    public DuelResultDto? Last { get; set; }
+
+    /// <summary>Gets or sets the winner of the tournament, once decided.</summary>
+    public CardDto? Champion { get; set; }
+
+    /// <summary>Gets or sets who started it.</summary>
+    public string StartedBy { get; set; } = string.Empty;
+}
+
+/// <summary>How a duel ended.</summary>
+public class DuelResultDto
+{
+    /// <summary>Gets or sets the duel number.</summary>
+    public int Duel { get; set; }
+
+    /// <summary>Gets or sets the winning title.</summary>
+    public CardDto? Winner { get; set; }
+
+    /// <summary>Gets or sets the losing title.</summary>
+    public CardDto? Loser { get; set; }
+
+    /// <summary>Gets or sets the winner's votes.</summary>
+    public int For { get; set; }
+
+    /// <summary>Gets or sets the loser's votes.</summary>
+    public int Against { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether it was a tie settled by luck.</summary>
+    public bool Tie { get; set; }
+}
+
+/// <summary>Body of POST PopcornMatch/Sessions/{code}/Tourney/Vote.</summary>
+public class TourneyVoteRequest
+{
+    /// <summary>Gets or sets the tournament id.</summary>
+    public int Id { get; set; }
+
+    /// <summary>Gets or sets the duel number.</summary>
+    public int Duel { get; set; }
+
+    /// <summary>Gets or sets the side: 0 left, 1 right.</summary>
+    public int Side { get; set; }
+}
+
 /// <summary>The big-screen view of a session (read only, for a TV).</summary>
 public class BoardDto
 {
@@ -302,6 +377,9 @@ public class BoardDto
 
     /// <summary>Gets or sets a value indicating whether everyone has finished the deck.</summary>
     public bool AllDone { get; set; }
+
+    /// <summary>Gets or sets the tournament, if one is on.</summary>
+    public TourneyDto? Tourney { get; set; }
 }
 
 /// <summary>Body of POST PopcornMatch/Sessions/{code}/Wheel/Push.</summary>

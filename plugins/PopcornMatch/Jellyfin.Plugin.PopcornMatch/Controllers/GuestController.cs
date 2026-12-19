@@ -272,6 +272,27 @@ public class GuestController : ControllerBase
         return sent.Value;
     }
 
+    /// <summary>The guest's vote in the current duel of the tournament.</summary>
+    /// <param name="request">Tournament, duel and side.</param>
+    /// <returns>The tournament.</returns>
+    [HttpPost("TourneyVote")]
+    [RequestSizeLimit(512)]
+    public ActionResult<TourneyDto> TourneyVote([FromBody] TourneyVoteRequest request)
+    {
+        if (!Check(out var session, out var pid, out var fail))
+        {
+            return Failure(fail);
+        }
+
+        var tourney = session!.VoteTourney(pid, request.Id, request.Duel, request.Side);
+        if (tourney is null)
+        {
+            return BadRequest("tourney_refused");
+        }
+
+        return tourney;
+    }
+
     /// <summary>Gives the wheel the guest's push.</summary>
     /// <param name="request">Wheel and strength.</param>
     /// <returns>The wheel.</returns>

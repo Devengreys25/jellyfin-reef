@@ -304,6 +304,8 @@ public class SwipeSession
     private int _allDoneRound = -1;
     private Wheel? _wheel;
     private int _wheelSeq;
+    private Tourney? _tourney;
+    private int _tourneySeq;
     private string? _inviteHash;
     private DateTime _inviteUntil;
     private long _seq;
@@ -808,6 +810,171 @@ public class SwipeSession
         };
     }
 
+    /// <summary>Starts a head-to-head tournament between the matches (at least 2, at most 16).</summary>
+    /// <param name="pid">Caller.</param>
+    /// <returns>The tournament, or null if not possible.</returns>
+    public TourneyDto? StartTourney(string pid)
+    {
+        lock (_lock)
+        {
+            if (Solo || !_participants.TryGetValue(pid, out var me) || _matches.Count < 2)
+            {
+                return null;
+            }
+
+            if (_tourney is not null && _tourney.Champion is null)
+            {
+                return TourneyState(pid); // one is already on
+            }
+
+            // Random seeding: nobody can arrange the bracket.
+            var pool = _matches.TakeLast(16).OrderBy(_ => System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue)).ToList();
+            _tourney = new Tourney(++_tourneySeq, pool, me.Name);
+            foreach (var p in _participants.Values.Where(p => p.Id != pid))
+            {
+                AddEvent(p, "tourney", null, me.Name, _tourney.Id.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            }
+
+            return TourneyState(pid);
+        }
+    }
+
+    /// <summary>A vote in the current duel. When everyone has voted, the duel is decided.</summary>
+    /// <param name="pid">Caller.</param>
+    /// <param name="id">Tournament.</param>
+    /// <param name="duel">Duel number.</param>
+    /// <param name="side">0 left, 1 right.</param>
+    /// <returns>The tournament, or null if not possible.</returns>
+    public TourneyDto? VoteTourney(string pid, int id, int duel, int side)
+    {
+        lock (_lock)
+        {
+            var t = _tourney;
+            if (t is null || t.Id != id || t.Champion is not null || t.Duel != duel || (side != 0 && side != 1)
+                || !_participants.ContainsKey(pid))
+            {
+                return null;
+            }
+
+            t.Votes[pid] = side;
+            if (_participants.Keys.All(k => t.Votes.ContainsKey(k)))
+            {
+                DecideDuel();
+            }
+
+            return TourneyState(pid);
+        }
+    }
+
+    /// <summary>Decides the duel now with the votes so far (who started it, or the host).</summary>
+    /// <param name="pid">Caller.</param>
+    /// <returns>The tournament, or null if not possible.</returns>
+    public TourneyDto? NextDuel(string pid)
+    {
+        lock (_lock)
+        {
+            var t = _tourney;
+            if (t is null || t.Champion is not null || t.Votes.Count == 0
+                || !_participants.TryGetValue(pid, out var me) || !(pid == HostId || me.Name == t.StartedBy))
+            {
+                return null;
+            }
+
+            DecideDuel();
+            return TourneyState(pid);
+        }
+    }
+
+    /// <summary>Puts the tournament away once it has a champion.</summary>
+    /// <param name="pid">Caller.</param>
+    public void CloseTourney(string pid)
+    {
+        lock (_lock)
+        {
+            if (_participants.ContainsKey(pid) && _tourney is not null && _tourney.Champion is not null)
+            {
+                _tourney = null;
+            }
+        }
+    }
+
+    private void DecideDuel()
+    {
+        var t = _tourney!;
+        var left = t.Current[t.Pos];
+        var right = t.Current[t.Pos + 1];
+        var l = t.Votes.Count(v => v.Value == 0 && _participants.ContainsKey(v.Key));
+        var r = t.Votes.Count(v => v.Value == 1 && _participants.ContainsKey(v.Key));
+        var tie = l == r;
+        var leftWins = tie ? System.Security.Cryptography.RandomNumberGenerator.GetInt32(2) == 0 : l > r;
+        var winner = leftWins ? left : right;
+        t.Last = new DuelOutcome(t.Duel, winner, leftWins ? right : left, Math.Max(l, r), Math.Min(l, r), tie);
+        t.Next.Add(winner);
+        t.Pos += 2;
+        t.Votes.Clear();
+        t.Duel++;
+
+        // End of the round: an odd one out goes through, then the winners face each other.
+        if (t.Pos >= t.Current.Count - 1)
+        {
+            if (t.Pos == t.Current.Count - 1)
+            {
+                t.Next.Add(t.Current[t.Pos]);
+            }
+
+            if (t.Next.Count == 1)
+            {
+                t.Champion = t.Next[0];
+            }
+            else
+            {
+                t.Current = t.Next;
+                t.Next = new List<Guid>();
+                t.Pos = 0;
+            }
+        }
+
+        var type = t.Champion is null ? "duel" : "champion";
+        foreach (var p in _participants.Values)
+        {
+            AddEvent(p, type, t.Champion ?? winner, t.StartedBy, t.Id.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+    }
+
+    private TourneyDto? TourneyState(string? pid)
+    {
+        var t = _tourney;
+        if (t is null)
+        {
+            return null;
+        }
+
+        CardDto? Card(Guid id) => _cards.TryGetValue(id, out var c) ? c : null;
+        var live = t.Champion is null;
+        return new TourneyDto
+        {
+            Id = t.Id,
+            Duel = t.Duel,
+            InRound = live ? t.Current.Count : 1,
+            Left = live ? Card(t.Current[t.Pos]) : null,
+            Right = live ? Card(t.Current[t.Pos + 1]) : null,
+            Voted = _participants.Values.Where(p => t.Votes.ContainsKey(p.Id)).Select(p => p.Name).ToList(),
+            Waiting = live ? _participants.Values.Where(p => !t.Votes.ContainsKey(p.Id)).Select(p => p.Name).ToList() : new List<string>(),
+            MyVote = pid is not null && t.Votes.TryGetValue(pid, out var mine) ? mine : -1,
+            Last = t.Last is null ? null : new DuelResultDto
+            {
+                Duel = t.Last.Duel,
+                Winner = Card(t.Last.Winner),
+                Loser = Card(t.Last.Loser),
+                For = t.Last.For,
+                Against = t.Last.Against,
+                Tie = t.Last.Tie
+            },
+            Champion = t.Champion is Guid c ? Card(c) : null,
+            StartedBy = t.StartedBy
+        };
+    }
+
     /// <summary>The read-only big-screen view (for a TV). Any signed-in user of the server may watch.</summary>
     /// <returns>The board.</returns>
     public BoardDto Board()
@@ -831,6 +998,7 @@ public class SwipeSession
                 }).ToList(),
                 Matches = _matches.Where(_cards.ContainsKey).Select(id => _cards[id]).ToList(),
                 Wheel = WheelState(),
+                Tourney = TourneyState(null),
                 AllDone = !Solo && _participants.Count > 1 && EveryoneDone()
             };
         }
@@ -1195,6 +1363,7 @@ public class SwipeSession
                 }).ToList(),
                 Events = me.Events.Where(e => e.Seq > since).ToList(),
                 Wheel = WheelState(),
+                Tourney = TourneyState(pid),
                 GuestsOpen = isHost && _inviteHash is not null && DateTime.UtcNow < _inviteUntil,
                 GuestsUntil = isHost && _inviteHash is not null ? _inviteUntil : null,
                 PendingGuests = isHost ? _pending.Select(p => new GuestRequestDto { Id = p.Key, Name = p.Value.Name }).ToList() : new List<GuestRequestDto>()
@@ -1281,6 +1450,36 @@ public class SwipeSession
     private sealed record VoteEntry(VoteKind Kind, string? Message);
 
     private sealed record PendingGuest(string SecretHash, string Name);
+
+    private sealed record DuelOutcome(int Duel, Guid Winner, Guid Loser, int For, int Against, bool Tie);
+
+    private sealed class Tourney
+    {
+        public Tourney(int id, List<Guid> pool, string startedBy)
+        {
+            Id = id;
+            Current = pool;
+            StartedBy = startedBy;
+        }
+
+        public int Id { get; }
+
+        public string StartedBy { get; }
+
+        public List<Guid> Current { get; set; }
+
+        public List<Guid> Next { get; set; } = new();
+
+        public int Pos { get; set; }
+
+        public int Duel { get; set; } = 1;
+
+        public Dictionary<string, int> Votes { get; } = new(StringComparer.Ordinal);
+
+        public DuelOutcome? Last { get; set; }
+
+        public Guid? Champion { get; set; }
+    }
 
     private sealed class Wheel
     {

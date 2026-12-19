@@ -341,6 +341,62 @@ public class PopcornMatchController : ControllerBase
         return NoContent();
     }
 
+    /// <summary>Starts a head-to-head tournament between the matches.</summary>
+    /// <param name="code">The code.</param>
+    /// <returns>The tournament.</returns>
+    [HttpPost("Sessions/{code}/Tourney")]
+    public ActionResult<TourneyDto> StartTourney([FromRoute] string code)
+    {
+        var tourney = _store.Get(code)?.StartTourney(Pid());
+        if (tourney is null)
+        {
+            return BadRequest("tourney_refused");
+        }
+
+        return tourney;
+    }
+
+    /// <summary>Votes in the current duel.</summary>
+    /// <param name="code">The code.</param>
+    /// <param name="request">Tournament, duel and side.</param>
+    /// <returns>The tournament.</returns>
+    [HttpPost("Sessions/{code}/Tourney/Vote")]
+    public ActionResult<TourneyDto> VoteTourney([FromRoute] string code, [FromBody] TourneyVoteRequest request)
+    {
+        var tourney = _store.Get(code)?.VoteTourney(Pid(), request.Id, request.Duel, request.Side);
+        if (tourney is null)
+        {
+            return BadRequest("tourney_refused");
+        }
+
+        return tourney;
+    }
+
+    /// <summary>Decides the current duel now (who started it, or the host).</summary>
+    /// <param name="code">The code.</param>
+    /// <returns>The tournament.</returns>
+    [HttpPost("Sessions/{code}/Tourney/Next")]
+    public ActionResult<TourneyDto> NextDuel([FromRoute] string code)
+    {
+        var tourney = _store.Get(code)?.NextDuel(Pid());
+        if (tourney is null)
+        {
+            return BadRequest("tourney_refused");
+        }
+
+        return tourney;
+    }
+
+    /// <summary>Puts the tournament away once it has a champion.</summary>
+    /// <param name="code">The code.</param>
+    /// <returns>No content.</returns>
+    [HttpPost("Sessions/{code}/Tourney/Close")]
+    public ActionResult CloseTourney([FromRoute] string code)
+    {
+        _store.Get(code)?.CloseTourney(Pid());
+        return NoContent();
+    }
+
     /// <summary>The big-screen view of a group session, for a TV (read only).</summary>
     /// <param name="code">The code.</param>
     /// <returns>The board.</returns>
