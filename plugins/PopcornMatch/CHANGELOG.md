@@ -2,6 +2,13 @@
 
 Tutte le modifiche rilevanti / All notable changes.
 
+## 1.0.5
+
+- Corretta la schermata nera nell'app iOS e in Safari dopo un aggiornamento: il plugin chiedeva a File Transformation di modificare ogni file il cui nome somigliava a «index.html» e, se non trovava `</body>`, aggiungeva il tag alla fine del file. Ora tocca solo il vero `index.html` e solo se è una pagina HTML.
+  Fixed the black screen in the iOS app and Safari after an update: the plugin asked File Transformation to change every file whose name looked like "index.html" and, without `</body>`, appended its tag at the end. Now only the real `index.html` is touched, and only if it is an HTML page.
+- Lo script porta il numero di versione nell'indirizzo, così dopo un aggiornamento nessun dispositivo usa una copia vecchia.
+  The script address carries the version, so after an update no device keeps an old copy.
+
 ## 1.0.4
 
 - Ospiti senza account Jellyfin (spento di default): QR ospiti con invito da 256 bit valido un'ora, ogni ospite va approvato dall'host, l'ospite può solo fare swipe in quella serata. Solo hash lato server, limiti ai tentativi, intestazioni di sicurezza rigide, l'host può rimuovere gli ospiti.

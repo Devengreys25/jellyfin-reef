@@ -74,7 +74,10 @@ public class ScriptInjectionService : IHostedService
             var json = JsonSerializer.Serialize(new
             {
                 id = TransformationId,
-                fileNamePattern = "index.html",
+                // File Transformation reads this as a regular expression and tests it against
+                // every file of the web interface. Anchored, so only the real index.html matches
+                // (unanchored, "index.html" would also match names like "...index-html...js").
+                fileNamePattern = "^index\\.html$",
                 callbackAssembly = GetType().Assembly.FullName,
                 callbackClass = typeof(IndexTransformer).FullName,
                 callbackMethod = nameof(IndexTransformer.Transform)
@@ -115,7 +118,9 @@ public class TransformationPayload
 /// <summary>Adds the script tag to index.html.</summary>
 public static class IndexTransformer
 {
-    private const string Tag = "<script defer src=\"../PopcornMatch/client.js\"></script>";
+    private static readonly string Tag = "<script defer src=\"../PopcornMatch/client.js?v="
+        + (typeof(IndexTransformer).Assembly.GetName().Version?.ToString() ?? "1")
+        + "\"></script>";
 
     /// <summary>Called by File Transformation for index.html.</summary>
     /// <param name="payload">The file.</param>
@@ -133,7 +138,13 @@ public static class IndexTransformer
             return html;
         }
 
+        // Only ever touch a real HTML page: never add anything to a file without </body>.
         var end = html.LastIndexOf("</body>", StringComparison.OrdinalIgnoreCase);
-        return end < 0 ? html + Tag : html.Insert(end, Tag);
+        if (end < 0 || html.IndexOf("<html", StringComparison.OrdinalIgnoreCase) < 0)
+        {
+            return html;
+        }
+
+        return html.Insert(end, Tag);
     }
 }
