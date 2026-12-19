@@ -122,6 +122,7 @@ the best rated.
   `http://` you take a photo of the QR and it is read from it.
 - **The QR doesn't work outside home**: it holds the address you opened Jellyfin with; `192.168.x.x` only works on your Wi-Fi.
 - **No Rotten Tomatoes score**: Jellyfin stores it as the critic rating, usually from the OMDb metadata provider.
+- **Jellyfin doesn't open in the iOS app after installing**: update to 1.0.2 or later. To rule Popcorn Match out, untick **Show Popcorn Match in Jellyfin's interface** in its settings (from a browser) and reload the app. In a single browser, `?popcornmatch=off` at the end of the address turns it off.
 - **Several people, one Jellyfin profile**: that's fine. Each phone counts as its own person; set **Your name in the session** so you can tell each other apart.
 - **No devices to play on**: open the Jellyfin app on the TV, signed in with your user.
 

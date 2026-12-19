@@ -5,6 +5,14 @@
   if (window.__popcornMatchLoaded) return;
   window.__popcornMatchLoaded = true;
 
+  // Emergency switch, per device: open Jellyfin with ?popcornmatch=off to turn Popcorn Match
+  // off on this phone or browser, ?popcornmatch=on to turn it back on.
+  try {
+    var sw = /[?&]popcornmatch=(off|on)\b/i.exec(location.hash + location.search);
+    if (sw) localStorage.setItem('pm-off', sw[1].toLowerCase() === 'off' ? '1' : '0');
+    if (localStorage.getItem('pm-off') === '1') return;
+  } catch (e) { /* storage blocked: keep going */ }
+
   /* ---- QR Code Generator for JavaScript, qrcode-generator 2.0.4 (MIT), embedded unchanged ---- */
 //---------------------------------------------------------------------
 //
@@ -3690,51 +3698,58 @@ var qrcode = function() {
     return b;
   }
 
-  // Jellyfin 12 has two headers: the classic one (.headerRight) and the new one
-  // (Material UI toolbar). Only one is visible, so use whichever is on screen.
-  function modernSlot() {
-    var bars = document.querySelectorAll('.MuiAppBar-root, header, .MuiToolbar-root');
-    for (var i = 0; i < bars.length; i++) {
-      if (isHidden(bars[i])) continue;
-      var search = bars[i].querySelector('a[href*="search"], button[aria-label*="earch"], button[aria-label*="Cerca"]');
-      if (search && !isHidden(search)) return search;
+  // SAFETY: never put anything inside Jellyfin's own page. Jellyfin 12's toolbar is drawn by
+  // React, and foreign elements inside a React tree can crash the whole interface (in the iOS
+  // app that means a blank page that keeps reloading). Our button is a separate element under
+  // <body>, floating next to Jellyfin's search icon; nothing of Jellyfin's is touched.
+  function searchIcon() {
+    var list = document.querySelectorAll('.headerSearchButton, .MuiAppBar-root a[href*="search"], .MuiToolbar-root a[href*="search"], header a[href*="search"], .MuiAppBar-root button[aria-label*="earch"], .MuiAppBar-root button[aria-label*="Cerca"]');
+    for (var i = 0; i < list.length; i++) {
+      if (!isHidden(list[i])) return list[i];
     }
     return null;
   }
 
-  function addHeaderButton() {
-    if (!signedIn()) return;
-    ensureStyles();
-    var btn = document.querySelector('.sn-header-btn');
-    if (btn && !isHidden(btn)) { removeFab(); return; }
-
-    var right = document.querySelector('.headerRight');
-    var anchor = null;
-    if (right && !isHidden(right)) anchor = right.querySelector('.headerSearchButton') || right.firstChild;
-    var modern = anchor ? null : modernSlot();
-    if (modern) anchor = modern;
-
-    if (anchor && anchor.parentNode) {
-      if (btn) btn.remove();
-      btn = makeEntry('headerButton headerButtonRight paper-icon-button-light sn-header-btn');
-      btn.style.cssText = 'display:inline-flex !important;align-items:center;justify-content:center;width:40px;height:40px;margin:0 2px;padding:0;border:0;border-radius:50%;background:transparent;color:inherit;visibility:visible;opacity:1;cursor:pointer;';
-      anchor.parentNode.insertBefore(btn, anchor);
-    }
-
-    // Still nothing visible: a floating button on the home screen.
-    var onHome = /^#\/(home|$)/.test(location.hash || '#/');
-    if (onHome && (!btn || isHidden(btn))) {
-      if (!document.querySelector('.sn-fab')) {
-        var fab = makeEntry('sn-fab');
-        fab.style.cssText = 'position:fixed;right:18px;bottom:96px;z-index:2147483000;width:56px;height:56px;border-radius:50%;border:0;background:#6D5AE6;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 26px rgba(0,0,0,.45);cursor:pointer;';
-        document.body.appendChild(fab);
-      }
-    } else removeFab();
+  // True when nothing (a menu, a dialog, the video player) covers the icon.
+  function onTop(el) {
+    var r = el.getBoundingClientRect();
+    var x = r.left + r.width / 2, y = r.top + r.height / 2;
+    if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return false;
+    var hit = document.elementFromPoint(x, y);
+    return !!hit && (hit === el || el.contains(hit));
   }
 
-  function removeFab() {
-    var fab = document.querySelector('.sn-fab');
-    if (fab) fab.remove();
+  function hideEntry(cls) {
+    var el = document.querySelector('.' + cls);
+    if (el) el.remove();
+  }
+
+  function addHeaderButton() {
+    var overlayOpen = S.root && S.root.parentNode;
+    if (!signedIn() || overlayOpen) { hideEntry('sn-header-float'); hideEntry('sn-fab'); return; }
+    var icon = searchIcon();
+    var float = document.querySelector('.sn-header-float');
+    if (icon && onTop(icon)) {
+      hideEntry('sn-fab');
+      if (!float) {
+        float = makeEntry('sn-header-float');
+        float.style.cssText = 'position:fixed;z-index:1200;width:40px;height:40px;margin:0;padding:0;border:0;border-radius:50%;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;';
+        document.body.appendChild(float);
+      }
+      var r = icon.getBoundingClientRect();
+      float.style.left = Math.round(r.left - 44) + 'px';
+      float.style.top = Math.round(r.top + (r.height - 40) / 2) + 'px';
+      float.style.color = getComputedStyle(icon).color || '#fff';
+      return;
+    }
+    hideEntry('sn-header-float');
+    // No header to sit next to: a floating button on the home screen only.
+    var onHome = /^#\/(home|$)/.test(location.hash || '#/');
+    if (onHome && !document.querySelector('.sn-fab')) {
+      var fab = makeEntry('sn-fab');
+      fab.style.cssText = 'position:fixed;right:18px;bottom:96px;z-index:1200;width:56px;height:56px;border-radius:50%;border:0;background:#6D5AE6;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 26px rgba(0,0,0,.45);cursor:pointer;';
+      document.body.appendChild(fab);
+    } else if (!onHome) hideEntry('sn-fab');
   }
 
   // A QR/link opens Jellyfin with ?popcornmatch=CODE. If the person still has to sign in,
@@ -3742,24 +3757,48 @@ var qrcode = function() {
   function checkLink() {
     var m = /[?&]popcornmatch=([A-Za-z0-9]+)/.exec(location.hash + location.search);
     if (m) {
-      sessionStorage.setItem('sn-pending', m[1].toUpperCase());
       history.replaceState(null, '', location.href.replace(/([?&])popcornmatch=[A-Za-z0-9]+&?/, '$1').replace(/[?&]$/, ''));
+      var v = m[1].toLowerCase();
+      if (v === 'off' || v === 'on') return;   // handled at start-up
+      setKey('sessionStorage', 'pm-pending', m[1].toUpperCase());
     }
-    var pending = sessionStorage.getItem('sn-pending');
+    var pending = getKey('sessionStorage', 'pm-pending');
     if (pending && signedIn()) {
-      sessionStorage.removeItem('sn-pending');
+      setKey('sessionStorage', 'pm-pending', null);
       open(pending);
     }
   }
 
-  var pending = null;
-  new MutationObserver(function () {
-    if (pending) return;
-    pending = setTimeout(function () { pending = null; addHeaderButton(); checkLink(); }, 400);
-  }).observe(document.documentElement, { childList: true, subtree: true });
-  window.addEventListener('hashchange', checkLink);
+  // Light, fixed-rate check instead of watching every change of the page. Any error stops it,
+  // so a problem in Popcorn Match can never keep Jellyfin busy.
+  var errors = 0, ticker = null;
+  function tick() {
+    if (document.hidden) return;
+    try {
+      ensureStyles();
+      addHeaderButton();
+      checkLink();
+      errors = 0;
+    } catch (e) {
+      errors++;
+      if (window.console) console.warn('Popcorn Match:', e);
+      if (errors >= 5) {
+        clearInterval(ticker);
+        hideEntry('sn-header-float'); hideEntry('sn-fab');
+      }
+    }
+  }
+  var placing = 0;
+  function placeSoon() {
+    if (placing) return;
+    placing = requestAnimationFrame(function () { placing = 0; try { addHeaderButton(); } catch (e) { /* next tick */ } });
+  }
+  ticker = setInterval(tick, 800);
+  window.addEventListener('resize', placeSoon, { passive: true });
+  window.addEventListener('scroll', placeSoon, { passive: true, capture: true });
+  window.addEventListener('hashchange', function () { setTimeout(tick, 150); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && S.poll) pollOnce(); });
-  setTimeout(function () { addHeaderButton(); checkLink(); }, 1000);
+  setTimeout(tick, 600);
 
   window.PopcornMatch = { open: open, close: close };
 })();

@@ -2,6 +2,17 @@
 
 Tutte le modifiche rilevanti / All notable changes.
 
+## 1.0.2
+
+- Più sicuro con l'app Jellyfin per iOS: il pulsante non viene più inserito dentro l'intestazione di Jellyfin (gestita da React), ma galleggia accanto alla ricerca. Inserirlo dentro poteva bloccare l'interfaccia.
+  Safer with the Jellyfin iOS app: the button is no longer put inside Jellyfin's header (managed by React) but floats next to search. Putting it inside could crash the interface.
+- Niente più osservazione continua della pagina: un controllo leggero ogni 0,8 s, che si ferma da solo in caso di errori.
+  No more watching every page change: a light check every 0.8 s that stops by itself on errors.
+- Nuova impostazione «Mostra Popcorn Match nell'interfaccia di Jellyfin» per spegnerlo su tutti i dispositivi.
+  New setting "Show Popcorn Match in Jellyfin's interface" to turn it off on every device.
+- Interruttore d'emergenza per un solo browser: `?popcornmatch=off` / `?popcornmatch=on`.
+  Emergency switch for one browser: `?popcornmatch=off` / `?popcornmatch=on`.
+
 ## 1.0.1
 
 - Lo stesso profilo Jellyfin si può usare su più telefoni nella stessa serata: ognuno conta come una persona, con i suoi voti.

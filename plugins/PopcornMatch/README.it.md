@@ -122,6 +122,7 @@ document.head.appendChild(s);
   Su `http://` scatti una foto al QR e viene letta da lì.
 - **Il QR non funziona fuori casa**: contiene l'indirizzo con cui hai aperto Jellyfin; `192.168.x.x` funziona solo sul tuo Wi-Fi.
 - **Non vedo il punteggio Rotten Tomatoes**: Jellyfin lo salva come voto della critica, di solito dal provider OMDb.
+- **Dopo l'installazione Jellyfin non si apre nell'app iOS**: aggiorna alla 1.0.2 o successiva. Per escludere Popcorn Match, togli la spunta a **Mostra Popcorn Match nell'interfaccia di Jellyfin** nelle sue impostazioni (da un browser) e ricarica l'app. Su un solo browser, `?popcornmatch=off` alla fine dell'indirizzo lo spegne.
 - **Più persone, un solo profilo Jellyfin**: nessun problema. Ogni telefono conta come una persona; scrivete **Il tuo nome nella serata** per distinguervi.
 - **Nessun dispositivo su cui avviare**: apri l'app Jellyfin sulla TV con il tuo utente.
 

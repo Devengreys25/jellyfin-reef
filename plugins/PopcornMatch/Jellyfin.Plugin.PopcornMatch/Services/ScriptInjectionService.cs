@@ -123,6 +123,11 @@ public static class IndexTransformer
     public static string Transform(TransformationPayload payload)
     {
         var html = payload.Contents ?? string.Empty;
+        if (Plugin.Instance?.Configuration.EnableInterface == false)
+        {
+            return html;
+        }
+
         if (html.Contains("PopcornMatch/client.js", StringComparison.Ordinal))
         {
             return html;

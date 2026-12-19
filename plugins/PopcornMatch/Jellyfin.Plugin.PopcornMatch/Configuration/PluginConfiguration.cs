@@ -10,6 +10,12 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets the interface language: "auto", "it" or "en".</summary>
     public string Language { get; set; } = "auto";
 
+    /// <summary>
+    /// Gets or sets a value indicating whether the Popcorn Match button is added to Jellyfin's
+    /// interface. Turning it off removes the script from every device, including the phone apps.
+    /// </summary>
+    public bool EnableInterface { get; set; } = true;
+
     /// <summary>Gets or sets a value indicating whether solo mode is offered.</summary>
     public bool EnableSoloMode { get; set; } = true;
 
