@@ -3,6 +3,14 @@
     "guid": "3df06303-fa29-46ac-a264-afa704ce2d3e",
     "versions": [
       {
+        "version": "1.0.12.0",
+        "changelog": "- SyncPlay: le richieste a SyncPlay passano dalla connessione dell'app Jellyfin stessa, così l'ingresso nel gruppo vale per quel dispositivo anche nell'app iOS (prima il telefono poteva risultare fuori dal gruppo).\nSyncPlay: SyncPlay requests go through the Jellyfin app's own connection, so joining the group counts for that very device, iOS app included (before, the phone could end up outside the group).",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/popcorn-match/releases/download/v1.0.12/popcorn-match_1.0.12.0.zip",
+        "checksum": "4232da8832c9735baca4560c83e3c364",
+        "timestamp": "2026-12-19T20:50:47Z"
+      },
+      {
         "version": "1.0.11.0",
         "changelog": "- SyncPlay: l'invito compare subito anche se è aperta la finestra di un match o i dettagli di un titolo; dopo «Non ora» quella finestra torna.\nSyncPlay: the invite shows at once even over a match pop-up or a title's details; after \"Not now\" that window comes back.",
         "targetAbi": "12.0.0.0",
