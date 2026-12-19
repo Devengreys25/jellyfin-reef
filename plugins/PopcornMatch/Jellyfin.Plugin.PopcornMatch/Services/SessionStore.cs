@@ -297,6 +297,10 @@ public class SwipeSession
     private readonly HashSet<string> _refused = new(StringComparer.Ordinal);
     private readonly HashSet<string> _removed = new(StringComparer.Ordinal);
     private readonly Dictionary<string, DateTime> _lastLooking = new(StringComparer.Ordinal);
+
+    // Each "more titles" starts a new round (deck). Cards of the first deck are round 0.
+    private readonly Dictionary<Guid, int> _cardRound = new();
+    private int _round;
     private string? _inviteHash;
     private DateTime _inviteUntil;
     private long _seq;
@@ -352,6 +356,7 @@ public class SwipeSession
         lock (_lock)
         {
             var added = 0;
+            var round = _round + 1;
             foreach (var card in cards)
             {
                 if (_cards.ContainsKey(card.Id))
@@ -360,8 +365,19 @@ public class SwipeSession
                 }
 
                 _cards[card.Id] = card;
+                _cardRound[card.Id] = round;
                 Deck.Add(card.Id);
                 added++;
+            }
+
+            if (added > 0)
+            {
+                // A new deck: like counts start again and everyone gets their super likes back.
+                _round = round;
+                foreach (var p in _participants.Values)
+                {
+                    p.SuperLikesLeft = Math.Max(p.SuperLikesLeft, Math.Max(0, Config.SuperLikesPerSession));
+                }
             }
 
             if (added > 0 && _participants.TryGetValue(pid, out var me))
@@ -666,6 +682,8 @@ public class SwipeSession
         }
     }
 
+    private int RoundOf(Guid itemId) => _cardRound.TryGetValue(itemId, out var r) ? r : 0;
+
     /// <summary>The Jellyfin user of the host.</summary>
     /// <returns>The user id, or empty.</returns>
     public Guid HostUserId()
@@ -872,7 +890,8 @@ public class SwipeSession
 
             var itemId = me.History[^1];
             me.History.RemoveAt(me.History.Count - 1);
-            if (me.Votes.Remove(itemId, out var vote) && vote.Kind == VoteKind.Super)
+            // A super like from an earlier deck is not given back: the new deck already refilled them.
+            if (me.Votes.Remove(itemId, out var vote) && vote.Kind == VoteKind.Super && RoundOf(itemId) == _round)
             {
                 me.SuperLikesLeft++;
             }
@@ -1010,7 +1029,7 @@ public class SwipeSession
                     IsHost = p.Id == HostId,
                     IsGuest = p.IsGuest,
                     Voted = p.Votes.Count,
-                    Likes = p.Id == pid || showLikes ? p.Votes.Values.Count(v => v.Kind != VoteKind.Nope) : null
+                    Likes = p.Id == pid || showLikes ? p.Votes.Count(v => v.Value.Kind != VoteKind.Nope && RoundOf(v.Key) == _round) : null
                 }).ToList(),
                 Events = me.Events.Where(e => e.Seq > since).ToList(),
                 GuestsOpen = isHost && _inviteHash is not null && DateTime.UtcNow < _inviteUntil,

@@ -2,6 +2,15 @@
 
 Tutte le modifiche rilevanti / All notable changes.
 
+## 1.0.14
+
+- Festeggiamento sul match: popcorn e coriandoli che cadono (disattivati se il dispositivo chiede meno animazioni).
+  Match celebration: falling popcorn and confetti (off when the device asks for reduced motion).
+- Più match arrivati insieme si vedono in un'unica finestra «3 nuovi match!» invece che uno dopo l'altro.
+  Several matches arriving together show in one "3 new matches!" window instead of one after another.
+- I ♥ accanto ai profili in alto contano solo il mazzo corrente; con un nuovo mazzo ognuno ritrova il suo super ♥.
+  The ♥ next to profiles at the top count the current deck only; a new deck gives everyone their super ♥ back.
+
 ## 1.0.13
 
 - Sala d'attesa: per ogni persona si vede se «sta scorrendo · N voti» o «non ha ancora iniziato», e arriva l'avviso «Giulia ha iniziato a scorrere».

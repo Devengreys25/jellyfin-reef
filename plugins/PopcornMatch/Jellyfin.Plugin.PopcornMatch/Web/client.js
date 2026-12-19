@@ -2334,7 +2334,7 @@ var qrcode = function() {
       plot: 'Trama', director: 'Regia', runtime: 'Durata', audio: 'Audio', subtitles: 'Sottotitoli', cast: 'Cast',
       minutes: '{h}h {m}m', minutesOnly: '{m} min',
       superTitle: 'Super ♥ a {title}', superText: 'Gli altri vedranno la card evidenziata. Aggiungi una provocazione per convincerli?',
-      lookingMatches: '{name} sta guardando i match ({n})', swiping: 'sta scorrendo · {n} voti', notStarted: 'non ha ancora iniziato', startedSwiping: '{name} ha iniziato a scorrere', openClose: 'Chiudi', openCloseAll: 'Chiudi tutte le mie serate ({n})', openClosed: 'Serata chiusa', openClosedN: '{n} serate chiuse', openSolo: 'La tua serata da solo', iosSyncTitle: 'SyncPlay non funziona nell\u2019app iOS', iosSyncText: 'L\u2019app Jellyfin per iPhone non segue i gruppi SyncPlay. Apri Jellyfin in Safari e da lì premi «Guardate insieme».', iosSyncOpen: 'Apri in Safari', iosSyncCopy: 'Copia l\u2019indirizzo', syncAuto: 'Si entra da soli tra {n} s', syncInviteTitle2: '{name} ha avviato SyncPlay',
+      lookingMatches: '{name} sta guardando i match ({n})', manyMatches: '{n} nuovi match!', manyMatchesText: 'Mentre eri via sono scattati più match. Toccane uno per aprirlo.', seeAllMatches: 'Vedi tutti i match', keepSwiping2: 'Continua', superBack: 'Nuovo mazzo: il super \u2665 è di nuovo disponibile', swiping: 'sta scorrendo · {n} voti', notStarted: 'non ha ancora iniziato', startedSwiping: '{name} ha iniziato a scorrere', openClose: 'Chiudi', openCloseAll: 'Chiudi tutte le mie serate ({n})', openClosed: 'Serata chiusa', openClosedN: '{n} serate chiuse', openSolo: 'La tua serata da solo', iosSyncTitle: 'SyncPlay non funziona nell\u2019app iOS', iosSyncText: 'L\u2019app Jellyfin per iPhone non segue i gruppi SyncPlay. Apri Jellyfin in Safari e da lì premi «Guardate insieme».', iosSyncOpen: 'Apri in Safari', iosSyncCopy: 'Copia l\u2019indirizzo', syncAuto: 'Si entra da soli tra {n} s', syncInviteTitle2: '{name} ha avviato SyncPlay',
       syncBtn: 'Guardate insieme con SyncPlay', syncHostTitle: 'SyncPlay: {title}', syncHostText: 'Ho invitato gli altri. Quando sono dentro, premi «Avvia per tutti» e il film parte insieme su ogni dispositivo.', syncIn: 'Nel gruppo', syncStartAll: 'Avvia per tutti', syncCancel: 'Annulla SyncPlay', syncInviteTitle: '{name} vi aspetta su SyncPlay', syncInviteText: 'Per guardare «{title}» tutti insieme, in sincrono.', syncJoin: 'Guarda insieme', syncLater: 'Non ora', syncJoined: 'Sei nel gruppo SyncPlay: il film parte quando lo avvia {name}.', syncNoPerm: 'Il tuo profilo Jellyfin non può usare SyncPlay: chiedi a un amministratore.', syncErr: 'SyncPlay non ha risposto. Riprova.', syncGone: 'Quel gruppo SyncPlay non esiste più.',
       collSave: 'Salva in una raccolta', collTitle: 'Salva i match in una raccolta', collHelp: 'I {n} titoli finiscono in una raccolta di Jellyfin, visibile in tutte le app.', collNew: 'Nuova raccolta', collName: 'Nome della raccolta', collExisting: 'Oppure aggiungili a una che hai già', collOk: 'Salva', collDone: '{n} titoli aggiunti a «{name}»', collNone: 'Erano già tutti in «{name}»', collNoPerm: 'Il tuo profilo Jellyfin non può gestire le raccolte: chiedi a un amministratore.', collErr: 'Non sono riuscito a salvare la raccolta.', collDefault: 'Popcorn Match · {date}',
       provoMore: '\ud83d\udd04 Altre frasi', provoRandom: '\ud83c\udfb2 Sorprendimi', sendNoMessage: 'Invia senza messaggio', cancel: 'Annulla', superSent: 'Super ♥ inviato', superSentMsg: 'Super ♥ e provocazione inviati',
@@ -2391,7 +2391,7 @@ var qrcode = function() {
       plot: 'Plot', director: 'Director', runtime: 'Runtime', audio: 'Audio', subtitles: 'Subtitles', cast: 'Cast',
       minutes: '{h}h {m}m', minutesOnly: '{m} min',
       superTitle: 'Super ♥ for {title}', superText: 'The others will see this card highlighted. Add a little provocation to win them over?',
-      lookingMatches: '{name} is looking at the matches ({n})', swiping: 'swiping · {n} votes', notStarted: 'hasn\u2019t started yet', startedSwiping: '{name} started swiping', openClose: 'Close', openCloseAll: 'Close all my sessions ({n})', openClosed: 'Session closed', openClosedN: '{n} sessions closed', openSolo: 'Your solo session', iosSyncTitle: 'SyncPlay doesn\u2019t work in the iOS app', iosSyncText: 'The Jellyfin app for iPhone doesn\u2019t follow SyncPlay groups. Open Jellyfin in Safari and tap \u201cWatch together\u201d there.', iosSyncOpen: 'Open in Safari', iosSyncCopy: 'Copy the address', syncAuto: 'Joining by itself in {n} s', syncInviteTitle2: '{name} started SyncPlay',
+      lookingMatches: '{name} is looking at the matches ({n})', manyMatches: '{n} new matches!', manyMatchesText: 'Several matches came in at once. Tap one to open it.', seeAllMatches: 'See all matches', keepSwiping2: 'Continue', superBack: 'New deck: your super \u2665 is back', swiping: 'swiping · {n} votes', notStarted: 'hasn\u2019t started yet', startedSwiping: '{name} started swiping', openClose: 'Close', openCloseAll: 'Close all my sessions ({n})', openClosed: 'Session closed', openClosedN: '{n} sessions closed', openSolo: 'Your solo session', iosSyncTitle: 'SyncPlay doesn\u2019t work in the iOS app', iosSyncText: 'The Jellyfin app for iPhone doesn\u2019t follow SyncPlay groups. Open Jellyfin in Safari and tap \u201cWatch together\u201d there.', iosSyncOpen: 'Open in Safari', iosSyncCopy: 'Copy the address', syncAuto: 'Joining by itself in {n} s', syncInviteTitle2: '{name} started SyncPlay',
       syncBtn: 'Watch together with SyncPlay', syncHostTitle: 'SyncPlay: {title}', syncHostText: 'The others have been invited. Once they\u2019re in, tap \u201cStart for everyone\u201d and the film starts together on every device.', syncIn: 'In the group', syncStartAll: 'Start for everyone', syncCancel: 'Cancel SyncPlay', syncInviteTitle: '{name} is waiting on SyncPlay', syncInviteText: 'To watch \u201c{title}\u201d all together, in sync.', syncJoin: 'Watch together', syncLater: 'Not now', syncJoined: 'You\u2019re in the SyncPlay group: the film starts when {name} starts it.', syncNoPerm: 'Your Jellyfin profile can\u2019t use SyncPlay: ask an administrator.', syncErr: 'SyncPlay didn\u2019t answer. Try again.', syncGone: 'That SyncPlay group no longer exists.',
       collSave: 'Save to a collection', collTitle: 'Save the matches to a collection', collHelp: 'The {n} titles go into a Jellyfin collection, visible in every app.', collNew: 'New collection', collName: 'Collection name', collExisting: 'Or add them to one you already have', collOk: 'Save', collDone: '{n} titles added to \u201c{name}\u201d', collNone: 'They were all already in \u201c{name}\u201d', collNoPerm: 'Your Jellyfin profile can\u2019t manage collections: ask an administrator.', collErr: 'Couldn\u2019t save the collection.', collDefault: 'Popcorn Match · {date}',
       provoMore: '\ud83d\udd04 More lines', provoRandom: '\ud83c\udfb2 Surprise me', sendNoMessage: 'Send without a message', cancel: 'Cancel', superSent: 'Super ♥ sent', superSentMsg: 'Super ♥ and provocation sent',
@@ -3033,7 +3033,10 @@ var qrcode = function() {
   function handleEvent(ev) {
     var entry = ev.ItemId ? entryById(ev.ItemId) : null;
     if (ev.Type === 'joined') showToast(t('joined', { name: ev.From }));
-    else if (ev.Type === 'deck') { showToast(t('moreAdded', { name: ev.From, n: ev.Message })); reloadDeck(); }
+    else if (ev.Type === 'deck') {
+      showToast(t('moreAdded', { name: ev.From, n: ev.Message }) + ((S.cfg || {}).EnableSuperLike !== false ? ' · ' + t('superBack') : ''));
+      reloadDeck();
+    }
     else if (ev.Type === 'left') showToast(t('left', { name: ev.From }));
     else if (ev.Type === 'match' && entry) { entry.Matched = true; S.queue.push({ type: 'match', entry: entry }); }
     else if (ev.Type === 'super' && entry) {
@@ -3066,8 +3069,28 @@ var qrcode = function() {
       if (!S.layer) showQueued();
     }
   }
+  // Celebration: popcorn and confetti falling over the match (plain CSS, skipped with reduced motion).
+  function confetti() {
+    var bits = ['\ud83c\udf7f', '\u2764\ufe0f', '\u2728', '\ud83c\udf89'];
+    var colors = ['#6D5AE6', '#F2B84B', '#7FD1C1', '#E5677A', '#FFFFFF'];
+    var h = '<div class="sn-confetti" aria-hidden="true">';
+    for (var i = 0; i < 42; i++) {
+      var left = Math.random() * 100, delay = Math.random() * 0.9, dur = 2.2 + Math.random() * 1.6;
+      var spin = Math.round(Math.random() * 720 - 360), drift = Math.round(Math.random() * 120 - 60);
+      var style = 'left:' + left.toFixed(1) + '%;animation-delay:' + delay.toFixed(2) + 's;animation-duration:' + dur.toFixed(2) + 's;--sn-spin:' + spin + 'deg;--sn-drift:' + drift + 'px;';
+      if (i % 3 === 0) h += '<span class="sn-bit emoji" style="' + style + '">' + bits[i % bits.length] + '</span>';
+      else h += '<span class="sn-bit" style="' + style + 'background:' + colors[i % colors.length] + '"></span>';
+    }
+    return h + '</div>';
+  }
   function showQueued() {
     var next = S.queue.shift();
+    // Several matches at once (someone finished early, votes arriving together): one pop-up for all.
+    if (next && next.type === 'match' && S.queue.some(function (q) { return q.type === 'match'; })) {
+      var group = [next.entry];
+      S.queue = S.queue.filter(function (q) { if (q.type === 'match') { group.push(q.entry); return false; } return true; });
+      next = { type: 'matches', entries: group.filter(Boolean) };
+    }
     if (next) { S.layer = next; render(); if (next.type === 'syncInvite') syncCountdown(next); }
   }
   // A SyncPlay invite joins by itself after a few seconds, unless "Not now" is tapped.
@@ -3936,7 +3959,7 @@ var qrcode = function() {
     if (L.type === 'match') {
       var solo = !L.near && (isSolo() || L.picked);
       var people = others().length + 1;
-      return '<div class="sn-layer full">' +
+      return '<div class="sn-layer full">' + (L.near || L.seen ? '' : confetti()) +
         '<span class="sn-kicker">' + esc(L.near ? t('nearTitle').toUpperCase() : (solo ? t('tonight') : t('itsMatch'))) + '</span>' +
         '<h2 class="sn-big">' + esc(L.near ? t('likedBy', { names: L.near.LikedBy.join(', ') }) : (solo ? t('pickedForYou') : (people > 2 ? t('likedByAll') : t('likedByBoth')))) + '</h2>' +
         '<div class="sn-match-poster">' + poster(c.Id) + '</div>' +
@@ -3962,6 +3985,18 @@ var qrcode = function() {
         '<h2 style="font-size:21px">' + esc(t('devicesTitle')) + '</h2><span class="sn-meta">' + esc(c.Title) + '</span>' +
         '<div class="sn-list">' + body + '</div>' +
         '<button class="sn-secondary" style="border:0" data-a="closeLayer" data-autofocus>' + esc(t('cancel')) + '</button></div></div>';
+    }
+    if (L.type === 'matches') {
+      var hm = '<div class="sn-layer full">' + confetti() +
+        '<span class="sn-kicker">' + esc(t('itsMatch')) + '</span>' +
+        '<h2 class="sn-big">' + esc(t('manyMatches', { n: L.entries.length })) + '</h2>' +
+        '<p class="sn-help" style="text-align:center">' + esc(t('manyMatchesText')) + '</p><div class="sn-many">';
+      L.entries.forEach(function (e) {
+        hm += '<button class="sn-many-item" data-a="openMatch" data-v="' + esc(e.Card.Id) + '"><span class="sn-thumb">' + poster(e.Card.Id) + '</span><span>' + esc(e.Card.Title) + '</span></button>';
+      });
+      return hm + '</div><div style="width:100%;display:flex;flex-direction:column;gap:10px;margin-top:auto">' +
+        '<button class="sn-primary" data-a="toList" data-autofocus>' + esc(t('seeAllMatches')) + '</button>' +
+        '<button class="sn-secondary" data-a="closeLayer">' + esc(t('keepSwiping2')) + '</button></div></div>';
     }
     if (L.type === 'iosSync') {
       return '<div class="sn-layer center"><div class="sn-dialog" role="dialog" style="background:#0F2622;border:1px solid var(--sn-teal)">' +
@@ -4191,7 +4226,7 @@ var qrcode = function() {
         break;
       }
       case 'pick': pickForMe(); break;
-      case 'openMatch': S.layer = { type: 'match', entry: entryById(v), picked: isSolo() }; render(); break;
+      case 'openMatch': S.layer = { type: 'match', entry: entryById(v), picked: isSolo(), seen: true }; render(); break;
       case 'devices': showDevices(S.layer.entry); break;
       case 'playOn': playOn(v, el.getAttribute('data-n')); break;
       case 'watchHere': watchHere(S.layer.entry); break;
