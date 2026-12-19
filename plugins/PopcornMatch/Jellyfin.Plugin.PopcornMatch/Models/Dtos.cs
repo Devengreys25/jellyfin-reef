@@ -268,6 +268,12 @@ public class OpenSessionDto
 
     /// <summary>Gets or sets a value indicating whether the caller (this phone) is already in it.</summary>
     public bool InIt { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether it is a solo session (listed only to close it).</summary>
+    public bool Solo { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the caller may close it (same user as the host, or an administrator).</summary>
+    public bool CanClose { get; set; }
 }
 
 /// <summary>Body of POST PopcornMatch/Sessions/{code}/SyncPlay.</summary>

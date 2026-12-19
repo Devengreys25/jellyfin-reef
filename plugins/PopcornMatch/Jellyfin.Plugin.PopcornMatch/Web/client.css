@@ -223,3 +223,5 @@
 #sn-root .sn-coll { width: 100%; text-align: left; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--sn-line); background: var(--sn-surface); font-size: 15px; }
 #sn-root .sn-coll.on { border-color: var(--sn-accent); background: #241F47; }
 #sn-root .sn-coll-list { display: flex; flex-direction: column; gap: 8px; max-height: 32vh; overflow-y: auto; }
+
+#sn-root .sn-open-close { background: transparent; border: 1px solid var(--sn-line); color: var(--sn-muted); }

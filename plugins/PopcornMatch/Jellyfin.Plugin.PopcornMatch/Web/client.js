@@ -2334,7 +2334,7 @@ var qrcode = function() {
       plot: 'Trama', director: 'Regia', runtime: 'Durata', audio: 'Audio', subtitles: 'Sottotitoli', cast: 'Cast',
       minutes: '{h}h {m}m', minutesOnly: '{m} min',
       superTitle: 'Super ♥ a {title}', superText: 'Gli altri vedranno la card evidenziata. Aggiungi una provocazione per convincerli?',
-      lookingMatches: '{name} sta guardando i match ({n})', syncAuto: 'Si entra da soli tra {n} s', syncInviteTitle2: '{name} ha avviato SyncPlay',
+      lookingMatches: '{name} sta guardando i match ({n})', swiping: 'sta scorrendo · {n} voti', notStarted: 'non ha ancora iniziato', startedSwiping: '{name} ha iniziato a scorrere', openClose: 'Chiudi', openCloseAll: 'Chiudi tutte le mie serate ({n})', openClosed: 'Serata chiusa', openClosedN: '{n} serate chiuse', openSolo: 'La tua serata da solo', iosSyncTitle: 'SyncPlay non funziona nell\u2019app iOS', iosSyncText: 'L\u2019app Jellyfin per iPhone non segue i gruppi SyncPlay. Apri Jellyfin in Safari e da lì premi «Guardate insieme».', iosSyncOpen: 'Apri in Safari', iosSyncCopy: 'Copia l\u2019indirizzo', syncAuto: 'Si entra da soli tra {n} s', syncInviteTitle2: '{name} ha avviato SyncPlay',
       syncBtn: 'Guardate insieme con SyncPlay', syncHostTitle: 'SyncPlay: {title}', syncHostText: 'Ho invitato gli altri. Quando sono dentro, premi «Avvia per tutti» e il film parte insieme su ogni dispositivo.', syncIn: 'Nel gruppo', syncStartAll: 'Avvia per tutti', syncCancel: 'Annulla SyncPlay', syncInviteTitle: '{name} vi aspetta su SyncPlay', syncInviteText: 'Per guardare «{title}» tutti insieme, in sincrono.', syncJoin: 'Guarda insieme', syncLater: 'Non ora', syncJoined: 'Sei nel gruppo SyncPlay: il film parte quando lo avvia {name}.', syncNoPerm: 'Il tuo profilo Jellyfin non può usare SyncPlay: chiedi a un amministratore.', syncErr: 'SyncPlay non ha risposto. Riprova.', syncGone: 'Quel gruppo SyncPlay non esiste più.',
       collSave: 'Salva in una raccolta', collTitle: 'Salva i match in una raccolta', collHelp: 'I {n} titoli finiscono in una raccolta di Jellyfin, visibile in tutte le app.', collNew: 'Nuova raccolta', collName: 'Nome della raccolta', collExisting: 'Oppure aggiungili a una che hai già', collOk: 'Salva', collDone: '{n} titoli aggiunti a «{name}»', collNone: 'Erano già tutti in «{name}»', collNoPerm: 'Il tuo profilo Jellyfin non può gestire le raccolte: chiedi a un amministratore.', collErr: 'Non sono riuscito a salvare la raccolta.', collDefault: 'Popcorn Match · {date}',
       provoMore: '\ud83d\udd04 Altre frasi', provoRandom: '\ud83c\udfb2 Sorprendimi', sendNoMessage: 'Invia senza messaggio', cancel: 'Annulla', superSent: 'Super ♥ inviato', superSentMsg: 'Super ♥ e provocazione inviati',
@@ -2391,7 +2391,7 @@ var qrcode = function() {
       plot: 'Plot', director: 'Director', runtime: 'Runtime', audio: 'Audio', subtitles: 'Subtitles', cast: 'Cast',
       minutes: '{h}h {m}m', minutesOnly: '{m} min',
       superTitle: 'Super ♥ for {title}', superText: 'The others will see this card highlighted. Add a little provocation to win them over?',
-      lookingMatches: '{name} is looking at the matches ({n})', syncAuto: 'Joining by itself in {n} s', syncInviteTitle2: '{name} started SyncPlay',
+      lookingMatches: '{name} is looking at the matches ({n})', swiping: 'swiping · {n} votes', notStarted: 'hasn\u2019t started yet', startedSwiping: '{name} started swiping', openClose: 'Close', openCloseAll: 'Close all my sessions ({n})', openClosed: 'Session closed', openClosedN: '{n} sessions closed', openSolo: 'Your solo session', iosSyncTitle: 'SyncPlay doesn\u2019t work in the iOS app', iosSyncText: 'The Jellyfin app for iPhone doesn\u2019t follow SyncPlay groups. Open Jellyfin in Safari and tap \u201cWatch together\u201d there.', iosSyncOpen: 'Open in Safari', iosSyncCopy: 'Copy the address', syncAuto: 'Joining by itself in {n} s', syncInviteTitle2: '{name} started SyncPlay',
       syncBtn: 'Watch together with SyncPlay', syncHostTitle: 'SyncPlay: {title}', syncHostText: 'The others have been invited. Once they\u2019re in, tap \u201cStart for everyone\u201d and the film starts together on every device.', syncIn: 'In the group', syncStartAll: 'Start for everyone', syncCancel: 'Cancel SyncPlay', syncInviteTitle: '{name} is waiting on SyncPlay', syncInviteText: 'To watch \u201c{title}\u201d all together, in sync.', syncJoin: 'Watch together', syncLater: 'Not now', syncJoined: 'You\u2019re in the SyncPlay group: the film starts when {name} starts it.', syncNoPerm: 'Your Jellyfin profile can\u2019t use SyncPlay: ask an administrator.', syncErr: 'SyncPlay didn\u2019t answer. Try again.', syncGone: 'That SyncPlay group no longer exists.',
       collSave: 'Save to a collection', collTitle: 'Save the matches to a collection', collHelp: 'The {n} titles go into a Jellyfin collection, visible in every app.', collNew: 'New collection', collName: 'Collection name', collExisting: 'Or add them to one you already have', collOk: 'Save', collDone: '{n} titles added to \u201c{name}\u201d', collNone: 'They were all already in \u201c{name}\u201d', collNoPerm: 'Your Jellyfin profile can\u2019t manage collections: ask an administrator.', collErr: 'Couldn\u2019t save the collection.', collDefault: 'Popcorn Match · {date}',
       provoMore: '\ud83d\udd04 More lines', provoRandom: '\ud83c\udfb2 Surprise me', sendNoMessage: 'Send without a message', cancel: 'Cancel', superSent: 'Super ♥ sent', superSentMsg: 'Super ♥ and provocation sent',
@@ -2496,6 +2496,17 @@ var qrcode = function() {
   }
 
   // Jellyfin's own API (SyncPlay), with the user's own token and permissions.
+  // The Jellyfin app for iPhone/iPad (a web view with NativeShell): it doesn't follow SyncPlay groups.
+  function isIosApp() {
+    var ua = navigator.userAgent || '';
+    var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    return ios && !!window.NativeShell;
+  }
+  function webAddress() {
+    var c = client(), base = '';
+    try { base = c && typeof c.serverAddress === 'function' ? c.serverAddress() : ''; } catch (e) { base = ''; }
+    return (base || location.origin).replace(/\/+$/, '') + '/web/';
+  }
   function jf(path, method, body) {
     var c = client();
     if (GUEST || !c || typeof c.getUrl !== 'function') return Promise.reject(new Error('no_client'));
@@ -2990,6 +3001,12 @@ var qrcode = function() {
     if (!S.session || document.hidden) return;
     api('Sessions/' + S.session.Code + '?since=' + S.since).then(function (state) {
       var events = state.Events || [];
+      // Someone just made their first vote: tell the room.
+      var before = {};
+      ((S.session && S.session.Participants) || []).forEach(function (p) { before[p.Name] = p.Voted || 0; });
+      (state.Participants || []).forEach(function (p) {
+        if (!p.IsMe && before[p.Name] === 0 && p.Voted > 0) showToast(t('startedSwiping', { name: p.Name }));
+      });
       S.session = state;
       S.since = Math.max(S.since, state.LastSeq || 0);
       events.forEach(handleEvent);
@@ -3030,6 +3047,9 @@ var qrcode = function() {
       if (!S.layer) showQueued();
     } else if (ev.Type === 'looking') {
       showToast(t('lookingMatches', { name: ev.From, n: ev.Message || '0' }));
+    } else if (ev.Type === 'syncplay' && !GUEST && isIosApp()) {
+      S.queue.push({ type: 'iosSync' });
+      if (!S.layer) showQueued();
     } else if (ev.Type === 'syncplay' && !GUEST) {
       // The film is about to start: the invite jumps ahead of anything on screen (a match
       // pop-up, details...), which comes back afterwards.
@@ -3484,18 +3504,22 @@ var qrcode = function() {
     var h = '<div class="sn-top"><button class="sn-icon-btn" data-a="close" aria-label="' + esc(t('close')) + '">' + I.close + '</button>' +
       '<div class="sn-top-text"><h1>' + esc(t('newSession')) + '</h1></div></div><div class="sn-scroll">';
     if (f.resume) h += '<button class="sn-secondary" data-a="join" data-v="' + esc(f.resume) + '">' + esc(t('resume', { code: f.resume })) + '</button>';
-    var live = (S.open || []).filter(function (o) { return o.Code !== f.resume; });
+    var all = (S.open || []).filter(function (o) { return o.Code !== f.resume || o.CanClose; });
+    var live = all.filter(function (o) { return !o.Solo || o.CanClose; });
+    var mine = live.filter(function (o) { return o.CanClose; });
     if (live.length) {
       h += '<div class="sn-box"><span class="sn-label" style="color:var(--sn-text);font-size:15px">' + esc(t('openTitle')) + '</span>' +
         '<p class="sn-meta">' + esc(t('openHelp')) + '</p>';
       live.forEach(function (o) {
         var bits = [o.ItemType === 'Series' ? t('series') : t('movies')];
         if (o.MaxRuntimeMinutes) bits.push('≤ ' + runtime(o.MaxRuntimeMinutes));
-        h += '<div class="sn-open-row"><span class="sn-open-text"><strong>' + esc(t('openOf', { host: o.Host || '?' })) + '</strong>' +
+        h += '<div class="sn-open-row"><span class="sn-open-text"><strong>' + esc(o.Solo ? t('openSolo') : t('openOf', { host: o.Host || '?' })) + '</strong>' +
           '<span class="sn-meta">' + esc((o.Names || []).join(', ')) + '</span>' +
           '<span class="sn-meta">' + esc(bits.join(' · ')) + '</span></span>' +
-          '<button class="sn-primary sn-open-btn" data-a="' + (o.InIt ? 'join' : 'joinOpen') + '" data-v="' + esc(o.Code) + '">' + esc(o.InIt ? t('openBack') : t('openEnter')) + '</button></div>';
+          (o.Solo ? '' : '<button class="sn-primary sn-open-btn" data-a="' + (o.InIt ? 'join' : 'joinOpen') + '" data-v="' + esc(o.Code) + '">' + esc(o.InIt ? t('openBack') : t('openEnter')) + '</button>') +
+          (o.CanClose ? '<button class="sn-secondary sn-open-btn sn-open-close" data-a="closeOpen" data-v="' + esc(o.Code) + '">' + esc(t('openClose')) + '</button>' : '') + '</div>';
       });
+      if (mine.length > 1) h += '<button class="sn-secondary" data-a="closeAllOpen">' + esc(t('openCloseAll', { n: mine.length })) + '</button>';
       h += '</div>';
     }
     if (cfg.EnableSoloMode) {
@@ -3608,7 +3632,8 @@ var qrcode = function() {
     h += guestsBox();
     h += '<div class="sn-field"><span class="sn-label">' + esc(t('inGroup', { n: s.Participants.length })) + '</span>';
     s.Participants.forEach(function (p, i) {
-      h += '<div class="sn-row">' + avatar(p, i) + '<span style="flex:1">' + esc(p.Name) + (p.IsMe ? ' (' + esc(t('you')) + ')' : '') + '</span>' +
+      h += '<div class="sn-row">' + avatar(p, i) + '<span style="flex:1;display:flex;flex-direction:column;gap:2px"><span>' + esc(p.Name) + (p.IsMe ? ' (' + esc(t('you')) + ')' : '') + '</span>' +
+        '<span class="sn-meta" style="' + (p.Voted > 0 ? 'color:var(--sn-teal)' : '') + '">' + esc(p.Voted > 0 ? t('swiping', { n: p.Voted }) : t('notStarted')) + '</span></span>' +
         (p.IsHost ? '<span class="sn-meta">' + esc(t('host')) + '</span>' : '') +
         (p.IsGuest ? '<span class="sn-meta">' + esc(t('guestBadge')) + '</span>' : '') +
         (p.IsGuest && amHost() ? '<button class="sn-chip-btn" data-a="guestRemove" data-v="' + esc(p.Name) + '">' + esc(t('guestRemove')) + '</button>' : '') + '</div>';
@@ -3921,7 +3946,7 @@ var qrcode = function() {
         '<button class="sn-primary" data-a="devices" data-autofocus>' + I.tv + esc(t('playOn')) + '</button>') +
         (L.near && !L.near.Mine ? '<button class="sn-secondary" style="border-color:var(--sn-accent);color:var(--sn-accent-text)" data-a="nearLike" data-v="' + esc(c.Id) + '">' + esc(t('meToo')) + '</button>' : '') +
         (GUEST ? '' : '<button class="sn-secondary" data-a="watchHere">' + esc(t('watchHere')) + '</button>') +
-        (GUEST || isSolo() ? '' : '<button class="sn-secondary" style="border-color:var(--sn-teal);color:var(--sn-teal)" data-a="syncStart" data-v="' + esc(c.Id) + '">' + I.group + esc(t('syncBtn')) + '</button>') +
+        (GUEST || isSolo() ? '' : '<button class="sn-secondary" style="border-color:var(--sn-teal);color:var(--sn-teal)" data-a="' + (isIosApp() ? 'iosSync' : 'syncStart') + '" data-v="' + esc(c.Id) + '">' + I.group + esc(t('syncBtn')) + '</button>') +
         '<button class="sn-secondary" style="border:0" data-a="closeLayer">' + esc(S.view === 'list' || S.view === 'near' ? t('backToList') : t('keepSwiping')) + '</button>' +
         '</div></div>';
     }
@@ -3937,6 +3962,16 @@ var qrcode = function() {
         '<h2 style="font-size:21px">' + esc(t('devicesTitle')) + '</h2><span class="sn-meta">' + esc(c.Title) + '</span>' +
         '<div class="sn-list">' + body + '</div>' +
         '<button class="sn-secondary" style="border:0" data-a="closeLayer" data-autofocus>' + esc(t('cancel')) + '</button></div></div>';
+    }
+    if (L.type === 'iosSync') {
+      return '<div class="sn-layer center"><div class="sn-dialog" role="dialog" style="background:#0F2622;border:1px solid var(--sn-teal)">' +
+        '<span style="color:var(--sn-teal)">' + I.group + '</span>' +
+        '<h2 class="sn-big" style="font-size:22px">' + esc(t('iosSyncTitle')) + '</h2>' +
+        '<p class="sn-help">' + esc(t('iosSyncText')) + '</p>' +
+        '<p class="sn-meta" style="word-break:break-all">' + esc(webAddress()) + '</p>' +
+        '<button class="sn-primary" style="background:#2E8F7E" data-a="iosSyncOpen" data-autofocus>' + esc(t('iosSyncOpen')) + '</button>' +
+        '<button class="sn-secondary" data-a="iosSyncCopy">' + esc(t('iosSyncCopy')) + '</button>' +
+        '<button class="sn-secondary" style="border:0" data-a="closeLayer">' + esc(t('cancel')) + '</button></div></div>';
     }
     if (L.type === 'syncHost') {
       return '<div class="sn-layer center"><div class="sn-dialog" role="dialog" style="background:#0F2622;border:1px solid var(--sn-teal)">' +
@@ -4089,6 +4124,19 @@ var qrcode = function() {
       case 'join': joinSession(v, true); break;
       case 'joinTyped': joinSession(S.form.code, false); break;
       case 'joinOpen': joinSession(v, false); break;
+      case 'closeOpen':
+      case 'closeAllOpen': {
+        var codes = a === 'closeOpen' ? [v] : (S.open || []).filter(function (o) { return o.CanClose; }).map(function (o) { return o.Code; });
+        Promise.all(codes.map(function (code) {
+          return api('Sessions/' + code + '/Close', 'POST').then(function () { return 1; }, function () { return 0; });
+        })).then(function (done) {
+          var n = done.reduce(function (x, y) { return x + y; }, 0);
+          if (codes.indexOf(S.form.resume) >= 0) { S.form.resume = null; setKey('localStorage', 'pm-last', null); }
+          showToast(n > 1 ? t('openClosedN', { n: n }) : t('openClosed'));
+          loadOpen();
+        });
+        break;
+      }
       case 'share': shareLink(); break;
       case 'toSwipe': S.view = 'swipe'; S.layer = null; render(); break;
       case 'toList':
@@ -4178,6 +4226,19 @@ var qrcode = function() {
         break;
       case 'guestRemove':
         api('Sessions/' + S.session.Code + '/Guests/Remove?name=' + encodeURIComponent(v), 'POST').then(pollOnce).catch(function () { showToast(t('guestErr')); });
+        break;
+      case 'iosSync':
+        S.queue.unshift(S.layer);
+        S.layer = { type: 'iosSync' }; render();
+        break;
+      case 'iosSyncOpen':
+        try {
+          if (window.NativeShell && typeof window.NativeShell.openUrl === 'function') window.NativeShell.openUrl(webAddress(), '_blank');
+          else window.open(webAddress(), '_blank');
+        } catch (e) { /* ignore */ }
+        break;
+      case 'iosSyncCopy':
+        try { navigator.clipboard.writeText(webAddress()).then(function () { showToast(t('copied')); }); } catch (e) { showToast(webAddress()); }
         break;
       case 'syncStart': {
         var sEntry = entryById(v);

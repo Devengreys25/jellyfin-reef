@@ -2,6 +2,15 @@
 
 Tutte le modifiche rilevanti / All notable changes.
 
+## 1.0.13
+
+- Sala d'attesa: per ogni persona si vede se «sta scorrendo · N voti» o «non ha ancora iniziato», e arriva l'avviso «Giulia ha iniziato a scorrere».
+  Lobby: each person shows "swiping · N votes" or "hasn't started yet", with a "Julia started swiping" notice.
+- «Serate in corso» elenca anche le tue serate precedenti (comprese quelle da solo) con «Chiudi» e «Chiudi tutte le mie serate». Può chiuderle l'utente che le ha create o un amministratore.
+  "Sessions in progress" also lists your previous sessions (solo ones included) with "Close" and "Close all my sessions". The user who created them or an administrator can close them.
+- Nell'app Jellyfin per iOS, che non segue i gruppi SyncPlay, «Guardate insieme» spiega di usare Safari e offre «Apri in Safari» e «Copia l'indirizzo».
+  In the Jellyfin iOS app, which doesn't follow SyncPlay groups, "Watch together" explains to use Safari and offers "Open in Safari" and "Copy the address".
+
 ## 1.0.12
 
 - SyncPlay: le richieste a SyncPlay passano dalla connessione dell'app Jellyfin stessa, così l'ingresso nel gruppo vale per quel dispositivo anche nell'app iOS (prima il telefono poteva risultare fuori dal gruppo).

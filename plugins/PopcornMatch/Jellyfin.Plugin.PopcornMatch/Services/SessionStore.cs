@@ -77,18 +77,46 @@ public class SessionStore
         DropGuestLinks();
     }
 
-    /// <summary>The group sessions in progress, most recent first.</summary>
+    /// <summary>
+    /// The sessions in progress, most recent first: every group session, plus the caller's own
+    /// solo sessions (so they can be closed).
+    /// </summary>
     /// <param name="pid">Caller.</param>
-    /// <returns>Up to 10 sessions.</returns>
-    public List<OpenSessionDto> Open(string pid)
+    /// <param name="userId">Caller's Jellyfin user.</param>
+    /// <param name="isAdmin">Whether the caller is an administrator.</param>
+    /// <param name="includeGroups">Whether to list group sessions too.</param>
+    /// <returns>Up to 20 sessions.</returns>
+    public List<OpenSessionDto> Open(string pid, Guid userId, bool isAdmin, bool includeGroups)
     {
         Cleanup();
         return _sessions.Values
-            .Where(s => !s.Solo)
+            .Where(s => s.Solo ? s.HostUserId() == userId : includeGroups)
             .OrderByDescending(s => s.LastActivity)
-            .Take(10)
-            .Select(s => s.Summary(pid))
+            .Take(20)
+            .Select(s =>
+            {
+                var dto = s.Summary(pid);
+                dto.Solo = s.Solo;
+                dto.CanClose = isAdmin || s.HostUserId() == userId;
+                return dto;
+            })
             .ToList();
+    }
+
+    /// <summary>Closes a session for good, if the caller is its host's user or an administrator.</summary>
+    /// <param name="code">The code.</param>
+    /// <param name="userId">Caller's Jellyfin user.</param>
+    /// <param name="isAdmin">Whether the caller is an administrator.</param>
+    /// <returns>False if not found or not allowed.</returns>
+    public bool CloseByUser(string code, Guid userId, bool isAdmin)
+    {
+        if (!_sessions.TryGetValue(code, out var s) || !(isAdmin || s.HostUserId() == userId))
+        {
+            return false;
+        }
+
+        Remove(code);
+        return true;
     }
 
     /// <summary>Opens (or renews) the guest invite of a session. Host only.</summary>
@@ -635,6 +663,16 @@ public class SwipeSession
             {
                 _pending.Remove(key);
             }
+        }
+    }
+
+    /// <summary>The Jellyfin user of the host.</summary>
+    /// <returns>The user id, or empty.</returns>
+    public Guid HostUserId()
+    {
+        lock (_lock)
+        {
+            return _participants.TryGetValue(HostId, out var h) ? h.UserId : Guid.Empty;
         }
     }
 

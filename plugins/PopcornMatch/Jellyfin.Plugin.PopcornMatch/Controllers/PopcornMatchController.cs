@@ -4,6 +4,8 @@ using System.Linq;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
+using Jellyfin.Data;
+using Jellyfin.Database.Implementations.Enums;
 using Jellyfin.Plugin.PopcornMatch.Configuration;
 using Jellyfin.Plugin.PopcornMatch.Models;
 using Jellyfin.Plugin.PopcornMatch.Services;
@@ -134,12 +136,42 @@ public class PopcornMatchController : ControllerBase
     [HttpGet("Sessions")]
     public ActionResult<List<OpenSessionDto>> OpenSessions()
     {
-        if (!Config.ListOpenSessions)
+        var user = CurrentUser();
+        if (user is null)
         {
-            return new List<OpenSessionDto>();
+            return Unauthorized();
         }
 
-        return _store.Open(Pid());
+        var admin = user.HasPermission(PermissionKind.IsAdministrator);
+        var list = _store.Open(Pid(), user.Id, admin, Config.ListOpenSessions);
+        if (!Config.ListOpenSessions)
+        {
+            // Groups hidden: still list the ones this user can close.
+            list = list.Where(s => s.Solo || s.CanClose).ToList();
+        }
+
+        return list;
+    }
+
+    /// <summary>Closes a session in progress (its host's user, or an administrator).</summary>
+    /// <param name="code">The code.</param>
+    /// <returns>No content.</returns>
+    [HttpPost("Sessions/{code}/Close")]
+    public ActionResult CloseSession([FromRoute] string code)
+    {
+        var user = CurrentUser();
+        if (user is null)
+        {
+            return Unauthorized();
+        }
+
+        if (!_store.CloseByUser(code, user.Id, user.HasPermission(PermissionKind.IsAdministrator)))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, "not_allowed");
+        }
+
+        _logger.LogInformation("Popcorn Match: session {Code} closed from the start screen", code);
+        return NoContent();
     }
 
     /// <summary>Starts a session.</summary>
