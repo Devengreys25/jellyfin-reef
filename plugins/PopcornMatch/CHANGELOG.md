@@ -2,6 +2,13 @@
 
 Tutte le modifiche rilevanti / All notable changes.
 
+## 1.0.8
+
+- Super ♥: 40 frasi per lingua, 4 pescate a caso ogni volta, più «Altre frasi» e «Sorprendimi». 20 messaggi spezza cuore per lingua.
+  Super ♥: 40 lines per language, 4 picked at random each time, plus "More lines" and "Surprise me". 20 heartbreak lines per language.
+- «Salva in una raccolta»: a fine serata tutti i match (o la lista da solo) finiscono in una raccolta di Jellyfin, nuova o già esistente. Serve il permesso di gestire le raccolte.
+  "Save to a collection": at the end, all matches (or the solo list) go into a Jellyfin collection, new or existing. Requires permission to manage collections.
+
 ## 1.0.7
 
 - «Serate in corso» nella schermata iniziale: le serate di gruppo aperte sul server, con «Entra» per unirsi con un tocco, senza QR né codice. Si può spegnere nelle impostazioni.

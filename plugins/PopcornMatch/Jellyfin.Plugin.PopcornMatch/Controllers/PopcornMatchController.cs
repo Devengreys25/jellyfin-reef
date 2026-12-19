@@ -33,6 +33,7 @@ public class PopcornMatchController : ControllerBase
     private readonly SessionStore _store;
     private readonly CardBuilder _cards;
     private readonly WatchLaterService _watchLater;
+    private readonly CollectionService _collections;
     private readonly IUserManager _userManager;
     private readonly ISessionManager _sessionManager;
     private readonly ILogger<PopcornMatchController> _logger;
@@ -48,6 +49,7 @@ public class PopcornMatchController : ControllerBase
         SessionStore store,
         CardBuilder cards,
         WatchLaterService watchLater,
+        CollectionService collections,
         IUserManager userManager,
         ISessionManager sessionManager,
         ILogger<PopcornMatchController> logger)
@@ -55,6 +57,7 @@ public class PopcornMatchController : ControllerBase
         _store = store;
         _cards = cards;
         _watchLater = watchLater;
+        _collections = collections;
         _userManager = userManager;
         _sessionManager = sessionManager;
         _logger = logger;
@@ -378,6 +381,59 @@ public class PopcornMatchController : ControllerBase
 
         _store.Remove(session.Code);
         return NoContent();
+    }
+
+    /// <summary>The collections the caller can add the matches to.</summary>
+    /// <returns>Whether they may, and the list.</returns>
+    [HttpGet("Collections")]
+    public ActionResult<CollectionListDto> GetCollections()
+    {
+        var user = CurrentUser();
+        if (user is null)
+        {
+            return Unauthorized();
+        }
+
+        var can = CollectionService.CanManage(user);
+        return new CollectionListDto { CanManage = can, Collections = can ? _collections.List(user) : new List<CollectionDto>() };
+    }
+
+    /// <summary>Puts all the matches of the session (or the solo picks) into a collection.</summary>
+    /// <param name="code">The code.</param>
+    /// <param name="request">Existing collection or new name.</param>
+    /// <returns>The collection.</returns>
+    [HttpPost("Sessions/{code}/Collection")]
+    public async Task<ActionResult<CollectionDto>> AddToCollection([FromRoute] string code, [FromBody] AddToCollectionRequest request)
+    {
+        var user = CurrentUser();
+        if (user is null)
+        {
+            return Unauthorized();
+        }
+
+        if (!CollectionService.CanManage(user))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, "no_collection_permission");
+        }
+
+        var state = _store.Get(code)?.GetState(Pid(), long.MaxValue);
+        if (state is null)
+        {
+            return NotFound("no_session");
+        }
+
+        if (state.Matches.Count == 0)
+        {
+            return BadRequest("no_matches");
+        }
+
+        var result = await _collections.Add(user, state.Matches, request.CollectionId, request.Name).ConfigureAwait(false);
+        if (result is null)
+        {
+            return BadRequest("collection_refused");
+        }
+
+        return result;
     }
 
     /// <summary>Opens (or renews for 60 minutes) the guest invite. Host only.</summary>

@@ -16,6 +16,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<SessionStore>();
         serviceCollection.AddSingleton<CardBuilder>();
         serviceCollection.AddSingleton<WatchLaterService>();
+        serviceCollection.AddSingleton<CollectionService>();
         serviceCollection.AddHostedService<ScriptInjectionService>();
     }
 }

@@ -2334,7 +2334,8 @@ var qrcode = function() {
       plot: 'Trama', director: 'Regia', runtime: 'Durata', audio: 'Audio', subtitles: 'Sottotitoli', cast: 'Cast',
       minutes: '{h}h {m}m', minutesOnly: '{m} min',
       superTitle: 'Super ♥ a {title}', superText: 'Gli altri vedranno la card evidenziata. Aggiungi una provocazione per convincerli?',
-      sendNoMessage: 'Invia senza messaggio', cancel: 'Annulla', superSent: 'Super ♥ inviato', superSentMsg: 'Super ♥ e provocazione inviati',
+      collSave: 'Salva in una raccolta', collTitle: 'Salva i match in una raccolta', collHelp: 'I {n} titoli finiscono in una raccolta di Jellyfin, visibile in tutte le app.', collNew: 'Nuova raccolta', collName: 'Nome della raccolta', collExisting: 'Oppure aggiungili a una che hai già', collOk: 'Salva', collDone: '{n} titoli aggiunti a «{name}»', collNone: 'Erano già tutti in «{name}»', collNoPerm: 'Il tuo profilo Jellyfin non può gestire le raccolte: chiedi a un amministratore.', collErr: 'Non sono riuscito a salvare la raccolta.', collDefault: 'Popcorn Match · {date}',
+      provoMore: '\ud83d\udd04 Altre frasi', provoRandom: '\ud83c\udfb2 Sorprendimi', sendNoMessage: 'Invia senza messaggio', cancel: 'Annulla', superSent: 'Super ♥ inviato', superSentMsg: 'Super ♥ e provocazione inviati',
       noSuperLeft: 'Hai già usato il tuo super ♥ per stasera',
       stopTitle: 'Fermo lì.', stopText: '{name} ha usato il suo super ♥ proprio su {title}.',
       convinced: 'Ok, mi hai convinto ♥', passAnyway: 'Passo lo stesso', theyWillKnow: '{name} lo saprà. Coraggio.',
@@ -2388,7 +2389,8 @@ var qrcode = function() {
       plot: 'Plot', director: 'Director', runtime: 'Runtime', audio: 'Audio', subtitles: 'Subtitles', cast: 'Cast',
       minutes: '{h}h {m}m', minutesOnly: '{m} min',
       superTitle: 'Super ♥ for {title}', superText: 'The others will see this card highlighted. Add a little provocation to win them over?',
-      sendNoMessage: 'Send without a message', cancel: 'Cancel', superSent: 'Super ♥ sent', superSentMsg: 'Super ♥ and provocation sent',
+      collSave: 'Save to a collection', collTitle: 'Save the matches to a collection', collHelp: 'The {n} titles go into a Jellyfin collection, visible in every app.', collNew: 'New collection', collName: 'Collection name', collExisting: 'Or add them to one you already have', collOk: 'Save', collDone: '{n} titles added to \u201c{name}\u201d', collNone: 'They were all already in \u201c{name}\u201d', collNoPerm: 'Your Jellyfin profile can\u2019t manage collections: ask an administrator.', collErr: 'Couldn\u2019t save the collection.', collDefault: 'Popcorn Match · {date}',
+      provoMore: '\ud83d\udd04 More lines', provoRandom: '\ud83c\udfb2 Surprise me', sendNoMessage: 'Send without a message', cancel: 'Cancel', superSent: 'Super ♥ sent', superSentMsg: 'Super ♥ and provocation sent',
       noSuperLeft: 'You already used your super ♥ tonight',
       stopTitle: 'Hold it.', stopText: '{name} spent their super ♥ on {title}.',
       convinced: 'Fine, you win ♥', passAnyway: 'Pass anyway', theyWillKnow: '{name} will know. Be brave.',
@@ -2424,12 +2426,12 @@ var qrcode = function() {
   };
 
   var PROVOCATIONS = {
-    it: ['Se dici no, stasera i popcorn li fai tu.', 'Dammi fiducia: guarda almeno il trailer.', 'Ti ricordo chi ha scelto l\u2019ultimo film bello.', 'Passalo pure, ma la prossima serata scelgo io.'],
-    en: ['Say no and you\u2019re on popcorn duty tonight.', 'Trust me: at least watch the trailer.', 'Remember who picked the last good movie.', 'Pass if you must, but I pick next time.']
+    it: ["Se dici no, stasera i popcorn li fai tu.", "Dammi fiducia: guarda almeno il trailer.", "Ti ricordo chi ha scelto l\u2019ultimo film bello.", "Passalo pure, ma la prossima serata scelgo io.", "Ho messo il super \u2665. Sai cosa significa. Non farmelo ripetere.", "Se passi questo, il telecomando resta a me per una settimana.", "Un s\u00ec e ti lascio l\u2019ultima manciata di popcorn.", "Ho visto il tuo dito esitare. Fidati del dito.", "Questo \u00e8 il film. Gli altri sono solo comparse.", "Dimmi di s\u00ec e non commento quando ti addormenti a met\u00e0.", "Rifiutarlo \u00e8 legale. Ma moralmente discutibile.", "Pensa a quanto sarai felice tra due ore.", "Ho gi\u00e0 scaldato il divano. Non deludere il divano.", "Se dici no, la coperta stasera \u00e8 tutta mia.", "Ti offro la parte morbida del divano. Affare fatto?", "\u00c8 il film che non sapevi di voler vedere.", "Mi gioco la reputazione su questo. Coraggio.", "Se non ti piace, scegli tu i prossimi tre. Promesso.", "Swipe a destra e ti preparo la cioccolata calda.", "Ogni volta che passi un super \u2665, un pop-corn piange.", "Lo so che lo vuoi. Lo sa anche il tuo pollice.", "Ultima occasione prima che io faccia gli occhioni dolci.", "Fidati: \u00e8 meglio dell\u2019ennesimo episodio che riguardi.", "D\u00ec di s\u00ec e domani i piatti li lavo io.", "Il mio intuito non sbaglia mai. Quasi mai. Oggi no.", "Questo film ha il mio timbro di garanzia.", "Se passi, stasera niente spoiler\u2026 forse.", "Ho un buon presentimento. Tu hai un buon pollice.", "Non \u00e8 un consiglio, \u00e8 una profezia.", "Pensaci bene: chi ti ha consigliato quella serie che ami?", "S\u00ec, \u00e8 lungo. S\u00ec, ne vale la pena.", "Dammi questo e non ti chiedo pi\u00f9 niente. Fino a domani.", "Se rifiuti, lo guardo da solo e poi te lo racconto tutto.", "Il super \u2665 non si d\u00e0 a chiunque. Onoralo.", "Ti preparo gli snack migliori. Quelli nascosti.", "Dai, che stasera siamo in vena di capolavori.", "Lo dicono le stelle. E anche la critica.", "Swipe a destra: il destino ringrazia.", "Se \u00e8 no, almeno dimmelo guardandomi negli occhi.", "Ho sacrificato il mio unico super \u2665 per questo. Capisci?"],
+    en: ["Say no and you\u2019re on popcorn duty tonight.", "Trust me: at least watch the trailer.", "Remember who picked the last good movie.", "Pass if you must, but I pick next time.", "I used my super \u2665. You know what that means.", "Pass this and the remote is mine for a week.", "Say yes and the last handful of popcorn is yours.", "I saw your thumb hesitate. Trust the thumb.", "This is the film. The rest are just extras.", "Say yes and I won\u2019t mention it when you fall asleep halfway.", "Turning it down is legal. Morally questionable, though.", "Think how happy you\u2019ll be in two hours.", "I\u2019ve already warmed up the couch. Don\u2019t let the couch down.", "Say no and the blanket is all mine tonight.", "You get the comfy end of the couch. Deal?", "It\u2019s the film you didn\u2019t know you wanted.", "I\u2019m staking my reputation on this one. Go on.", "If you hate it, you pick the next three. Promise.", "Swipe right and I\u2019ll make hot chocolate.", "Every time you pass a super \u2665, a popcorn kernel cries.", "I know you want it. So does your thumb.", "Last chance before the puppy eyes come out.", "Trust me: better than rewatching that episode again.", "Say yes and I\u2019ll do the dishes tomorrow.", "My gut is never wrong. Almost never. Not today.", "This film comes with my personal guarantee.", "Pass it and tonight there may be spoilers.", "I have a good feeling. You have a good thumb.", "It\u2019s not a suggestion, it\u2019s a prophecy.", "Who told you about that show you love? Exactly.", "Yes, it\u2019s long. Yes, it\u2019s worth it.", "Give me this one and I\u2019ll ask for nothing else. Until tomorrow.", "Say no and I\u2019ll watch it alone and tell you everything.", "A super \u2665 isn\u2019t given lightly. Honour it.", "I\u2019ll bring out the good snacks. The hidden ones.", "Come on, tonight we\u2019re in the mood for a masterpiece.", "The stars say yes. So do the critics.", "Swipe right: destiny will thank you.", "If it\u2019s a no, at least look me in the eye.", "I spent my only super \u2665 on this. Do you understand?"]
   };
   var HEARTBREAK = {
-    it: ['Il cuore ha fatto crack. Però il divano ti vuole ancora bene.', 'Ha letto la tua provocazione. E ha passato lo stesso. Brutale.', 'Un super ♥ lanciato nel vuoto. Il vuoto non ha risposto.', 'Hai giocato la tua carta migliore. L\u2019altro aveva il jolly.'],
-    en: ['Your heart just went crack. The couch still loves you, though.', 'They read your provocation. And passed anyway. Brutal.', 'A super ♥ thrown into the void. The void didn\u2019t answer.', 'You played your best card. They had the joker.']
+    it: ["Il cuore ha fatto crack. Per\u00f2 il divano ti vuole ancora bene.", "Ha letto la tua provocazione. E ha passato lo stesso. Brutale.", "Un super \u2665 lanciato nel vuoto. Il vuoto non ha risposto.", "Hai giocato la tua carta migliore. L\u2019altro aveva il jolly.", "Respinto. Il film ti manda un abbraccio.", "Nessun match, solo popcorn e malinconia.", "Il tuo super \u2665 \u00e8 tornato indietro con un biglietto: \u00abno grazie\u00bb.", "Ferita profonda. Rimedio consigliato: cioccolato.", "Quel film sarebbe stato perfetto. Lo sappiamo solo noi due.", "Hai perso questa battaglia. La guerra dei film continua.", "Rifiutato con eleganza. Ma sempre rifiutato.", "Il cuore \u00e8 spezzato, il gusto resta impeccabile.", "Un giorno capiranno. Non stasera.", "Niente da fare: era un no grande come un cinema.", "Il super \u2665 \u00e8 finito nel cestino dei popcorn bruciati.", "Hai lottato con onore. Il divano \u00e8 fiero di te.", "Prendi un fazzoletto. E il prossimo swipe.", "Hanno detto no al tuo capolavoro. Rispettiamo il lutto.", "Tranquillo: almeno tu hai buon gusto.", "Il film ti saluta dalla lista dei \u00abforse un\u2019altra volta\u00bb."],
+    en: ["Your heart just went crack. The couch still loves you, though.", "They read your provocation. And passed anyway. Brutal.", "A super \u2665 thrown into the void. The void didn\u2019t answer.", "You played your best card. They had the joker.", "Rejected. The film sends you a hug.", "No match, just popcorn and melancholy.", "Your super \u2665 came back with a note: \u201cno thanks\u201d.", "Deep wound. Recommended cure: chocolate.", "That film would have been perfect. Only we know.", "You lost this battle. The movie war goes on.", "Turned down gracefully. Still turned down.", "Heart broken, taste impeccable.", "One day they\u2019ll understand. Not tonight.", "Nothing doing: it was a no the size of a cinema.", "Your super \u2665 ended up with the burnt popcorn.", "You fought with honour. The couch is proud of you.", "Grab a tissue. And the next swipe.", "They said no to your masterpiece. Let\u2019s observe a moment of silence.", "Don\u2019t worry: at least you have good taste.", "The film waves from the \u201cmaybe another time\u201d pile."]
   };
   var AVATAR_COLORS = [['#6D5AE6', '#FFFFFF'], ['#F2A65A', '#1A1206'], ['#7FD1C1', '#0B2A25'], ['#E86A7A', '#2A0B10'], ['#9DB4D9', '#0E1A2E'], ['#F4C95D', '#2A2006']];
 
@@ -2566,6 +2568,14 @@ var qrcode = function() {
   function provocations() {
     var custom = S.cfg && S.cfg.Provocations && S.cfg.Provocations[S.lang];
     return custom && custom.length ? custom : PROVOCATIONS[S.lang];
+  }
+  // A few phrases picked at random each time, so they never feel the same.
+  function provoSample(n, avoid) {
+    var all = provocations().slice(), out = [];
+    var pool = all.filter(function (p) { return !avoid || avoid.indexOf(p) < 0; });
+    if (pool.length < n) pool = all;
+    while (out.length < n && pool.length) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+    return out;
   }
   function heartbreakLine() {
     var custom = S.cfg && S.cfg.Heartbreak && S.cfg.Heartbreak[S.lang];
@@ -3573,6 +3583,7 @@ var qrcode = function() {
     var text = anyMatch ? (isSolo() ? t('deckDoneSolo') : t('deckDoneGroup')) : (isSolo() ? t('soloEndMore') : t('noMatchEnd'));
     return '<div class="sn-end"><h2>' + esc(t('deckDone')) + '</h2><p class="sn-help">' + esc(text) + '</p>' +
       (anyMatch ? '<button class="sn-primary" data-a="toList">' + esc(isSolo() ? t('seeList') : t('seeMatches')) + '</button>' : '') +
+      (anyMatch && !GUEST ? '<button class="sn-secondary" data-a="collOpen">' + esc(t('collSave')) + '</button>' : '') +
       (!isSolo() ? '<button class="' + (anyMatch ? 'sn-secondary' : 'sn-primary') + '" data-a="near">' + esc(t('seeNear')) + '</button>' : '') +
       more +
       '<button class="sn-secondary" style="border:0" data-a="' + (amHost() || isSolo() ? 'askEnd' : 'endSession') + '">' + esc(amHost() || isSolo() ? t('endForAll') : t('leaveSession')) + '</button></div>';
@@ -3706,6 +3717,7 @@ var qrcode = function() {
     });
     h += '</div></div><div class="sn-bottom">';
     if (items.length) h += '<button class="sn-primary" data-a="pick">' + esc(t('pickForMe')) + '</button>';
+    if (items.length && !GUEST) h += '<button class="sn-secondary" data-a="collOpen">' + esc(t('collSave')) + '</button>';
     h += '<button class="sn-secondary" data-a="toSwipe">' + esc(t('backToSwipe')) + '</button>' +
       '<button class="sn-secondary" data-a="' + (amHost() || isSolo() ? 'askEnd' : 'endSession') + '">' + esc(amHost() || isSolo() ? t('endForAll') : t('leaveSession')) + '</button></div>';
     return h;
@@ -3783,7 +3795,9 @@ var qrcode = function() {
       return '<div class="sn-layer" data-a="closeLayer"><div class="sn-sheet gold" data-stop>' +
         '<div class="sn-row"><span style="color:var(--sn-gold)">' + I.star + '</span><h2 style="font-size:21px">' + esc(t('superTitle', { title: c.Title })) + '</h2></div>' +
         '<p class="sn-help">' + esc(t('superText')) + '</p>' +
-        provocations().map(function (p, i) { return '<button class="sn-provo" data-a="sendSuper" data-v="' + i + '"' + (i === 0 ? ' data-autofocus' : '') + '>' + quote(p) + '</button>'; }).join('') +
+        (L.provos || []).map(function (p, i) { return '<button class="sn-provo" data-a="sendSuper" data-v="' + i + '"' + (i === 0 ? ' data-autofocus' : '') + '>' + quote(p) + '</button>'; }).join('') +
+        '<div class="sn-row" style="gap:8px"><button class="sn-secondary" style="flex:1" data-a="provoMore">' + esc(t('provoMore')) + '</button>' +
+        '<button class="sn-secondary" style="flex:1" data-a="sendSuper" data-v="rnd">' + esc(t('provoRandom')) + '</button></div>' +
         '<button class="sn-secondary" data-a="sendSuper" data-v="-1">' + esc(t('sendNoMessage')) + '</button>' +
         '<button class="sn-secondary" style="border:0" data-a="closeLayer">' + esc(t('cancel')) + '</button></div></div>';
     }
@@ -3825,6 +3839,26 @@ var qrcode = function() {
         '<h2 style="font-size:21px">' + esc(t('devicesTitle')) + '</h2><span class="sn-meta">' + esc(c.Title) + '</span>' +
         '<div class="sn-list">' + body + '</div>' +
         '<button class="sn-secondary" style="border:0" data-a="closeLayer" data-autofocus>' + esc(t('cancel')) + '</button></div></div>';
+    }
+    if (L.type === 'collection') {
+      var n = (S.session.Matches || []).length;
+      var h2 = '<div class="sn-layer" data-a="closeLayer"><div class="sn-sheet" data-stop><div class="sn-grabber" aria-hidden="true"></div>' +
+        '<h2 style="font-size:21px">' + esc(t('collTitle')) + '</h2><p class="sn-help">' + esc(t('collHelp', { n: n })) + '</p>';
+      if (!L.list) return h2 + '<p class="sn-meta">' + esc(t('loading')) + '</p></div></div>';
+      h2 += '<button class="sn-coll' + (L.choice === 'new' ? ' on' : '') + '" data-a="collPick" data-v="new" aria-pressed="' + (L.choice === 'new') + '">' + esc(t('collNew')) + '</button>';
+      if (L.choice === 'new') {
+        h2 += '<label class="sn-label" for="sn-coll-name">' + esc(t('collName')) + '</label>' +
+          '<input id="sn-coll-name" class="sn-input sn-name" maxlength="80" value="' + esc(L.name) + '" data-c="collName">';
+      }
+      if (L.list.length) {
+        h2 += '<span class="sn-label">' + esc(t('collExisting')) + '</span><div class="sn-coll-list">';
+        L.list.forEach(function (col) {
+          h2 += '<button class="sn-coll' + (L.choice === col.Id ? ' on' : '') + '" data-a="collPick" data-v="' + esc(col.Id) + '" aria-pressed="' + (L.choice === col.Id) + '">' + esc(col.Name) + '</button>';
+        });
+        h2 += '</div>';
+      }
+      return h2 + '<button class="sn-primary" data-a="collSave"' + (L.busy ? ' disabled' : '') + '>' + esc(L.busy ? t('loading') : t('collOk')) + '</button>' +
+        '<button class="sn-secondary" style="border:0" data-a="closeLayer">' + esc(t('cancel')) + '</button></div></div>';
     }
     if (L.type === 'guestAsk') {
       return '<div class="sn-layer center"><div class="sn-dialog" role="alertdialog" style="background:#171A25;border:1px solid var(--sn-accent)">' +
@@ -3970,10 +4004,14 @@ var qrcode = function() {
       case 'super':
         if (!entry) break;
         if (!S.session.SuperLikesLeft) { showToast(t('noSuperLeft')); break; }
-        S.layer = { type: 'super', entry: entry }; render(); break;
+        S.layer = { type: 'super', entry: entry, provos: provoSample(4) }; render(); break;
+      case 'provoMore':
+        if (S.layer && S.layer.type === 'super') { S.layer.provos = provoSample(4, S.layer.provos); render(); }
+        break;
       case 'sendSuper': {
         var idx = parseInt(v, 10);
-        var msg = idx >= 0 ? provocations()[idx] : null;
+        var list = (S.layer && S.layer.provos) || [];
+        var msg = v === 'rnd' ? provoSample(1)[0] : (idx >= 0 ? list[idx] : null);
         S.layer = null; render();
         vote('super', msg);
         showToast(t(msg ? 'superSentMsg' : 'superSent'));
@@ -4022,6 +4060,35 @@ var qrcode = function() {
       case 'guestRemove':
         api('Sessions/' + S.session.Code + '/Guests/Remove?name=' + encodeURIComponent(v), 'POST').then(pollOnce).catch(function () { showToast(t('guestErr')); });
         break;
+      case 'collOpen': {
+        var d = new Date();
+        var date = d.toLocaleDateString(S.lang, { day: 'numeric', month: 'long', year: 'numeric' });
+        S.layer = { type: 'collection', list: null, choice: 'new', name: t('collDefault', { date: date }) };
+        render();
+        api('Collections').then(function (r) {
+          if (!r || !r.CanManage) { S.layer = null; render(); showToast(t('collNoPerm')); return; }
+          if (S.layer && S.layer.type === 'collection') { S.layer.list = r.Collections || []; render(); }
+        }).catch(function () { S.layer = null; render(); showToast(t('collErr')); });
+        break;
+      }
+      case 'collPick':
+        if (S.layer && S.layer.type === 'collection') { S.layer.choice = v; render(); }
+        break;
+      case 'collSave': {
+        var cl = S.layer;
+        if (!cl || cl.type !== 'collection' || cl.busy) break;
+        var body = cl.choice === 'new' ? { CollectionId: null, Name: (cl.name || '').trim() } : { CollectionId: cl.choice, Name: null };
+        if (cl.choice === 'new' && !body.Name) { showToast(t('collName')); break; }
+        cl.busy = true; render();
+        api('Sessions/' + S.session.Code + '/Collection', 'POST', body).then(function (r) {
+          S.layer = null; render();
+          showToast(r.Added ? t('collDone', { n: r.Added, name: r.Name }) : t('collNone', { name: r.Name }));
+        }).catch(function (e) {
+          cl.busy = false; render();
+          showToast(e && e.status === 403 ? t('collNoPerm') : t('collErr'));
+        });
+        break;
+      }
       case 'guestJoin': guestJoin(); break;
       case 'guestLeave': endSession(); break;
       case 'nearLike': if (S.layer) { S.layer = null; render(); } voteItem(v, 'like', t('meTooDone')); break;
@@ -4032,6 +4099,10 @@ var qrcode = function() {
     if (e.target.getAttribute('data-c') === 'unwatched') S.form.unwatched = e.target.checked;
   }
   function onInput(e) {
+    if (e.target.getAttribute('data-c') === 'collName' && S.layer && S.layer.type === 'collection') {
+      S.layer.name = e.target.value.slice(0, 80);
+      return;
+    }
     if (e.target.getAttribute('data-c') === 'name') {
       S.form.name = e.target.value.trim().slice(0, 24);
       setKey('localStorage', 'pm-name', S.form.name || null);

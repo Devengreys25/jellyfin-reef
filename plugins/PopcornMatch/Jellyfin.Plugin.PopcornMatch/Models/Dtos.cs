@@ -270,6 +270,39 @@ public class OpenSessionDto
     public bool InIt { get; set; }
 }
 
+/// <summary>A Jellyfin collection.</summary>
+public class CollectionDto
+{
+    /// <summary>Gets or sets the id.</summary>
+    public Guid Id { get; set; }
+
+    /// <summary>Gets or sets the name.</summary>
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets how many titles were just added.</summary>
+    public int Added { get; set; }
+}
+
+/// <summary>Answer to GET PopcornMatch/Collections.</summary>
+public class CollectionListDto
+{
+    /// <summary>Gets or sets a value indicating whether the caller may manage collections.</summary>
+    public bool CanManage { get; set; }
+
+    /// <summary>Gets or sets the collections.</summary>
+    public List<CollectionDto> Collections { get; set; } = new();
+}
+
+/// <summary>Body of POST PopcornMatch/Sessions/{code}/Collection.</summary>
+public class AddToCollectionRequest
+{
+    /// <summary>Gets or sets an existing collection, or null to create one.</summary>
+    public Guid? CollectionId { get; set; }
+
+    /// <summary>Gets or sets the name of the new collection.</summary>
+    public string? Name { get; set; }
+}
+
 /// <summary>A guest asking to join.</summary>
 public class GuestRequestDto
 {
