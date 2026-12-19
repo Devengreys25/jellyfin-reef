@@ -3,6 +3,14 @@
     "guid": "3df06303-fa29-46ac-a264-afa704ce2d3e",
     "versions": [
       {
+        "version": "1.0.1.0",
+        "changelog": "- Lo stesso profilo Jellyfin si può usare su più telefoni nella stessa serata: ognuno conta come una persona, con i suoi voti.\nOne Jellyfin profile can now be used on several phones in the same session: each phone is its own person, with its own votes.\n- Nuovo campo facoltativo «Il tuo nome nella serata» / New optional \"Your name in the session\" field.\n- Riprendendo una serata dopo aver chiuso l'app si torna come la stessa persona / Resuming a session after closing the app keeps you as the same person.\n- Virgolette inglesi nell'interfaccia in inglese / English quote marks in the English interface.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/popcorn-match/releases/download/v1.0.1/popcorn-match_1.0.1.0.zip",
+        "checksum": "3ccacb004dec710e573673dfe074c0d7",
+        "timestamp": "2026-12-19T13:45:40Z"
+      },
+      {
         "version": "1.0.0.0",
         "changelog": "- Prima versione per Jellyfin 12 / First release for Jellyfin 12.\n- Swipe insieme o da soli, match, quasi match, super mi piace con provocazioni e messaggio spezzacuore.\n- Swipe together or alone, matches, near matches, super likes with provocations and heartbreak messages.\n- QR a schermo e lettura del QR con la fotocamera / On-screen QR and camera scanning.\n- Dettagli del titolo, punteggio Rotten Tomatoes, playlist «Da vedere», avvio sulla TV.\n- Title details, Rotten Tomatoes score, \"Watch later\" playlist, play on TV.\n- Interfaccia in italiano e inglese / Italian and English interface.",
         "targetAbi": "12.0.0.0",
@@ -12,7 +20,7 @@
       }
     ],
     "name": "Popcorn Match",
-    "description": "Popcorn Match aggiunge a Jellyfin una schermata a swipe per scegliere cosa guardare, insieme (match, super mi piace, QR per entrare) o da soli. Popcorn Match adds a swipe screen to Jellyfin to pick what to watch, together (matches, super likes, join by QR) or alone. Italian and English.",
+    "description": "Popcorn Match aggiunge a Jellyfin una schermata a swipe per scegliere cosa guardare, insieme (match, super mi piace, QR per entrare) o da soli. Popcorn Match adds a swipe screen to Jellyfin to pick what to watch, together (matches, super likes, join by QR) or alone. Italian and English. Richiede / Requires: File Transformation (https://github.com/IAmParadox27/jellyfin-plugin-file-transformation).",
     "overview": "Scegliete cosa guardare a colpi di swipe / Pick what to watch by swiping",
     "owner": "Devengreys25",
     "category": "General",
