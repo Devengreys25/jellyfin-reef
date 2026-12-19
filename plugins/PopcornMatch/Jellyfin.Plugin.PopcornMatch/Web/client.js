@@ -2334,7 +2334,7 @@ var qrcode = function() {
       plot: 'Trama', director: 'Regia', runtime: 'Durata', audio: 'Audio', subtitles: 'Sottotitoli', cast: 'Cast',
       minutes: '{h}h {m}m', minutesOnly: '{m} min',
       superTitle: 'Super ♥ a {title}', superText: 'Gli altri vedranno la card evidenziata. Aggiungi una provocazione per convincerli?',
-      lookingMatches: '{name} sta guardando i match ({n})', manyMatches: '{n} nuovi match!', manyMatchesText: 'Mentre eri via sono scattati più match. Toccane uno per aprirlo.', seeAllMatches: 'Vedi tutti i match', keepSwiping2: 'Continua', superBack: 'Nuovo mazzo: il super \u2665 è di nuovo disponibile', swiping: 'sta scorrendo · {n} voti', notStarted: 'non ha ancora iniziato', startedSwiping: '{name} ha iniziato a scorrere', openClose: 'Chiudi', openCloseAll: 'Chiudi tutte le mie serate ({n})', openClosed: 'Serata chiusa', openClosedN: '{n} serate chiuse', openSolo: 'La tua serata da solo', iosSyncTitle: 'SyncPlay non funziona nell\u2019app iOS', iosSyncText: 'L\u2019app Jellyfin per iPhone non segue i gruppi SyncPlay. Apri Jellyfin in Safari e da lì premi «Guardate insieme».', iosSyncOpen: 'Apri in Safari', iosSyncCopy: 'Copia l\u2019indirizzo', syncAuto: 'Si entra da soli tra {n} s', syncInviteTitle2: '{name} ha avviato SyncPlay',
+      lookingMatches: '{name} sta guardando i match ({n})', allDoneTitle: 'Avete finito tutti!', allDoneText: '{name} ha votato l\u2019ultima carta. Match di questo giro: {n}.', allDoneNone: 'Nessun match in questo giro: guardate i possibili match o pescate altri titoli.', wheelBtn: 'Ruota della fortuna', wheelTitle: 'Ruota della fortuna', wheelHelp: 'Ognuno dà la sua spinta: tieni premuto e lascia quando la barra è al punto giusto. Quando tutti hanno spinto, la ruota gira.', wheelHold: 'Tieni premuto per spingere', wheelRelease: 'Lascia!', wheelPushed: 'Spinta data! Aspettiamo: {names}', wheelWaiting: 'Mancano: {names}', wheelSpinNow: 'Gira adesso', wheelStarted: '{name} ha avviato la ruota della fortuna', wheelDecided: 'LA RUOTA HA DECISO', wheelSpinning: 'Gira, gira…', wheelNeed2: 'Servono almeno 2 match per la ruota.', boardBtn: 'Schermo grande', boardTitle: 'Serata di {host}', boardJoin: 'Inquadra per entrare', boardPeople: 'Chi gioca', boardMatches: 'Match', boardNoMatches: 'Ancora nessun match… swipe!', boardVotes: '{n} di {of}', boardAllDone: 'Avete finito tutti! Scegliete dai match o pescate altri titoli.', boardGone: 'La serata è finita.', manyMatches: '{n} nuovi match!', manyMatchesText: 'Mentre eri via sono scattati più match. Toccane uno per aprirlo.', seeAllMatches: 'Vedi tutti i match', keepSwiping2: 'Continua', superBack: 'Nuovo mazzo: il super \u2665 è di nuovo disponibile', swiping: 'sta scorrendo · {n} voti', notStarted: 'non ha ancora iniziato', startedSwiping: '{name} ha iniziato a scorrere', openClose: 'Chiudi', openCloseAll: 'Chiudi tutte le mie serate ({n})', openClosed: 'Serata chiusa', openClosedN: '{n} serate chiuse', openSolo: 'La tua serata da solo', iosSyncTitle: 'SyncPlay non funziona nell\u2019app iOS', iosSyncText: 'L\u2019app Jellyfin per iPhone non segue i gruppi SyncPlay. Apri Jellyfin in Safari e da lì premi «Guardate insieme».', iosSyncOpen: 'Apri in Safari', iosSyncCopy: 'Copia l\u2019indirizzo', syncAuto: 'Si entra da soli tra {n} s', syncInviteTitle2: '{name} ha avviato SyncPlay',
       syncBtn: 'Guardate insieme con SyncPlay', syncHostTitle: 'SyncPlay: {title}', syncHostText: 'Ho invitato gli altri. Quando sono dentro, premi «Avvia per tutti» e il film parte insieme su ogni dispositivo.', syncIn: 'Nel gruppo', syncStartAll: 'Avvia per tutti', syncCancel: 'Annulla SyncPlay', syncInviteTitle: '{name} vi aspetta su SyncPlay', syncInviteText: 'Per guardare «{title}» tutti insieme, in sincrono.', syncJoin: 'Guarda insieme', syncLater: 'Non ora', syncJoined: 'Sei nel gruppo SyncPlay: il film parte quando lo avvia {name}.', syncNoPerm: 'Il tuo profilo Jellyfin non può usare SyncPlay: chiedi a un amministratore.', syncErr: 'SyncPlay non ha risposto. Riprova.', syncGone: 'Quel gruppo SyncPlay non esiste più.',
       collSave: 'Salva in una raccolta', collTitle: 'Salva i match in una raccolta', collHelp: 'I {n} titoli finiscono in una raccolta di Jellyfin, visibile in tutte le app.', collNew: 'Nuova raccolta', collName: 'Nome della raccolta', collExisting: 'Oppure aggiungili a una che hai già', collOk: 'Salva', collDone: '{n} titoli aggiunti a «{name}»', collNone: 'Erano già tutti in «{name}»', collNoPerm: 'Il tuo profilo Jellyfin non può gestire le raccolte: chiedi a un amministratore.', collErr: 'Non sono riuscito a salvare la raccolta.', collDefault: 'Popcorn Match · {date}',
       provoMore: '\ud83d\udd04 Altre frasi', provoRandom: '\ud83c\udfb2 Sorprendimi', sendNoMessage: 'Invia senza messaggio', cancel: 'Annulla', superSent: 'Super ♥ inviato', superSentMsg: 'Super ♥ e provocazione inviati',
@@ -2391,7 +2391,7 @@ var qrcode = function() {
       plot: 'Plot', director: 'Director', runtime: 'Runtime', audio: 'Audio', subtitles: 'Subtitles', cast: 'Cast',
       minutes: '{h}h {m}m', minutesOnly: '{m} min',
       superTitle: 'Super ♥ for {title}', superText: 'The others will see this card highlighted. Add a little provocation to win them over?',
-      lookingMatches: '{name} is looking at the matches ({n})', manyMatches: '{n} new matches!', manyMatchesText: 'Several matches came in at once. Tap one to open it.', seeAllMatches: 'See all matches', keepSwiping2: 'Continue', superBack: 'New deck: your super \u2665 is back', swiping: 'swiping · {n} votes', notStarted: 'hasn\u2019t started yet', startedSwiping: '{name} started swiping', openClose: 'Close', openCloseAll: 'Close all my sessions ({n})', openClosed: 'Session closed', openClosedN: '{n} sessions closed', openSolo: 'Your solo session', iosSyncTitle: 'SyncPlay doesn\u2019t work in the iOS app', iosSyncText: 'The Jellyfin app for iPhone doesn\u2019t follow SyncPlay groups. Open Jellyfin in Safari and tap \u201cWatch together\u201d there.', iosSyncOpen: 'Open in Safari', iosSyncCopy: 'Copy the address', syncAuto: 'Joining by itself in {n} s', syncInviteTitle2: '{name} started SyncPlay',
+      lookingMatches: '{name} is looking at the matches ({n})', allDoneTitle: 'Everyone\u2019s done!', allDoneText: '{name} voted the last card. Matches this round: {n}.', allDoneNone: 'No matches this round: look at the possible matches or draw more titles.', wheelBtn: 'Wheel of fortune', wheelTitle: 'Wheel of fortune', wheelHelp: 'Everyone gives it a push: hold and let go when the bar is just right. Once everyone has pushed, the wheel spins.', wheelHold: 'Hold to push', wheelRelease: 'Let go!', wheelPushed: 'Pushed! Waiting for: {names}', wheelWaiting: 'Still to push: {names}', wheelSpinNow: 'Spin now', wheelStarted: '{name} started the wheel of fortune', wheelDecided: 'THE WHEEL HAS SPOKEN', wheelSpinning: 'Round and round…', wheelNeed2: 'The wheel needs at least 2 matches.', boardBtn: 'Big screen', boardTitle: '{host}\u2019s session', boardJoin: 'Scan to join', boardPeople: 'Playing', boardMatches: 'Matches', boardNoMatches: 'No matches yet… swipe!', boardVotes: '{n} of {of}', boardAllDone: 'Everyone\u2019s done! Pick from the matches or draw more titles.', boardGone: 'The session is over.', manyMatches: '{n} new matches!', manyMatchesText: 'Several matches came in at once. Tap one to open it.', seeAllMatches: 'See all matches', keepSwiping2: 'Continue', superBack: 'New deck: your super \u2665 is back', swiping: 'swiping · {n} votes', notStarted: 'hasn\u2019t started yet', startedSwiping: '{name} started swiping', openClose: 'Close', openCloseAll: 'Close all my sessions ({n})', openClosed: 'Session closed', openClosedN: '{n} sessions closed', openSolo: 'Your solo session', iosSyncTitle: 'SyncPlay doesn\u2019t work in the iOS app', iosSyncText: 'The Jellyfin app for iPhone doesn\u2019t follow SyncPlay groups. Open Jellyfin in Safari and tap \u201cWatch together\u201d there.', iosSyncOpen: 'Open in Safari', iosSyncCopy: 'Copy the address', syncAuto: 'Joining by itself in {n} s', syncInviteTitle2: '{name} started SyncPlay',
       syncBtn: 'Watch together with SyncPlay', syncHostTitle: 'SyncPlay: {title}', syncHostText: 'The others have been invited. Once they\u2019re in, tap \u201cStart for everyone\u201d and the film starts together on every device.', syncIn: 'In the group', syncStartAll: 'Start for everyone', syncCancel: 'Cancel SyncPlay', syncInviteTitle: '{name} is waiting on SyncPlay', syncInviteText: 'To watch \u201c{title}\u201d all together, in sync.', syncJoin: 'Watch together', syncLater: 'Not now', syncJoined: 'You\u2019re in the SyncPlay group: the film starts when {name} starts it.', syncNoPerm: 'Your Jellyfin profile can\u2019t use SyncPlay: ask an administrator.', syncErr: 'SyncPlay didn\u2019t answer. Try again.', syncGone: 'That SyncPlay group no longer exists.',
       collSave: 'Save to a collection', collTitle: 'Save the matches to a collection', collHelp: 'The {n} titles go into a Jellyfin collection, visible in every app.', collNew: 'New collection', collName: 'Collection name', collExisting: 'Or add them to one you already have', collOk: 'Save', collDone: '{n} titles added to \u201c{name}\u201d', collNone: 'They were all already in \u201c{name}\u201d', collNoPerm: 'Your Jellyfin profile can\u2019t manage collections: ask an administrator.', collErr: 'Couldn\u2019t save the collection.', collDefault: 'Popcorn Match · {date}',
       provoMore: '\ud83d\udd04 More lines', provoRandom: '\ud83c\udfb2 Surprise me', sendNoMessage: 'Send without a message', cancel: 'Cancel', superSent: 'Super ♥ sent', superSentMsg: 'Super ♥ and provocation sent',
@@ -2564,6 +2564,7 @@ var qrcode = function() {
     if (path === 'Guest/Join') return path;
     var m = /^Sessions\/[^/?]*\?since=(\d+)$/.exec(path);
     if (m) return 'Guest/State?since=' + m[1];
+    if (/^Sessions\/[^/?]*\/Wheel\/Push$/.test(path)) return 'Guest/WheelPush';
     m = /^Sessions\/[^/?]*\/(Deck|Vote|Undo|Near|Sad|Leave|Looking)(\?.*)?$/.exec(path);
     if (m) return 'Guest/' + m[1];
     if (path.indexOf('Guest/') === 0) return path;
@@ -2776,6 +2777,10 @@ var qrcode = function() {
       S.root.setAttribute('role', 'dialog');
       S.root.setAttribute('aria-modal', 'true');
       S.root.addEventListener('click', onClick);
+      S.root.addEventListener('pointerdown', function (e) {
+        var hold = e.target.closest && e.target.closest('[data-hold="wheel"]');
+        if (hold) { e.preventDefault(); wheelHoldStart(hold); }
+      });
       // Broken posters just disappear (no inline handlers: the guest page forbids them).
       S.root.addEventListener('error', function (e) { if (e.target && e.target.tagName === 'IMG') e.target.remove(); }, true);
       if (GUEST) S.root.className = 'sn-guest';
@@ -2817,6 +2822,7 @@ var qrcode = function() {
 
   function close() {
     stopScan();
+    if (S.board) { boardStop(); S.view = 'start'; }
     // In a group session keep a quiet ear open: a SyncPlay invite must reach this phone even
     // with Popcorn Match closed. Nothing is shown except that invite.
     if (!(S.session && !GUEST && !isSolo())) stopPolling();
@@ -3021,7 +3027,9 @@ var qrcode = function() {
         return;
       }
       if (!S.layer) showQueued();
-      if (S.layer) refreshHeader();
+      if (S.layer && S.layer.type === 'wheel') wheelShow();
+      else if (S.layer && S.layer.type === 'board') { /* not used */ }
+      else if (S.layer) refreshHeader();
       else if (S.view === 'lobby' || S.view === 'list') render();
       else { refreshHeader(); refreshActions(); }
     }).catch(function (e) {
@@ -3048,6 +3056,14 @@ var qrcode = function() {
     } else if (ev.Type === 'guest' && amHost()) {
       S.queue.push({ type: 'guestAsk', name: ev.From, id: ev.Message });
       if (!S.layer) showQueued();
+    } else if (ev.Type === 'alldone') {
+      S.queue.push({ type: 'alldone', from: ev.From, n: parseInt(ev.Message || '0', 10) });
+      if (!S.layer) showQueued();
+    } else if (ev.Type === 'wheel') {
+      showToast(t('wheelStarted', { name: ev.From }));
+      wheelShow();
+    } else if (ev.Type === 'wheelspin') {
+      wheelShow();
     } else if (ev.Type === 'looking') {
       showToast(t('lookingMatches', { name: ev.From, n: ev.Message || '0' }));
     } else if (ev.Type === 'syncplay' && !GUEST && isIosApp()) {
@@ -3069,6 +3085,171 @@ var qrcode = function() {
       if (!S.layer) showQueued();
     }
   }
+  /* ---------------------------------------------------------------- big screen (TV) */
+  // Read only: watches a group session without joining it. Polls the board every 2 s.
+  function boardStart(code) {
+    boardStop();
+    S.board = { code: code, data: null, seenMatches: null, spun: null };
+    S.view = 'board'; S.layer = null; render();
+    boardPoll();
+  }
+  function boardStop() {
+    if (S.board && S.board.timer) clearTimeout(S.board.timer);
+    S.board = null;
+  }
+  function boardPoll() {
+    var b = S.board;
+    if (!b) return;
+    api('Sessions/' + b.code + '/Board').then(function (d) {
+      if (S.board !== b) return;
+      var fresh = b.seenMatches !== null && d.Matches.length > b.seenMatches;
+      b.seenMatches = d.Matches.length;
+      b.data = d;
+      if (fresh) { b.party = true; }
+      if (!b.animating && S.view === 'board') {
+        render();
+        var w = d.Wheel;
+        if (w && w.Winner >= 0 && b.spun !== w.Id) {
+          b.spun = w.Id; b.animating = true;
+          wheelSpinAnim(S.root, w, function () { b.animating = false; b.winner = w.Items[w.Winner]; b.party = true; render(); });
+        }
+      }
+      var quick = d.Wheel && d.Wheel.Winner < 0;
+      b.timer = setTimeout(boardPoll, quick ? 1000 : 2000);
+    }).catch(function (e) {
+      if (S.board !== b) return;
+      if (e && e.status === 404) { b.gone = true; render(); return; }
+      b.timer = setTimeout(boardPoll, 4000);
+    });
+  }
+  function viewBoard() {
+    var b = S.board || {}, d = b.data;
+    var h = '<div class="sn-top"><button class="sn-icon-btn" data-a="boardClose" aria-label="' + esc(t('close')) + '">' + I.close + '</button>' +
+      '<div class="sn-top-text"><h1>Popcorn Match</h1><p>' + esc(d ? t('boardTitle', { host: d.Host }) : t('loading')) + '</p></div></div>';
+    if (b.gone) return h + '<div class="sn-scroll" style="align-items:center;justify-content:center"><p class="sn-big">' + esc(t('boardGone')) + '</p></div>';
+    if (!d) return h + '<div class="sn-scroll"><p class="sn-meta">' + esc(t('loading')) + '</p></div>';
+    var party = !!b.party;
+    b.party = false;
+    h += '<div class="sn-board">' + (party ? confetti() : '');
+    // left: join QR, people
+    h += '<div class="sn-board-side"><div class="sn-board-qr">' + qrSvg(joinLink(d.Code), 220) + '</div>' +
+      '<span class="sn-meta">' + esc(t('boardJoin')) + '</span><span class="sn-code">' + esc(d.Code) + '</span>' +
+      '<span class="sn-label" style="margin-top:12px">' + esc(t('boardPeople')) + '</span>';
+    d.Participants.forEach(function (p, i) {
+      var pct = d.DeckSize ? Math.min(100, Math.round(p.Voted * 100 / d.DeckSize)) : 0;
+      h += '<div class="sn-board-person">' + avatar(p, i) + '<span class="sn-board-name">' + esc(p.Name) +
+        (p.Likes !== null && p.Likes !== undefined ? ' <span style="color:var(--sn-accent-text)">♥ ' + p.Likes + '</span>' : '') +
+        '<span class="sn-board-bar"><span style="width:' + pct + '%"></span></span>' +
+        '<span class="sn-meta">' + esc(t('boardVotes', { n: Math.min(p.Voted, d.DeckSize), of: d.DeckSize })) + '</span></span></div>';
+    });
+    h += '</div><div class="sn-board-main">';
+    if (d.AllDone) h += '<div class="sn-board-banner">\ud83c\udf7f ' + esc(t('boardAllDone')) + '</div>';
+    if (d.Wheel && (d.Wheel.Winner < 0 || b.animating)) {
+      h += '<div class="sn-board-wheel"><span class="sn-kicker">' + esc(t('wheelTitle').toUpperCase()) + '</span>' + wheelSvg(d.Wheel, 420) +
+        (d.Wheel.Winner < 0 ? '<p class="sn-meta">' + esc(t('wheelWaiting', { names: (d.Wheel.Waiting || []).join(', ') || '…' })) + '</p>' : '') + '</div>';
+    } else if (b.winner) {
+      h += '<div class="sn-board-winner"><span class="sn-kicker">' + esc(t('wheelDecided')) + '</span><div class="sn-board-poster">' + poster(b.winner.Id) + '</div><strong>' + esc(b.winner.Title) + '</strong></div>';
+    }
+    h += '<span class="sn-label">' + esc(t('boardMatches')) + ' · ' + d.Matches.length + '</span>';
+    if (!d.Matches.length) h += '<p class="sn-help">' + esc(t('boardNoMatches')) + '</p>';
+    h += '<div class="sn-board-grid">';
+    d.Matches.slice().reverse().forEach(function (c, i) {
+      h += '<div class="sn-board-tile' + (i === 0 && party ? ' new' : '') + '"><span class="sn-thumb">' + poster(c.Id) + '</span><span>' + esc(c.Title) + '</span></div>';
+    });
+    return h + '</div></div></div>';
+  }
+
+  // The wheel: one slice per match, pointer at the top. Rotation is applied by wheelSpinAnim().
+  var WHEEL_COLORS = ['#6D5AE6', '#E5677A', '#2E8F7E', '#F2B84B', '#3F7FD9', '#B35BD6', '#D9793F', '#4BAF6A', '#8A8FA3', '#C2475A', '#5A6AE6', '#1F9DB0'];
+  function wheelSvg(w, size) {
+    var n = w.Items.length, r = 100, seg = 360 / n, parts = [];
+    function pt(a, rad) { var x = (a - 90) * Math.PI / 180; return [(rad * Math.cos(x)).toFixed(2), (rad * Math.sin(x)).toFixed(2)]; }
+    w.Items.forEach(function (c, i) {
+      var a0 = i * seg, a1 = (i + 1) * seg, p0 = pt(a0, r), p1 = pt(a1, r), large = seg > 180 ? 1 : 0;
+      parts.push('<path d="M0 0 L' + p0[0] + ' ' + p0[1] + ' A' + r + ' ' + r + ' 0 ' + large + ' 1 ' + p1[0] + ' ' + p1[1] + ' Z" fill="' + WHEEL_COLORS[i % WHEEL_COLORS.length] + '" stroke="#0E1018" stroke-width="1"/>');
+      var mid = a0 + seg / 2, title = c.Title.length > 14 ? c.Title.slice(0, 13) + '…' : c.Title;
+      parts.push('<text transform="rotate(' + (mid - 90).toFixed(2) + ') translate(56 0)" text-anchor="middle" dominant-baseline="middle" font-size="' + (n > 8 ? 7 : 8.5) + '" font-weight="700" fill="#fff">' + esc(title) + '</text>');
+    });
+    return '<div class="sn-wheel" style="width:' + size + 'px;height:' + size + 'px"><svg viewBox="-104 -104 208 208" width="' + size + '" height="' + size + '" aria-hidden="true">' +
+      '<g class="sn-wheel-rot" data-wheel="' + w.Id + '">' + parts.join('') + '<circle r="14" fill="#0E1018" stroke="#fff" stroke-width="2"/></g>' +
+      '</svg><span class="sn-wheel-pin" aria-hidden="true"></span></div>';
+  }
+  // Spin to the winner (same result on every device: the server decided it).
+  function wheelSpinAnim(root, w, done) {
+    var g = root && root.querySelector('.sn-wheel-rot[data-wheel="' + w.Id + '"]');
+    if (!g || w.Winner < 0) return false;
+    var seg = 360 / w.Items.length, centre = (w.Winner + 0.5) * seg;
+    var angle = w.Turns * 360 + (360 - centre);
+    g.style.transition = 'none'; g.style.transform = 'rotate(0deg)';
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        g.style.transition = 'transform 5.2s cubic-bezier(.12,.72,.16,1)';
+        g.style.transform = 'rotate(' + angle + 'deg)';
+      });
+    });
+    setTimeout(done, 5600);
+    return true;
+  }
+  function wheelShow() {
+    var w = S.session && S.session.Wheel;
+    if (!w) return;
+    if (!(S.root && S.root.parentNode)) { S.lang = resolveLang(); ensureRoot(); lockPage(); safe(showEntry); }
+    if (!S.layer || S.layer.type !== 'wheel') {
+      if (S.layer && S.layer.type !== 'menu' && S.layer.type !== 'scan') S.queue.unshift(S.layer);
+      S.layer = { type: 'wheel' };
+    }
+    if (S.wheelAnimating) return;
+    render();
+    if (w.Winner >= 0 && S.wheelSpun !== w.Id) {
+      S.wheelSpun = w.Id;
+      S.wheelAnimating = true;
+      try { if (navigator.vibrate) navigator.vibrate([30, 60, 30]); } catch (e) { /* none */ }
+      wheelSpinAnim(S.root, w, function () {
+        S.wheelAnimating = false;
+        var card = w.Items[w.Winner], entry = entryById(card.Id) || { Card: card };
+        S.layer = { type: 'match', entry: entry, wheel: true };
+        render();
+        api('Sessions/' + S.session.Code + '/Wheel/Close', 'POST').catch(function () {});
+      });
+    } else if (w.Winner < 0) {
+      wheelFastPoll();
+    }
+  }
+  function wheelFastPoll() {
+    if (S.wheelTimer) return;
+    S.wheelTimer = setTimeout(function () {
+      S.wheelTimer = null;
+      if (S.layer && S.layer.type === 'wheel' && S.session && S.session.Wheel && S.session.Wheel.Winner < 0) pollOnce();
+    }, 1000);
+  }
+  // Hold to charge: the bar goes up and down; let go at the right moment.
+  function wheelHoldStart(btn) {
+    var fill = S.root.querySelector('.sn-power-fill');
+    var t0 = performance.now(), power = 0, live = true;
+    btn.textContent = t('wheelRelease');
+    function step(now) {
+      if (!live) return;
+      var x = ((now - t0) / 900) % 2;
+      power = Math.round((x < 1 ? x : 2 - x) * 100);
+      if (fill) fill.style.width = power + '%';
+      requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+    function end() {
+      if (!live) return;
+      live = false;
+      window.removeEventListener('pointerup', end, true);
+      window.removeEventListener('pointercancel', end, true);
+      var w = S.session && S.session.Wheel;
+      if (!w) return;
+      api('Sessions/' + S.session.Code + '/Wheel/Push', 'POST', { Id: w.Id, Power: Math.max(1, power) })
+        .then(function (r) { if (r) S.session.Wheel = r; wheelShow(); })
+        .catch(function () { showToast(t('guestErr')); render(); });
+    }
+    window.addEventListener('pointerup', end, true);
+    window.addEventListener('pointercancel', end, true);
+  }
+
   // Celebration: popcorn and confetti falling over the match (plain CSS, skipped with reduced motion).
   function confetti() {
     var bits = ['\ud83c\udf7f', '\u2764\ufe0f', '\u2728', '\ud83c\udf89'];
@@ -3466,6 +3647,7 @@ var qrcode = function() {
   function viewHtml() {
     if (S.view === 'guestJoin' || S.view === 'guestWait' || S.view === 'guestDone') return viewGuest();
     if (GUEST && (S.view === 'start' || S.view === 'lobby')) return viewGuest();
+    if (S.view === 'board') return viewBoard();
     if (S.view === 'start') return viewStart();
     if (S.view === 'lobby') return viewLobby();
     if (S.view === 'list') return viewList();
@@ -3489,7 +3671,7 @@ var qrcode = function() {
     }
     S.rendered = S.view;
     S.renderedHtml = html;
-    S.root.innerHTML = '<div class="sn-screen">' + html + '<div class="sn-layer-host">' + layerHtml() + '</div></div>';
+    S.root.innerHTML = '<div class="sn-screen' + (S.view === 'board' ? ' sn-wide' : '') + '">' + html + '<div class="sn-layer-host">' + layerHtml() + '</div></div>';
     renderToast();
     if (S.view === 'swipe') { var top = topCard(); if (top) bindDrag(top); preload(currentIndex()); }
     focusLayer();
@@ -3540,6 +3722,7 @@ var qrcode = function() {
           '<span class="sn-meta">' + esc((o.Names || []).join(', ')) + '</span>' +
           '<span class="sn-meta">' + esc(bits.join(' · ')) + '</span></span>' +
           (o.Solo ? '' : '<button class="sn-primary sn-open-btn" data-a="' + (o.InIt ? 'join' : 'joinOpen') + '" data-v="' + esc(o.Code) + '">' + esc(o.InIt ? t('openBack') : t('openEnter')) + '</button>') +
+          (o.Solo ? '' : '<button class="sn-secondary sn-open-btn sn-open-close" data-a="boardOpen" data-v="' + esc(o.Code) + '" title="' + esc(t('boardBtn')) + '" aria-label="' + esc(t('boardBtn')) + '">' + I.tv + '</button>') +
           (o.CanClose ? '<button class="sn-secondary sn-open-btn sn-open-close" data-a="closeOpen" data-v="' + esc(o.Code) + '">' + esc(t('openClose')) + '</button>' : '') + '</div>';
       });
       if (mine.length > 1) h += '<button class="sn-secondary" data-a="closeAllOpen">' + esc(t('openCloseAll', { n: mine.length })) + '</button>';
@@ -3862,6 +4045,7 @@ var qrcode = function() {
     });
     h += '</div></div><div class="sn-bottom">';
     if (items.length) h += '<button class="sn-primary" data-a="pick">' + esc(t('pickForMe')) + '</button>';
+    if (items.length >= 2 && !isSolo()) h += '<button class="sn-secondary" data-a="wheelOpen">\ud83c\udfa1 ' + esc(t('wheelBtn')) + '</button>';
     if (items.length && !GUEST) h += '<button class="sn-secondary" data-a="collOpen">' + esc(t('collSave')) + '</button>';
     h += '<button class="sn-secondary" data-a="toSwipe">' + esc(t('backToSwipe')) + '</button>' +
       '<button class="sn-secondary" data-a="' + (amHost() || isSolo() ? 'askEnd' : 'endSession') + '">' + esc(amHost() || isSolo() ? t('endForAll') : t('leaveSession')) + '</button></div>';
@@ -3960,7 +4144,7 @@ var qrcode = function() {
       var solo = !L.near && (isSolo() || L.picked);
       var people = others().length + 1;
       return '<div class="sn-layer full">' + (L.near || L.seen ? '' : confetti()) +
-        '<span class="sn-kicker">' + esc(L.near ? t('nearTitle').toUpperCase() : (solo ? t('tonight') : t('itsMatch'))) + '</span>' +
+        '<span class="sn-kicker">' + esc(L.wheel ? t('wheelDecided') : (L.near ? t('nearTitle').toUpperCase() : (solo ? t('tonight') : t('itsMatch')))) + '</span>' +
         '<h2 class="sn-big">' + esc(L.near ? t('likedBy', { names: L.near.LikedBy.join(', ') }) : (solo ? t('pickedForYou') : (people > 2 ? t('likedByAll') : t('likedByBoth')))) + '</h2>' +
         '<div class="sn-match-poster">' + poster(c.Id) + '</div>' +
         '<strong style="font-size:18px">' + esc(c.Title) + '</strong><span class="sn-meta">' + esc(meta(c)) + '</span>' +
@@ -3985,6 +4169,39 @@ var qrcode = function() {
         '<h2 style="font-size:21px">' + esc(t('devicesTitle')) + '</h2><span class="sn-meta">' + esc(c.Title) + '</span>' +
         '<div class="sn-list">' + body + '</div>' +
         '<button class="sn-secondary" style="border:0" data-a="closeLayer" data-autofocus>' + esc(t('cancel')) + '</button></div></div>';
+    }
+    if (L.type === 'alldone') {
+      var canWheel = (S.session.Matches || []).length >= 2;
+      return '<div class="sn-layer center"><div class="sn-dialog" role="alertdialog" style="background:#171A25;border:1px solid var(--sn-accent)">' +
+        '<span style="font-size:52px;line-height:1" aria-hidden="true">\ud83c\udf7f</span>' +
+        '<h2 class="sn-big" style="font-size:24px">' + esc(t('allDoneTitle')) + '</h2>' +
+        '<p class="sn-help">' + esc(L.n ? t('allDoneText', { name: L.from, n: L.n }) : t('allDoneNone')) + '</p>' +
+        (canWheel ? '<button class="sn-primary" data-a="wheelOpen" data-autofocus>\ud83c\udfa1 ' + esc(t('wheelBtn')) + '</button>' : '') +
+        ((S.session.Matches || []).length ? '<button class="sn-' + (canWheel ? 'secondary' : 'primary') + '" data-a="toList">' + esc(t('seeAllMatches')) + '</button>'
+          : '<button class="sn-primary" data-a="near">' + esc(t('seeNear')) + '</button>') +
+        '<button class="sn-secondary" style="border:0" data-a="closeLayer">' + esc(t('keepSwiping2')) + '</button></div></div>';
+    }
+    if (L.type === 'wheel') {
+      var w = S.session && S.session.Wheel;
+      if (!w) return '';
+      var mine = me(), pushed = mine && w.Pushes && Object.prototype.hasOwnProperty.call(w.Pushes, mine.Name);
+      var canSpin = w.Winner < 0 && Object.keys(w.Pushes || {}).length > 0 && (amHost() || (mine && mine.Name === w.StartedBy));
+      var hw = '<div class="sn-layer full sn-wheel-layer"><span class="sn-kicker">' + esc(w.Winner >= 0 ? t('wheelSpinning') : t('wheelTitle').toUpperCase()) + '</span>' +
+        wheelSvg(w, 300) +
+        '<div style="width:100%;display:flex;flex-direction:column;gap:10px;margin-top:auto">';
+      if (w.Winner < 0) {
+        hw += '<p class="sn-help" style="text-align:center">' + esc(t('wheelHelp')) + '</p>';
+        if (!pushed) {
+          hw += '<div class="sn-power"><span class="sn-power-fill"></span></div>' +
+            '<button class="sn-primary sn-hold" data-hold="wheel">' + esc(t('wheelHold')) + '</button>';
+        } else {
+          hw += '<p class="sn-meta" style="text-align:center">' + esc(t('wheelPushed', { names: (w.Waiting || []).join(', ') || '…' })) + '</p>';
+        }
+        if (!pushed && (w.Waiting || []).length > 1) hw += '<p class="sn-meta" style="text-align:center">' + esc(t('wheelWaiting', { names: w.Waiting.join(', ') })) + '</p>';
+        if (canSpin) hw += '<button class="sn-secondary" data-a="wheelSpin">' + esc(t('wheelSpinNow')) + '</button>';
+        hw += '<button class="sn-secondary" style="border:0" data-a="closeLayer">' + esc(t('cancel')) + '</button>';
+      }
+      return hw + '</div></div>';
     }
     if (L.type === 'matches') {
       var hm = '<div class="sn-layer full">' + confetti() +
@@ -4159,6 +4376,17 @@ var qrcode = function() {
       case 'join': joinSession(v, true); break;
       case 'joinTyped': joinSession(S.form.code, false); break;
       case 'joinOpen': joinSession(v, false); break;
+      case 'wheelOpen':
+        if ((S.session.Matches || []).length < 2) { showToast(t('wheelNeed2')); break; }
+        S.layer = null;
+        api('Sessions/' + S.session.Code + '/Wheel', 'POST').then(function (w) { S.session.Wheel = w; wheelShow(); })
+          .catch(function () { showToast(t('wheelNeed2')); });
+        break;
+      case 'wheelSpin':
+        api('Sessions/' + S.session.Code + '/Wheel/Spin', 'POST').then(function (w) { S.session.Wheel = w; wheelShow(); }).catch(function () {});
+        break;
+      case 'boardOpen': boardStart(v); break;
+      case 'boardClose': boardStop(); S.view = 'start'; render(); loadOpen(); break;
       case 'closeOpen':
       case 'closeAllOpen': {
         var codes = a === 'closeOpen' ? [v] : (S.open || []).filter(function (o) { return o.CanClose; }).map(function (o) { return o.Code; });

@@ -4,6 +4,12 @@ Tutte le modifiche rilevanti / All notable changes.
 
 ## 1.0.14
 
+- «Avete finito tutti!»: quando l'ultimo vota l'ultima carta, tutti ricevono l'avviso con il numero di match e le scorciatoie (ruota, match, possibili match).
+  "Everyone's done!": when the last person votes the last card, everyone is told, with the number of matches and shortcuts (wheel, matches, possible matches).
+- Ruota della fortuna di squadra: ognuno dà la sua spinta tenendo premuto e lasciando al momento giusto; quando tutti hanno spinto il server decide e la ruota gira uguale su ogni dispositivo.
+  Team wheel of fortune: everyone gives a push by holding and letting go at the right moment; once all have pushed the server decides and the wheel spins the same on every device.
+- Schermo grande: da «Serate in corso», l'icona TV apre un tabellone per la TV con QR, chi gioca e a che punto è, i match in arrivo e la ruota.
+  Big screen: from "Sessions in progress", the TV icon opens a board for the TV with the QR, who is playing and how far along, incoming matches and the wheel.
 - Festeggiamento sul match: popcorn e coriandoli che cadono (disattivati se il dispositivo chiede meno animazioni).
   Match celebration: falling popcorn and confetti (off when the device asks for reduced motion).
 - Più match arrivati insieme si vedono in un'unica finestra «3 nuovi match!» invece che uno dopo l'altro.
