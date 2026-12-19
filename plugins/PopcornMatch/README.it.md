@@ -1,6 +1,6 @@
 # Popcorn Match per Jellyfin
 
-![Popcorn Match](assets/banner.png)
+![Popcorn Match](assets/banner-it.png)
 
 *[Read in English](README.md)* · **[Documentazione con screenshot](https://devengreys25.github.io/popcorn-match/)**
 
@@ -8,7 +8,7 @@ Popcorn Match chiude per sempre la discussione «cosa guardiamo?». Un pulsante 
 una schermata a swipe: tutti scorrono lo stesso mazzo di titoli della vostra libreria, ♥ se va bene, ✕ se no, e
 quando un titolo piace a tutti scatta il **match**. Lo avviate sulla TV e via con i popcorn.
 
-![Schermate](assets/screens.png)
+![Schermate](assets/screens-it.png)
 
 - **Insieme o da soli**: una serata per tutto il divano con i match, oppure un giro da soli che finisce con la tua lista.
 - **Si entra con un QR**: a schermo compaiono un QR grande e un codice di 4 caratteri. Gli altri lo inquadrano con la

@@ -2436,6 +2436,8 @@ var qrcode = function() {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
+  // Quote marks as each language writes them.
+  function quote(text) { return S.lang === 'it' ? '«' + esc(text) + '»' : '\u201c' + esc(text) + '\u201d'; }
   function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
 
   /* ---------------------------------------------------------------- server */
@@ -3213,7 +3215,7 @@ var qrcode = function() {
       '<span class="sn-meta">' + esc(meta(c)) + '</span>' +
       (pills ? '<div class="sn-tags">' + pills + '</div>' : '') +
       (c.Overview ? '<p class="sn-overview' + (fan && fan.Message ? ' one' : '') + '">' + esc(c.Overview) + '</p>' : '') +
-      (fan && fan.Message ? '<div class="sn-quote">' + avatar(fan, 1) + '<span>«' + esc(fan.Message) + '»</span></div>' : '') +
+      (fan && fan.Message ? '<div class="sn-quote">' + avatar(fan, 1) + '<span>' + quote(fan.Message) + '</span></div>' : '') +
       '<button class="sn-details-btn" data-a="details">' + I.info + esc(t('details')) + '</button>';
   }
 
@@ -3431,7 +3433,7 @@ var qrcode = function() {
       return '<div class="sn-layer" data-a="closeLayer"><div class="sn-sheet gold" data-stop>' +
         '<div class="sn-row"><span style="color:var(--sn-gold)">' + I.star + '</span><h2 style="font-size:21px">' + esc(t('superTitle', { title: c.Title })) + '</h2></div>' +
         '<p class="sn-help">' + esc(t('superText')) + '</p>' +
-        provocations().map(function (p, i) { return '<button class="sn-provo" data-a="sendSuper" data-v="' + i + '"' + (i === 0 ? ' data-autofocus' : '') + '>«' + esc(p) + '»</button>'; }).join('') +
+        provocations().map(function (p, i) { return '<button class="sn-provo" data-a="sendSuper" data-v="' + i + '"' + (i === 0 ? ' data-autofocus' : '') + '>' + quote(p) + '</button>'; }).join('') +
         '<button class="sn-secondary" data-a="sendSuper" data-v="-1">' + esc(t('sendNoMessage')) + '</button>' +
         '<button class="sn-secondary" style="border:0" data-a="closeLayer">' + esc(t('cancel')) + '</button></div></div>';
     }
@@ -3441,7 +3443,7 @@ var qrcode = function() {
         avatar(fan, 1, 56) +
         '<h2 class="sn-big" style="font-size:26px">' + esc(t('stopTitle')) + '</h2>' +
         '<p class="sn-help">' + esc(t('stopText', { name: fan.Name, title: c.Title })) + '</p>' +
-        (fan.Message ? '<p style="font-style:italic;color:#F5DFA8">«' + esc(fan.Message) + '»</p>' : '') +
+        (fan.Message ? '<p style="font-style:italic;color:#F5DFA8">' + quote(fan.Message) + '</p>' : '') +
         '<button class="sn-primary" data-a="like" data-autofocus>' + esc(t('convinced')) + '</button>' +
         '<button class="sn-secondary" data-a="forceNope">' + esc(t('passAnyway')) + '</button></div></div>';
     }

@@ -1,6 +1,6 @@
 # Popcorn Match for Jellyfin
 
-![Popcorn Match](assets/banner.png)
+![Popcorn Match](assets/banner-en.png)
 
 *[Leggi in italiano](README.it.md)* · **[Documentation with screenshots](https://devengreys25.github.io/popcorn-match/)**
 
@@ -8,7 +8,7 @@ Popcorn Match ends the "what shall we watch?" debate. A button in the Jellyfin h
 everyone goes through the same deck of titles from your library, ♥ if they're in, ✕ if not, and when everyone
 likes a title it's a **match**. Start it on the TV and get the popcorn.
 
-![Screens](assets/screens.png)
+![Screens](assets/screens-en.png)
 
 - **Together or alone**: a session for the whole sofa with matches, or a solo round that ends with your own shortlist.
 - **Join with a QR**: a big QR and a 4-character code on screen. The others scan it with the phone camera, tap
