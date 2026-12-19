@@ -3,6 +3,14 @@
     "guid": "3df06303-fa29-46ac-a264-afa704ce2d3e",
     "versions": [
       {
+        "version": "1.0.3.0",
+        "changelog": "- Il pulsante si mette prima di tutto il gruppo di icone in alto a destra (SyncPlay, trasmetti, ricerca) invece di sovrapporsi a una di esse.\nThe button goes before the whole group of top-right icons (SyncPlay, cast, search) instead of overlapping one of them.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/popcorn-match/releases/download/v1.0.3/popcorn-match_1.0.3.0.zip",
+        "checksum": "1ab30672f35ae5e1268e5b2ac6752297",
+        "timestamp": "2026-12-19T14:33:11Z"
+      },
+      {
         "version": "1.0.2.0",
         "changelog": "- Più sicuro con l'app Jellyfin per iOS: il pulsante non viene più inserito dentro l'intestazione di Jellyfin (gestita da React), ma galleggia accanto alla ricerca. Inserirlo dentro poteva bloccare l'interfaccia.\nSafer with the Jellyfin iOS app: the button is no longer put inside Jellyfin's header (managed by React) but floats next to search. Putting it inside could crash the interface.\n- Il pulsante viene cercato solo all'avvio di Jellyfin (per pochi secondi), poi niente gira più in sottofondo. Cambiando pagina viene solo mostrato o nascosto: appare sulla home, mai sopra il player.\nThe button is looked for only when Jellyfin starts (for a few seconds); after that nothing runs in the background. Changing page only shows or hides it: it appears on the home screen, never over the player.\n- Su telefono la schermata non scorre più su e giù durante lo swipe: la pagina di Jellyfin sotto resta ferma e solo gli elenchi lunghi scorrono, senza trascinare tutto oltre i bordi.\nOn phones the screen no longer moves up and down while swiping: Jellyfin's page underneath stays still and only long lists scroll, without dragging everything past their ends.\n- Nuova impostazione «Mostra Popcorn Match nell'interfaccia di Jellyfin» per spegnerlo su tutti i dispositivi.\nNew setting \"Show Popcorn Match in Jellyfin's interface\" to turn it off on every device.\n- Interruttore d'emergenza per un solo browser: `?popcornmatch=off` / `?popcornmatch=on`.\nEmergency switch for one browser: `?popcornmatch=off` / `?popcornmatch=on`.",
         "targetAbi": "12.0.0.0",
