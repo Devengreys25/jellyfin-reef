@@ -279,9 +279,13 @@ public class GuestController : ControllerBase
     {
         Harden();
         var session = _store.FindGuest(Secret(), out var pid);
-        if (session is not null && session.RemoveParticipant(pid))
+        if (session is not null)
         {
-            _store.Remove(session.Code);
+            session.CancelGuest(pid);
+            if (session.RemoveParticipant(pid))
+            {
+                _store.Remove(session.Code);
+            }
         }
 
         _store.ForgetGuest(Secret());

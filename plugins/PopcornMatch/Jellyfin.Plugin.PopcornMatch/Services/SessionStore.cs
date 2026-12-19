@@ -557,6 +557,19 @@ public class SwipeSession
         }
     }
 
+    /// <summary>Drops a guest's request if they give up while waiting.</summary>
+    /// <param name="gpid">The guest's participant id.</param>
+    public void CancelGuest(string gpid)
+    {
+        lock (_lock)
+        {
+            foreach (var key in _pending.Where(p => GuestPid(p.Value.SecretHash) == gpid).Select(p => p.Key).ToList())
+            {
+                _pending.Remove(key);
+            }
+        }
+    }
+
     /// <summary>The host's name.</summary>
     /// <returns>The name.</returns>
     public string HostName()
