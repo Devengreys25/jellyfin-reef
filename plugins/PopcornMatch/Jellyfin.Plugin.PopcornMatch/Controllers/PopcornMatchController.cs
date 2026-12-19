@@ -383,6 +383,25 @@ public class PopcornMatchController : ControllerBase
         return NoContent();
     }
 
+    /// <summary>
+    /// After the caller has created a SyncPlay group (with Jellyfin's own SyncPlay API and their own
+    /// permissions), invites the others in the session to join it.
+    /// </summary>
+    /// <param name="code">The code.</param>
+    /// <param name="request">Group and title.</param>
+    /// <returns>How many were invited.</returns>
+    [HttpPost("Sessions/{code}/SyncPlay")]
+    public ActionResult<int> InviteSyncPlay([FromRoute] string code, [FromBody] SyncPlayInviteRequest request)
+    {
+        var sent = _store.Get(code)?.InviteSyncPlay(Pid(), request.ItemId, request.GroupId);
+        if (sent is null)
+        {
+            return BadRequest("syncplay_refused");
+        }
+
+        return sent.Value;
+    }
+
     /// <summary>The collections the caller can add the matches to.</summary>
     /// <returns>Whether they may, and the list.</returns>
     [HttpGet("Collections")]

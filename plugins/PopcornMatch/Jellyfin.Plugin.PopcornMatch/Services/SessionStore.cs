@@ -571,6 +571,31 @@ public class SwipeSession
         }
     }
 
+    /// <summary>Tells the others (with an account) that the caller started a SyncPlay group for a match.</summary>
+    /// <param name="pid">Caller.</param>
+    /// <param name="itemId">A matched title.</param>
+    /// <param name="groupId">The SyncPlay group.</param>
+    /// <returns>How many were told, or null if not allowed.</returns>
+    public int? InviteSyncPlay(string pid, Guid itemId, Guid groupId)
+    {
+        lock (_lock)
+        {
+            if (Solo || groupId == Guid.Empty || !_participants.TryGetValue(pid, out var me) || me.IsGuest
+                || !_matches.Contains(itemId))
+            {
+                return null;
+            }
+
+            var to = _participants.Values.Where(p => p.Id != pid && !p.IsGuest).ToList();
+            foreach (var p in to)
+            {
+                AddEvent(p, "syncplay", itemId, me.Name, groupId.ToString("D"));
+            }
+
+            return to.Count;
+        }
+    }
+
     /// <summary>Drops a guest's request if they give up while waiting.</summary>
     /// <param name="gpid">The guest's participant id.</param>
     public void CancelGuest(string gpid)

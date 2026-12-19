@@ -2,6 +2,11 @@
 
 Tutte le modifiche rilevanti / All notable changes.
 
+## 1.0.9
+
+- SyncPlay: da un match, «Guardate insieme con SyncPlay» crea un gruppo SyncPlay di Jellyfin, invita gli altri della serata (con account) e con «Avvia per tutti» fa partire il film in sincrono su ogni dispositivo. Usa i permessi SyncPlay di ogni utente.
+  SyncPlay: from a match, "Watch together with SyncPlay" creates a Jellyfin SyncPlay group, invites the others in the session (with an account) and "Start for everyone" plays the film in sync on every device. Uses each user's SyncPlay permissions.
+
 ## 1.0.8
 
 - Super ♥: 40 frasi per lingua, 4 pescate a caso ogni volta, più «Altre frasi» e «Sorprendimi». 20 messaggi spezza cuore per lingua.

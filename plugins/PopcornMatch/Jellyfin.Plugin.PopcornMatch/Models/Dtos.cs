@@ -270,6 +270,16 @@ public class OpenSessionDto
     public bool InIt { get; set; }
 }
 
+/// <summary>Body of POST PopcornMatch/Sessions/{code}/SyncPlay.</summary>
+public class SyncPlayInviteRequest
+{
+    /// <summary>Gets or sets the SyncPlay group the caller created.</summary>
+    public Guid GroupId { get; set; }
+
+    /// <summary>Gets or sets the matched title to watch.</summary>
+    public Guid ItemId { get; set; }
+}
+
 /// <summary>A Jellyfin collection.</summary>
 public class CollectionDto
 {
