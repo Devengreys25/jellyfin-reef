@@ -3,6 +3,14 @@
     "guid": "3df06303-fa29-46ac-a264-afa704ce2d3e",
     "versions": [
       {
+        "version": "1.0.4.0",
+        "changelog": "- Ospiti senza account Jellyfin (spento di default): QR ospiti con invito da 256 bit valido un'ora, ogni ospite va approvato dall'host, l'ospite può solo fare swipe in quella serata. Solo hash lato server, limiti ai tentativi, intestazioni di sicurezza rigide, l'host può rimuovere gli ospiti.\nGuests without a Jellyfin account (off by default): guest QR with a 256-bit invite valid for an hour, each guest approved by the host, guests can only swipe in that session. Hashes only on the server, rate limits, strict security headers, the host can remove guests.\n- Fine mazzo in modalità insieme: «Possibili match» divisi in «I tuoi possibili match» (manca il ♥ di qualcuno, con chi manca) e «Piaciuti agli altri», con il pulsante «♥ Anche a me» che può far scattare il match. Disponibile anche quando ci sono già match.\nEnd of deck in group mode: \"Possible matches\" split into \"Your possible matches\" (who is still missing) and \"Liked by the others\", with a \"♥ Me too\" button that can trigger a match. Also offered when there are already matches.\n- La faccina affranta dopo un super ♥ respinto ora arriva davvero all'altra persona, che può ripensarci con un tocco.\nThe heartbroken face after a turned-down super ♥ now really reaches the other person, who can reconsider with one tap.\n- Scansione del QR: su http spiega che serve scattare la foto; dal vivo legge meglio i QR piccoli e vibra quando lo trova.\nQR scanning: on http it explains that a photo is needed; live scanning reads small QRs better and vibrates when it finds one.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/popcorn-match/releases/download/v1.0.4/popcorn-match_1.0.4.0.zip",
+        "checksum": "bb5dbb64959899e0b497bdf44088ba0d",
+        "timestamp": "2026-12-19T15:06:16Z"
+      },
+      {
         "version": "1.0.3.0",
         "changelog": "- Il pulsante si mette prima di tutto il gruppo di icone in alto a destra (SyncPlay, trasmetti, ricerca) invece di sovrapporsi a una di esse.\nThe button goes before the whole group of top-right icons (SyncPlay, cast, search) instead of overlapping one of them.",
         "targetAbi": "12.0.0.0",
