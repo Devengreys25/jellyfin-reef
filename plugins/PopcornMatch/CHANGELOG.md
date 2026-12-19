@@ -2,6 +2,13 @@
 
 Tutte le modifiche rilevanti / All notable changes.
 
+## 1.0.10
+
+- Il pulsante di Popcorn Match non compare più durante la riproduzione di un video, a schermo intero o sulle altre pagine (anche quando Jellyfin cambia pagina senza cambiare indirizzo).
+  The Popcorn Match button no longer shows during video playback, in fullscreen or on other pages (also when Jellyfin changes page without changing address).
+- SyncPlay: l'invito arriva anche a chi ha chiuso Popcorn Match durante una serata di gruppo.
+  SyncPlay: the invite also reaches people who closed Popcorn Match during a group session.
+
 ## 1.0.9
 
 - SyncPlay: da un match, «Guardate insieme con SyncPlay» crea un gruppo SyncPlay di Jellyfin, invita gli altri della serata (con account) e con «Avvia per tutti» fa partire il film in sincrono su ogni dispositivo. Usa i permessi SyncPlay di ogni utente.

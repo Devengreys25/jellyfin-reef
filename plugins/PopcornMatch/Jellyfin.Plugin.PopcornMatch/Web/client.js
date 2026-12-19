@@ -2788,7 +2788,9 @@ var qrcode = function() {
 
   function close() {
     stopScan();
-    stopPolling();
+    // In a group session keep a quiet ear open: a SyncPlay invite must reach this phone even
+    // with Popcorn Match closed. Nothing is shown except that invite.
+    if (!(S.session && !GUEST && !isSolo())) stopPolling();
     if (S.root && S.root.parentNode) S.root.parentNode.removeChild(S.root);
     unlockPage();
     try { showEntry(); } catch (e) { /* ignore */ }
@@ -2973,6 +2975,16 @@ var qrcode = function() {
       S.session = state;
       S.since = Math.max(S.since, state.LastSeq || 0);
       events.forEach(handleEvent);
+      var closed = !(S.root && S.root.parentNode);
+      if (closed) {
+        var invite = S.layer && S.layer.type === 'syncInvite' ? S.layer : null;
+        S.queue = S.queue.filter(function (q) { if (q.type === 'syncInvite' && !invite) { invite = q; return false; } return true; });
+        if (!invite) return;
+        // Reopen just for the invite.
+        S.lang = resolveLang(); ensureRoot(); lockPage(); safe(showEntry);
+        S.layer = invite; render();
+        return;
+      }
       if (!S.layer) showQueued();
       if (S.layer) refreshHeader();
       else if (S.view === 'lobby' || S.view === 'list') render();
@@ -4342,10 +4354,22 @@ var qrcode = function() {
   var tries = 0, placed = false;
   function safe(fn) { try { fn(); } catch (e) { if (window.console) console.warn('Popcorn Match:', e); } }
   function onHomePage() { return /^#\/(home|$)/.test(location.hash || '#/'); }
+  // True while Jellyfin is playing or showing a video (player page, a playing <video>, fullscreen).
+  function videoActive() {
+    if (/^#\/(video|nowplaying|queue)/i.test(location.hash || '')) return true;
+    if (document.fullscreenElement || document.webkitFullscreenElement) return true;
+    var vids = document.getElementsByTagName('video');
+    for (var i = 0; i < vids.length; i++) {
+      var r = vids[i].getBoundingClientRect();
+      if (!vids[i].paused || (r.width > 80 && r.height > 60)) return true;
+    }
+    var vp = document.querySelector('.videoPlayerContainer');
+    return !!(vp && !isHidden(vp));
+  }
   function showEntry() {
     var el = document.querySelector('.sn-header-float, .sn-fab');
     if (!el) return;
-    var show = onHomePage() && !(S.root && S.root.parentNode);
+    var show = onHomePage() && !(S.root && S.root.parentNode) && !videoActive();
     el.style.display = show ? 'flex' : 'none';
     if (show && el.classList.contains('sn-header-float')) {
       var icon = searchIcon();
@@ -4392,6 +4416,26 @@ var qrcode = function() {
     }, 300);
   });
   window.addEventListener('resize', function () { safe(showEntry); }, { passive: true });
+  var entryCheck = null;
+  function checkEntrySoon() {
+    if (entryCheck) clearTimeout(entryCheck);
+    entryCheck = setTimeout(function () { entryCheck = null; safe(showEntry); }, 250);
+  }
+  ['play', 'playing', 'pause', 'ended', 'emptied'].forEach(function (name) {
+    document.addEventListener(name, checkEntrySoon, true);
+  });
+  document.addEventListener('fullscreenchange', checkEntrySoon);
+  document.addEventListener('webkitfullscreenchange', checkEntrySoon);
+  window.addEventListener('popstate', checkEntrySoon);
+  ['pushState', 'replaceState'].forEach(function (name) {
+    var original = history[name];
+    if (typeof original !== 'function') return;
+    history[name] = function () {
+      var result = original.apply(this, arguments);
+      checkEntrySoon();
+      return result;
+    };
+  });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && S.poll) pollOnce(); });
   setTimeout(function () { safe(ensureStyles); safe(checkLink); startPlacing(); }, 800);
 
