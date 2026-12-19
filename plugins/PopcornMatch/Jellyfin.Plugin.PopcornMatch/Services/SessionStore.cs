@@ -34,17 +34,18 @@ public class SessionStore
     private static PluginConfiguration Config => Plugin.Instance?.Configuration ?? new PluginConfiguration();
 
     /// <summary>Creates a session and makes the caller its host.</summary>
-    /// <param name="hostId">Host user id.</param>
+    /// <param name="hostId">Host participant id (user and device).</param>
+    /// <param name="hostUserId">Host Jellyfin user.</param>
     /// <param name="hostName">Host display name.</param>
     /// <param name="solo">True for a solo session.</param>
     /// <param name="filters">The filters used.</param>
     /// <param name="cards">The deck, already shuffled.</param>
     /// <returns>The new session.</returns>
-    public SwipeSession Create(Guid hostId, string hostName, bool solo, CreateSessionRequest filters, IReadOnlyList<CardDto> cards)
+    public SwipeSession Create(string hostId, Guid hostUserId, string hostName, bool solo, CreateSessionRequest filters, IReadOnlyList<CardDto> cards)
     {
         Cleanup();
         var session = new SwipeSession(NewCode(), hostId, solo, filters, cards);
-        session.AddParticipant(hostId, hostName, Config.SuperLikesPerSession);
+        session.AddParticipant(hostId, hostUserId, hostName, Config.SuperLikesPerSession);
         _sessions[session.Code] = session;
         return session;
     }
@@ -105,7 +106,7 @@ public class SessionStore
 public class SwipeSession
 {
     private readonly object _lock = new();
-    private readonly Dictionary<Guid, Participant> _participants = new();
+    private readonly Dictionary<string, Participant> _participants = new(StringComparer.Ordinal);
     private readonly List<Guid> _matches = new();
     private readonly Dictionary<Guid, CardDto> _cards;
     private long _seq;
@@ -116,7 +117,7 @@ public class SwipeSession
     /// <param name="solo">Solo mode.</param>
     /// <param name="filters">Filters.</param>
     /// <param name="cards">Deck.</param>
-    public SwipeSession(string code, Guid hostId, bool solo, CreateSessionRequest filters, IReadOnlyList<CardDto> cards)
+    public SwipeSession(string code, string hostId, bool solo, CreateSessionRequest filters, IReadOnlyList<CardDto> cards)
     {
         Code = code;
         HostId = hostId;
@@ -131,7 +132,7 @@ public class SwipeSession
     public string Code { get; }
 
     /// <summary>Gets the host.</summary>
-    public Guid HostId { get; }
+    public string HostId { get; }
 
     /// <summary>Gets a value indicating whether this is a solo session.</summary>
     public bool Solo { get; }
@@ -153,10 +154,10 @@ public class SwipeSession
     }
 
     /// <summary>Adds more titles at the end of the deck, for everyone.</summary>
-    /// <param name="userId">Who asked.</param>
+    /// <param name="pid">Who asked.</param>
     /// <param name="cards">New cards.</param>
     /// <returns>How many were added.</returns>
-    public int AddCards(Guid userId, IEnumerable<CardDto> cards)
+    public int AddCards(string pid, IEnumerable<CardDto> cards)
     {
         lock (_lock)
         {
@@ -173,9 +174,9 @@ public class SwipeSession
                 added++;
             }
 
-            if (added > 0 && _participants.TryGetValue(userId, out var me))
+            if (added > 0 && _participants.TryGetValue(pid, out var me))
             {
-                foreach (var other in _participants.Values.Where(p => p.UserId != userId))
+                foreach (var other in _participants.Values.Where(p => p.Id != pid))
                 {
                     AddEvent(other, "deck", null, me.Name, added.ToString(System.Globalization.CultureInfo.InvariantCulture));
                 }
@@ -201,26 +202,27 @@ public class SwipeSession
     public CardDto? GetCard(Guid id) => _cards.TryGetValue(id, out var c) ? c : null;
 
     /// <summary>Checks whether a user is in the session.</summary>
-    /// <param name="userId">User.</param>
+    /// <param name="pid">User.</param>
     /// <returns>True if so.</returns>
-    public bool HasParticipant(Guid userId)
+    public bool HasParticipant(string pid)
     {
         lock (_lock)
         {
-            return _participants.ContainsKey(userId);
+            return _participants.ContainsKey(pid);
         }
     }
 
     /// <summary>Adds someone (no-op if already in).</summary>
-    /// <param name="userId">User.</param>
+    /// <param name="pid">Participant id (user and device).</param>
+    /// <param name="userId">Jellyfin user.</param>
     /// <param name="name">Display name.</param>
     /// <param name="superLikes">Super likes to give.</param>
     /// <returns>False if the session is solo and owned by someone else.</returns>
-    public bool AddParticipant(Guid userId, string name, int superLikes)
+    public bool AddParticipant(string pid, Guid userId, string name, int superLikes)
     {
         lock (_lock)
         {
-            if (_participants.ContainsKey(userId))
+            if (_participants.ContainsKey(pid))
             {
                 return true;
             }
@@ -230,10 +232,23 @@ public class SwipeSession
                 return false;
             }
 
-            _participants[userId] = new Participant(userId, name, Math.Max(0, superLikes));
-            foreach (var other in _participants.Values.Where(p => p.UserId != userId))
+            // Same Jellyfin profile on several phones: keep the names apart.
+            name = string.IsNullOrWhiteSpace(name) ? "?" : name.Trim();
+            if (name.Length > 24)
             {
-                AddEvent(other, "joined", null, name, null);
+                name = name[..24];
+            }
+
+            var unique = name;
+            for (var n = 2; _participants.Values.Any(p => string.Equals(p.Name, unique, StringComparison.OrdinalIgnoreCase)); n++)
+            {
+                unique = name + " " + n;
+            }
+
+            _participants[pid] = new Participant(pid, userId, unique, Math.Max(0, superLikes));
+            foreach (var other in _participants.Values.Where(p => p.Id != pid))
+            {
+                AddEvent(other, "joined", null, unique, null);
             }
 
             return true;
@@ -241,13 +256,13 @@ public class SwipeSession
     }
 
     /// <summary>Removes someone.</summary>
-    /// <param name="userId">User.</param>
+    /// <param name="pid">User.</param>
     /// <returns>True if nobody is left.</returns>
-    public bool RemoveParticipant(Guid userId)
+    public bool RemoveParticipant(string pid)
     {
         lock (_lock)
         {
-            if (_participants.Remove(userId, out var gone))
+            if (_participants.Remove(pid, out var gone))
             {
                 foreach (var other in _participants.Values)
                 {
@@ -260,16 +275,16 @@ public class SwipeSession
     }
 
     /// <summary>Records a vote and works out matches, super likes and heartbreaks.</summary>
-    /// <param name="userId">Voter.</param>
+    /// <param name="pid">Voter.</param>
     /// <param name="itemId">Item.</param>
     /// <param name="kind">Kind.</param>
     /// <param name="message">Optional provocation.</param>
     /// <returns>The result, or null if the vote is not allowed.</returns>
-    public VoteResultDto? Vote(Guid userId, Guid itemId, VoteKind kind, string? message)
+    public VoteResultDto? Vote(string pid, Guid itemId, VoteKind kind, string? message)
     {
         lock (_lock)
         {
-            if (!_participants.TryGetValue(userId, out var me) || !_cards.ContainsKey(itemId))
+            if (!_participants.TryGetValue(pid, out var me) || !_cards.ContainsKey(itemId))
             {
                 return null;
             }
@@ -323,7 +338,7 @@ public class SwipeSession
             }
             else
             {
-                var others = _participants.Values.Where(p => p.UserId != userId).ToList();
+                var others = _participants.Values.Where(p => p.Id != pid).ToList();
 
                 if (positive && others.Count > 0
                     && others.All(p => p.Votes.TryGetValue(itemId, out var v) && v.Kind != VoteKind.Nope)
@@ -372,13 +387,13 @@ public class SwipeSession
     }
 
     /// <summary>Takes back the caller's last vote. Matches already found are kept.</summary>
-    /// <param name="userId">User.</param>
+    /// <param name="pid">User.</param>
     /// <returns>The result, or null if there is nothing to undo.</returns>
-    public UndoResultDto? Undo(Guid userId)
+    public UndoResultDto? Undo(string pid)
     {
         lock (_lock)
         {
-            if (!_participants.TryGetValue(userId, out var me) || me.History.Count == 0)
+            if (!_participants.TryGetValue(pid, out var me) || me.History.Count == 0)
             {
                 return null;
             }
@@ -398,14 +413,14 @@ public class SwipeSession
     /// Starts the deck again for the caller: their votes, undo history and super likes are reset.
     /// Solo: the list is emptied. Group: matches already found are kept.
     /// </summary>
-    /// <param name="userId">User.</param>
+    /// <param name="pid">User.</param>
     /// <param name="superLikes">Super likes to give back.</param>
     /// <returns>False if the caller is not in the session.</returns>
-    public bool Reset(Guid userId, int superLikes)
+    public bool Reset(string pid, int superLikes)
     {
         lock (_lock)
         {
-            if (!_participants.TryGetValue(userId, out var me))
+            if (!_participants.TryGetValue(pid, out var me))
             {
                 return false;
             }
@@ -426,13 +441,13 @@ public class SwipeSession
     /// Titles liked by at least one person but not by everyone, most liked first.
     /// Shown at the end of the deck when there is no match.
     /// </summary>
-    /// <param name="userId">Caller.</param>
+    /// <param name="pid">Caller.</param>
     /// <returns>The list, or null if the caller is not in the session.</returns>
-    public List<NearMatchDto>? NearMatches(Guid userId)
+    public List<NearMatchDto>? NearMatches(string pid)
     {
         lock (_lock)
         {
-            if (!_participants.ContainsKey(userId))
+            if (!_participants.ContainsKey(pid))
             {
                 return null;
             }
@@ -486,14 +501,14 @@ public class SwipeSession
     }
 
     /// <summary>Builds the state for one participant.</summary>
-    /// <param name="userId">Caller.</param>
+    /// <param name="pid">Caller.</param>
     /// <param name="since">Last event seen.</param>
     /// <returns>The state, or null if the caller is not in the session.</returns>
-    public SessionStateDto? GetState(Guid userId, long since)
+    public SessionStateDto? GetState(string pid, long since)
     {
         lock (_lock)
         {
-            if (!_participants.TryGetValue(userId, out var me))
+            if (!_participants.TryGetValue(pid, out var me))
             {
                 return null;
             }
@@ -513,10 +528,10 @@ public class SwipeSession
                 {
                     UserId = p.UserId,
                     Name = p.Name,
-                    IsMe = p.UserId == userId,
-                    IsHost = p.UserId == HostId,
+                    IsMe = p.Id == pid,
+                    IsHost = p.Id == HostId,
                     Voted = p.Votes.Count,
-                    Likes = p.UserId == userId || showLikes ? p.Votes.Values.Count(v => v.Kind != VoteKind.Nope) : null
+                    Likes = p.Id == pid || showLikes ? p.Votes.Values.Count(v => v.Kind != VoteKind.Nope) : null
                 }).ToList(),
                 Events = me.Events.Where(e => e.Seq > since).ToList()
             };
@@ -526,19 +541,19 @@ public class SwipeSession
     }
 
     /// <summary>Builds the deck for one participant.</summary>
-    /// <param name="userId">Caller.</param>
+    /// <param name="pid">Caller.</param>
     /// <param name="saved">Items in the caller's watch later playlist.</param>
     /// <returns>The deck, or null.</returns>
-    public List<DeckCardDto>? GetDeck(Guid userId, ISet<Guid> saved)
+    public List<DeckCardDto>? GetDeck(string pid, ISet<Guid> saved)
     {
         lock (_lock)
         {
-            if (!_participants.TryGetValue(userId, out var me))
+            if (!_participants.TryGetValue(pid, out var me))
             {
                 return null;
             }
 
-            var others = _participants.Values.Where(p => p.UserId != userId).ToList();
+            var others = _participants.Values.Where(p => p.Id != pid).ToList();
             return Deck.Select(id => new DeckCardDto
             {
                 Card = _cards[id],
@@ -576,12 +591,15 @@ public class SwipeSession
 
     private sealed class Participant
     {
-        public Participant(Guid userId, string name, int superLikes)
+        public Participant(string id, Guid userId, string name, int superLikes)
         {
+            Id = id;
             UserId = userId;
             Name = name;
             SuperLikesLeft = superLikes;
         }
+
+        public string Id { get; }
 
         public Guid UserId { get; }
 

@@ -20,6 +20,9 @@ public class CreateSessionRequest
 
     /// <summary>Gets or sets a value indicating whether to keep only unwatched titles.</summary>
     public bool UnwatchedOnly { get; set; } = true;
+
+    /// <summary>Gets or sets the name to show in the session. Empty = the Jellyfin user name.</summary>
+    public string? Name { get; set; }
 }
 
 /// <summary>Body of POST PopcornMatch/Sessions/{code}/Vote.</summary>

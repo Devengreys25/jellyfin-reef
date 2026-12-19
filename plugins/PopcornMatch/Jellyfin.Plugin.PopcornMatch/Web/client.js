@@ -2351,6 +2351,7 @@ var qrcode = function() {
       endConfirmTitle: 'Terminare la serata?', endConfirmText: 'La serata {code} verrà chiusa per tutti. Voti e match non si potranno recuperare.', endConfirmOk: 'Sì, termina', endSoloText: 'Voti e lista di questa serata non si potranno recuperare.', sessionClosed: 'La serata è stata chiusa',
       nearTitle: 'Quasi match', seeNear: 'Vedi i quasi match', nearIntro: 'Nessun titolo è piaciuto a tutti, ma questi ci sono andati vicino. Toccane uno per guardarlo lo stesso.', nearEmpty: 'Nessuno ha messo ♥ a niente. Pescate altri titoli!', likedBy: '♥ {names}', ofPeople: '{n} su {of}', superBy: '★ super di {names}',
       scanQr: 'Inquadra il QR', scanTitle: 'Inquadra il QR', scanText: 'Punta la fotocamera sul QR che vedi sullo schermo di chi ha creato la serata.', usePhoto: 'Scatta o scegli una foto', scanNotFound: 'Non trovo un QR nella foto. Riprova un po\u2019 più vicino.', scanNoCamera: 'Non riesco ad aprire la fotocamera qui: scatta una foto del QR.', scanWrong: 'Questo QR non è di una serata Popcorn Match.',
+      yourName: 'Il tuo nome nella serata', namePlaceholder: 'Facoltativo, es. Giulia', nameHelp: 'Utile se più persone usano lo stesso profilo Jellyfin: così ognuno ha il suo nome e i suoi voti.',
       menu: 'Opzioni della serata', restartDeck: 'Ricomincia il mazzo', restartDeckHelp: 'Cancella i tuoi voti e riparti dal primo titolo. I match già trovati restano.', restartDeckHelpSolo: 'Cancella i tuoi voti e svuota la lista, poi riparti dal primo titolo.',
       newSessionHelp: 'Esci da questa serata e scegli nuovi filtri.', showCode: 'Codice e partecipanti', restarted: 'Si riparte dal primo titolo'
     },
@@ -2404,6 +2405,7 @@ var qrcode = function() {
       endConfirmTitle: 'End the session?', endConfirmText: 'Session {code} will close for everyone. Votes and matches can\u2019t be recovered.', endConfirmOk: 'Yes, end it', endSoloText: 'Votes and the list of this session can\u2019t be recovered.', sessionClosed: 'The session was closed',
       nearTitle: 'Near matches', seeNear: 'See near matches', nearIntro: 'Nothing was liked by everyone, but these came close. Tap one to watch it anyway.', nearEmpty: 'Nobody gave ♥ to anything. Draw more titles!', likedBy: '♥ {names}', ofPeople: '{n} of {of}', superBy: '★ super from {names}',
       scanQr: 'Scan the QR', scanTitle: 'Scan the QR', scanText: 'Point the camera at the QR on the screen of whoever created the session.', usePhoto: 'Take or pick a photo', scanNotFound: 'No QR found in that photo. Try again a little closer.', scanNoCamera: 'The camera can\u2019t open here: take a photo of the QR instead.', scanWrong: 'This QR isn\u2019t a Popcorn Match session.',
+      yourName: 'Your name in the session', namePlaceholder: 'Optional, e.g. Julia', nameHelp: 'Handy when several people use the same Jellyfin profile: everyone gets their own name and votes.',
       menu: 'Session options', restartDeck: 'Restart the deck', restartDeckHelp: 'Clears your votes and starts again from the first title. Matches already found are kept.', restartDeckHelpSolo: 'Clears your votes and empties your list, then starts again from the first title.',
       newSessionHelp: 'Leave this session and pick new filters.', showCode: 'Code and people', restarted: 'Starting again from the first title'
     }
@@ -2423,7 +2425,7 @@ var qrcode = function() {
   var S = {
     cfg: null, lang: 'en', root: null, view: 'start', layer: null, queue: [], toast: '', toastTimer: null,
     session: null, deck: [], since: 0, poll: null, busy: false, genres: [], genresFor: null,
-    form: { mode: 'group', itemType: 'Movie', genres: [], maxRuntime: 150, unwatched: true, code: '' }
+    form: { mode: 'group', itemType: 'Movie', genres: [], maxRuntime: 150, unwatched: true, code: '', name: '' }
   };
 
   function t(key, vars) {
@@ -2460,10 +2462,25 @@ var qrcode = function() {
     var c = client();
     try { return c && typeof c.deviceId === 'function' ? c.deviceId() : null; } catch (e) { return null; }
   }
+  // Each phone (or browser tab) is its own person in a session, even with the same Jellyfin profile.
+  function store(kind) { try { return window[kind]; } catch (e) { return null; } }
+  function getKey(kind, key) { var st = store(kind); try { return st ? st.getItem(key) : null; } catch (e) { return null; } }
+  function setKey(kind, key, value) { var st = store(kind); try { if (st) { if (value === null) st.removeItem(key); else st.setItem(key, value); } } catch (e) { /* private mode */ } }
+  function newId() {
+    var a = new Uint8Array(12);
+    (window.crypto || window.msCrypto).getRandomValues(a);
+    return Array.prototype.map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+  }
+  function clientId() {
+    var id = getKey('sessionStorage', 'pm-client');
+    if (!id) { id = newId(); setKey('sessionStorage', 'pm-client', id); }
+    return id;
+  }
+
   function api(path, method, body) {
     return fetch(url(path), {
       method: method || 'GET',
-      headers: { 'Authorization': 'MediaBrowser Token="' + token() + '"', 'Content-Type': 'application/json' },
+      headers: { 'Authorization': 'MediaBrowser Token="' + token() + '"', 'Content-Type': 'application/json', 'X-PopcornMatch-Client': clientId() },
       body: body === undefined ? undefined : JSON.stringify(body)
     }).then(function (r) {
       if (!r.ok) return r.text().then(function (txt) { var e = new Error(txt || String(r.status)); e.status = r.status; e.code = (txt || '').replace(/"/g, ''); throw e; });
@@ -2606,12 +2623,15 @@ var qrcode = function() {
       S.lang = resolveLang();
       ensureRoot();
       document.documentElement.style.overflow = 'hidden';
-      var saved = sessionStorage.getItem('sn-code');
-      if (joinCode) { joinSession(joinCode); return; }
+      var last = null;
+      try { last = JSON.parse(getKey('localStorage', 'pm-last') || 'null'); } catch (e) { last = null; }
+      var saved = last && last.code;
+      if (joinCode) { joinSession(joinCode, false); return; }
       if (S.session) { S.view = S.view === 'start' ? 'swipe' : S.view; render(); startPolling(); return; }
       S.view = 'start';
       S.form.maxRuntime = S.cfg ? S.cfg.DefaultMaxRuntimeMinutes : 150;
       S.form.resume = saved;
+      S.form.name = getKey('localStorage', 'pm-name') || S.form.name || '';
       render();
       loadGenres();
     };
@@ -2638,7 +2658,7 @@ var qrcode = function() {
   }
 
   function resetLocal() {
-    sessionStorage.removeItem('sn-code');
+    setKey('localStorage', 'pm-last', null);
     S.session = null; S.deck = []; S.since = 0; S.queue = [];
     S.view = 'start'; S.layer = null;
     stopPolling();
@@ -2663,21 +2683,29 @@ var qrcode = function() {
     S.busy = true; render();
     api('Sessions', 'POST', {
       Mode: S.form.mode, ItemType: S.form.itemType, Genres: S.form.genres,
-      MaxRuntimeMinutes: S.form.maxRuntime || null, UnwatchedOnly: S.form.unwatched
+      MaxRuntimeMinutes: S.form.maxRuntime || null, UnwatchedOnly: S.form.unwatched,
+      Name: S.form.mode === 'solo' ? null : (S.form.name || null)
     }).then(function (state) {
       return afterJoin(state, state.Mode === 'solo' ? 'swipe' : 'lobby');
     }).catch(function (e) { S.busy = false; showToast(errorText(e)); render(); });
   }
 
-  function joinSession(code) {
+  function joinSession(code, resume) {
     code = String(code || '').trim().toUpperCase();
     if (!code) return;
+    // Resuming after the app was closed: come back as the same person, not a new one.
+    if (resume) {
+      var last = null;
+      try { last = JSON.parse(getKey('localStorage', 'pm-last') || 'null'); } catch (e) { last = null; }
+      if (last && last.code === code && last.client) setKey('sessionStorage', 'pm-client', last.client);
+    }
     S.busy = true; render();
-    api('Sessions/' + encodeURIComponent(code) + '/Join', 'POST').then(function (state) {
+    var q = S.form.name ? '?name=' + encodeURIComponent(S.form.name) : '';
+    api('Sessions/' + encodeURIComponent(code) + '/Join' + q, 'POST').then(function (state) {
       return afterJoin(state, 'lobby');
     }).catch(function (e) {
       S.busy = false;
-      if (sessionStorage.getItem('sn-code') === code) sessionStorage.removeItem('sn-code');
+      if (resume) setKey('localStorage', 'pm-last', null);
       S.form.resume = null; S.view = 'start';
       showToast(errorText(e)); render(); loadGenres();
     });
@@ -2685,7 +2713,7 @@ var qrcode = function() {
 
   function afterJoin(state, view) {
     S.session = state; S.since = state.LastSeq || 0;
-    sessionStorage.setItem('sn-code', state.Code);
+    setKey('localStorage', 'pm-last', JSON.stringify({ code: state.Code, client: clientId() }));
     return api('Sessions/' + state.Code + '/Deck?lang=' + S.lang).then(function (deck) {
       S.deck = deck || [];
       S.busy = false;
@@ -3125,6 +3153,9 @@ var qrcode = function() {
         '<button data-a="mode" data-v="solo" aria-pressed="' + (f.mode === 'solo') + '">' + I.person + esc(t('alone')) + '</button></div></div>';
     }
     if (f.mode !== 'solo') {
+      h += '<div class="sn-field"><label class="sn-label" for="sn-name">' + esc(t('yourName')) + '</label>' +
+        '<input id="sn-name" class="sn-input sn-name" maxlength="24" autocomplete="nickname" placeholder="' + esc(t('namePlaceholder')) + '" value="' + esc(f.name || '') + '" data-c="name">' +
+        '<p class="sn-meta">' + esc(t('nameHelp')) + '</p></div>';
       h += '<div class="sn-box"><label class="sn-label" for="sn-code" style="color:var(--sn-text);font-size:15px">' + esc(t('haveCode')) + '</label>' +
         '<p class="sn-meta">' + esc(t('joinHelp')) + '</p><div class="sn-join">' +
         '<input id="sn-code" class="sn-input" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="' + esc(t('codePlaceholder')) + '" value="' + esc(f.code) + '" data-c="code">' +
@@ -3566,8 +3597,8 @@ var qrcode = function() {
         render(); break;
       case 'runtime': S.form.maxRuntime = parseInt(v, 10) || 0; render(); break;
       case 'create': createSession(); break;
-      case 'join': joinSession(v); break;
-      case 'joinTyped': joinSession(S.form.code); break;
+      case 'join': joinSession(v, true); break;
+      case 'joinTyped': joinSession(S.form.code, false); break;
       case 'share': shareLink(); break;
       case 'toSwipe': S.view = 'swipe'; S.layer = null; render(); break;
       case 'toList': S.view = 'list'; S.layer = null; render(); break;
@@ -3627,6 +3658,10 @@ var qrcode = function() {
     if (e.target.getAttribute('data-c') === 'unwatched') S.form.unwatched = e.target.checked;
   }
   function onInput(e) {
+    if (e.target.getAttribute('data-c') === 'name') {
+      S.form.name = e.target.value.trim().slice(0, 24);
+      setKey('localStorage', 'pm-name', S.form.name || null);
+    }
     if (e.target.getAttribute('data-c') === 'code') {
       S.form.code = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
       var btn = S.root.querySelector('[data-a="joinTyped"]');

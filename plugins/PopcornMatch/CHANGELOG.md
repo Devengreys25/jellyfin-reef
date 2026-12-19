@@ -2,6 +2,14 @@
 
 Tutte le modifiche rilevanti / All notable changes.
 
+## 1.0.1
+
+- Lo stesso profilo Jellyfin si può usare su più telefoni nella stessa serata: ognuno conta come una persona, con i suoi voti.
+  One Jellyfin profile can now be used on several phones in the same session: each phone is its own person, with its own votes.
+- Nuovo campo facoltativo «Il tuo nome nella serata» / New optional "Your name in the session" field.
+- Riprendendo una serata dopo aver chiuso l'app si torna come la stessa persona / Resuming a session after closing the app keeps you as the same person.
+- Virgolette inglesi nell'interfaccia in inglese / English quote marks in the English interface.
+
 ## 1.0.0
 
 - Prima versione per Jellyfin 12 / First release for Jellyfin 12.

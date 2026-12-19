@@ -28,7 +28,7 @@ quando un titolo piace a tutti scatta il **match**. Lo avviate sulla TV e via co
 - **Italiano e inglese**, sia nella schermata a swipe sia nelle impostazioni.
 - **Privato**: resta tutto sul tuo server. Nessun servizio esterno, nessuna chiave API, nessun account.
 
-Servono **Jellyfin 12.x** e il plugin **File Transformation**, che aggiunge il pulsante all'interfaccia di Jellyfin
+Servono **Jellyfin 12.x** e il plugin [**File Transformation**](https://github.com/IAmParadox27/jellyfin-plugin-file-transformation) di IAmParadox27, che aggiunge il pulsante all'interfaccia di Jellyfin
 senza modificare file. Funziona nel browser e nelle app Jellyfin per iOS e Android (quelle che mostrano l'interfaccia
 web di Jellyfin).
 
@@ -85,7 +85,7 @@ document.head.appendChild(s);
 ## Come funziona una serata
 
 1. Tocca il pulsante con le due carte, scegli **Insieme**, imposta i filtri e premi **Crea la serata e mostra il QR**.
-2. Gli altri inquadrano il QR (o aprono Popcorn Match nell'app e scrivono il codice). Ognuno deve avere il suo utente Jellyfin.
+2. Gli altri inquadrano il QR (o aprono Popcorn Match nell'app e scrivono il codice). Ogni telefono conta come una persona, anche con lo stesso profilo Jellyfin.
 3. Ognuno scorre lo stesso mazzo sul proprio telefono. Tocca una card per i dettagli.
 4. Quando un titolo piace a tutti: **È un match**. Lo avvii su un dispositivo o lo guardi lì.
 5. A fine mazzo: i match, oppure i quasi match e **Pesca altri titoli**.
@@ -122,7 +122,7 @@ document.head.appendChild(s);
   Su `http://` scatti una foto al QR e viene letta da lì.
 - **Il QR non funziona fuori casa**: contiene l'indirizzo con cui hai aperto Jellyfin; `192.168.x.x` funziona solo sul tuo Wi-Fi.
 - **Non vedo il punteggio Rotten Tomatoes**: Jellyfin lo salva come voto della critica, di solito dal provider OMDb.
-- **Niente match anche se è piaciuto a entrambi**: entrate con due utenti Jellyfin diversi.
+- **Più persone, un solo profilo Jellyfin**: nessun problema. Ogni telefono conta come una persona; scrivete **Il tuo nome nella serata** per distinguervi.
 - **Nessun dispositivo su cui avviare**: apri l'app Jellyfin sulla TV con il tuo utente.
 
 Il controllo parentale è rispettato: il mazzo viene dalla libreria di chi crea la serata, con le sue restrizioni.

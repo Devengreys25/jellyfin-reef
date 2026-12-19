@@ -27,6 +27,9 @@ public class PopcornMatchController : ControllerBase
 {
     private const string UserIdClaim = "Jellyfin-UserId";
 
+    // Sent by each phone or browser tab, so one Jellyfin profile can be used by several people.
+    private const string ClientHeader = "X-PopcornMatch-Client";
+
     private readonly SessionStore _store;
     private readonly CardBuilder _cards;
     private readonly WatchLaterService _watchLater;
@@ -146,15 +149,15 @@ public class PopcornMatchController : ControllerBase
             return NotFound("empty_deck");
         }
 
-        var session = _store.Create(user.Id, user.Username, solo, request, deck);
-        return session.GetState(user.Id, 0)!;
+        var session = _store.Create(Pid(), user.Id, NameFor(user, request.Name), solo, request, deck);
+        return session.GetState(Pid(), 0)!;
     }
 
     /// <summary>Joins a session with its code.</summary>
     /// <param name="code">The code.</param>
     /// <returns>The state.</returns>
     [HttpPost("Sessions/{code}/Join")]
-    public ActionResult<SessionStateDto> Join([FromRoute] string code)
+    public ActionResult<SessionStateDto> Join([FromRoute] string code, [FromQuery] string? name = null)
     {
         var user = CurrentUser();
         if (user is null)
@@ -168,12 +171,12 @@ public class PopcornMatchController : ControllerBase
             return NotFound("no_session");
         }
 
-        if (!session.AddParticipant(user.Id, user.Username, Config.SuperLikesPerSession))
+        if (!session.AddParticipant(Pid(), user.Id, NameFor(user, name), Config.SuperLikesPerSession))
         {
             return BadRequest("solo_session");
         }
 
-        return session.GetState(user.Id, 0)!;
+        return session.GetState(Pid(), 0)!;
     }
 
     /// <summary>The session, plus events newer than <paramref name="since"/>.</summary>
@@ -183,8 +186,7 @@ public class PopcornMatchController : ControllerBase
     [HttpGet("Sessions/{code}")]
     public ActionResult<SessionStateDto> GetState([FromRoute] string code, [FromQuery] long since = 0)
     {
-        var userId = CurrentUserId();
-        var state = _store.Get(code)?.GetState(userId, since);
+        var state = _store.Get(code)?.GetState(Pid(), since);
         if (state is null)
         {
             return NotFound("no_session");
@@ -202,13 +204,13 @@ public class PopcornMatchController : ControllerBase
     {
         var userId = CurrentUserId();
         var session = _store.Get(code);
-        if (session is null || !session.HasParticipant(userId))
+        if (session is null || !session.HasParticipant(Pid()))
         {
             return NotFound("no_session");
         }
 
         var saved = _watchLater.GetSaved(userId, NormalizeLang(lang));
-        return session.GetDeck(userId, saved)!;
+        return session.GetDeck(Pid(), saved)!;
     }
 
     /// <summary>Votes on a card.</summary>
@@ -225,7 +227,7 @@ public class PopcornMatchController : ControllerBase
             _ => VoteKind.Like
         };
 
-        var result = _store.Get(code)?.Vote(CurrentUserId(), request.ItemId, kind, request.Message);
+        var result = _store.Get(code)?.Vote(Pid(), request.ItemId, kind, request.Message);
         if (result is null)
         {
             return BadRequest("vote_refused");
@@ -240,7 +242,7 @@ public class PopcornMatchController : ControllerBase
     [HttpPost("Sessions/{code}/Undo")]
     public ActionResult<UndoResultDto> Undo([FromRoute] string code)
     {
-        var result = _store.Get(code)?.Undo(CurrentUserId());
+        var result = _store.Get(code)?.Undo(Pid());
         if (result is null)
         {
             return BadRequest("nothing_to_undo");
@@ -262,7 +264,7 @@ public class PopcornMatchController : ControllerBase
         }
 
         var session = _store.Get(code);
-        if (session is null || !session.HasParticipant(user.Id))
+        if (session is null || !session.HasParticipant(Pid()))
         {
             return NotFound("no_session");
         }
@@ -273,7 +275,7 @@ public class PopcornMatchController : ControllerBase
             return NotFound("no_more");
         }
 
-        return session.AddCards(user.Id, cards);
+        return session.AddCards(Pid(), cards);
     }
 
     /// <summary>Starts the deck again for the caller.</summary>
@@ -282,14 +284,13 @@ public class PopcornMatchController : ControllerBase
     [HttpPost("Sessions/{code}/Reset")]
     public ActionResult<SessionStateDto> Reset([FromRoute] string code)
     {
-        var userId = CurrentUserId();
         var session = _store.Get(code);
-        if (session is null || !session.Reset(userId, Config.SuperLikesPerSession))
+        if (session is null || !session.Reset(Pid(), Config.SuperLikesPerSession))
         {
             return NotFound("no_session");
         }
 
-        return session.GetState(userId, long.MaxValue)!;
+        return session.GetState(Pid(), long.MaxValue)!;
     }
 
     /// <summary>Titles some of the group liked, for when there is no match.</summary>
@@ -298,7 +299,7 @@ public class PopcornMatchController : ControllerBase
     [HttpGet("Sessions/{code}/Near")]
     public ActionResult<List<NearMatchDto>> NearMatches([FromRoute] string code)
     {
-        var list = _store.Get(code)?.NearMatches(CurrentUserId());
+        var list = _store.Get(code)?.NearMatches(Pid());
         if (list is null)
         {
             return NotFound("no_session");
@@ -314,7 +315,7 @@ public class PopcornMatchController : ControllerBase
     public ActionResult<CardDto> Pick([FromRoute] string code)
     {
         var session = _store.Get(code);
-        if (session is null || !session.HasParticipant(CurrentUserId()))
+        if (session is null || !session.HasParticipant(Pid()))
         {
             return NotFound("no_session");
         }
@@ -340,7 +341,7 @@ public class PopcornMatchController : ControllerBase
             return NoContent();
         }
 
-        if (session.HostId != CurrentUserId())
+        if (session.HostId != Pid())
         {
             return StatusCode(StatusCodes.Status403Forbidden, "not_host");
         }
@@ -356,7 +357,7 @@ public class PopcornMatchController : ControllerBase
     public ActionResult Leave([FromRoute] string code)
     {
         var session = _store.Get(code);
-        if (session is not null && session.RemoveParticipant(CurrentUserId()))
+        if (session is not null && session.RemoveParticipant(Pid()))
         {
             _store.Remove(session.Code);
         }
@@ -446,6 +447,20 @@ public class PopcornMatchController : ControllerBase
 
         Response.Headers["Cache-Control"] = "no-cache";
         return File(stream, contentType + "; charset=utf-8");
+    }
+
+    /// <summary>Who is calling: the Jellyfin user plus the phone or tab they use.</summary>
+    private string Pid()
+    {
+        var client = Request.Headers[ClientHeader].ToString();
+        var clean = new string((client ?? string.Empty).Where(ch => char.IsAsciiLetterOrDigit(ch) || ch == '-').Take(40).ToArray());
+        return CurrentUserId().ToString("N") + ":" + clean;
+    }
+
+    private static string NameFor(Jellyfin.Database.Implementations.Entities.User user, string? requested)
+    {
+        var name = (requested ?? string.Empty).Trim();
+        return name.Length > 0 ? name : user.Username;
     }
 
     private Guid CurrentUserId()

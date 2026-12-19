@@ -24,7 +24,8 @@ DESCRIPTION = (
     "Popcorn Match aggiunge a Jellyfin una schermata a swipe per scegliere cosa guardare, "
     "insieme (match, super mi piace, QR per entrare) o da soli. "
     "Popcorn Match adds a swipe screen to Jellyfin to pick what to watch, "
-    "together (matches, super likes, join by QR) or alone. Italian and English."
+    "together (matches, super likes, join by QR) or alone. Italian and English. "
+    "Richiede / Requires: File Transformation (https://github.com/IAmParadox27/jellyfin-plugin-file-transformation)."
 )
 CATEGORY = "General"
 

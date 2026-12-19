@@ -186,3 +186,4 @@
 .sn-fab svg { width: 26px; height: 26px; }
 .sn-poster img.sn-fg ~ .sn-poster-title { display: none; }
 @media (max-height: 700px) { .sn-card-body .sn-overview { -webkit-line-clamp: 1; } }
+.sn-input.sn-name { font: 500 16px/1.2 Inter, sans-serif; letter-spacing: 0; text-transform: none; }

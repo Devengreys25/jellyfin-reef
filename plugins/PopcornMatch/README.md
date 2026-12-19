@@ -28,7 +28,7 @@ likes a title it's a **match**. Start it on the TV and get the popcorn.
 - **English and Italian**, for both the swipe screen and the settings page.
 - **Private**: everything stays on your server. No external services, no API keys, no accounts.
 
-It needs **Jellyfin 12.x** and the **File Transformation** plugin, which adds the button to Jellyfin's interface
+It needs **Jellyfin 12.x** and the [**File Transformation**](https://github.com/IAmParadox27/jellyfin-plugin-file-transformation) plugin by IAmParadox27, which adds the button to Jellyfin's interface
 without changing any file. It works in the browser and in the Jellyfin apps for iOS and Android (the apps that show
 Jellyfin's web interface).
 
@@ -85,7 +85,7 @@ document.head.appendChild(s);
 ## How a session works
 
 1. Tap the two-cards button, choose **Together**, pick the filters and press **Start and show the QR**.
-2. The others scan the QR (or open Popcorn Match in their app and type the code). Each person needs their own Jellyfin user.
+2. The others scan the QR (or open Popcorn Match in their app and type the code). Each phone counts as its own person, even with the same Jellyfin profile.
 3. Everyone swipes the same deck on their own phone. Tap a card for the details.
 4. When everyone likes the same title: **It's a match**. Play it on a device or watch it right there.
 5. At the end of the deck: the matches, or the near matches and **Draw more titles**.
@@ -122,7 +122,7 @@ the best rated.
   `http://` you take a photo of the QR and it is read from it.
 - **The QR doesn't work outside home**: it holds the address you opened Jellyfin with; `192.168.x.x` only works on your Wi-Fi.
 - **No Rotten Tomatoes score**: Jellyfin stores it as the critic rating, usually from the OMDb metadata provider.
-- **No match although we both liked it**: use two different Jellyfin users.
+- **Several people, one Jellyfin profile**: that's fine. Each phone counts as its own person; set **Your name in the session** so you can tell each other apart.
 - **No devices to play on**: open the Jellyfin app on the TV, signed in with your user.
 
 Parental controls are respected: the deck comes from the session creator's library, with their restrictions.
