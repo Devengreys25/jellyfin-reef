@@ -236,6 +236,22 @@ public class PopcornMatchController : ControllerBase
         return result;
     }
 
+    /// <summary>Sends a heartbroken face to whoever turned down your super like.</summary>
+    /// <param name="code">The code.</param>
+    /// <param name="request">The title.</param>
+    /// <returns>How many people got it.</returns>
+    [HttpPost("Sessions/{code}/Sad")]
+    public ActionResult<int> Sad([FromRoute] string code, [FromBody] SadRequest request)
+    {
+        var sent = _store.Get(code)?.SendSad(Pid(), request.ItemId);
+        if (sent is null)
+        {
+            return NotFound();
+        }
+
+        return sent.Value;
+    }
+
     /// <summary>Takes back the last vote.</summary>
     /// <param name="code">The code.</param>
     /// <returns>The card to show again.</returns>

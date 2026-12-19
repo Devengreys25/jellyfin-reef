@@ -38,6 +38,13 @@ public class VoteRequest
     public string? Message { get; set; }
 }
 
+/// <summary>Body of POST PopcornMatch/Sessions/{code}/Sad.</summary>
+public class SadRequest
+{
+    /// <summary>Gets or sets the title whose super like was turned down.</summary>
+    public Guid ItemId { get; set; }
+}
+
 /// <summary>Body of POST PopcornMatch/Play.</summary>
 public class PlayOnDeviceRequest
 {
@@ -143,6 +150,12 @@ public class NearMatchDto
 
     /// <summary>Gets or sets how many people are in the session.</summary>
     public int Of { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the caller liked it.</summary>
+    public bool Mine { get; set; }
+
+    /// <summary>Gets or sets who still has to like it for a match.</summary>
+    public List<string> Missing { get; set; } = new();
 }
 
 /// <summary>Someone in the session.</summary>

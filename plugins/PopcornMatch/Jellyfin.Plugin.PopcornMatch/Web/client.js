@@ -2352,13 +2352,13 @@ var qrcode = function() {
       errSolo: 'Questa è una serata da solo di un\u2019altra persona.', errGeneric: 'Qualcosa è andato storto. Riprova.',
       loading: 'Un attimo…',
       startNew: 'Crea una nuova serata', startNewHelp: 'Il codice e il QR da far inquadrare agli altri compaiono appena crei la serata.', orJoin: 'Oppure entra in una serata già creata', joinHelp: 'Inserisci il codice che vedi sullo schermo di chi l\u2019ha creata.',
-      scanHelp: 'Inquadra il QR con la fotocamera del telefono, oppure apri Popcorn Match nell\u2019app Jellyfin e inserisci il codice.', qrAlt: 'QR per entrare nella serata {code}',
+      scanHelp: 'Nell\u2019app Jellyfin: apri Popcorn Match e tocca «Inquadra il QR», oppure scrivi il codice. La fotocamera normale del telefono apre Jellyfin nel browser.', qrAlt: 'QR per entrare nella serata {code}',
       moreCards: 'Pesca altri titoli', noMatchEnd: 'Nessun match questa volta. Pescate altri titoli con gli stessi filtri e continuate la serata.', soloEndMore: 'Non ti ha convinto niente? Pesca altri titoli.',
       moreAdded: '{name} ha aggiunto {n} nuovi titoli', moreAddedMe: 'Aggiunti {n} nuovi titoli', errNoMore: 'Avete già visto tutti i titoli con questi filtri. Crea una nuova serata con filtri più larghi.',
       endForAll: 'Termina la serata', endForAllHelp: 'La chiude per tutti e torni alla scelta tra Insieme e Da solo.', leaveSession: 'Esci dalla serata', leaveHelp: 'Torni alla scelta tra Insieme e Da solo. Per gli altri la serata continua.',
       endConfirmTitle: 'Terminare la serata?', endConfirmText: 'La serata {code} verrà chiusa per tutti. Voti e match non si potranno recuperare.', endConfirmOk: 'Sì, termina', endSoloText: 'Voti e lista di questa serata non si potranno recuperare.', sessionClosed: 'La serata è stata chiusa',
-      nearTitle: 'Quasi match', seeNear: 'Vedi i quasi match', nearIntro: 'Nessun titolo è piaciuto a tutti, ma questi ci sono andati vicino. Toccane uno per guardarlo lo stesso.', nearEmpty: 'Nessuno ha messo ♥ a niente. Pescate altri titoli!', likedBy: '♥ {names}', ofPeople: '{n} su {of}', superBy: '★ super di {names}',
-      scanQr: 'Inquadra il QR', scanTitle: 'Inquadra il QR', scanText: 'Punta la fotocamera sul QR che vedi sullo schermo di chi ha creato la serata.', usePhoto: 'Scatta o scegli una foto', scanNotFound: 'Non trovo un QR nella foto. Riprova un po\u2019 più vicino.', scanNoCamera: 'Non riesco ad aprire la fotocamera qui: scatta una foto del QR.', scanWrong: 'Questo QR non è di una serata Popcorn Match.',
+      nearTitle: 'Possibili match', seeNear: 'Vedi i possibili match', nearIntro: 'Titoli piaciuti ad almeno una persona ma non ancora a tutti. Toccane uno per guardarlo lo stesso.', nearEmpty: 'Nessuno ha messo ♥ a niente. Pescate altri titoli!', nearMine: 'I tuoi possibili match', nearMineHelp: 'Ti sono piaciuti: manca il ♥ di qualcun altro.', nearMineEmpty: 'Per ora nessuno dei tuoi ♥ è rimasto in sospeso.', nearOthers: 'Piaciuti agli altri', nearOthersHelp: 'A loro sono piaciuti, a te no. Se cambi idea, metti il tuo ♥: potrebbe scattare il match.', nearOthersEmpty: 'Gli altri non hanno ♥ in sospeso.', missing: 'manca: {names}', meToo: '♥ Anche a me', meTooDone: 'Aggiunto il tuo ♥.', sadKicker: 'FACCINA AFFRANTA', sadTitle: '{name} ci è rimasto male per {title}', sadText: 'Aveva messo un super ♥ e tu hai passato. Ci ripensi?', rethink: '♥ Va bene, ci ripenso', standFirm: 'Resto della mia idea', sadFailed: 'Non sono riuscito a mandare la faccina. Riprova.', likedBy: '♥ {names}', ofPeople: '{n} su {of}', superBy: '★ super di {names}',
+      scanQr: 'Inquadra il QR', scanTitle: 'Inquadra il QR', scanText: 'Punta la fotocamera sul QR che vedi sullo schermo di chi ha creato la serata.', usePhoto: 'Scatta o scegli una foto', scanNotFound: 'Non trovo un QR nella foto. Riprova un po\u2019 più vicino.', scanNoCamera: 'Non riesco ad aprire la fotocamera qui: scatta una foto del QR.', scanWrong: 'Questo QR non è di una serata Popcorn Match.', scanHowTitle: 'Scatta una foto al QR', scanHowText: 'Jellyfin è aperto con un indirizzo http, e su http il telefono non permette a una pagina di usare la fotocamera dal vivo. Si aprirà la fotocamera: inquadra il QR, scatta e conferma la foto. Il codice lo leggo io.', scanHowTip: 'Per inquadrare in automatico serve Jellyfin su https.', takePhoto: 'Apri la fotocamera', scanFound: 'QR trovato, entro…',
       yourName: 'Il tuo nome nella serata', namePlaceholder: 'Facoltativo, es. Giulia', nameHelp: 'Utile se più persone usano lo stesso profilo Jellyfin: così ognuno ha il suo nome e i suoi voti.',
       menu: 'Opzioni della serata', restartDeck: 'Ricomincia il mazzo', restartDeckHelp: 'Cancella i tuoi voti e riparti dal primo titolo. I match già trovati restano.', restartDeckHelpSolo: 'Cancella i tuoi voti e svuota la lista, poi riparti dal primo titolo.',
       newSessionHelp: 'Esci da questa serata e scegli nuovi filtri.', showCode: 'Codice e partecipanti', restarted: 'Si riparte dal primo titolo'
@@ -2406,13 +2406,13 @@ var qrcode = function() {
       errSolo: 'This is someone else\u2019s solo session.', errGeneric: 'Something went wrong. Please try again.',
       loading: 'One moment…',
       startNew: 'Start a new session', startNewHelp: 'The code and the QR for the others appear as soon as you start the session.', orJoin: 'Or join a session someone already started', joinHelp: 'Enter the code shown on the screen of whoever created it.',
-      scanHelp: 'Scan the QR with the phone camera, or open Popcorn Match in the Jellyfin app and enter the code.', qrAlt: 'QR to join session {code}',
+      scanHelp: 'In the Jellyfin app: open Popcorn Match and tap \u201cScan the QR\u201d, or type the code. The phone\u2019s own camera opens Jellyfin in the browser.', qrAlt: 'QR to join session {code}',
       moreCards: 'Draw more titles', noMatchEnd: 'No match this time. Draw more titles with the same filters and keep the session going.', soloEndMore: 'Nothing grabbed you? Draw more titles.',
       moreAdded: '{name} added {n} new titles', moreAddedMe: '{n} new titles added', errNoMore: 'You have seen every title with these filters. Start a new session with wider filters.',
       endForAll: 'End the session', endForAllHelp: 'Closes it for everyone and takes you back to choosing Together or Solo.', leaveSession: 'Leave the session', leaveHelp: 'Takes you back to choosing Together or Solo. The others keep going.',
       endConfirmTitle: 'End the session?', endConfirmText: 'Session {code} will close for everyone. Votes and matches can\u2019t be recovered.', endConfirmOk: 'Yes, end it', endSoloText: 'Votes and the list of this session can\u2019t be recovered.', sessionClosed: 'The session was closed',
-      nearTitle: 'Near matches', seeNear: 'See near matches', nearIntro: 'Nothing was liked by everyone, but these came close. Tap one to watch it anyway.', nearEmpty: 'Nobody gave ♥ to anything. Draw more titles!', likedBy: '♥ {names}', ofPeople: '{n} of {of}', superBy: '★ super from {names}',
-      scanQr: 'Scan the QR', scanTitle: 'Scan the QR', scanText: 'Point the camera at the QR on the screen of whoever created the session.', usePhoto: 'Take or pick a photo', scanNotFound: 'No QR found in that photo. Try again a little closer.', scanNoCamera: 'The camera can\u2019t open here: take a photo of the QR instead.', scanWrong: 'This QR isn\u2019t a Popcorn Match session.',
+      nearTitle: 'Possible matches', seeNear: 'See possible matches', nearIntro: 'Titles liked by at least one person but not by everyone yet. Tap one to watch it anyway.', nearEmpty: 'Nobody gave ♥ to anything. Draw more titles!', nearMine: 'Your possible matches', nearMineHelp: 'You liked these: someone else\u2019s ♥ is missing.', nearMineEmpty: 'None of your ♥ is waiting on anyone right now.', nearOthers: 'Liked by the others', nearOthersHelp: 'They liked these, you didn\u2019t. Changed your mind? Add your ♥: it might be a match.', nearOthersEmpty: 'The others have no ♥ waiting.', missing: 'missing: {names}', meToo: '♥ Me too', meTooDone: 'Your ♥ is in.', sadKicker: 'HEARTBROKEN FACE', sadTitle: '{name} is gutted about {title}', sadText: 'They gave it a super ♥ and you passed. Second thoughts?', rethink: '♥ Fine, I\u2019ll reconsider', standFirm: 'I\u2019m sticking to it', sadFailed: 'Couldn\u2019t send the face. Try again.', likedBy: '♥ {names}', ofPeople: '{n} of {of}', superBy: '★ super from {names}',
+      scanQr: 'Scan the QR', scanTitle: 'Scan the QR', scanText: 'Point the camera at the QR on the screen of whoever created the session.', usePhoto: 'Take or pick a photo', scanNotFound: 'No QR found in that photo. Try again a little closer.', scanNoCamera: 'The camera can\u2019t open here: take a photo of the QR instead.', scanWrong: 'This QR isn\u2019t a Popcorn Match session.', scanHowTitle: 'Take a photo of the QR', scanHowText: 'Jellyfin is open over plain http, and on http the phone doesn\u2019t let a page use the live camera. The camera will open: point it at the QR, take the shot and confirm it. I\u2019ll read the code.', scanHowTip: 'Scanning without a photo needs Jellyfin over https.', takePhoto: 'Open the camera', scanFound: 'QR found, joining…',
       yourName: 'Your name in the session', namePlaceholder: 'Optional, e.g. Julia', nameHelp: 'Handy when several people use the same Jellyfin profile: everyone gets their own name and votes.',
       menu: 'Session options', restartDeck: 'Restart the deck', restartDeckHelp: 'Clears your votes and starts again from the first title. Matches already found are kept.', restartDeckHelpSolo: 'Clears your votes and empties your list, then starts again from the first title.',
       newSessionHelp: 'Leave this session and pick new filters.', showCode: 'Code and people', restarted: 'Starting again from the first title'
@@ -2816,7 +2816,10 @@ var qrcode = function() {
       showToast(t('superFrom', { name: ev.From, title: ev.Title }));
       if (S.view === 'swipe' && !S.layer) render();
     } else if (ev.Type === 'heartbreak') {
-      S.queue.push({ type: 'heartbreak', from: ev.From, title: ev.Title, line: heartbreakLine() });
+      S.queue.push({ type: 'heartbreak', from: ev.From, title: ev.Title, item: ev.ItemId, line: heartbreakLine() });
+    } else if (ev.Type === 'sad') {
+      S.queue.push({ type: 'sad', from: ev.From, title: ev.Title, item: ev.ItemId });
+      if (!S.layer) showQueued();
     }
   }
   function showQueued() {
@@ -2852,7 +2855,7 @@ var qrcode = function() {
           syncMatches(entry.Card.Id, false);
         }
         if (r.AlreadyRejectedBy) {
-          S.queue.push({ type: 'heartbreak', from: r.AlreadyRejectedBy, title: entry.Card.Title, line: heartbreakLine() });
+          S.queue.push({ type: 'heartbreak', from: r.AlreadyRejectedBy, title: entry.Card.Title, item: entry.Card.Id, line: heartbreakLine() });
         }
         refreshActions();
         refreshHeader();
@@ -2862,6 +2865,27 @@ var qrcode = function() {
         entry.MyVote = null;
         showToast(errorText(e)); render(true);
       });
+  }
+  // Vote on a title outside the swipe (possible matches, second thoughts).
+  function voteItem(id, kind, done) {
+    var entry = entryById(id);
+    return api('Sessions/' + S.session.Code + '/Vote', 'POST', { ItemId: id, Kind: kind, Message: null })
+      .then(function (r) {
+        S.session.SuperLikesLeft = r.SuperLikesLeft;
+        S.session.UndoLeft = r.UndoLeft;
+        if (entry) entry.MyVote = kind;
+        if (r.NewMatch) {
+          syncMatches(id, true);
+          if (entry) entry.Matched = true;
+          S.layer = { type: 'match', entry: entry || { Card: (S.near || []).map(function (n) { return n.Card; }).filter(function (c) { return c.Id === id; })[0] } };
+          if (S.view === 'near') loadNear(true);
+          render();
+        } else {
+          if (done) showToast(done);
+          if (S.view === 'near') loadNear(true); else render();
+        }
+      })
+      .catch(function (e) { showToast(errorText(e)); });
   }
   function syncMatches(id, on) {
     var list = S.session.Matches || [];
@@ -2931,6 +2955,8 @@ var qrcode = function() {
     stopScan();
     S.layer = null;
     if (!code) { render(); showToast(t('scanWrong')); return; }
+    try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) { /* no vibration */ }
+    showToast(t('scanFound'));
     joinSession(code);
   }
 
@@ -2943,7 +2969,7 @@ var qrcode = function() {
 
   function startScan() {
     var canLive = window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia;
-    if (!canLive) { scanFromPhoto(); return; }
+    if (!canLive) { S.layer = { type: 'scanHow' }; render(); return; }
     S.layer = { type: 'scan' };
     render();
     loadQrDecoder().catch(function () {});
@@ -2952,6 +2978,8 @@ var qrcode = function() {
       scan.stream = stream;
       var video = S.root.querySelector('.sn-scan-video');
       video.srcObject = stream;
+      try { var pl = video.play(); if (pl && pl.catch) pl.catch(function () {}); } catch (e) { /* autoplay */ }
+      var round = 0;
       var detector = null;
       try { if ('BarcodeDetector' in window) detector = new window.BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { detector = null; }
       var canvas = document.createElement('canvas');
@@ -2967,9 +2995,17 @@ var qrcode = function() {
           return;
         }
         if (!window.jsQR) { done(); return; }
-        var w = Math.min(640, video.videoWidth), h = Math.round(video.videoHeight * w / video.videoWidth);
-        canvas.width = w; canvas.height = h;
-        canvas.getContext('2d', { willReadFrequently: true }).drawImage(video, 0, 0, w, h);
+        // Every other frame: the middle of the picture at full detail, for a QR on a small screen.
+        var vw = video.videoWidth, vh = video.videoHeight, ctx = canvas.getContext('2d', { willReadFrequently: true });
+        if (round++ % 2) {
+          var side = Math.round(Math.min(vw, vh) * 0.7), out = Math.min(side, 720);
+          canvas.width = out; canvas.height = out;
+          ctx.drawImage(video, (vw - side) / 2, (vh - side) / 2, side, side, 0, 0, out, out);
+        } else {
+          var w = Math.min(640, vw), h = Math.round(vh * w / vw);
+          canvas.width = w; canvas.height = h;
+          ctx.drawImage(video, 0, 0, w, h);
+        }
         var text = decodeCanvas(canvas);
         done();
         if (text) onScanned(text);
@@ -3022,8 +3058,8 @@ var qrcode = function() {
     input.click();
   }
 
-  function loadNear() {
-    S.near = null; S.view = 'near'; render();
+  function loadNear(keep) {
+    if (!keep) { S.near = null; S.view = 'near'; render(); }
     api('Sessions/' + S.session.Code + '/Near').then(function (list) {
       S.near = list || [];
       if (S.view === 'near') render();
@@ -3333,7 +3369,7 @@ var qrcode = function() {
     var text = anyMatch ? (isSolo() ? t('deckDoneSolo') : t('deckDoneGroup')) : (isSolo() ? t('soloEndMore') : t('noMatchEnd'));
     return '<div class="sn-end"><h2>' + esc(t('deckDone')) + '</h2><p class="sn-help">' + esc(text) + '</p>' +
       (anyMatch ? '<button class="sn-primary" data-a="toList">' + esc(isSolo() ? t('seeList') : t('seeMatches')) + '</button>' : '') +
-      (!anyMatch && !isSolo() ? '<button class="sn-primary" data-a="near">' + esc(t('seeNear')) + '</button>' : '') +
+      (!isSolo() ? '<button class="' + (anyMatch ? 'sn-secondary' : 'sn-primary') + '" data-a="near">' + esc(t('seeNear')) + '</button>' : '') +
       more +
       '<button class="sn-secondary" style="border:0" data-a="' + (amHost() || isSolo() ? 'askEnd' : 'endSession') + '">' + esc(amHost() || isSolo() ? t('endForAll') : t('leaveSession')) + '</button></div>';
   }
@@ -3422,21 +3458,32 @@ var qrcode = function() {
   preload.done = {};
 
 
+  function nearRow(n) {
+    var c = n.Card;
+    var row = '<div class="sn-near-row"><button class="sn-item" data-a="openNear" data-v="' + esc(c.Id) + '"><span class="sn-thumb">' + poster(c.Id) + '</span>' +
+      '<span class="sn-item-text"><strong>' + esc(c.Title) + '</strong>' +
+      '<span class="sn-meta" style="color:var(--sn-accent-text)">' + esc(t('likedBy', { names: n.LikedBy.join(', ') })) + '</span>' +
+      (n.SuperBy.length ? '<span class="sn-meta" style="color:var(--sn-gold)">' + esc(t('superBy', { names: n.SuperBy.join(', ') })) + '</span>' : '') +
+      ((n.Missing || []).length ? '<span class="sn-meta">' + esc(t('missing', { names: n.Missing.join(', ') })) + '</span>' : '') +
+      '</span>' +
+      '<span class="sn-badge" style="position:static;min-width:44px;height:26px;font-size:12px;background:#241F47;color:var(--sn-text);border:1px solid var(--sn-accent)">' + esc(t('ofPeople', { n: n.LikedBy.length, of: n.Of })) + '</span></button>';
+    if (!n.Mine) row += '<button class="sn-metoo" data-a="nearLike" data-v="' + esc(c.Id) + '">' + esc(t('meToo')) + '</button>';
+    return row + '</div>';
+  }
   function viewNear() {
     var items = S.near || [];
+    var mine = items.filter(function (n) { return n.Mine; });
+    var theirs = items.filter(function (n) { return !n.Mine; });
     var h = '<div class="sn-top"><button class="sn-icon-btn" data-a="toSwipe" aria-label="' + esc(t('back')) + '">' + I.back + '</button>' +
       '<div class="sn-top-text"><h1>' + esc(t('nearTitle')) + '</h1><p>' + esc(filtersText()) + '</p></div></div>';
-    h += '<div class="sn-scroll"><p class="sn-help">' + esc(S.near === null ? t('loading') : (items.length ? t('nearIntro') : t('nearEmpty'))) + '</p><div class="sn-list">';
-    items.forEach(function (n) {
-      var c = n.Card;
-      h += '<button class="sn-item" data-a="openNear" data-v="' + esc(c.Id) + '"><span class="sn-thumb">' + poster(c.Id) + '</span>' +
-        '<span class="sn-item-text"><strong>' + esc(c.Title) + '</strong>' +
-        '<span class="sn-meta" style="color:var(--sn-accent-text)">' + esc(t('likedBy', { names: n.LikedBy.join(', ') })) + '</span>' +
-        (n.SuperBy.length ? '<span class="sn-meta" style="color:var(--sn-gold)">' + esc(t('superBy', { names: n.SuperBy.join(', ') })) + '</span>' : '') +
-        '<span class="sn-meta">' + esc(meta(c)) + '</span></span>' +
-        '<span class="sn-badge" style="position:static;min-width:44px;height:26px;font-size:12px;background:#241F47;color:var(--sn-text);border:1px solid var(--sn-accent)">' + esc(t('ofPeople', { n: n.LikedBy.length, of: n.Of })) + '</span></button>';
-    });
-    h += '</div></div><div class="sn-bottom"><button class="sn-primary" data-a="more">' + esc(t('moreCards')) + '</button>' +
+    h += '<div class="sn-scroll"><p class="sn-help">' + esc(S.near === null ? t('loading') : (items.length ? t('nearIntro') : t('nearEmpty'))) + '</p>';
+    if (S.near !== null && items.length) {
+      h += '<h3 class="sn-near-head">' + esc(t('nearMine')) + ' <span>' + mine.length + '</span></h3>' +
+        '<p class="sn-meta">' + esc(mine.length ? t('nearMineHelp') : t('nearMineEmpty')) + '</p><div class="sn-list">' + mine.map(nearRow).join('') + '</div>';
+      h += '<h3 class="sn-near-head">' + esc(t('nearOthers')) + ' <span>' + theirs.length + '</span></h3>' +
+        '<p class="sn-meta">' + esc(theirs.length ? t('nearOthersHelp') : t('nearOthersEmpty')) + '</p><div class="sn-list">' + theirs.map(nearRow).join('') + '</div>';
+    }
+    h += '</div><div class="sn-bottom"><button class="sn-primary" data-a="more">' + esc(t('moreCards')) + '</button>' +
       '<button class="sn-secondary" data-a="toSwipe">' + esc(t('backToSwipe')) + '</button></div>';
     return h;
   }
@@ -3502,6 +3549,15 @@ var qrcode = function() {
         (amHost() || isSolo() ? opt('askEnd', t('endForAll'), t('endForAllHelp')) : opt('endSession', t('leaveSession'), t('leaveHelp'))) +
         '</div><button class="sn-secondary" style="border:0" data-a="closeLayer" data-autofocus>' + esc(t('cancel')) + '</button></div></div>';
     }
+    if (L.type === 'scanHow') {
+      return '<div class="sn-layer center"><div class="sn-dialog" role="dialog" style="background:#171A25;border:1px solid var(--sn-line)">' +
+        '<span style="color:var(--sn-accent-text)">' + I.camera + '</span>' +
+        '<h2 class="sn-big" style="font-size:22px">' + esc(t('scanHowTitle')) + '</h2>' +
+        '<p class="sn-help">' + esc(t('scanHowText')) + '</p>' +
+        '<p class="sn-meta">' + esc(t('scanHowTip')) + '</p>' +
+        '<button class="sn-primary" data-a="scanPhoto" data-autofocus>' + esc(t('takePhoto')) + '</button>' +
+        '<button class="sn-secondary" style="border:0" data-a="closeLayer">' + esc(t('cancel')) + '</button></div></div>';
+    }
     if (L.type === 'scan') {
       return '<div class="sn-layer center" style="background:#000;gap:16px;justify-content:center">' +
         '<h2 style="font-size:20px">' + esc(t('scanTitle')) + '</h2>' +
@@ -3547,6 +3603,7 @@ var qrcode = function() {
         '<strong style="font-size:18px">' + esc(c.Title) + '</strong><span class="sn-meta">' + esc(meta(c)) + '</span>' +
         '<div style="width:100%;display:flex;flex-direction:column;gap:10px;margin-top:auto">' +
         '<button class="sn-primary" data-a="devices" data-autofocus>' + I.tv + esc(t('playOn')) + '</button>' +
+        (L.near && !L.near.Mine ? '<button class="sn-secondary" style="border-color:var(--sn-accent);color:var(--sn-accent-text)" data-a="nearLike" data-v="' + esc(c.Id) + '">' + esc(t('meToo')) + '</button>' : '') +
         '<button class="sn-secondary" data-a="watchHere">' + esc(t('watchHere')) + '</button>' +
         '<button class="sn-secondary" style="border:0" data-a="closeLayer">' + esc(S.view === 'list' || S.view === 'near' ? t('backToList') : t('keepSwiping')) + '</button>' +
         '</div></div>';
@@ -3563,6 +3620,15 @@ var qrcode = function() {
         '<h2 style="font-size:21px">' + esc(t('devicesTitle')) + '</h2><span class="sn-meta">' + esc(c.Title) + '</span>' +
         '<div class="sn-list">' + body + '</div>' +
         '<button class="sn-secondary" style="border:0" data-a="closeLayer" data-autofocus>' + esc(t('cancel')) + '</button></div></div>';
+    }
+    if (L.type === 'sad') {
+      return '<div class="sn-layer center"><div class="sn-dialog pink" role="alertdialog">' +
+        '<span style="font-size:64px;line-height:1" aria-hidden="true">\ud83d\ude22</span>' +
+        '<span class="sn-kicker" style="color:#F0A3AE">' + esc(t('sadKicker')) + '</span>' +
+        '<h2 class="sn-big" style="font-size:24px;line-height:1.15">' + esc(t('sadTitle', { name: L.from, title: L.title || '' })) + '</h2>' +
+        '<p style="color:#F3D6DA;line-height:1.5">' + esc(t('sadText')) + '</p>' +
+        '<button class="sn-primary" style="background:#C2475A" data-a="rethink" data-v="' + esc(L.item || '') + '" data-autofocus>' + esc(t('rethink')) + '</button>' +
+        '<button class="sn-secondary" style="border-color:#5A2A33;color:#F3D6DA" data-a="closeLayer">' + esc(t('standFirm')) + '</button></div></div>';
     }
     if (L.type === 'heartbreak') {
       return '<div class="sn-layer center"><div class="sn-dialog pink" role="alertdialog">' + I.broken +
@@ -3668,7 +3734,7 @@ var qrcode = function() {
       case 'restartDeck': restartDeck(); break;
       case 'more': moreCards(); break;
       case 'scan': startScan(); break;
-      case 'scanPhoto': stopScan(); scanFromPhoto(); break;
+      case 'scanPhoto': stopScan(); S.layer = null; render(); scanFromPhoto(); break;
       case 'near': loadNear(); break;
       case 'openNear': {
         var nm = (S.near || []).filter(function (n) { return n.Card.Id === v; })[0];
@@ -3709,7 +3775,17 @@ var qrcode = function() {
       case 'devices': showDevices(S.layer.entry); break;
       case 'playOn': playOn(v, el.getAttribute('data-n')); break;
       case 'watchHere': watchHere(S.layer.entry); break;
-      case 'sad': S.layer = null; showToast(t('sadSent')); render(); setTimeout(showQueued, 50); break;
+      case 'sad': {
+        var hb = S.layer;
+        S.layer = null; render(); setTimeout(showQueued, 50);
+        if (!hb || !hb.item) { showToast(t('sadFailed')); break; }
+        api('Sessions/' + S.session.Code + '/Sad', 'POST', { ItemId: hb.item })
+          .then(function () { showToast(t('sadSent')); })
+          .catch(function () { showToast(t('sadFailed')); });
+        break;
+      }
+      case 'rethink': S.layer = null; render(); if (v) voteItem(v, 'like', t('meTooDone')); setTimeout(function () { if (!S.layer) showQueued(); }, 300); break;
+      case 'nearLike': if (S.layer) { S.layer = null; render(); } voteItem(v, 'like', t('meTooDone')); break;
       default: break;
     }
   }

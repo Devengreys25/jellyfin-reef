@@ -453,6 +453,8 @@ public class SwipeSession
             }
 
             var people = _participants.Values.ToList();
+            var me = _participants[pid];
+            static bool Liked(Participant p, Guid id) => p.Votes.TryGetValue(id, out var v) && v.Kind != VoteKind.Nope;
             return Deck
                 .Where(id => !_matches.Contains(id))
                 .Select(id => new NearMatchDto
@@ -460,13 +462,15 @@ public class SwipeSession
                     Card = _cards[id],
                     Of = people.Count,
                     LikedBy = people.Where(p => p.Votes.TryGetValue(id, out var v) && v.Kind != VoteKind.Nope).Select(p => p.Name).ToList(),
-                    SuperBy = people.Where(p => p.Votes.TryGetValue(id, out var v) && v.Kind == VoteKind.Super).Select(p => p.Name).ToList()
+                    SuperBy = people.Where(p => p.Votes.TryGetValue(id, out var v) && v.Kind == VoteKind.Super).Select(p => p.Name).ToList(),
+                    Mine = Liked(me, id),
+                    Missing = people.Where(p => !Liked(p, id)).Select(p => p.Name).ToList()
                 })
                 .Where(n => n.LikedBy.Count > 0)
                 .OrderByDescending(n => n.LikedBy.Count)
                 .ThenByDescending(n => n.SuperBy.Count)
                 .ThenByDescending(n => n.Card.Rating ?? 0)
-                .Take(30)
+                .Take(60)
                 .ToList();
         }
     }
@@ -565,6 +569,33 @@ public class SwipeSession
                     .Select(p => new SuperFromDto { Name = p.Name, Message = p.Votes[id].Message })
                     .ToList()
             }).ToList();
+        }
+    }
+
+    /// <summary>
+    /// Sends a heartbroken face to whoever turned down the caller's super like on a title.
+    /// </summary>
+    /// <param name="pid">Caller.</param>
+    /// <param name="itemId">Title.</param>
+    /// <returns>How many people got it, or null if the caller is not in the session.</returns>
+    public int? SendSad(string pid, Guid itemId)
+    {
+        lock (_lock)
+        {
+            if (!_participants.TryGetValue(pid, out var me))
+            {
+                return null;
+            }
+
+            var to = _participants.Values
+                .Where(p => p.Id != pid && p.Votes.TryGetValue(itemId, out var v) && v.Kind == VoteKind.Nope)
+                .ToList();
+            foreach (var p in to)
+            {
+                AddEvent(p, "sad", itemId, me.Name, null);
+            }
+
+            return to.Count;
         }
     }
 
