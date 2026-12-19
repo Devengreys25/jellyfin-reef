@@ -2,6 +2,11 @@
 
 Tutte le modifiche rilevanti / All notable changes.
 
+## 1.0.12
+
+- SyncPlay: le richieste a SyncPlay passano dalla connessione dell'app Jellyfin stessa, così l'ingresso nel gruppo vale per quel dispositivo anche nell'app iOS (prima il telefono poteva risultare fuori dal gruppo).
+  SyncPlay: SyncPlay requests go through the Jellyfin app's own connection, so joining the group counts for that very device, iOS app included (before, the phone could end up outside the group).
+
 ## 1.0.11
 
 - SyncPlay: l'invito compare subito anche se è aperta la finestra di un match o i dettagli di un titolo; dopo «Non ora» quella finestra torna.

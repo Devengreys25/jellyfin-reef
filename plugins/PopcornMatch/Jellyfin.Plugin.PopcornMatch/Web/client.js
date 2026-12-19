@@ -2499,14 +2499,30 @@ var qrcode = function() {
   function jf(path, method, body) {
     var c = client();
     if (GUEST || !c || typeof c.getUrl !== 'function') return Promise.reject(new Error('no_client'));
+    var parse = function (r) {
+      if (!r || typeof r.text !== 'function') return r === undefined ? null : r;
+      if (r.ok === false) { var e = new Error(String(r.status)); e.status = r.status; throw e; }
+      return r.text().then(function (txt) { try { return txt ? JSON.parse(txt) : null; } catch (x) { return null; } });
+    };
+    // Through the Jellyfin app's own connection when it offers one: same headers, same device
+    // session as its live connection, so SyncPlay acts on this very app (the iOS app included).
+    if (typeof c.fetch === 'function') {
+      return c.fetch({
+        url: c.getUrl(path),
+        type: method || 'GET',
+        data: body === undefined ? undefined : JSON.stringify(body),
+        contentType: 'application/json'
+      }, true).then(parse, function (r) {
+        var e = new Error(String((r && r.status) || 'failed'));
+        e.status = r && r.status;
+        throw e;
+      });
+    }
     return fetch(c.getUrl(path), {
       method: method || 'GET',
       headers: { 'Authorization': jfAuth(c), 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body)
-    }).then(function (r) {
-      if (!r.ok) { var e = new Error(String(r.status)); e.status = r.status; throw e; }
-      return r.text().then(function (txt) { try { return txt ? JSON.parse(txt) : null; } catch (x) { return null; } });
-    });
+    }).then(parse);
   }
   // Same identity as the Jellyfin app on this device, so SyncPlay acts on this very device.
   function jfAuth(c) {
