@@ -2,6 +2,11 @@
 
 Tutte le modifiche rilevanti / All notable changes.
 
+## 1.0.11
+
+- SyncPlay: l'invito compare subito anche se è aperta la finestra di un match o i dettagli di un titolo; dopo «Non ora» quella finestra torna.
+  SyncPlay: the invite shows at once even over a match pop-up or a title's details; after "Not now" that window comes back.
+
 ## 1.0.10
 
 - SyncPlay: l'invito entra da solo nel gruppo dopo 5 secondi (si può dire «Non ora»), e Popcorn Match si chiude appena il film parte sul dispositivo, così il player non resta mai nascosto dietro la lista dei match.

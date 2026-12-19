@@ -3015,8 +3015,16 @@ var qrcode = function() {
     } else if (ev.Type === 'looking') {
       showToast(t('lookingMatches', { name: ev.From, n: ev.Message || '0' }));
     } else if (ev.Type === 'syncplay' && !GUEST) {
-      S.queue.push({ type: 'syncInvite', from: ev.From, title: ev.Title, item: ev.ItemId, group: ev.Message });
-      if (!S.layer) showQueued();
+      // The film is about to start: the invite jumps ahead of anything on screen (a match
+      // pop-up, details...), which comes back afterwards.
+      var invite = { type: 'syncInvite', from: ev.From, title: ev.Title, item: ev.ItemId, group: ev.Message };
+      if (S.layer && S.layer.type !== 'syncInvite' && S.layer.type !== 'syncHost') {
+        if (S.layer.type !== 'menu' && S.layer.type !== 'scan') S.queue.unshift(S.layer);
+        if (S.layer.type === 'scan') stopScan();
+        S.layer = null;
+      }
+      if (!S.layer) { S.layer = invite; render(); syncCountdown(invite); }
+      else S.queue.push(invite);
     } else if (ev.Type === 'sad') {
       S.queue.push({ type: 'sad', from: ev.From, title: ev.Title, item: ev.ItemId });
       if (!S.layer) showQueued();
