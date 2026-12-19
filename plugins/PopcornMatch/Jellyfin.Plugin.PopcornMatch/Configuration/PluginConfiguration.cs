@@ -17,6 +17,12 @@ public class PluginConfiguration : BasePluginConfiguration
     public bool EnableInterface { get; set; } = true;
 
     /// <summary>
+    /// Gets or sets a value indicating whether signed-in users see the group sessions in progress
+    /// on this server and can join with one tap, without QR or code.
+    /// </summary>
+    public bool ListOpenSessions { get; set; } = true;
+
+    /// <summary>
     /// Gets or sets a value indicating whether hosts may invite guests without a Jellyfin account.
     /// Off by default. Guests can only swipe in the session they were let into.
     /// </summary>

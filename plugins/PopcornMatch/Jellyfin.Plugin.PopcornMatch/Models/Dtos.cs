@@ -248,6 +248,28 @@ public class SessionStateDto
     public List<GuestRequestDto> PendingGuests { get; set; } = new();
 }
 
+/// <summary>A group session in progress, as listed on the start screen.</summary>
+public class OpenSessionDto
+{
+    /// <summary>Gets or sets the code.</summary>
+    public string Code { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the host's name.</summary>
+    public string Host { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the names of the people in it.</summary>
+    public List<string> Names { get; set; } = new();
+
+    /// <summary>Gets or sets "Movie" or "Series".</summary>
+    public string? ItemType { get; set; }
+
+    /// <summary>Gets or sets the maximum length, if any.</summary>
+    public int? MaxRuntimeMinutes { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the caller (this phone) is already in it.</summary>
+    public bool InIt { get; set; }
+}
+
 /// <summary>A guest asking to join.</summary>
 public class GuestRequestDto
 {

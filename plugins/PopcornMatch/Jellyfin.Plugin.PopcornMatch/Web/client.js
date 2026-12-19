@@ -2319,7 +2319,7 @@ var qrcode = function() {
       what: 'Cosa guardiamo', movies: 'Film', series: 'Serie TV', genres: 'Generi', all: 'Tutti',
       maxRuntime: 'Durata massima', any: 'Tutte', unwatched: 'Solo titoli che non hai visto',
       create: 'Crea la serata e mostra il QR', startSolo: 'Inizia da solo', haveCode: 'Ti hanno dato un codice?', join: 'Entra',
-      codePlaceholder: 'CODICE', resume: 'Riprendi la serata {code}',
+      codePlaceholder: 'CODICE', resume: 'Riprendi la serata {code}', openTitle: 'Serate in corso', openHelp: 'Tocca «Entra» per unirti: niente QR, niente codice.', openOf: 'Serata di {host}', openEnter: 'Entra', openBack: 'Rientra',
       soloHow: 'Metti ♥ ai titoli che ti ispirano. Quando vuoi premi «Fatto»: vedi la tua lista e scegli tu, oppure lascio decidere a me.',
       sessionCode: 'Codice della serata', shareHelp: 'Gli altri aprono Popcorn Match nell\u2019app Jellyfin e inseriscono il codice, oppure aprono il link.',
       share: 'Condividi il link', copied: 'Link copiato', inGroup: 'Nel gruppo · {n}', host: 'Host', you: 'tu',
@@ -2373,7 +2373,7 @@ var qrcode = function() {
       what: 'What to watch', movies: 'Movies', series: 'TV shows', genres: 'Genres', all: 'All',
       maxRuntime: 'Maximum length', any: 'Any', unwatched: 'Only titles you haven\u2019t watched',
       create: 'Start and show the QR', startSolo: 'Start solo', haveCode: 'Were you given a code?', join: 'Join',
-      codePlaceholder: 'CODE', resume: 'Resume session {code}',
+      codePlaceholder: 'CODE', openTitle: 'Sessions in progress', openHelp: 'Tap \u201cJoin\u201d to hop in: no QR, no code.', openOf: '{host}\u2019s session', openEnter: 'Join', openBack: 'Rejoin', resume: 'Resume session {code}',
       soloHow: 'Give ♥ to whatever tempts you. Tap \u201cDone\u201d whenever you like: see your list and choose, or let me pick.',
       sessionCode: 'Session code', shareHelp: 'The others open Popcorn Match in the Jellyfin app and enter the code, or open the link.',
       share: 'Share the link', copied: 'Link copied', inGroup: 'In the group · {n}', host: 'Host', you: 'you',
@@ -2732,6 +2732,7 @@ var qrcode = function() {
       S.form.name = getKey('localStorage', 'pm-name') || S.form.name || '';
       render();
       loadGenres();
+      loadOpen();
     };
     if (S.cfg) go();
     else api('Config').then(function (c) { S.cfg = c; go(); }).catch(function () { S.cfg = { Language: 'auto', EnableSoloMode: true, EnableSuperLike: true, MaxUndo: 3, DefaultMaxRuntimeMinutes: 150 }; go(); });
@@ -2769,6 +2770,7 @@ var qrcode = function() {
     S.form.resume = null;
     render();
     loadGenres();
+    loadOpen();
   }
 
   /* ---------------------------------------------------------------- sessions */
@@ -2895,6 +2897,19 @@ var qrcode = function() {
     S.view = 'guestDone';
     render(true);
   }
+
+  // Sessions in progress on this server (start screen only).
+  function loadOpen() {
+    if (GUEST) return;
+    api('Sessions').then(function (list) {
+      var before = JSON.stringify(S.open || []);
+      S.open = list || [];
+      if (S.view === 'start' && S.root && S.root.parentNode && JSON.stringify(S.open) !== before) render();
+    }).catch(function () {});
+  }
+  setInterval(function () {
+    if (!GUEST && S.view === 'start' && S.root && S.root.parentNode && !document.hidden && !S.session) loadOpen();
+  }, 5000);
 
   function startPolling() {
     stopPolling();
@@ -3362,6 +3377,20 @@ var qrcode = function() {
     var h = '<div class="sn-top"><button class="sn-icon-btn" data-a="close" aria-label="' + esc(t('close')) + '">' + I.close + '</button>' +
       '<div class="sn-top-text"><h1>' + esc(t('newSession')) + '</h1></div></div><div class="sn-scroll">';
     if (f.resume) h += '<button class="sn-secondary" data-a="join" data-v="' + esc(f.resume) + '">' + esc(t('resume', { code: f.resume })) + '</button>';
+    var live = (S.open || []).filter(function (o) { return o.Code !== f.resume; });
+    if (live.length) {
+      h += '<div class="sn-box"><span class="sn-label" style="color:var(--sn-text);font-size:15px">' + esc(t('openTitle')) + '</span>' +
+        '<p class="sn-meta">' + esc(t('openHelp')) + '</p>';
+      live.forEach(function (o) {
+        var bits = [o.ItemType === 'Series' ? t('series') : t('movies')];
+        if (o.MaxRuntimeMinutes) bits.push('≤ ' + runtime(o.MaxRuntimeMinutes));
+        h += '<div class="sn-open-row"><span class="sn-open-text"><strong>' + esc(t('openOf', { host: o.Host || '?' })) + '</strong>' +
+          '<span class="sn-meta">' + esc((o.Names || []).join(', ')) + '</span>' +
+          '<span class="sn-meta">' + esc(bits.join(' · ')) + '</span></span>' +
+          '<button class="sn-primary sn-open-btn" data-a="' + (o.InIt ? 'join' : 'joinOpen') + '" data-v="' + esc(o.Code) + '">' + esc(o.InIt ? t('openBack') : t('openEnter')) + '</button></div>';
+      });
+      h += '</div>';
+    }
     if (cfg.EnableSoloMode) {
       h += '<div class="sn-field"><span class="sn-label">' + esc(t('withWho')) + '</span><div class="sn-seg">' +
         '<button data-a="mode" data-v="group" aria-pressed="' + (f.mode === 'group') + '">' + I.group + esc(t('together')) + '</button>' +
@@ -3909,6 +3938,7 @@ var qrcode = function() {
       case 'create': createSession(); break;
       case 'join': joinSession(v, true); break;
       case 'joinTyped': joinSession(S.form.code, false); break;
+      case 'joinOpen': joinSession(v, false); break;
       case 'share': shareLink(); break;
       case 'toSwipe': S.view = 'swipe'; S.layer = null; render(); break;
       case 'toList': S.view = 'list'; S.layer = null; render(); break;

@@ -114,6 +114,7 @@ Cosa lo rende sicuro:
 | Impostazione | Predefinito | A cosa serve |
 |---|---|---|
 | Lingua dell'interfaccia | Automatica | La lingua di Jellyfin di ogni utente (italiano o inglese), oppure fissa |
+| Serate in corso | Attive | Gli utenti del server vedono le serate di gruppo aperte e ci entrano con un tocco |
 | Ospiti senza account | Spento | Gli host possono invitare ospiti che possono solo fare swipe; vedi sopra |
 | Ospiti massimi per serata | 4 | Da 1 a 10 |
 | Modalità da solo | Attiva | Mostra «Da solo» accanto a «Insieme» |

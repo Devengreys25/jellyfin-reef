@@ -85,7 +85,7 @@ document.head.appendChild(s);
 ## How a session works
 
 1. Tap the two-cards button, choose **Together**, pick the filters and press **Start and show the QR**.
-2. The others scan the QR (or open Popcorn Match in their app and type the code). Each phone counts as its own person, even with the same Jellyfin profile.
+2. The others open Popcorn Match and tap **Join** under **Sessions in progress** (or scan the QR, or type the code). Each phone counts as its own person, even with the same Jellyfin profile.
 3. Everyone swipes the same deck on their own phone. Tap a card for the details.
 4. When everyone likes the same title: **It's a match**. Play it on a device or watch it right there.
 5. At the end of the deck: the matches, or the near matches and **Draw more titles**.
@@ -115,6 +115,7 @@ What keeps it safe:
 | Setting | Default | What it does |
 |---|---|---|
 | Interface language | Automatic | Each user's Jellyfin language (Italian or English), or fixed |
+| Sessions in progress | On | Users of this server see open group sessions and join with one tap |
 | Guests without an account | Off | Hosts may invite guests who can only swipe; see above |
 | Most guests per session | 4 | From 1 to 10 |
 | Solo mode | On | Offers "Solo" next to "Together" |

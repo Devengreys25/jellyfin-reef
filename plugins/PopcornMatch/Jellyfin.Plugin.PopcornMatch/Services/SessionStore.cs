@@ -77,6 +77,20 @@ public class SessionStore
         DropGuestLinks();
     }
 
+    /// <summary>The group sessions in progress, most recent first.</summary>
+    /// <param name="pid">Caller.</param>
+    /// <returns>Up to 10 sessions.</returns>
+    public List<OpenSessionDto> Open(string pid)
+    {
+        Cleanup();
+        return _sessions.Values
+            .Where(s => !s.Solo)
+            .OrderByDescending(s => s.LastActivity)
+            .Take(10)
+            .Select(s => s.Summary(pid))
+            .ToList();
+    }
+
     /// <summary>Opens (or renews) the guest invite of a session. Host only.</summary>
     /// <param name="session">The session.</param>
     /// <param name="pid">Caller.</param>
@@ -567,6 +581,25 @@ public class SwipeSession
             {
                 _pending.Remove(key);
             }
+        }
+    }
+
+    /// <summary>A short description for the list of sessions in progress.</summary>
+    /// <param name="pid">Caller.</param>
+    /// <returns>The summary.</returns>
+    public OpenSessionDto Summary(string pid)
+    {
+        lock (_lock)
+        {
+            return new OpenSessionDto
+            {
+                Code = Code,
+                Host = _participants.TryGetValue(HostId, out var h) ? h.Name : string.Empty,
+                Names = _participants.Values.Select(p => p.Name).ToList(),
+                ItemType = Filters.ItemType,
+                MaxRuntimeMinutes = Filters.MaxRuntimeMinutes,
+                InIt = _participants.ContainsKey(pid)
+            };
         }
     }
 

@@ -126,6 +126,19 @@ public class PopcornMatchController : ControllerBase
         return _cards.GetGenres(user, itemType);
     }
 
+    /// <summary>The group sessions in progress on this server, to join with one tap.</summary>
+    /// <returns>The list.</returns>
+    [HttpGet("Sessions")]
+    public ActionResult<List<OpenSessionDto>> OpenSessions()
+    {
+        if (!Config.ListOpenSessions)
+        {
+            return new List<OpenSessionDto>();
+        }
+
+        return _store.Open(Pid());
+    }
+
     /// <summary>Starts a session.</summary>
     /// <param name="request">Filters and mode.</param>
     /// <returns>The state.</returns>

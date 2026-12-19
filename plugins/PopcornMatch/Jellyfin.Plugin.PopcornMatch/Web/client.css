@@ -211,3 +211,10 @@
 #sn-root .sn-wait-dot { width: 18px; height: 18px; border-radius: 50%; background: var(--sn-accent); animation: sn-pulse 1.2s ease-in-out infinite; }
 @keyframes sn-pulse { 0%, 100% { opacity: .35; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.15); } }
 @media (prefers-reduced-motion: reduce) { #sn-root .sn-wait-dot { animation: none; } }
+
+/* Sessions in progress: one-tap join */
+#sn-root .sn-open-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--sn-line); }
+#sn-root .sn-open-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: left; }
+#sn-root .sn-open-text strong { font-size: 15px; }
+#sn-root .sn-open-text .sn-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#sn-root .sn-open-btn { width: auto; flex: none; padding: 0 18px; height: 44px; }
