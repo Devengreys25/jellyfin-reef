@@ -4,6 +4,10 @@ Tutte le modifiche rilevanti / All notable changes.
 
 ## 1.0.10
 
+- SyncPlay: l'invito entra da solo nel gruppo dopo 5 secondi (si può dire «Non ora»), e Popcorn Match si chiude appena il film parte sul dispositivo, così il player non resta mai nascosto dietro la lista dei match.
+  SyncPlay: the invite joins the group by itself after 5 seconds ("Not now" is still there), and Popcorn Match closes as soon as the film starts on the device, so the player is never hidden behind the matches list.
+- Avviso alla stanza: quando qualcuno apre la lista dei match, gli altri vedono «Giulia sta guardando i match (3)».
+  Room notice: when someone opens the matches list, the others see "Giulia is looking at the matches (3)".
 - Il pulsante di Popcorn Match non compare più durante la riproduzione di un video, a schermo intero o sulle altre pagine (anche quando Jellyfin cambia pagina senza cambiare indirizzo).
   The Popcorn Match button no longer shows during video playback, in fullscreen or on other pages (also when Jellyfin changes page without changing address).
 - SyncPlay: l'invito arriva anche a chi ha chiuso Popcorn Match durante una serata di gruppo.

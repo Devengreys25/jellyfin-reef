@@ -2334,6 +2334,7 @@ var qrcode = function() {
       plot: 'Trama', director: 'Regia', runtime: 'Durata', audio: 'Audio', subtitles: 'Sottotitoli', cast: 'Cast',
       minutes: '{h}h {m}m', minutesOnly: '{m} min',
       superTitle: 'Super ♥ a {title}', superText: 'Gli altri vedranno la card evidenziata. Aggiungi una provocazione per convincerli?',
+      lookingMatches: '{name} sta guardando i match ({n})', syncAuto: 'Si entra da soli tra {n} s', syncInviteTitle2: '{name} ha avviato SyncPlay',
       syncBtn: 'Guardate insieme con SyncPlay', syncHostTitle: 'SyncPlay: {title}', syncHostText: 'Ho invitato gli altri. Quando sono dentro, premi «Avvia per tutti» e il film parte insieme su ogni dispositivo.', syncIn: 'Nel gruppo', syncStartAll: 'Avvia per tutti', syncCancel: 'Annulla SyncPlay', syncInviteTitle: '{name} vi aspetta su SyncPlay', syncInviteText: 'Per guardare «{title}» tutti insieme, in sincrono.', syncJoin: 'Guarda insieme', syncLater: 'Non ora', syncJoined: 'Sei nel gruppo SyncPlay: il film parte quando lo avvia {name}.', syncNoPerm: 'Il tuo profilo Jellyfin non può usare SyncPlay: chiedi a un amministratore.', syncErr: 'SyncPlay non ha risposto. Riprova.', syncGone: 'Quel gruppo SyncPlay non esiste più.',
       collSave: 'Salva in una raccolta', collTitle: 'Salva i match in una raccolta', collHelp: 'I {n} titoli finiscono in una raccolta di Jellyfin, visibile in tutte le app.', collNew: 'Nuova raccolta', collName: 'Nome della raccolta', collExisting: 'Oppure aggiungili a una che hai già', collOk: 'Salva', collDone: '{n} titoli aggiunti a «{name}»', collNone: 'Erano già tutti in «{name}»', collNoPerm: 'Il tuo profilo Jellyfin non può gestire le raccolte: chiedi a un amministratore.', collErr: 'Non sono riuscito a salvare la raccolta.', collDefault: 'Popcorn Match · {date}',
       provoMore: '\ud83d\udd04 Altre frasi', provoRandom: '\ud83c\udfb2 Sorprendimi', sendNoMessage: 'Invia senza messaggio', cancel: 'Annulla', superSent: 'Super ♥ inviato', superSentMsg: 'Super ♥ e provocazione inviati',
@@ -2390,6 +2391,7 @@ var qrcode = function() {
       plot: 'Plot', director: 'Director', runtime: 'Runtime', audio: 'Audio', subtitles: 'Subtitles', cast: 'Cast',
       minutes: '{h}h {m}m', minutesOnly: '{m} min',
       superTitle: 'Super ♥ for {title}', superText: 'The others will see this card highlighted. Add a little provocation to win them over?',
+      lookingMatches: '{name} is looking at the matches ({n})', syncAuto: 'Joining by itself in {n} s', syncInviteTitle2: '{name} started SyncPlay',
       syncBtn: 'Watch together with SyncPlay', syncHostTitle: 'SyncPlay: {title}', syncHostText: 'The others have been invited. Once they\u2019re in, tap \u201cStart for everyone\u201d and the film starts together on every device.', syncIn: 'In the group', syncStartAll: 'Start for everyone', syncCancel: 'Cancel SyncPlay', syncInviteTitle: '{name} is waiting on SyncPlay', syncInviteText: 'To watch \u201c{title}\u201d all together, in sync.', syncJoin: 'Watch together', syncLater: 'Not now', syncJoined: 'You\u2019re in the SyncPlay group: the film starts when {name} starts it.', syncNoPerm: 'Your Jellyfin profile can\u2019t use SyncPlay: ask an administrator.', syncErr: 'SyncPlay didn\u2019t answer. Try again.', syncGone: 'That SyncPlay group no longer exists.',
       collSave: 'Save to a collection', collTitle: 'Save the matches to a collection', collHelp: 'The {n} titles go into a Jellyfin collection, visible in every app.', collNew: 'New collection', collName: 'Collection name', collExisting: 'Or add them to one you already have', collOk: 'Save', collDone: '{n} titles added to \u201c{name}\u201d', collNone: 'They were all already in \u201c{name}\u201d', collNoPerm: 'Your Jellyfin profile can\u2019t manage collections: ask an administrator.', collErr: 'Couldn\u2019t save the collection.', collDefault: 'Popcorn Match · {date}',
       provoMore: '\ud83d\udd04 More lines', provoRandom: '\ud83c\udfb2 Surprise me', sendNoMessage: 'Send without a message', cancel: 'Cancel', superSent: 'Super ♥ sent', superSentMsg: 'Super ♥ and provocation sent',
@@ -2535,7 +2537,7 @@ var qrcode = function() {
     if (path === 'Guest/Join') return path;
     var m = /^Sessions\/[^/?]*\?since=(\d+)$/.exec(path);
     if (m) return 'Guest/State?since=' + m[1];
-    m = /^Sessions\/[^/?]*\/(Deck|Vote|Undo|Near|Sad|Leave)(\?.*)?$/.exec(path);
+    m = /^Sessions\/[^/?]*\/(Deck|Vote|Undo|Near|Sad|Leave|Looking)(\?.*)?$/.exec(path);
     if (m) return 'Guest/' + m[1];
     if (path.indexOf('Guest/') === 0) return path;
     return null;
@@ -2982,7 +2984,7 @@ var qrcode = function() {
         if (!invite) return;
         // Reopen just for the invite.
         S.lang = resolveLang(); ensureRoot(); lockPage(); safe(showEntry);
-        S.layer = invite; render();
+        S.layer = invite; render(); syncCountdown(invite);
         return;
       }
       if (!S.layer) showQueued();
@@ -3010,6 +3012,8 @@ var qrcode = function() {
     } else if (ev.Type === 'guest' && amHost()) {
       S.queue.push({ type: 'guestAsk', name: ev.From, id: ev.Message });
       if (!S.layer) showQueued();
+    } else if (ev.Type === 'looking') {
+      showToast(t('lookingMatches', { name: ev.From, n: ev.Message || '0' }));
     } else if (ev.Type === 'syncplay' && !GUEST) {
       S.queue.push({ type: 'syncInvite', from: ev.From, title: ev.Title, item: ev.ItemId, group: ev.Message });
       if (!S.layer) showQueued();
@@ -3020,7 +3024,23 @@ var qrcode = function() {
   }
   function showQueued() {
     var next = S.queue.shift();
-    if (next) { S.layer = next; render(); }
+    if (next) { S.layer = next; render(); if (next.type === 'syncInvite') syncCountdown(next); }
+  }
+  // A SyncPlay invite joins by itself after a few seconds, unless "Not now" is tapped.
+  function syncCountdown(L) {
+    if (L.timer) return;
+    L.count = 5;
+    L.timer = setInterval(function () {
+      if (S.layer !== L) { clearInterval(L.timer); return; }
+      L.count--;
+      if (L.count <= 0) {
+        clearInterval(L.timer);
+        var btn = S.root && S.root.querySelector('[data-a="syncJoin"]');
+        if (btn) btn.click();
+        return;
+      }
+      render();
+    }, 1000);
   }
 
   /* ---------------------------------------------------------------- votes */
@@ -3906,8 +3926,9 @@ var qrcode = function() {
     if (L.type === 'syncInvite') {
       return '<div class="sn-layer center"><div class="sn-dialog" role="alertdialog" style="background:#0F2622;border:1px solid var(--sn-teal)">' +
         '<span style="font-size:48px;line-height:1" aria-hidden="true">\ud83c\udf7f</span>' +
-        '<h2 class="sn-big" style="font-size:22px">' + esc(t('syncInviteTitle', { name: L.from })) + '</h2>' +
+        '<h2 class="sn-big" style="font-size:22px">' + esc(t('syncInviteTitle2', { name: L.from })) + '</h2>' +
         '<p class="sn-help">' + esc(t('syncInviteText', { title: L.title || '' })) + '</p>' +
+        (L.count > 0 ? '<p class="sn-meta" style="color:var(--sn-teal)">' + esc(t('syncAuto', { n: L.count })) + '</p>' : '') +
         '<button class="sn-primary" style="background:#2E8F7E" data-a="syncJoin" data-autofocus>' + esc(t('syncJoin')) + '</button>' +
         '<button class="sn-secondary" data-a="closeLayer">' + esc(t('syncLater')) + '</button></div></div>';
     }
@@ -4046,7 +4067,10 @@ var qrcode = function() {
       case 'joinOpen': joinSession(v, false); break;
       case 'share': shareLink(); break;
       case 'toSwipe': S.view = 'swipe'; S.layer = null; render(); break;
-      case 'toList': S.view = 'list'; S.layer = null; render(); break;
+      case 'toList':
+        S.view = 'list'; S.layer = null; render();
+        if (S.session && !isSolo()) api('Sessions/' + S.session.Code + '/Looking', 'POST').catch(function () {});
+        break;
       case 'endSession': endSession(); break;
       case 'menu': S.layer = { type: 'menu' }; render(); break;
       case 'askEnd': S.layer = { type: 'confirmEnd' }; render(); break;
@@ -4424,6 +4448,10 @@ var qrcode = function() {
   ['play', 'playing', 'pause', 'ended', 'emptied'].forEach(function (name) {
     document.addEventListener(name, checkEntrySoon, true);
   });
+  // A film started on this device (SyncPlay, "Watch here"...): get out of the way.
+  document.addEventListener('playing', function (e) {
+    if (e.target && e.target.tagName === 'VIDEO' && S.root && S.root.parentNode && !S.root.contains(e.target)) safe(close);
+  }, true);
   document.addEventListener('fullscreenchange', checkEntrySoon);
   document.addEventListener('webkitfullscreenchange', checkEntrySoon);
   window.addEventListener('popstate', checkEntrySoon);

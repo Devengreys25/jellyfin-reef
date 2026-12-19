@@ -272,6 +272,20 @@ public class GuestController : ControllerBase
         return sent.Value;
     }
 
+    /// <summary>Tells the room that the guest is looking through the matches.</summary>
+    /// <returns>No content.</returns>
+    [HttpPost("Looking")]
+    public ActionResult Looking()
+    {
+        if (!Check(out var session, out var pid, out var fail))
+        {
+            return Failure(fail);
+        }
+
+        session!.LookingAtMatches(pid);
+        return NoContent();
+    }
+
     /// <summary>Leaves the session. The secret stops working.</summary>
     /// <returns>No content.</returns>
     [HttpPost("Leave")]

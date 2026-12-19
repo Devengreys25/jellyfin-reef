@@ -253,6 +253,21 @@ public class PopcornMatchController : ControllerBase
         return result;
     }
 
+    /// <summary>Tells the room that the caller is looking through the matches.</summary>
+    /// <param name="code">The code.</param>
+    /// <returns>No content.</returns>
+    [HttpPost("Sessions/{code}/Looking")]
+    public ActionResult LookingAtMatches([FromRoute] string code)
+    {
+        var session = _store.Get(code);
+        if (session is null || !session.LookingAtMatches(Pid()))
+        {
+            return NotFound("no_session");
+        }
+
+        return NoContent();
+    }
+
     /// <summary>Sends a heartbroken face to whoever turned down your super like.</summary>
     /// <param name="code">The code.</param>
     /// <param name="request">The title.</param>

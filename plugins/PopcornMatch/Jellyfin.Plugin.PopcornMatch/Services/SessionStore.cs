@@ -268,6 +268,7 @@ public class SwipeSession
     private readonly Dictionary<string, PendingGuest> _pending = new(StringComparer.Ordinal);
     private readonly HashSet<string> _refused = new(StringComparer.Ordinal);
     private readonly HashSet<string> _removed = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, DateTime> _lastLooking = new(StringComparer.Ordinal);
     private string? _inviteHash;
     private DateTime _inviteUntil;
     private long _seq;
@@ -568,6 +569,34 @@ public class SwipeSession
             }
 
             return _removed.Contains(gpid) ? "removed" : "refused";
+        }
+    }
+
+    /// <summary>Tells the others that the caller is looking through the matches (at most once a minute).</summary>
+    /// <param name="pid">Caller.</param>
+    /// <returns>False if not in the session.</returns>
+    public bool LookingAtMatches(string pid)
+    {
+        lock (_lock)
+        {
+            if (Solo || !_participants.TryGetValue(pid, out var me))
+            {
+                return false;
+            }
+
+            var now = DateTime.UtcNow;
+            if (_lastLooking.TryGetValue(pid, out var last) && now - last < TimeSpan.FromMinutes(1))
+            {
+                return true;
+            }
+
+            _lastLooking[pid] = now;
+            foreach (var p in _participants.Values.Where(p => p.Id != pid))
+            {
+                AddEvent(p, "looking", null, me.Name, _matches.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            }
+
+            return true;
         }
     }
 
