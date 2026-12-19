@@ -827,9 +827,17 @@ public class SwipeSession
                 return TourneyState(pid); // one is already on
             }
 
-            // Random seeding: nobody can arrange the bracket.
-            var pool = _matches.TakeLast(16).OrderBy(_ => System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue)).ToList();
-            _tourney = new Tourney(++_tourneySeq, pool, me.Name);
+            // At most 16 enter: the ones with the most super likes, ties by draw. Then random
+            // seeding, so nobody can arrange the bracket.
+            var pool = _matches
+                .Select(id => new { Id = id, Supers = _participants.Values.Count(p => p.Votes.TryGetValue(id, out var v) && v.Kind == VoteKind.Super), Luck = System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue) })
+                .OrderByDescending(x => x.Supers)
+                .ThenBy(x => x.Luck)
+                .Take(16)
+                .Select(x => x.Id)
+                .OrderBy(_ => System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue))
+                .ToList();
+            _tourney = new Tourney(++_tourneySeq, pool, me.Name) { OfMatches = _matches.Count };
             foreach (var p in _participants.Values.Where(p => p.Id != pid))
             {
                 AddEvent(p, "tourney", null, me.Name, _tourney.Id.ToString(System.Globalization.CultureInfo.InvariantCulture));
@@ -956,6 +964,8 @@ public class SwipeSession
             Id = t.Id,
             Duel = t.Duel,
             InRound = live ? t.Current.Count : 1,
+            Entered = t.Entered,
+            OfMatches = t.OfMatches,
             Left = live ? Card(t.Current[t.Pos]) : null,
             Right = live ? Card(t.Current[t.Pos + 1]) : null,
             Voted = _participants.Values.Where(p => t.Votes.ContainsKey(p.Id)).Select(p => p.Name).ToList(),
@@ -1459,10 +1469,15 @@ public class SwipeSession
         {
             Id = id;
             Current = pool;
+            Entered = pool.Count;
             StartedBy = startedBy;
         }
 
         public int Id { get; }
+
+        public int Entered { get; }
+
+        public int OfMatches { get; set; }
 
         public string StartedBy { get; }
 

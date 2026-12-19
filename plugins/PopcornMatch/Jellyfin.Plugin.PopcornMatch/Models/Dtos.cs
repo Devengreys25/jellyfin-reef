@@ -291,6 +291,12 @@ public class TourneyDto
     /// <summary>Gets or sets how many titles are still in this round (2 = final).</summary>
     public int InRound { get; set; }
 
+    /// <summary>Gets or sets how many titles entered the tournament.</summary>
+    public int Entered { get; set; }
+
+    /// <summary>Gets or sets how many matches there were (more than 16: only 16 enter).</summary>
+    public int OfMatches { get; set; }
+
     /// <summary>Gets or sets the left title of the current duel.</summary>
     public CardDto? Left { get; set; }
 
