@@ -2,7 +2,7 @@
 
 Tutte le modifiche rilevanti / All notable changes.
 
-## 1.0.5
+## 1.0.6
 
 - Corretta la schermata nera nell'app iOS e in Safari dopo un aggiornamento: il plugin chiedeva a File Transformation di modificare ogni file il cui nome somigliava a «index.html» e, se non trovava `</body>`, aggiungeva il tag alla fine del file. Ora tocca solo il vero `index.html` e solo se è una pagina HTML.
   Fixed the black screen in the iOS app and Safari after an update: the plugin asked File Transformation to change every file whose name looked like "index.html" and, without `</body>`, appended its tag at the end. Now only the real `index.html` is touched, and only if it is an HTML page.
