@@ -2679,6 +2679,8 @@ var qrcode = function() {
       S.lang = resolveLang();
       ensureRoot();
       lockPage();
+      var entry = document.querySelector('.sn-header-float, .sn-fab');
+      if (entry) entry.style.display = 'none';
       var last = null;
       try { last = JSON.parse(getKey('localStorage', 'pm-last') || 'null'); } catch (e) { last = null; }
       var saved = last && last.code;
@@ -2700,6 +2702,7 @@ var qrcode = function() {
     stopPolling();
     if (S.root && S.root.parentNode) S.root.parentNode.removeChild(S.root);
     unlockPage();
+    try { showEntry(); } catch (e) { /* ignore */ }
     S.layer = null;
   }
 
@@ -3817,36 +3820,52 @@ var qrcode = function() {
     }
   }
 
-  // Light, fixed-rate check instead of watching every change of the page. Any error stops it,
-  // so a problem in Popcorn Match can never keep Jellyfin busy.
-  var errors = 0, ticker = null;
-  function tick() {
-    if (document.hidden) return;
-    try {
-      ensureStyles();
-      addHeaderButton();
-      checkLink();
-      errors = 0;
-    } catch (e) {
-      errors++;
-      if (window.console) console.warn('Popcorn Match:', e);
-      if (errors >= 5) {
-        clearInterval(ticker);
-        hideEntry('sn-header-float'); hideEntry('sn-fab');
+  // The button is looked for only at start-up (a few tries while Jellyfin draws its header),
+  // then never again. Changing page only shows or hides it (on the home screen only), so it
+  // never sits on top of the video player. If it can't be placed, Popcorn Match simply stays
+  // reachable through a link or the console; nothing keeps running.
+  var tries = 0, placed = false;
+  function safe(fn) { try { fn(); } catch (e) { if (window.console) console.warn('Popcorn Match:', e); } }
+  function onHomePage() { return /^#\/(home|$)/.test(location.hash || '#/'); }
+  function showEntry() {
+    var el = document.querySelector('.sn-header-float, .sn-fab');
+    if (!el) return;
+    var show = onHomePage() && !(S.root && S.root.parentNode);
+    el.style.display = show ? 'flex' : 'none';
+    if (show && el.classList.contains('sn-header-float')) {
+      var icon = searchIcon();
+      if (icon) {
+        var r = icon.getBoundingClientRect();
+        if (r.width) { el.style.left = Math.round(r.left - 44) + 'px'; el.style.top = Math.round(r.top + (r.height - 40) / 2) + 'px'; }
       }
     }
   }
-  var placing = 0;
-  function placeSoon() {
-    if (placing) return;
-    placing = requestAnimationFrame(function () { placing = 0; try { addHeaderButton(); } catch (e) { /* next tick */ } });
+  var placing = false;
+  function tryPlace() {
+    if (placed) { placing = false; return; }
+    if (!signedIn()) { placing = false; return; }   // retried after sign-in (page change)
+    tries++;
+    var icon = searchIcon();
+    if ((icon && onTop(icon)) || (tries >= 15 && onHomePage())) { addHeaderButton(); placed = true; placing = false; return; }
+    if (tries < 15) setTimeout(function () { safe(tryPlace); }, 1000);
+    else placing = false;
   }
-  ticker = setInterval(tick, 800);
-  window.addEventListener('resize', placeSoon, { passive: true });
-  window.addEventListener('scroll', placeSoon, { passive: true, capture: true });
-  window.addEventListener('hashchange', function () { setTimeout(tick, 150); });
+  function startPlacing() {
+    if (placed || placing) return;
+    placing = true; tries = 0;
+    safe(tryPlace);
+  }
+
+  window.addEventListener('hashchange', function () {
+    setTimeout(function () {
+      safe(checkLink);
+      if (!placed) startPlacing();      // e.g. signed in after start-up
+      safe(showEntry);
+    }, 300);
+  });
+  window.addEventListener('resize', function () { safe(showEntry); }, { passive: true });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && S.poll) pollOnce(); });
-  setTimeout(tick, 600);
+  setTimeout(function () { safe(ensureStyles); safe(checkLink); startPlacing(); }, 800);
 
   window.PopcornMatch = { open: open, close: close };
 })();
