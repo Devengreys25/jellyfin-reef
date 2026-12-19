@@ -38,12 +38,14 @@ jobs:
           mkdir -p pkg
           cp out/Jellyfin.Plugin.PopcornMatch.dll assets/thumb.png pkg/
           python3 scripts/package.py meta --version "$VERSION" --owner "${GITHUB_REPOSITORY_OWNER}" --out pkg/meta.json
-          (cd pkg && zip -q "../$ZIP" *)
+          python3 scripts/package.py zip --folder pkg --out "$ZIP"
+          test -s "$ZIP"
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           files: ${{ env.ZIP }}
+          fail_on_unmatched_files: true
           generate_release_notes: true
 
       - name: Update the plugin catalog (manifest.json)

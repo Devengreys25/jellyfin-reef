@@ -6,6 +6,7 @@
 
 Usage:
   python3 scripts/package.py meta     --version 1.0.0.0 --out pkg/meta.json
+  python3 scripts/package.py zip      --folder pkg --out popcorn-match_1.0.0.0.zip
   python3 scripts/package.py manifest --version 1.0.0.0 --zip popcorn-match_1.0.0.0.zip \
       --repo owner/name --tag v1.0.0 [--manifest manifest.json]
 """
@@ -108,6 +109,17 @@ def cmd_manifest(a):
         f.write("\n")
 
 
+def cmd_zip(a):
+    """Zips the files of a folder (no subfolders), without needing the zip tool."""
+    import zipfile
+    with zipfile.ZipFile(a.out, "w", zipfile.ZIP_DEFLATED) as z:
+        for name in sorted(os.listdir(a.folder)):
+            path = os.path.join(a.folder, name)
+            if os.path.isfile(path):
+                z.write(path, name)
+    print(f"{a.out}: {os.path.getsize(a.out)} bytes")
+
+
 def main():
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -121,8 +133,11 @@ def main():
     n.add_argument("--repo", required=True)
     n.add_argument("--tag", required=True)
     n.add_argument("--manifest", default="manifest.json")
+    z = sub.add_parser("zip")
+    z.add_argument("--folder", required=True)
+    z.add_argument("--out", required=True)
     a = p.parse_args()
-    cmd_meta(a) if a.cmd == "meta" else cmd_manifest(a)
+    {"meta": cmd_meta, "manifest": cmd_manifest, "zip": cmd_zip}[a.cmd](a)
 
 
 if __name__ == "__main__":
