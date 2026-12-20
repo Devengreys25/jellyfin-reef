@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1
+
+- Nuova immagine del plugin: un calendario delle uscite con gli episodi che hai, quelli mancanti, i nuovi e quelli in arrivo.
+  New plugin image: a release calendar with the episodes you have, the missing ones, the new ones and those coming.
+
 ## 1.0.0
 
 - Prima versione per Jellyfin 12. / First release for Jellyfin 12.
