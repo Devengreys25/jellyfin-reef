@@ -156,7 +156,7 @@ public class QuickChecker
         "pgssub", "hdmv_pgs_subtitle", "pgs", "dvdsub", "dvd_subtitle", "vobsub", "dvbsub", "dvb_subtitle", "xsub"
     };
 
-    private static IEnumerable<Issue> Compatibility(MediaFile file, List<MediaStream> streams)
+    private static IEnumerable<Issue> Compatibility(MediaFile file, IReadOnlyList<MediaStream> streams)
     {
         var audio = streams.Where(s => s.Type == MediaStreamType.Audio).ToList();
         if (audio.Count > 0 && !audio.Any(a => GoodAudio.Contains(a.Codec ?? string.Empty)))

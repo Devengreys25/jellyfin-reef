@@ -253,7 +253,7 @@ public class LibraryAnalyzer
         foreach (var f in files)
         {
             // Versions Jellyfin already groups (Film - 1080p.mkv, Film - 4K.mkv) are on purpose: leave them.
-            if (f.Item is Video v && !string.IsNullOrEmpty(v.PrimaryVersionId))
+            if (f.Item is Video v && v.PrimaryVersionId is Guid pv && pv != Guid.Empty)
             {
                 continue;
             }
