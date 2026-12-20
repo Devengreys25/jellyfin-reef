@@ -39,6 +39,12 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets a value indicating whether specials (season 0) count.</summary>
     public bool IncludeSpecials { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether a Follow button appears on series pages in Jellyfin (needs File Transformation).</summary>
+    public bool ShowFollowButton { get; set; } = true;
+
+    /// <summary>Gets or sets the secret in the calendar subscription address (.ics).</summary>
+    public string IcsToken { get; set; } = string.Empty;
+
     /// <summary>Gets or sets the profiles (user ids) that may use Series Radar besides administrators.</summary>
     public string[] AllowedUserIds { get; set; } = Array.Empty<string>();
 }

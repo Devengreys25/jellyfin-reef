@@ -55,16 +55,116 @@ public class SeriesRadarController : ControllerBase
         return s is null ? NotFound() : View(s, true);
     }
 
-    /// <summary>What airs soon for the followed series, and the new seasons announced.</summary>
+    /// <summary>Episodes and seasons of the followed series in a time window: recent ones (with whether you have them) and coming ones.</summary>
     /// <param name="days">How many days ahead (0 = the setting).</param>
+    /// <param name="past">How many days back (0 = none).</param>
     /// <returns>Events, by date.</returns>
     [HttpGet("Calendar")]
-    public ActionResult<object> Calendar([FromQuery] int days = 0)
+    public ActionResult<object> Calendar([FromQuery] int days = 0, [FromQuery] int past = 0)
+    {
+        return Events(days, past).Select(e => (object)new
+        {
+            e.Date, e.SeriesId, e.Name, e.Season, e.Episode, e.Title, e.Kind, e.State, e.Network, e.NetworkKind
+        }).ToList();
+    }
+
+    /// <summary>The address for subscribing to the calendar from a phone or computer.</summary>
+    /// <returns>The path with its secret.</returns>
+    [HttpGet("Ics")]
+    public ActionResult<object> IcsInfo()
+    {
+        var plugin = Plugin.Instance!;
+        if (string.IsNullOrEmpty(plugin.Configuration.IcsToken))
+        {
+            plugin.Configuration.IcsToken = Guid.NewGuid().ToString("N");
+            plugin.SaveConfiguration();
+        }
+
+        return new { Path = "SeriesRadar/Calendar/" + plugin.Configuration.IcsToken + "/seriesradar.ics" };
+    }
+
+    /// <summary>Makes a new secret: the old subscription address stops working.</summary>
+    /// <returns>The new path.</returns>
+    [HttpPost("Ics/Reset")]
+    [RadarAdmin]
+    public ActionResult<object> IcsReset()
+    {
+        var plugin = Plugin.Instance!;
+        plugin.Configuration.IcsToken = Guid.NewGuid().ToString("N");
+        plugin.SaveConfiguration();
+        return IcsInfo();
+    }
+
+    /// <summary>The calendar as an .ics file, for calendar apps (they can't sign in, so the address carries a secret).</summary>
+    /// <param name="token">The secret.</param>
+    /// <returns>iCalendar.</returns>
+    [HttpGet("Calendar/{token}/seriesradar.ics")]
+    [AllowAnonymous]
+    [RadarOpen]
+    public ActionResult Ics([FromRoute] string token)
+    {
+        var secret = Plugin.Instance?.Configuration.IcsToken;
+        if (string.IsNullOrEmpty(secret) || !string.Equals(token, secret, StringComparison.Ordinal))
+        {
+            return NotFound();
+        }
+
+        var sb = new System.Text.StringBuilder();
+        void Line(string text)
+        {
+            // Fold long lines at 74 characters, as iCalendar wants.
+            while (text.Length > 74)
+            {
+                sb.Append(text, 0, 74).Append("\r\n ");
+                text = text.Substring(74);
+            }
+
+            sb.Append(text).Append("\r\n");
+        }
+
+        static string Esc(string v) => v.Replace("\\", "\\\\", StringComparison.Ordinal).Replace(";", "\\;", StringComparison.Ordinal).Replace(",", "\\,", StringComparison.Ordinal).Replace("\n", "\\n", StringComparison.Ordinal);
+        var stamp = DateTime.UtcNow.ToString("yyyyMMdd'T'HHmmss'Z'", System.Globalization.CultureInfo.InvariantCulture);
+        Line("BEGIN:VCALENDAR");
+        Line("VERSION:2.0");
+        Line("PRODID:-//Series Radar//Jellyfin//EN");
+        Line("CALSCALE:GREGORIAN");
+        Line("X-WR-CALNAME:Series Radar");
+        Line("REFRESH-INTERVAL;VALUE=DURATION:PT6H");
+        foreach (var e in Events(365, 30).Where(e => e.Date is not null))
+        {
+            var d = e.Date!.Value;
+            var what = e.Kind == "season" ? "S" + e.Season.ToString("00", System.Globalization.CultureInfo.InvariantCulture) : "S" + e.Season.ToString("00", System.Globalization.CultureInfo.InvariantCulture) + "E" + e.Episode.ToString("00", System.Globalization.CultureInfo.InvariantCulture);
+            var summary = e.Name + " " + what + (string.IsNullOrEmpty(e.Title) ? string.Empty : " \u00ab" + e.Title + "\u00bb") + (string.IsNullOrEmpty(e.Network) ? string.Empty : " (" + e.Network + ")");
+            Line("BEGIN:VEVENT");
+            Line("UID:seriesradar-" + e.SeriesId + "-" + what + "@jellyfin");
+            Line("DTSTAMP:" + stamp);
+            if (e.Kind == "season")
+            {
+                Line("DTSTART;VALUE=DATE:" + d.ToString("yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture));
+            }
+            else
+            {
+                Line("DTSTART:" + d.ToUniversalTime().ToString("yyyyMMdd'T'HHmmss'Z'", System.Globalization.CultureInfo.InvariantCulture));
+                Line("DURATION:PT1H");
+            }
+
+            Line("SUMMARY:" + Esc(summary));
+            Line("END:VEVENT");
+        }
+
+        Line("END:VCALENDAR");
+        return Content(sb.ToString(), "text/calendar; charset=utf-8");
+    }
+
+    private sealed record CalEvent(DateTime? Date, string SeriesId, string Name, int Season, int Episode, string Title, string Kind, string State, string Network, string NetworkKind);
+
+    private List<CalEvent> Events(int days, int past)
     {
         var config = Plugin.Instance?.Configuration ?? new Configuration.PluginConfiguration();
-        var until = DateTime.UtcNow.AddDays(days > 0 ? Math.Min(days, 730) : Math.Max(7, config.CalendarDays));
         var now = DateTime.UtcNow;
-        var events = new List<object>();
+        var until = now.AddDays(days > 0 ? Math.Min(days, 730) : Math.Max(7, config.CalendarDays));
+        var from = now.AddDays(-Math.Clamp(past, 0, 400));
+        var events = new List<CalEvent>();
         foreach (var s in _store.All().Where(x => x.Follow != 0 && RadarService.Followed(x) && !string.IsNullOrEmpty(x.Analysis)))
         {
             Analysis? a;
@@ -82,22 +182,28 @@ public class SeriesRadarController : ControllerBase
                 continue;
             }
 
+            var kindNet = a.Show?.NetworkKind ?? string.Empty;
             foreach (var season in a.Grid)
             {
-                foreach (var e in season.Eps.Where(e => e.S == "future" && e.D is not null && e.D <= until && (!s.SeasonsOnly || e.E == 1)))
+                foreach (var e in season.Eps.Where(e => e.D is not null && e.D <= until && e.D >= from && (!s.SeasonsOnly || e.E == 1)))
                 {
-                    events.Add(new { Date = e.D, s.SeriesId, s.Name, Season = season.N, Episode = e.E, Title = e.T, Kind = e.E == 1 ? "premiere" : "episode" });
+                    if (e.D > now && e.S != "future" && e.S != "have")
+                    {
+                        continue;
+                    }
+
+                    events.Add(new CalEvent(e.D, s.SeriesId, s.Name, season.N, e.E, e.T, e.E == 1 ? "premiere" : "episode", e.S, s.Network, kindNet));
                 }
             }
 
             // A new season announced but further away (or without a date yet).
             if (a.UpcomingSeason is int n && (a.UpcomingPremiere is null || a.UpcomingPremiere > until))
             {
-                events.Add(new { Date = a.UpcomingPremiere, s.SeriesId, s.Name, Season = n, Episode = 0, Title = string.Empty, Kind = "season" });
+                events.Add(new CalEvent(a.UpcomingPremiere, s.SeriesId, s.Name, n, 0, string.Empty, "season", "future", s.Network, kindNet));
             }
         }
 
-        return events;
+        return events.OrderBy(e => e.Date ?? DateTime.MaxValue).ToList();
     }
 
     /// <summary>Totals, last update and libraries.</summary>
@@ -211,7 +317,7 @@ public class SeriesRadarController : ControllerBase
     public ActionResult<object> Me()
     {
         RadarAccessAttribute.Who(HttpContext, out var admin, out var allowed);
-        return new { Allowed = allowed, Admin = admin, Language = Plugin.Instance?.Configuration.Language ?? "auto" };
+        return new { Allowed = allowed, Admin = admin, Language = Plugin.Instance?.Configuration.Language ?? "auto", FollowButton = Plugin.Instance?.Configuration.ShowFollowButton ?? true };
     }
 
     /// <summary>The settings the page needs, for profiles that can't read the plugin settings.</summary>
@@ -317,6 +423,8 @@ public class SeriesRadarController : ControllerBase
             s.SeasonsOnly,
             s.Status,
             s.Network,
+            NetworkKind = a?.Show?.NetworkKind,
+            Country = a?.Show?.Country,
             s.Url,
             s.CheckedAt,
             s.Error,

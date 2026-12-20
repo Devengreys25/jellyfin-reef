@@ -32,6 +32,12 @@ public sealed class TvShow
     /// <summary>Gets or sets the TVmaze page.</summary>
     public string Url { get; set; } = string.Empty;
 
+    /// <summary>Gets or sets "web" for a streaming service, "tv" for a TV channel.</summary>
+    public string NetworkKind { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the channel's country code (empty for worldwide streaming).</summary>
+    public string Country { get; set; } = string.Empty;
+
     /// <summary>Gets or sets the episodes.</summary>
     public List<TvEpisode> Episodes { get; set; } = new();
 
@@ -202,12 +208,18 @@ public class TvMazeClient
 
     private static TvShow ParseShow(JsonElement s)
     {
-        var network = string.Empty;
-        foreach (var key in new[] { "network", "webChannel" })
+        string network = string.Empty, kind = string.Empty, country = string.Empty;
+        foreach (var key in new[] { "webChannel", "network" })
         {
             if (s.TryGetProperty(key, out var n) && n.ValueKind == JsonValueKind.Object)
             {
                 network = Str(n, "name");
+                kind = key == "webChannel" ? "web" : "tv";
+                if (n.TryGetProperty("country", out var c) && c.ValueKind == JsonValueKind.Object)
+                {
+                    country = Str(c, "code");
+                }
+
                 break;
             }
         }
@@ -219,6 +231,8 @@ public class TvMazeClient
             Status = Str(s, "status"),
             Premiered = Date(Str(s, "premiered")),
             Network = network,
+            NetworkKind = kind,
+            Country = country,
             Url = Str(s, "url")
         };
     }

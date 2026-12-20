@@ -52,9 +52,27 @@
         #SeriesRadarPage .sr-ev { display: flex; gap: 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
         #SeriesRadarPage .sr-ev .sr-chip { flex: none; }
         #SeriesRadarPage .sr-empty { padding: 24px 6px; opacity: .7; }
+        #SeriesRadarPage .sr-calbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin: 6px 0 12px; }
+        #SeriesRadarPage .sr-calbar > div { display: flex; gap: 8px; align-items: center; }
+        #SeriesRadarPage .sr-month { font-weight: 600; font-size: 18px; min-width: 170px; text-align: center; }
+        #SeriesRadarPage .sr-month::first-letter { text-transform: uppercase; }
+        #SeriesRadarPage .sr-mgrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+        #SeriesRadarPage .sr-dow { font-size: 12px; opacity: .6; text-align: center; padding: 4px 0; }
+        #SeriesRadarPage .sr-cell { min-height: 92px; border-radius: 8px; background: rgba(255,255,255,.04); padding: 5px; overflow: hidden; }
+        #SeriesRadarPage .sr-cell.out { opacity: .35; }
+        #SeriesRadarPage .sr-cell.today { outline: 2px solid #6ea9ff; }
+        #SeriesRadarPage .sr-cell > i { font-style: normal; font-size: 12px; opacity: .7; }
+        #SeriesRadarPage .sr-e { display: block; font-size: 11.5px; line-height: 1.25; margin-top: 3px; padding: 2px 5px; border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-left: 3px solid; background: rgba(255,255,255,.05); }
+        #SeriesRadarPage .sr-e.have { border-color: #3fae6a; } #SeriesRadarPage .sr-e.new { border-color: #f0a630; }
+        #SeriesRadarPage .sr-e.missing { border-color: #e0524f; } #SeriesRadarPage .sr-e.future { border-color: #6ea9ff; }
+        #SeriesRadarPage .sr-e.premiere, #SeriesRadarPage .sr-e.season { background: rgba(201,167,255,.16); }
+        #SeriesRadarPage .sr-ics { margin: 22px 0 6px; padding: 12px 14px; border-radius: 10px; background: rgba(255,255,255,.04); font-size: 14px; }
+        #SeriesRadarPage .sr-ics code { font-size: 12px; word-break: break-all; opacity: .8; }
+        #SeriesRadarPage .sr-ics .sr-opts { margin-top: 8px; }
+        @media (max-width: 700px) { #SeriesRadarPage .sr-cell { min-height: 54px; } #SeriesRadarPage .sr-e { font-size: 0; height: 6px; padding: 0; margin-top: 2px; border-left-width: 0; } #SeriesRadarPage .sr-e.have { background: #3fae6a; } #SeriesRadarPage .sr-e.new { background: #f0a630; } #SeriesRadarPage .sr-e.missing { background: #e0524f; } #SeriesRadarPage .sr-e.future { background: #6ea9ff; } }
         #SeriesRadarPage .sr-libs .checkboxContainer { margin-bottom: .6em; }
         #SeriesRadarPage .sr-credit { margin-top: 28px; font-size: 12.5px; opacity: .7; }
-        #SeriesRadarPage button.sr-mini { padding: 4px 12px; border-radius: 6px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.06); color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+        #SeriesRadarPage .sr-mini { display: inline-block; padding: 4px 12px; border-radius: 6px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.06); color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
     </style>
     <div data-role="content">
         <div class="content-primary">
@@ -109,7 +127,21 @@
             </div>
 
             <div id="srTabCalendar" style="display:none">
+                <div class="sr-calbar">
+                    <div>
+                        <button type="button" class="sr-mini" id="srPrev" aria-label="&lt;">‹</button>
+                        <span class="sr-month" id="srMonth"></span>
+                        <button type="button" class="sr-mini" id="srNext" aria-label="&gt;">›</button>
+                        <button type="button" class="sr-mini" id="srToday" data-sr="today"></button>
+                    </div>
+                    <div>
+                        <button type="button" class="sr-mini" data-calview="month" data-sr="calMonthView"></button>
+                        <button type="button" class="sr-mini" data-calview="list" data-sr="calListView"></button>
+                    </div>
+                </div>
+                <div class="sr-legend" id="srCalLegend"></div>
                 <div id="srCal"></div>
+                <div class="sr-ics" id="srIcs"></div>
             </div>
 
             <form id="SeriesRadarForm">
@@ -166,6 +198,10 @@
                 <div class="checkboxContainer">
                     <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="srSpecials"><span data-sr="specials"></span></label>
                 </div>
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="srFollowBtn"><span data-sr="followBtn"></span></label>
+                    <div class="fieldDescription checkboxFieldDescription" data-sr="followBtnHelp"></div>
+                </div>
 
                 <h4 data-sr="secUsers"></h4>
                 <div class="fieldDescription" data-sr="usersHelp"></div>
@@ -210,6 +246,11 @@
                     endedDays: 'Ricontrolla le serie concluse ogni (giorni)', newDays: 'Un episodio \u00e8 \u00abnuovo\u00bb per (giorni)', calDays: 'Il calendario mostra i prossimi (giorni)',
                     hideEnded: 'Nascondi le serie concluse che hai complete', specials: 'Conta anche gli speciali (stagione 0)',
                     secUsers: 'Chi pu\u00f2 usare Series Radar', usersHelp: 'Gli amministratori sempre. Spunta gli altri profili: trovano Series Radar nel menu laterale (serve il plugin File Transformation). Le impostazioni restano agli amministratori.', usersNone: 'Non ci sono altri profili.',
+                    followBtn: 'Pulsante \u00abSegui su Series Radar\u00bb nella pagina delle serie in Jellyfin', followBtnHelp: 'Compare accanto a Riproduci per chi pu\u00f2 usare Series Radar. Serve il plugin File Transformation.',
+                    today: 'Oggi', calMonthView: 'Mese', calListView: 'Elenco', lgHave: 'ce l\u2019hai', lgNew: 'nuovo', lgMissing: 'manca', lgFuture: 'in arrivo', calNoDate: 'Stagioni annunciate senza data',
+                    icsTitle: '\ud83d\udcc6 Nel calendario del telefono', icsHelp: 'Aggiungi questo indirizzo al calendario di iPhone, Android, Google o Outlook: le uscite si aggiornano da sole. Chi ha l\u2019indirizzo vede le serie che segui, quindi non condividerlo.',
+                    icsSub: 'Iscriviti', icsCopy: 'Copia indirizzo', icsDl: 'Scarica .ics', icsReset: 'Nuovo indirizzo', icsCopied: 'Indirizzo copiato.', icsResetAsk: 'Il vecchio indirizzo smetter\u00e0 di funzionare. Continuare?',
+                    onNet: 'su {net}', netHint: 'Dove esce in originale secondo TVmaze; in Italia pu\u00f2 arrivare su un altro servizio o pi\u00f9 tardi.',
                     save: 'Salva', credit: 'Dati delle serie: <a href="https://www.tvmaze.com" target="_blank" rel="noopener">TVmaze</a>, con licenza <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.'
                 },
                 en: {
@@ -237,6 +278,11 @@
                     endedDays: 'Check ended series again every (days)', newDays: 'An episode is "new" for (days)', calDays: 'The calendar shows the next (days)',
                     hideEnded: 'Hide ended series you have complete', specials: 'Count specials too (season 0)',
                     secUsers: 'Who can use Series Radar', usersHelp: 'Administrators always. Tick other profiles: they find Series Radar in the side menu (needs the File Transformation plugin). Settings stay with administrators.', usersNone: 'There are no other profiles.',
+                    followBtn: '"Follow on Series Radar" button on series pages in Jellyfin', followBtnHelp: 'Shows next to Play for those who can use Series Radar. Needs the File Transformation plugin.',
+                    today: 'Today', calMonthView: 'Month', calListView: 'List', lgHave: 'you have it', lgNew: 'new', lgMissing: 'missing', lgFuture: 'coming', calNoDate: 'Seasons announced without a date',
+                    icsTitle: '\ud83d\udcc6 In your phone\u2019s calendar', icsHelp: 'Add this address to the iPhone, Android, Google or Outlook calendar: releases update by themselves. Anyone with the address sees the series you follow, so don\u2019t share it.',
+                    icsSub: 'Subscribe', icsCopy: 'Copy address', icsDl: 'Download .ics', icsReset: 'New address', icsCopied: 'Address copied.', icsResetAsk: 'The old address will stop working. Continue?',
+                    onNet: 'on {net}', netHint: 'Where it airs originally according to TVmaze; in your country it may be on another service or later.',
                     save: 'Save', credit: 'Series data: <a href="https://www.tvmaze.com" target="_blank" rel="noopener">TVmaze</a>, licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.'
                 }
             };
@@ -306,6 +352,10 @@
                 page.querySelector('#srCEnd').textContent = c.ended;
                 page.querySelectorAll('[data-card]').forEach(function (el) { el.classList.toggle('on', el.getAttribute('data-card') === view); });
             }
+            function netLabel(net, kind, country) {
+                if (!net) return '';
+                return (kind === 'web' ? '\u25b6 ' : '\ud83d\udcfa ') + net + (kind !== 'web' && country ? ' (' + country + ')' : '');
+            }
             function statusLabel(st) {
                 return { Running: t('stRunning'), Ended: t('stEnded'), 'To Be Determined': t('stTbd'), 'In Development': t('stDev') }[st] || st || '';
             }
@@ -362,12 +412,13 @@
             }
             function rowHtml(s) {
                 var img = ApiClient.getUrl('Items/' + s.SeriesId + '/Images/Primary?maxHeight=162&quality=80');
-                var meta = [s.Year, s.Library, statusLabel(s.Status), s.Network].filter(Boolean).join(' \u00b7 ');
+                var meta = [s.Year, s.Library, statusLabel(s.Status)].filter(Boolean).join(' \u00b7 ');
+                if (s.Network) meta += ' \u00b7 ' + netLabel(s.Network, s.NetworkKind, s.Country);
                 var followBtn = isIgnored(s) || isUndecided(s)
                     ? '<a data-follow="' + esc(s.SeriesId) + '" data-to="1">' + esc(t('follow')) + '</a>'
                     : '<a data-follow="' + esc(s.SeriesId) + '" data-to="0">' + esc(t('unfollow')) + '</a>';
                 return '<div class="sr-row" data-row="' + esc(s.SeriesId) + '"><img loading="lazy" alt="" src="' + esc(img) + '" onerror="this.style.visibility=\'hidden\'">' +
-                    '<div class="sr-main"><div class="sr-title">' + esc(s.Name) + '</div><div class="sr-small">' + esc(meta) + '</div>' +
+                    '<div class="sr-main"><div class="sr-title">' + esc(s.Name) + '</div><div class="sr-small" title="' + esc(s.Network ? t('netHint') : '') + '">' + esc(meta) + '</div>' +
                     '<div class="sr-chips">' + chips(s) + '</div>' +
                     '<div class="sr-links">' + followBtn + ' \u00b7 <a data-open="' + esc(s.SeriesId) + '">' + esc(open[s.SeriesId] ? t('hide') : t('details')) + '</a>' +
                     (s.TvmazeId && !isIgnored(s) ? ' \u00b7 <a data-upd="' + esc(s.SeriesId) + '">' + esc(t('update')) + '</a>' : '') + '</div>' +
@@ -403,20 +454,95 @@
             function loadOne(id) { return api('Series/' + id).then(function (s) { replace(s); render(); }); }
 
             // ---- calendar
-            function renderCalendar() {
-                api('Calendar').then(function (events) {
-                    events = (events || []).slice().sort(function (a, b) { return (a.Date ? new Date(a.Date) : 8.64e15) - (b.Date ? new Date(b.Date) : 8.64e15); });
-                    if (!events.length) { page.querySelector('#srCal').innerHTML = '<div class="sr-empty">' + esc(t('calEmpty')) + '</div>'; return; }
-                    var html = '', last = null;
-                    events.forEach(function (e) {
-                        var label = e.Date ? new Date(e.Date).toLocaleDateString(lang() === 'it' ? 'it-IT' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : t('calSeasonTba');
-                        if (label !== last) { html += '<div class="sr-day">' + esc(label) + '</div>'; last = label; }
-                        var what = e.Kind === 'season' ? t('calSeason', { n: e.Season }) : e.Kind === 'premiere' ? t('calPremiere', { n: e.Season }) + ' \u00b7 ' + ep(e.Season, e.Episode) : ep(e.Season, e.Episode);
-                        html += '<div class="sr-ev"><span class="sr-chip ' + (e.Kind === 'episode' ? 'up' : 'new') + '">' + esc(what) + '</span><b>' + esc(e.Name) + '</b>' + (e.Title ? '<span class="sr-small">\u00ab' + esc(e.Title) + '\u00bb</span>' : '') + '</div>';
-                    });
-                    page.querySelector('#srCal').innerHTML = html;
+            var calView = store('calView') || 'month', calMonth = new Date(), calEvents = null;
+            calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth(), 1);
+            function evLabel(e) {
+                return e.Kind === 'season' ? t('calSeason', { n: e.Season }) : e.Kind === 'premiere' ? t('calPremiere', { n: e.Season }) + ' \u00b7 ' + ep(e.Season, e.Episode) : ep(e.Season, e.Episode);
+            }
+            function locale() { return lang() === 'it' ? 'it-IT' : 'en-GB'; }
+            function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+            function renderCalendar(reload) {
+                var load = reload || !calEvents ? api('Calendar?days=400&past=120').then(function (ev) { calEvents = ev || []; }) : Promise.resolve();
+                load.then(function () {
+                    page.querySelectorAll('[data-calview]').forEach(function (b) { b.style.fontWeight = b.getAttribute('data-calview') === calView ? '700' : ''; });
+                    ['#srPrev', '#srNext', '#srToday'].forEach(function (id) { page.querySelector(id).style.visibility = calView === 'month' ? '' : 'hidden'; });
+                    page.querySelector('#srMonth').textContent = calView === 'month' ? calMonth.toLocaleDateString(locale(), { month: 'long', year: 'numeric' }) : '';
+                    page.querySelector('#srCalLegend').innerHTML = calView === 'month' ? '<span class="have">' + esc(t('lgHave')) + '</span><span class="new">' + esc(t('lgNew')) + '</span><span class="missing">' + esc(t('lgMissing')) + '</span><span class="future">' + esc(t('lgFuture')) + '</span>' : '';
+                    if (calView === 'month') renderMonth(); else renderList();
+                    renderIcs();
                 }, function () {});
             }
+            function renderMonth() {
+                var byDay = {}, noDate = [];
+                calEvents.forEach(function (e) {
+                    if (!e.Date) { noDate.push(e); return; }
+                    var k = ymd(new Date(e.Date));
+                    (byDay[k] = byDay[k] || []).push(e);
+                });
+                var start = new Date(calMonth);
+                start.setDate(1 - ((calMonth.getDay() + 6) % 7));
+                var html = '<div class="sr-mgrid">';
+                for (var w = 0; w < 7; w++) html += '<div class="sr-dow">' + esc(new Date(2024, 0, 1 + w).toLocaleDateString(locale(), { weekday: 'short' })) + '</div>';
+                var today = ymd(new Date());
+                for (var i = 0; i < 42; i++) {
+                    var d = new Date(start); d.setDate(start.getDate() + i);
+                    if (i === 35 && d.getMonth() !== calMonth.getMonth()) break;
+                    var k = ymd(d), evs = byDay[k] || [];
+                    html += '<div class="sr-cell' + (d.getMonth() !== calMonth.getMonth() ? ' out' : '') + (k === today ? ' today' : '') + '"><i>' + d.getDate() + '</i>' +
+                        evs.map(function (e) {
+                            return '<span class="sr-e ' + esc(e.State || 'future') + ' ' + esc(e.Kind) + '" title="' + esc(e.Name + ' \u00b7 ' + evLabel(e) + (e.Title ? ' \u00ab' + e.Title + '\u00bb' : '') + (e.Network ? ' \u00b7 ' + t('onNet', { net: e.Network }) : '')) + '">' + esc(e.Name + ' ' + (e.Kind === 'season' ? 'S' + e.Season : ep(e.Season, e.Episode))) + '</span>';
+                        }).join('') + '</div>';
+                }
+                html += '</div>';
+                if (noDate.length) {
+                    html += '<div class="sr-day">' + esc(t('calNoDate')) + '</div>' + noDate.map(function (e) {
+                        return '<div class="sr-ev"><span class="sr-chip new">' + esc(evLabel(e)) + '</span><b>' + esc(e.Name) + '</b>' + (e.Network ? '<span class="sr-small">' + esc(netLabel(e.Network, e.NetworkKind)) + '</span>' : '') + '</div>';
+                    }).join('');
+                }
+                page.querySelector('#srCal').innerHTML = html;
+            }
+            function renderList() {
+                var now = Date.now();
+                var events = calEvents.filter(function (e) { return !e.Date || new Date(e.Date).getTime() >= now - 864e5; });
+                if (!events.length) { page.querySelector('#srCal').innerHTML = '<div class="sr-empty">' + esc(t('calEmpty')) + '</div>'; return; }
+                var html = '', last = null;
+                events.forEach(function (e) {
+                    var label = e.Date ? new Date(e.Date).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : t('calSeasonTba');
+                    if (label !== last) { html += '<div class="sr-day">' + esc(label) + '</div>'; last = label; }
+                    html += '<div class="sr-ev"><span class="sr-chip ' + (e.Kind === 'episode' ? 'up' : 'new') + '">' + esc(evLabel(e)) + '</span><b>' + esc(e.Name) + '</b>' +
+                        (e.Title ? '<span class="sr-small">\u00ab' + esc(e.Title) + '\u00bb</span>' : '') +
+                        (e.Network ? '<span class="sr-small">' + esc(netLabel(e.Network, e.NetworkKind)) + '</span>' : '') + '</div>';
+                });
+                page.querySelector('#srCal').innerHTML = html;
+            }
+            var icsPath = null;
+            function renderIcs() {
+                var box = page.querySelector('#srIcs');
+                (icsPath ? Promise.resolve() : api('Ics').then(function (r) { icsPath = r.Path; })).then(function () {
+                    var url = ApiClient.getUrl(icsPath);
+                    if (!/^https?:/i.test(url)) url = location.origin + (url.charAt(0) === '/' ? '' : '/') + url;
+                    var admin = !window.SR_STANDALONE || (window.SR_ME && window.SR_ME.Admin);
+                    box.innerHTML = '<b>' + esc(t('icsTitle')) + '</b><div class="sr-small">' + esc(t('icsHelp')) + '</div><code>' + esc(url) + '</code>' +
+                        '<div class="sr-opts"><a class="sr-mini" style="text-decoration:none" href="' + esc(url.replace(/^https?:/i, 'webcal:')) + '">' + esc(t('icsSub')) + '</a>' +
+                        '<button type="button" class="sr-mini" data-ics="copy" data-url="' + esc(url) + '">' + esc(t('icsCopy')) + '</button>' +
+                        '<a class="sr-mini" style="text-decoration:none" href="' + esc(url) + '" download="seriesradar.ics">' + esc(t('icsDl')) + '</a>' +
+                        (admin ? '<button type="button" class="sr-mini" data-ics="reset">' + esc(t('icsReset')) + '</button>' : '') + '</div>';
+                }, function () { box.innerHTML = ''; });
+            }
+            page.querySelector('#srIcs').addEventListener('click', function (e) {
+                var b = e.target.closest('[data-ics]');
+                if (!b) return;
+                if (b.getAttribute('data-ics') === 'copy') {
+                    var url = b.getAttribute('data-url');
+                    (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { Dashboard.alert(t('icsCopied')); }, function () { window.prompt('', url); });
+                } else if (window.confirm(t('icsResetAsk'))) {
+                    api('Ics/Reset', 'POST', {}).then(function (r) { icsPath = r.Path; renderIcs(); });
+                }
+            });
+            page.querySelector('#srPrev').addEventListener('click', function () { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1); renderCalendar(); });
+            page.querySelector('#srNext').addEventListener('click', function () { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1); renderCalendar(); });
+            page.querySelector('#srToday').addEventListener('click', function () { var n = new Date(); calMonth = new Date(n.getFullYear(), n.getMonth(), 1); renderCalendar(); });
+            page.querySelectorAll('[data-calview]').forEach(function (b) { b.addEventListener('click', function () { calView = b.getAttribute('data-calview'); store('calView', calView); renderCalendar(); }); });
 
             // ---- status and updates
             function status() {
@@ -441,7 +567,8 @@
                     fillLibFilter();
                     render();
                     renderLibs();
-                    if (tab === 'calendar') renderCalendar();
+                    calEvents = null;
+                    if (tab === 'calendar') renderCalendar(true);
                 }).catch(function () {}).then(function () { Dashboard.hideLoadingMsg(); });
             }
 
@@ -548,6 +675,7 @@
                     set('srCalDays', c.CalendarDays || 60);
                     set('srHideEnded', c.HideEndedComplete !== false);
                     set('srSpecials', !!c.IncludeSpecials);
+                    set('srFollowBtn', c.ShowFollowButton !== false);
                     if (window.SR_STANDALONE && !(window.SR_ME && window.SR_ME.Admin)) page.querySelector('#SeriesRadarForm').style.display = 'none';
                     translate();
                     renderUsers();
@@ -568,6 +696,7 @@
                     c.CalendarDays = Math.max(7, Math.min(730, num('srCalDays', 60)));
                     c.HideEndedComplete = page.querySelector('#srHideEnded').checked;
                     c.IncludeSpecials = page.querySelector('#srSpecials').checked;
+                    c.ShowFollowButton = page.querySelector('#srFollowBtn').checked;
                     c.ExcludedLibraries = [].slice.call(page.querySelectorAll('[data-lib]')).filter(function (x) { return !x.checked; }).map(function (x) { return x.getAttribute('data-lib'); });
                     if (page.querySelector('#srUsers [data-user]') || page.querySelector('#srUsers .sr-small')) {
                         c.AllowedUserIds = [].slice.call(page.querySelectorAll('[data-user]')).filter(function (x) { return x.checked; }).map(function (x) { return x.getAttribute('data-user'); });

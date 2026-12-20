@@ -29,7 +29,7 @@
     state.checking = true;
     fetch(root + '/SeriesRadar/Me', { headers: { 'Authorization': 'MediaBrowser Token="' + tok + '"' } })
       .then(function (r) { return r.ok ? r.json() : { Allowed: false }; })
-      .then(function (me) { state.user = uid; state.allowed = !!(me && me.Allowed); if (state.allowed) addLink(); else removeLink(); })
+      .then(function (me) { state.user = uid; state.allowed = !!(me && me.Allowed); state.button = !!(me && me.Allowed && me.FollowButton); if (state.allowed) addLink(); else removeLink(); followButton(); })
       .catch(function () { /* try again later */ })
       .then(function () { state.checking = false; });
   }
@@ -83,6 +83,53 @@
     document.body.appendChild(o);
     document.documentElement.style.overflow = 'hidden';
   }
+
+  // ---- "Follow" button on a series page (optional, from the settings)
+  var shown = null;
+  function seriesIdFromUrl() {
+    var m = /[?&]id=([0-9a-f]{32}|[0-9a-f-]{36})/i.exec(location.hash || location.search || '');
+    return m ? m[1].replace(/-/g, '').toLowerCase() : null;
+  }
+  function headers() { return { 'Authorization': 'MediaBrowser Token="' + token() + '"', 'Content-Type': 'application/json' }; }
+  function label(s) {
+    var it = italian();
+    return s.Followed && s.Follow !== 0 ? (it ? '\ud83d\udce1 Segui gi\u00e0 \u00b7 Smetti' : '\ud83d\udce1 Following \u00b7 Stop') : (it ? '\ud83d\udce1 Segui su Series Radar' : '\ud83d\udce1 Follow on Series Radar');
+  }
+  function paint(btn, s) {
+    btn.textContent = label(s);
+    btn.title = s.Next && s.Next.Airs ? (italian() ? 'Prossimo episodio: ' : 'Next episode: ') + new Date(s.Next.Airs).toLocaleDateString() : '';
+  }
+  function followButton() {
+    var old = document.getElementById('srFollowBtn');
+    var id = state.button && token() ? seriesIdFromUrl() : null;
+    if (!id || !/details/i.test(location.hash || location.pathname)) { if (old) old.remove(); shown = null; return; }
+    if (old && shown === id && document.body.contains(old)) return;
+    if (old) old.remove();
+    shown = id;
+    fetch(root + '/SeriesRadar/Series/' + id, { headers: headers() }).then(function (r) { return r.ok ? r.json() : null; }).then(function (s) {
+      if (!s || shown !== id || seriesIdFromUrl() !== id) return;
+      var host = [].slice.call(document.querySelectorAll('.mainDetailButtons, .detailButtons')).filter(function (x) { return x.offsetParent; })[0]
+        || [].slice.call(document.querySelectorAll('.detailPagePrimaryContent, .detailPageContent')).filter(function (x) { return x.offsetParent; })[0];
+      if (!host || document.getElementById('srFollowBtn')) return;
+      var b = document.createElement('button');
+      b.id = 'srFollowBtn';
+      b.type = 'button';
+      b.style.cssText = 'margin:6px 8px;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(110,169,255,.18);color:inherit;font:inherit;cursor:pointer;';
+      paint(b, s);
+      b.addEventListener('click', function () {
+        var on = !(s.Followed && s.Follow !== 0);
+        b.disabled = true;
+        fetch(root + '/SeriesRadar/Series/' + id + '/Follow', { method: 'POST', headers: headers(), body: JSON.stringify({ Follow: on ? 1 : 0, FromSeason: s.FromSeason, SeasonsOnly: s.SeasonsOnly }) })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (n) { if (n) { s = n; paint(b, s); } })
+          .catch(function () { /* ignore */ })
+          .then(function () { b.disabled = false; });
+      });
+      host.appendChild(b);
+    }).catch(function () { /* not a series, or no access */ });
+  }
+  window.addEventListener('hashchange', function () { setTimeout(followButton, 600); });
+  setInterval(followButton, 2500);
 
   window.addEventListener('hashchange', close);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
