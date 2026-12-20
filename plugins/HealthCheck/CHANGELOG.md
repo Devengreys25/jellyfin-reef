@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1
+
+- I controlli si avviano e si fermano direttamente dalla pagina del plugin, con barra di avanzamento, file in corso, problemi trovati e tempo stimato; a fine controllo i risultati si aggiornano da soli.
+  Scans start and stop right from the plugin page, with a progress bar, the file being checked, problems found and time left; results refresh by themselves when it ends.
+
 ## 1.0.0
 
 - Prima versione per Jellyfin 12. / First release for Jellyfin 12.

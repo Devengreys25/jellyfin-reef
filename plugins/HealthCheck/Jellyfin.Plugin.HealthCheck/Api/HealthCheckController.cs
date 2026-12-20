@@ -7,6 +7,8 @@ using Jellyfin.Plugin.HealthCheck.Data;
 using Jellyfin.Plugin.HealthCheck.Models;
 using Jellyfin.Plugin.HealthCheck.Notifications;
 using Jellyfin.Plugin.HealthCheck.Scanning;
+using Jellyfin.Plugin.HealthCheck.Tasks;
+using MediaBrowser.Model.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -21,13 +23,19 @@ public class HealthCheckController : ControllerBase
     private readonly HealthStore _store;
     private readonly LibraryWalker _walker;
     private readonly WebhookNotifier _webhook;
+    private readonly ScanCoordinator _scans;
+    private readonly ITaskManager _tasks;
 
     /// <summary>Initializes a new instance of the <see cref="HealthCheckController"/> class.</summary>
     /// <param name="store">Database.</param>
     /// <param name="walker">Library walker.</param>
     /// <param name="webhook">Webhook notifier.</param>
-    public HealthCheckController(HealthStore store, LibraryWalker walker, WebhookNotifier webhook)
+    /// <param name="scans">Scan coordinator.</param>
+    /// <param name="tasks">Jellyfin's scheduled tasks.</param>
+    public HealthCheckController(HealthStore store, LibraryWalker walker, WebhookNotifier webhook, ScanCoordinator scans, ITaskManager tasks)
     {
+        _scans = scans;
+        _tasks = tasks;
         _store = store;
         _walker = walker;
         _webhook = webhook;
@@ -58,6 +66,80 @@ public class HealthCheckController : ControllerBase
             Deep = _store.LastRun("deep"),
             LibrariesWithIssues = _store.LibrariesWithIssues().Select(p => new { Id = p.Key, Name = p.Value }),
             Libraries = _walker.Libraries().Select(p => new { Id = p.Key, Name = p.Value })
+        };
+    }
+
+    /// <summary>Whether a scan is running or waiting, and how far it is.</summary>
+    /// <returns>The status.</returns>
+    [HttpGet("Status")]
+    public ActionResult<object> Status()
+    {
+        var live = _scans.Live;
+        return new
+        {
+            Quick = TaskStatus("HealthCheckQuick"),
+            Deep = TaskStatus("HealthCheckDeep"),
+            Live = live is null ? null : new { live.Mode, live.Total, live.Done, live.Found, live.Current, live.Started }
+        };
+    }
+
+    /// <summary>Starts a scan now, through Jellyfin's scheduled tasks (so it also shows there).</summary>
+    /// <param name="mode">quick or deep.</param>
+    /// <returns>No content.</returns>
+    [HttpPost("Scan/{mode}")]
+    public ActionResult StartScan([FromRoute] string mode)
+    {
+        if (string.Equals(mode, "quick", StringComparison.OrdinalIgnoreCase))
+        {
+            _tasks.QueueIfNotRunning<QuickScanTask>();
+        }
+        else if (string.Equals(mode, "deep", StringComparison.OrdinalIgnoreCase))
+        {
+            _tasks.QueueIfNotRunning<DeepScanTask>();
+        }
+        else
+        {
+            return BadRequest();
+        }
+
+        return NoContent();
+    }
+
+    /// <summary>Stops a running scan; what was checked so far is kept.</summary>
+    /// <param name="mode">quick or deep.</param>
+    /// <returns>No content.</returns>
+    [HttpPost("Scan/{mode}/Stop")]
+    public ActionResult StopScan([FromRoute] string mode)
+    {
+        if (string.Equals(mode, "quick", StringComparison.OrdinalIgnoreCase))
+        {
+            _tasks.CancelIfRunning<QuickScanTask>();
+        }
+        else if (string.Equals(mode, "deep", StringComparison.OrdinalIgnoreCase))
+        {
+            _tasks.CancelIfRunning<DeepScanTask>();
+        }
+        else
+        {
+            return BadRequest();
+        }
+
+        return NoContent();
+    }
+
+    private string TaskStatus(string key)
+    {
+        var worker = _tasks.ScheduledTasks.FirstOrDefault(w => w.ScheduledTask.Key == key);
+        if (worker is null)
+        {
+            return "missing";
+        }
+
+        return worker.State switch
+        {
+            TaskState.Running => "running",
+            TaskState.Cancelling => "stopping",
+            _ => "idle"
         };
     }
 

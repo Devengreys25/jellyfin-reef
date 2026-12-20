@@ -41,6 +41,11 @@ public class ScanCoordinator
         _logger = logger;
     }
 
+    private volatile LiveStatus? _live;
+
+    /// <summary>Gets what the running scan is doing right now, or null when none is running.</summary>
+    public LiveStatus? Live => _live;
+
     private static PluginConfiguration Config => Plugin.Instance?.Configuration ?? new PluginConfiguration();
 
     /// <summary>The quick scan of every file.</summary>
@@ -60,11 +65,14 @@ public class ScanCoordinator
             var files = _walker.Files(config.ExcludedLibraries);
             var seen = new HashSet<string>(StringComparer.Ordinal);
             _logger.LogInformation("Health Check: quick scan of {Count} files", files.Count);
+            var live = new LiveStatus("quick", files.Count);
+            _live = live;
             for (var i = 0; i < files.Count; i++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var file = files[i];
                 seen.Add(file.Path);
+                live.Current = QuickChecker.Title(file.Item);
                 try
                 {
                     var (issues, state) = await _quick.CheckAsync(file, _store.GetState(file.Path), config, cancellationToken).ConfigureAwait(false);
@@ -76,6 +84,7 @@ public class ScanCoordinator
                     found += issues.Count;
                     fresh.AddRange(_store.ReplaceIssues(file.Path, "quick", issues));
                     checkedFiles++;
+                    live.Found = found;
                 }
                 catch (OperationCanceledException)
                 {
@@ -86,6 +95,7 @@ public class ScanCoordinator
                     _logger.LogWarning(ex, "Health Check: could not check {Path}", file.Path);
                 }
 
+                live.Done = i + 1;
                 progress.Report(100.0 * (i + 1) / Math.Max(1, files.Count));
             }
 
@@ -108,6 +118,7 @@ public class ScanCoordinator
         }
         finally
         {
+            _live = null;
             _store.FinishRun(run, checkedFiles, found, fresh.Count, status);
             _gate.Release();
             _logger.LogInformation("Health Check: quick scan {Status}: {Files} files, {Found} problems, {New} new", status, checkedFiles, found, fresh.Count);
@@ -160,6 +171,8 @@ public class ScanCoordinator
             }
 
             _logger.LogInformation("Health Check: deep scan of {Count} files", todo.Count);
+            var live = new LiveStatus("deep", todo.Count);
+            _live = live;
             for (var i = 0; i < todo.Count; i++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -170,6 +183,7 @@ public class ScanCoordinator
                 }
 
                 var (file, info, _) = todo[i];
+                live.Current = QuickChecker.Title(file.Item);
                 try
                 {
                     var (issues, finished) = await _deep.CheckAsync(file, timeout, cancellationToken).ConfigureAwait(false);
@@ -181,6 +195,7 @@ public class ScanCoordinator
                     found += issues.Count;
                     fresh.AddRange(_store.ReplaceIssues(file.Path, "deep", issues));
                     checkedFiles++;
+                    live.Found = found;
                 }
                 catch (OperationCanceledException)
                 {
@@ -191,6 +206,7 @@ public class ScanCoordinator
                     _logger.LogWarning(ex, "Health Check: could not decode {Path}", file.Path);
                 }
 
+                live.Done = i + 1;
                 progress.Report(100.0 * (i + 1) / Math.Max(1, todo.Count));
             }
         }
@@ -207,6 +223,7 @@ public class ScanCoordinator
         }
         finally
         {
+            _live = null;
             _store.FinishRun(run, checkedFiles, found, fresh.Count, status);
             _gate.Release();
             _logger.LogInformation("Health Check: deep scan {Status}: {Files} files, {Found} problems, {New} new", status, checkedFiles, found, fresh.Count);
@@ -225,4 +242,36 @@ public class ScanCoordinator
             _logger.LogWarning(ex, "Health Check: webhook failed");
         }
     }
+}
+
+/// <summary>What a running scan is doing.</summary>
+public sealed class LiveStatus
+{
+    /// <summary>Initializes a new instance of the <see cref="LiveStatus"/> class.</summary>
+    /// <param name="mode">quick or deep.</param>
+    /// <param name="total">Files to check.</param>
+    public LiveStatus(string mode, int total)
+    {
+        Mode = mode;
+        Total = total;
+        Started = DateTime.UtcNow;
+    }
+
+    /// <summary>Gets quick or deep.</summary>
+    public string Mode { get; }
+
+    /// <summary>Gets the number of files to check.</summary>
+    public int Total { get; }
+
+    /// <summary>Gets when the scan started.</summary>
+    public DateTime Started { get; }
+
+    /// <summary>Gets or sets the files done so far.</summary>
+    public int Done { get; set; }
+
+    /// <summary>Gets or sets the problems found so far.</summary>
+    public int Found { get; set; }
+
+    /// <summary>Gets or sets the title being checked.</summary>
+    public string? Current { get; set; }
 }

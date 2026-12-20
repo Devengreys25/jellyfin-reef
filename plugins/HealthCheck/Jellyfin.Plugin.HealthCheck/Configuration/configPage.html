@@ -30,6 +30,12 @@
         #HealthCheckConfigPage .hc-detail { font-size: 13px; word-break: break-word; max-width: 420px; }
         #HealthCheckConfigPage .hc-small { font-size: 13px; opacity: .75; }
         #HealthCheckConfigPage .hc-libs label { display: block; margin: 4px 0; }
+        #HealthCheckConfigPage .hc-live { display: none; padding: 14px 16px; border-radius: 10px; background: rgba(109,90,230,.15); margin-bottom: 18px; }
+        #HealthCheckConfigPage .hc-live.on { display: block; }
+        #HealthCheckConfigPage .hc-live-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+        #HealthCheckConfigPage .hc-bar { height: 10px; border-radius: 5px; background: rgba(255,255,255,.12); overflow: hidden; margin: 10px 0 6px; }
+        #HealthCheckConfigPage .hc-bar div { height: 100%; width: 0; background: #7fd1c1; transition: width .6s; }
+        #HealthCheckConfigPage .hc-live-file { font-size: 13px; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         #HealthCheckConfigPage .hc-empty { padding: 24px 8px; opacity: .7; }
     </style>
     <div data-role="content">
@@ -46,6 +52,15 @@
                 <div class="hc-card"><b id="hcFiles">–</b><span data-hc="files"></span></div>
             </div>
             <div class="hc-runs" id="hcRuns"></div>
+            <div class="hc-live" id="hcLive">
+                <div class="hc-live-head">
+                    <b id="hcLiveTitle"></b>
+                    <button is="emby-button" type="button" class="raised" id="hcStop"><span data-hc="stop"></span></button>
+                </div>
+                <div class="hc-bar"><div id="hcLiveBar"></div></div>
+                <div class="hc-small" id="hcLiveCount"></div>
+                <div class="hc-live-file" id="hcLiveFile"></div>
+            </div>
             <div class="hc-actions">
                 <button is="emby-button" type="button" class="raised button-submit" id="hcRunQuick"><span data-hc="runQuick"></span></button>
                 <button is="emby-button" type="button" class="raised" id="hcRunDeep"><span data-hc="runDeep"></span></button>
@@ -199,7 +214,9 @@
                     intro: 'Trova i file video rotti, incompleti o etichettati male. Il controllo veloce gira ogni notte; quello profondo lo avvii tu, oppure lo pianifichi in Pannello di controllo \u2192 Attivit\u00e0 pianificate.',
                     errors: 'errori', warnings: 'avvisi', infos: 'da sistemare', files: 'file controllati',
                     runQuick: 'Avvia il controllo veloce', runDeep: 'Avvia il controllo profondo', refresh: 'Aggiorna',
-                    started: 'Avviato: lo trovi in Attivit\u00e0 pianificate. Premi \u00abAggiorna\u00bb quando ha finito.',
+                    stop: 'Ferma', liveQuick: 'Controllo veloce in corso', liveDeep: 'Controllo profondo in corso', liveWait: 'In partenza\u2026', liveStopping: 'Mi sto fermando\u2026',
+                    liveCount: '{done} di {total} file \u00b7 {found} problemi \u00b7 {eta}', liveEta: 'circa {m} min alla fine', liveEtaCalc: 'calcolo il tempo\u2026', liveNow: 'Ora: {name}',
+                    finished: 'Controllo finito.', startFail: 'Non sono riuscito ad avviarlo: riavvia Jellyfin dopo l\u2019installazione e riprova.',
                     notFound: 'Attivit\u00e0 non trovata: riavvia Jellyfin dopo l\u2019installazione.',
                     lastQuick: 'Ultimo controllo veloce', lastDeep: 'Ultimo controllo profondo', never: 'mai', running: 'in corso',
                     runLine: '{date}: {files} file, {issues} problemi ({new} nuovi)', cancelled: 'annullato', failed: 'non riuscito',
@@ -240,7 +257,9 @@
                     intro: 'Finds video files that are broken, incomplete or badly tagged. The quick scan runs every night; the deep scan runs when you start it, or schedule it in Dashboard \u2192 Scheduled tasks.',
                     errors: 'errors', warnings: 'warnings', infos: 'to tidy up', files: 'files checked',
                     runQuick: 'Run the quick scan', runDeep: 'Run the deep scan', refresh: 'Refresh',
-                    started: 'Started: you can follow it in Scheduled tasks. Press Refresh when it\u2019s done.',
+                    stop: 'Stop', liveQuick: 'Quick scan running', liveDeep: 'Deep scan running', liveWait: 'Starting\u2026', liveStopping: 'Stopping\u2026',
+                    liveCount: '{done} of {total} files \u00b7 {found} problems \u00b7 {eta}', liveEta: 'about {m} min to go', liveEtaCalc: 'working out the time\u2026', liveNow: 'Now: {name}',
+                    finished: 'Scan finished.', startFail: 'Couldn\u2019t start it: restart Jellyfin after installing and try again.',
                     notFound: 'Task not found: restart Jellyfin after installing.',
                     lastQuick: 'Last quick scan', lastDeep: 'Last deep scan', never: 'never', running: 'running',
                     runLine: '{date}: {files} files, {issues} problems ({new} new)', cancelled: 'cancelled', failed: 'failed',
@@ -400,13 +419,65 @@
                 }).join('');
             }
 
-            function startTask(key) {
-                ApiClient.getScheduledTasks().then(function (tasks) {
-                    var task = (tasks || []).filter(function (x) { return x.Key === key; })[0];
-                    if (!task) { Dashboard.alert(t('notFound')); return; }
-                    ApiClient.startScheduledTask(task.Id).then(function () { Dashboard.alert(t('started')); });
+            var poll = null, wasRunning = false, pollTick = 0, startedAt = 0;
+            function startScan(mode) {
+                ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('HealthCheck/Scan/' + mode) }).then(function () {
+                    startedAt = Date.now();
+                    showLive({ Quick: mode === 'quick' ? 'running' : 'idle', Deep: mode === 'deep' ? 'running' : 'idle', Live: null }, mode);
+                    watch();
+                }, function () { Dashboard.alert(t('startFail')); });
+            }
+            function stopScan() {
+                var mode = page.querySelector('#hcLive').getAttribute('data-mode') || 'quick';
+                ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('HealthCheck/Scan/' + mode + '/Stop') }).then(function () {
+                    page.querySelector('#hcLiveTitle').textContent = t('liveStopping');
                 });
             }
+            function showLive(st, hint) {
+                var box = page.querySelector('#hcLive');
+                var mode = st.Live ? st.Live.Mode : (st.Deep === 'running' || st.Deep === 'stopping' ? 'deep' : (st.Quick === 'running' || st.Quick === 'stopping' ? 'quick' : hint));
+                var running = !!st.Live || st.Quick === 'running' || st.Deep === 'running' || st.Quick === 'stopping' || st.Deep === 'stopping' || !!hint;
+                box.classList.toggle('on', running);
+                page.querySelector('#hcRunQuick').disabled = running;
+                page.querySelector('#hcRunDeep').disabled = running;
+                if (!running) return false;
+                box.setAttribute('data-mode', mode);
+                var stopping = st.Quick === 'stopping' || st.Deep === 'stopping';
+                page.querySelector('#hcLiveTitle').textContent = stopping ? t('liveStopping') : (mode === 'deep' ? t('liveDeep') : t('liveQuick'));
+                var l = st.Live;
+                if (!l) {
+                    page.querySelector('#hcLiveBar').style.width = '0';
+                    page.querySelector('#hcLiveCount').textContent = t('liveWait');
+                    page.querySelector('#hcLiveFile').textContent = '';
+                    return true;
+                }
+                var pct = l.Total ? Math.round(100 * l.Done / l.Total) : 100;
+                page.querySelector('#hcLiveBar').style.width = pct + '%';
+                var secs = (Date.now() - new Date(l.Started).getTime()) / 1000, eta = t('liveEtaCalc');
+                if (l.Done > 0 && secs > 5) eta = t('liveEta', { m: Math.max(1, Math.round(secs / l.Done * (l.Total - l.Done) / 60)) });
+                page.querySelector('#hcLiveCount').textContent = t('liveCount', { done: l.Done, total: l.Total, found: l.Found, eta: eta });
+                page.querySelector('#hcLiveFile').textContent = l.Current ? t('liveNow', { name: l.Current }) : '';
+                return true;
+            }
+            function check() {
+                return api('Status').then(function (st) {
+                    var waiting = Date.now() - startedAt < 8000;
+                    var running = showLive(st, waiting ? page.querySelector('#hcLive').getAttribute('data-mode') : null);
+                    pollTick++;
+                    if (running && pollTick % 8 === 0) { loadSummary(); loadIssues(); }
+                    if (!running) {
+                        if (poll) { clearInterval(poll); poll = null; }
+                        if (wasRunning) refresh();
+                    }
+                    wasRunning = running;
+                    return running;
+                }, function () {});
+            }
+            function watch() {
+                wasRunning = true;
+                if (!poll) poll = setInterval(check, 2000);
+            }
+            page.addEventListener('pagehide', function () { if (poll) { clearInterval(poll); poll = null; } });
 
             function set(id, value) {
                 var el = page.querySelector('#' + id);
@@ -422,8 +493,9 @@
             ['#hcFSeverity', '#hcFLibrary', '#hcFKind', '#hcFIgnored'].forEach(function (s) { page.querySelector(s).addEventListener('change', loadIssues); });
             page.querySelector('#hcFSearch').addEventListener('input', renderRows);
             page.querySelector('#hcRefresh').addEventListener('click', refresh);
-            page.querySelector('#hcRunQuick').addEventListener('click', function () { startTask('HealthCheckQuick'); });
-            page.querySelector('#hcRunDeep').addEventListener('click', function () { startTask('HealthCheckDeep'); });
+            page.querySelector('#hcRunQuick').addEventListener('click', function () { startScan('quick'); });
+            page.querySelector('#hcRunDeep').addEventListener('click', function () { startScan('deep'); });
+            page.querySelector('#hcStop').addEventListener('click', stopScan);
             page.querySelector('#hcRows').addEventListener('click', function (e) {
                 var a = e.target.closest('[data-ignore]');
                 if (!a) return;
@@ -454,6 +526,7 @@
                     set('hcHookFormat', c.WebhookFormat || 'json');
                     set('hcHookMin', c.WebhookMinSeverity || 'warning');
                     translate();
+                    check().then(function (running) { if (running) watch(); });
                     return refresh();
                 }).then(function () { Dashboard.hideLoadingMsg(); });
             });
