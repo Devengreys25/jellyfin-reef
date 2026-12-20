@@ -1,0 +1,309 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using MediaBrowser.Common.Configuration;
+using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.Logging;
+
+namespace Jellyfin.Plugin.SeriesRadar.Data;
+
+/// <summary>One series of the libraries, with what the radar knows about it.</summary>
+public sealed class SeriesRecord
+{
+    /// <summary>Gets or sets Jellyfin's series id ("N" format).</summary>
+    public string SeriesId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the name.</summary>
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the folder.</summary>
+    public string Path { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the library name.</summary>
+    public string Library { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the library id ("N").</summary>
+    public string LibraryId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the first-air year.</summary>
+    public int? Year { get; set; }
+
+    /// <summary>Gets or sets the TVmaze show id.</summary>
+    public int? TvmazeId { get; set; }
+
+    /// <summary>Gets or sets how it was matched: pending, auto, manual, ambiguous or none.</summary>
+    public string Match { get; set; } = "pending";
+
+    /// <summary>Gets or sets possible TVmaze matches (JSON), when ambiguous.</summary>
+    public string Candidates { get; set; } = "[]";
+
+    /// <summary>Gets or sets 1 = follow, 0 = ignore, null = as the follow mode says.</summary>
+    public int? Follow { get; set; }
+
+    /// <summary>Gets or sets the first season you care about (1 = all).</summary>
+    public int FromSeason { get; set; } = 1;
+
+    /// <summary>Gets or sets a value indicating whether only new seasons matter (no single episodes).</summary>
+    public bool SeasonsOnly { get; set; }
+
+    /// <summary>Gets or sets TVmaze's status (Running, Ended, To Be Determined, In Development...).</summary>
+    public string Status { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the network or streaming service.</summary>
+    public string Network { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the TVmaze page.</summary>
+    public string Url { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the result of the last analysis (JSON).</summary>
+    public string Analysis { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets when TVmaze was last asked.</summary>
+    public DateTime? CheckedAt { get; set; }
+
+    /// <summary>Gets or sets the last error, if any.</summary>
+    public string Error { get; set; } = string.Empty;
+}
+
+/// <summary>The plugin's own SQLite database, in Jellyfin's data folder.</summary>
+public class RadarStore
+{
+    private const string Columns = "series_id, name, path, library, library_id, year, tvmaze_id, match, candidates, follow, from_season, seasons_only, status, network, url, analysis, checked_at, error";
+    private readonly object _lock = new();
+    private readonly string _connectionString;
+
+    /// <summary>Initializes a new instance of the <see cref="RadarStore"/> class.</summary>
+    /// <param name="paths">Application paths.</param>
+    /// <param name="logger">Logger.</param>
+    public RadarStore(IApplicationPaths paths, ILogger<RadarStore> logger)
+    {
+        var folder = System.IO.Path.Combine(paths.DataPath, "seriesradar");
+        Directory.CreateDirectory(folder);
+        _connectionString = new SqliteConnectionStringBuilder
+        {
+            DataSource = System.IO.Path.Combine(folder, "seriesradar.db"),
+            Cache = SqliteCacheMode.Private,
+            Pooling = false
+        }.ToString();
+        lock (_lock)
+        {
+            using var db = Open();
+            using var cmd = db.CreateCommand();
+            cmd.CommandText = @"
+PRAGMA journal_mode = WAL;
+CREATE TABLE IF NOT EXISTS series (
+  series_id TEXT PRIMARY KEY, name TEXT NOT NULL, path TEXT NOT NULL, library TEXT NOT NULL, library_id TEXT NOT NULL,
+  year INTEGER, tvmaze_id INTEGER, match TEXT NOT NULL DEFAULT 'pending', candidates TEXT NOT NULL DEFAULT '[]',
+  follow INTEGER, from_season INTEGER NOT NULL DEFAULT 1, seasons_only INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT '', network TEXT NOT NULL DEFAULT '', url TEXT NOT NULL DEFAULT '',
+  analysis TEXT NOT NULL DEFAULT '', checked_at TEXT, error TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);";
+            cmd.ExecuteNonQuery();
+        }
+
+        logger.LogInformation("Series Radar: database ready");
+    }
+
+    /// <summary>All the series.</summary>
+    /// <returns>The series.</returns>
+    public List<SeriesRecord> All()
+    {
+        lock (_lock)
+        {
+            using var db = Open();
+            using var cmd = db.CreateCommand();
+            cmd.CommandText = "SELECT " + Columns + " FROM series ORDER BY name";
+            var list = new List<SeriesRecord>();
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+            {
+                list.Add(Read(r));
+            }
+
+            return list;
+        }
+    }
+
+    /// <summary>One series.</summary>
+    /// <param name="id">Series id.</param>
+    /// <returns>The series, or null.</returns>
+    public SeriesRecord? Get(string id)
+    {
+        lock (_lock)
+        {
+            using var db = Open();
+            using var cmd = db.CreateCommand();
+            cmd.CommandText = "SELECT " + Columns + " FROM series WHERE series_id = $id";
+            cmd.Parameters.AddWithValue("$id", id);
+            using var r = cmd.ExecuteReader();
+            return r.Read() ? Read(r) : null;
+        }
+    }
+
+    /// <summary>Brings the list in line with the libraries: adds new series, updates names and paths, removes those gone.</summary>
+    /// <param name="present">The series in the libraries now.</param>
+    public void Sync(IReadOnlyList<SeriesRecord> present)
+    {
+        lock (_lock)
+        {
+            using var db = Open();
+            using var tx = db.BeginTransaction();
+            var keep = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var s in present)
+            {
+                keep.Add(s.SeriesId);
+                using var cmd = db.CreateCommand();
+                cmd.Transaction = tx;
+                cmd.CommandText = @"INSERT INTO series (series_id, name, path, library, library_id, year) VALUES ($id, $n, $p, $l, $lid, $y)
+ON CONFLICT(series_id) DO UPDATE SET name = $n, path = $p, library = $l, library_id = $lid, year = $y";
+                cmd.Parameters.AddWithValue("$id", s.SeriesId);
+                cmd.Parameters.AddWithValue("$n", s.Name);
+                cmd.Parameters.AddWithValue("$p", s.Path);
+                cmd.Parameters.AddWithValue("$l", s.Library);
+                cmd.Parameters.AddWithValue("$lid", s.LibraryId);
+                cmd.Parameters.AddWithValue("$y", (object?)s.Year ?? DBNull.Value);
+                cmd.ExecuteNonQuery();
+            }
+
+            var gone = new List<string>();
+            using (var sel = db.CreateCommand())
+            {
+                sel.Transaction = tx;
+                sel.CommandText = "SELECT series_id FROM series";
+                using var r = sel.ExecuteReader();
+                while (r.Read())
+                {
+                    if (!keep.Contains(r.GetString(0)))
+                    {
+                        gone.Add(r.GetString(0));
+                    }
+                }
+            }
+
+            foreach (var id in gone)
+            {
+                using var del = db.CreateCommand();
+                del.Transaction = tx;
+                del.CommandText = "DELETE FROM series WHERE series_id = $id";
+                del.Parameters.AddWithValue("$id", id);
+                del.ExecuteNonQuery();
+            }
+
+            tx.Commit();
+        }
+    }
+
+    /// <summary>Records how a series was matched to TVmaze.</summary>
+    /// <param name="id">Series id.</param>
+    /// <param name="tvmazeId">TVmaze id, or null.</param>
+    /// <param name="match">auto, manual, ambiguous or none.</param>
+    /// <param name="candidates">Possible matches (JSON).</param>
+    public void SetMatch(string id, int? tvmazeId, string match, string candidates)
+    {
+        Exec(
+            "UPDATE series SET tvmaze_id = $t, match = $m, candidates = $c, analysis = CASE WHEN COALESCE(tvmaze_id, -1) = COALESCE($t, -1) THEN analysis ELSE '' END WHERE series_id = $id",
+            ("$id", id),
+            ("$t", (object?)tvmazeId ?? DBNull.Value),
+            ("$m", match),
+            ("$c", candidates));
+    }
+
+    /// <summary>Sets whether and how a series is followed.</summary>
+    /// <param name="id">Series id.</param>
+    /// <param name="follow">1, 0 or null.</param>
+    /// <param name="fromSeason">First season that matters.</param>
+    /// <param name="seasonsOnly">Only new seasons matter.</param>
+    public void SetFollow(string id, int? follow, int fromSeason, bool seasonsOnly)
+    {
+        Exec(
+            "UPDATE series SET follow = $f, from_season = $s, seasons_only = $o WHERE series_id = $id",
+            ("$id", id),
+            ("$f", (object?)follow ?? DBNull.Value),
+            ("$s", Math.Max(1, fromSeason)),
+            ("$o", seasonsOnly ? 1 : 0));
+    }
+
+    /// <summary>Saves what TVmaze said and the analysis.</summary>
+    /// <param name="s">The series with the new values.</param>
+    public void SaveResult(SeriesRecord s)
+    {
+        Exec(
+            "UPDATE series SET status = $st, network = $n, url = $u, analysis = $a, checked_at = $c, error = $e WHERE series_id = $id",
+            ("$id", s.SeriesId),
+            ("$st", s.Status),
+            ("$n", s.Network),
+            ("$u", s.Url),
+            ("$a", s.Analysis),
+            ("$c", s.CheckedAt?.ToString("o", CultureInfo.InvariantCulture) ?? (object)DBNull.Value),
+            ("$e", s.Error));
+    }
+
+    /// <summary>Reads a stored value.</summary>
+    /// <param name="key">The key.</param>
+    /// <returns>The value, or null.</returns>
+    public string? GetMeta(string key)
+    {
+        lock (_lock)
+        {
+            using var db = Open();
+            using var cmd = db.CreateCommand();
+            cmd.CommandText = "SELECT value FROM meta WHERE key = $k";
+            cmd.Parameters.AddWithValue("$k", key);
+            return cmd.ExecuteScalar() as string;
+        }
+    }
+
+    /// <summary>Stores a value.</summary>
+    /// <param name="key">The key.</param>
+    /// <param name="value">The value.</param>
+    public void SetMeta(string key, string value)
+    {
+        Exec("INSERT INTO meta (key, value) VALUES ($k, $v) ON CONFLICT(key) DO UPDATE SET value = $v", ("$k", key), ("$v", value));
+    }
+
+    private static SeriesRecord Read(SqliteDataReader r) => new()
+    {
+        SeriesId = r.GetString(0),
+        Name = r.GetString(1),
+        Path = r.GetString(2),
+        Library = r.GetString(3),
+        LibraryId = r.GetString(4),
+        Year = r.IsDBNull(5) ? null : (int)r.GetInt64(5),
+        TvmazeId = r.IsDBNull(6) ? null : (int)r.GetInt64(6),
+        Match = r.GetString(7),
+        Candidates = r.GetString(8),
+        Follow = r.IsDBNull(9) ? null : (int)r.GetInt64(9),
+        FromSeason = (int)r.GetInt64(10),
+        SeasonsOnly = r.GetInt64(11) == 1,
+        Status = r.GetString(12),
+        Network = r.GetString(13),
+        Url = r.GetString(14),
+        Analysis = r.GetString(15),
+        CheckedAt = r.IsDBNull(16) ? null : DateTime.Parse(r.GetString(16), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
+        Error = r.GetString(17)
+    };
+
+    private void Exec(string sql, params (string Name, object Value)[] args)
+    {
+        lock (_lock)
+        {
+            using var db = Open();
+            using var cmd = db.CreateCommand();
+            cmd.CommandText = sql;
+            foreach (var (name, value) in args)
+            {
+                cmd.Parameters.AddWithValue(name, value);
+            }
+
+            cmd.ExecuteNonQuery();
+        }
+    }
+
+    private SqliteConnection Open()
+    {
+        var db = new SqliteConnection(_connectionString);
+        db.Open();
+        return db;
+    }
+}
