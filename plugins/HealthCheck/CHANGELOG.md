@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.9
+
+- **Frequenza del controllo veloce:** ogni giorno, ogni settimana (domenica), ogni mese (la prima domenica) o mai, all'ora che scegli. Il plugin aggiorna da solo l'attività pianificata di Jellyfin; i pulsanti «Avvia» funzionano sempre.
+  **Quick scan frequency:** every day, every week (Sunday), every month (first Sunday) or never, at the hour you choose. The plugin updates Jellyfin's scheduled task by itself; the Start buttons always work.
+
 ## 1.0.8
 
 - Quando una correzione non ha il permesso di scrivere, il messaggio dice quale utente del server e quale cartella, e lo stesso finisce nel log di Jellyfin.

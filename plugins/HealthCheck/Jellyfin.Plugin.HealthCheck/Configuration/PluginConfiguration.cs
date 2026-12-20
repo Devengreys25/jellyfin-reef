@@ -51,6 +51,15 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets the lowest severity that triggers the webhook: "error", "warning" or "info".</summary>
     public string WebhookMinSeverity { get; set; } = "warning";
 
+    /// <summary>Gets or sets how often the quick scan runs by itself: daily, weekly (Sunday), monthly (first Sunday) or never.</summary>
+    public string QuickFrequency { get; set; } = "daily";
+
+    /// <summary>Gets or sets the hour (0-23, server time) of the scheduled quick scan.</summary>
+    public int QuickHour { get; set; } = 3;
+
+    /// <summary>Gets or sets the schedule last written into Jellyfin's scheduled tasks (so a trigger changed by hand there is kept until the setting changes).</summary>
+    public string AppliedSchedule { get; set; } = string.Empty;
+
     /// <summary>Gets or sets a value indicating whether to report files most devices can't play directly.</summary>
     public bool CheckCompatibility { get; set; } = true;
 

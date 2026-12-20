@@ -98,6 +98,7 @@ public class HealthCheckController : ControllerBase
     {
         if (string.Equals(mode, "quick", StringComparison.OrdinalIgnoreCase))
         {
+            _scans.MarkManualQuick();
             _tasks.QueueIfNotRunning<QuickScanTask>();
         }
         else if (string.Equals(mode, "deep", StringComparison.OrdinalIgnoreCase))

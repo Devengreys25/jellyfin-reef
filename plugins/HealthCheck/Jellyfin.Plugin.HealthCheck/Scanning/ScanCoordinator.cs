@@ -52,6 +52,30 @@ public class ScanCoordinator
     /// <summary>Gets what the running scan is doing right now, or null when none is running.</summary>
     public LiveStatus? Live => _live;
 
+    private volatile bool _manualQuick;
+
+    /// <summary>Marks the next quick scan as started by hand (it always runs, whatever the frequency).</summary>
+    public void MarkManualQuick() => _manualQuick = true;
+
+    /// <summary>Whether the quick scan starting now is a scheduled run that the monthly frequency should skip.</summary>
+    /// <returns>True to skip it.</returns>
+    public bool SkipScheduledQuick()
+    {
+        var manual = _manualQuick;
+        _manualQuick = false;
+        var config = Config;
+        if (manual || !string.Equals(config.QuickFrequency, "monthly", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        // The trigger is every Sunday at the chosen hour; the monthly scan keeps only the first Sunday of the month.
+        // A run at any other moment was started by hand from Scheduled tasks: let it run.
+        var now = DateTime.Now;
+        var atTrigger = now.DayOfWeek == DayOfWeek.Sunday && now.Hour == Math.Clamp(config.QuickHour, 0, 23) && now.Minute < 45;
+        return atTrigger && now.Day > 7;
+    }
+
     /// <summary>Forgets every check, unless a scan is running.</summary>
     /// <param name="keepIgnored">Keep the ignored problems.</param>
     /// <returns>False when a scan is running.</returns>

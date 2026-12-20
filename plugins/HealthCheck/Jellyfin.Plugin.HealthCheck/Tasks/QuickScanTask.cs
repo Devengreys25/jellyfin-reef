@@ -41,7 +41,16 @@ public class QuickScanTask : IScheduledTask, IConfigurableScheduledTask
     public bool IsLogged => true;
 
     /// <inheritdoc />
-    public Task ExecuteAsync(IProgress<double> progress, CancellationToken cancellationToken) => _scans.RunQuickAsync(progress, cancellationToken);
+    public Task ExecuteAsync(IProgress<double> progress, CancellationToken cancellationToken)
+    {
+        if (_scans.SkipScheduledQuick())
+        {
+            progress.Report(100);
+            return Task.CompletedTask; // monthly: only the first Sunday of the month
+        }
+
+        return _scans.RunQuickAsync(progress, cancellationToken);
+    }
 
     /// <inheritdoc />
     public IEnumerable<TaskTriggerInfo> GetDefaultTriggers()

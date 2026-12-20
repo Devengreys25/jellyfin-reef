@@ -26,5 +26,6 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<FileFixer>();
         serviceCollection.AddSingleton<JobRunner>();
         serviceCollection.AddHostedService<Web.ScriptInjectionService>();
+        serviceCollection.AddHostedService<Tasks.ScheduleService>();
     }
 }
