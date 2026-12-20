@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Health Check</title>
+</head>
+<body>
+<div id="HealthCheckConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-select,emby-checkbox">
+    <style>
+        #HealthCheckConfigPage .hc-cards { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0 18px; }
+        #HealthCheckConfigPage .hc-card { flex: 1 1 140px; padding: 14px 16px; border-radius: 10px; background: rgba(255,255,255,.06); }
+        #HealthCheckConfigPage .hc-card b { display: block; font-size: 28px; line-height: 1.1; }
+        #HealthCheckConfigPage .hc-card.error b { color: #ff6b6b; }
+        #HealthCheckConfigPage .hc-card.warning b { color: #ffb84d; }
+        #HealthCheckConfigPage .hc-card.info b { color: #7fb8ff; }
+        #HealthCheckConfigPage .hc-runs { opacity: .8; font-size: 14px; margin-bottom: 12px; }
+        #HealthCheckConfigPage .hc-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+        #HealthCheckConfigPage .hc-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+        #HealthCheckConfigPage .hc-filters > div { flex: 1 1 170px; }
+        #HealthCheckConfigPage .hc-table-wrap { overflow-x: auto; margin-top: 10px; }
+        #HealthCheckConfigPage table.hc { width: 100%; border-collapse: collapse; font-size: 14px; }
+        #HealthCheckConfigPage table.hc th { text-align: left; padding: 8px; border-bottom: 2px solid rgba(255,255,255,.2); white-space: nowrap; cursor: pointer; }
+        #HealthCheckConfigPage table.hc td { padding: 8px; border-bottom: 1px solid rgba(255,255,255,.08); vertical-align: top; }
+        #HealthCheckConfigPage table.hc tr.ignored td { opacity: .45; }
+        #HealthCheckConfigPage .hc-sev { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+        #HealthCheckConfigPage .hc-sev.error { background: #5a1f24; color: #ffb3b3; }
+        #HealthCheckConfigPage .hc-sev.warning { background: #5a4019; color: #ffd699; }
+        #HealthCheckConfigPage .hc-sev.info { background: #1b3557; color: #b8d8ff; }
+        #HealthCheckConfigPage .hc-path { font-family: monospace; font-size: 12px; opacity: .7; word-break: break-all; }
+        #HealthCheckConfigPage .hc-detail { font-size: 13px; word-break: break-word; max-width: 420px; }
+        #HealthCheckConfigPage .hc-small { font-size: 13px; opacity: .75; }
+        #HealthCheckConfigPage .hc-libs label { display: block; margin: 4px 0; }
+        #HealthCheckConfigPage .hc-empty { padding: 24px 8px; opacity: .7; }
+    </style>
+    <div data-role="content">
+        <div class="content-primary">
+            <div class="verticalSection">
+                <h2 class="sectionTitle">Health Check</h2>
+                <p data-hc="intro"></p>
+            </div>
+
+            <div class="hc-cards">
+                <div class="hc-card error"><b id="hcErrors">–</b><span data-hc="errors"></span></div>
+                <div class="hc-card warning"><b id="hcWarnings">–</b><span data-hc="warnings"></span></div>
+                <div class="hc-card info"><b id="hcInfos">–</b><span data-hc="infos"></span></div>
+                <div class="hc-card"><b id="hcFiles">–</b><span data-hc="files"></span></div>
+            </div>
+            <div class="hc-runs" id="hcRuns"></div>
+            <div class="hc-actions">
+                <button is="emby-button" type="button" class="raised button-submit" id="hcRunQuick"><span data-hc="runQuick"></span></button>
+                <button is="emby-button" type="button" class="raised" id="hcRunDeep"><span data-hc="runDeep"></span></button>
+                <button is="emby-button" type="button" class="raised" id="hcRefresh"><span data-hc="refresh"></span></button>
+            </div>
+
+            <h3 class="sectionTitle" data-hc="results"></h3>
+            <div class="hc-filters">
+                <div class="selectContainer">
+                    <label class="selectLabel" for="hcFSeverity" data-hc="severity"></label>
+                    <select is="emby-select" id="hcFSeverity" class="emby-select-withcolor emby-select">
+                        <option value="" data-hc="all"></option>
+                        <option value="error" data-hc="sevError"></option>
+                        <option value="warning" data-hc="sevWarning"></option>
+                        <option value="info" data-hc="sevInfo"></option>
+                    </select>
+                </div>
+                <div class="selectContainer">
+                    <label class="selectLabel" for="hcFLibrary" data-hc="library"></label>
+                    <select is="emby-select" id="hcFLibrary" class="emby-select-withcolor emby-select"></select>
+                </div>
+                <div class="selectContainer">
+                    <label class="selectLabel" for="hcFKind" data-hc="kind"></label>
+                    <select is="emby-select" id="hcFKind" class="emby-select-withcolor emby-select"></select>
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="hcFSearch" data-hc="search"></label>
+                    <input is="emby-input" type="search" id="hcFSearch">
+                </div>
+            </div>
+            <div class="checkboxContainer">
+                <label class="emby-checkbox-label">
+                    <input is="emby-checkbox" type="checkbox" id="hcFIgnored">
+                    <span data-hc="showIgnored"></span>
+                </label>
+            </div>
+            <div class="hc-table-wrap">
+                <table class="hc">
+                    <thead><tr>
+                        <th data-hc="colSeverity"></th>
+                        <th data-hc="colProblem"></th>
+                        <th data-hc="colTitle"></th>
+                        <th data-hc="colLibrary"></th>
+                        <th data-hc="colDetail"></th>
+                        <th data-hc="colSeen"></th>
+                        <th></th>
+                    </tr></thead>
+                    <tbody id="hcRows"></tbody>
+                </table>
+            </div>
+            <p class="hc-small" id="hcCount"></p>
+
+            <form id="HealthCheckConfigForm">
+                <h3 class="sectionTitle" data-hc="settings"></h3>
+
+                <div class="selectContainer">
+                    <label class="selectLabel" for="hcLanguage" data-hc="language"></label>
+                    <select is="emby-select" id="hcLanguage" class="emby-select-withcolor emby-select">
+                        <option value="auto" data-hc="langAuto"></option>
+                        <option value="it">Italiano</option>
+                        <option value="en">English</option>
+                    </select>
+                </div>
+
+                <h4 data-hc="secLibraries"></h4>
+                <div class="fieldDescription" data-hc="librariesHelp"></div>
+                <div class="hc-libs" id="hcLibs"></div>
+
+                <h4 data-hc="secQuick"></h4>
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="hcUseProbe"><span data-hc="useProbe"></span></label>
+                    <div class="fieldDescription checkboxFieldDescription" data-hc="useProbeHelp"></div>
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="hcProbeTimeout" data-hc="probeTimeout"></label>
+                    <input is="emby-input" type="number" id="hcProbeTimeout" min="5" max="600">
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="hcTolPct" data-hc="tolPct"></label>
+                    <input is="emby-input" type="number" id="hcTolPct" min="1" max="90">
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="hcTolSec" data-hc="tolSec"></label>
+                    <input is="emby-input" type="number" id="hcTolSec" min="10" max="3600">
+                    <div class="fieldDescription" data-hc="tolHelp"></div>
+                </div>
+                <div class="checkboxContainer">
+                    <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="hcLang"><span data-hc="reportLang"></span></label>
+                </div>
+                <div class="checkboxContainer">
+                    <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="hcSubs"><span data-hc="checkSubs"></span></label>
+                </div>
+
+                <h4 data-hc="secDeep"></h4>
+                <div class="fieldDescription" data-hc="deepHelp"></div>
+                <div class="checkboxContainer">
+                    <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="hcDeepNew"><span data-hc="deepNew"></span></label>
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="hcDeepMax" data-hc="deepMax"></label>
+                    <input is="emby-input" type="number" id="hcDeepMax" min="0" max="100000">
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="hcDeepHours" data-hc="deepHours"></label>
+                    <input is="emby-input" type="number" id="hcDeepHours" min="0" max="168">
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="hcDeepTimeout" data-hc="deepTimeout"></label>
+                    <input is="emby-input" type="number" id="hcDeepTimeout" min="5" max="1440">
+                </div>
+
+                <h4 data-hc="secWebhook"></h4>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="hcHookUrl" data-hc="hookUrl"></label>
+                    <input is="emby-input" type="url" id="hcHookUrl" placeholder="https://">
+                    <div class="fieldDescription" data-hc="hookHelp"></div>
+                </div>
+                <div class="selectContainer">
+                    <label class="selectLabel" for="hcHookFormat" data-hc="hookFormat"></label>
+                    <select is="emby-select" id="hcHookFormat" class="emby-select-withcolor emby-select">
+                        <option value="json">JSON</option>
+                        <option value="discord">Discord</option>
+                        <option value="ntfy">ntfy</option>
+                    </select>
+                </div>
+                <div class="selectContainer">
+                    <label class="selectLabel" for="hcHookMin" data-hc="hookMin"></label>
+                    <select is="emby-select" id="hcHookMin" class="emby-select-withcolor emby-select">
+                        <option value="error" data-hc="sevError"></option>
+                        <option value="warning" data-hc="hookMinWarning"></option>
+                        <option value="info" data-hc="hookMinAll"></option>
+                    </select>
+                </div>
+                <button is="emby-button" type="button" class="raised" id="hcHookTest"><span data-hc="hookTest"></span></button>
+
+                <div style="margin-top:24px">
+                    <button is="emby-button" type="submit" class="raised button-submit block"><span data-hc="save"></span></button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script type="text/javascript">
+        (function () {
+            var pluginId = 'de0d1472-fc09-4d48-b424-332b0ed67fe9';
+            var page = document.querySelector('#HealthCheckConfigPage');
+            var config = null, summary = null, issues = [];
+
+            var T = {
+                it: {
+                    intro: 'Trova i file video rotti, incompleti o etichettati male. Il controllo veloce gira ogni notte; quello profondo lo avvii tu, oppure lo pianifichi in Pannello di controllo \u2192 Attivit\u00e0 pianificate.',
+                    errors: 'errori', warnings: 'avvisi', infos: 'da sistemare', files: 'file controllati',
+                    runQuick: 'Avvia il controllo veloce', runDeep: 'Avvia il controllo profondo', refresh: 'Aggiorna',
+                    started: 'Avviato: lo trovi in Attivit\u00e0 pianificate. Premi \u00abAggiorna\u00bb quando ha finito.',
+                    notFound: 'Attivit\u00e0 non trovata: riavvia Jellyfin dopo l\u2019installazione.',
+                    lastQuick: 'Ultimo controllo veloce', lastDeep: 'Ultimo controllo profondo', never: 'mai', running: 'in corso',
+                    runLine: '{date}: {files} file, {issues} problemi ({new} nuovi)', cancelled: 'annullato', failed: 'non riuscito',
+                    deepChecked: '{n} file gi\u00e0 controllati a fondo',
+                    results: 'Problemi trovati', severity: 'Gravit\u00e0', library: 'Libreria', kind: 'Problema', search: 'Cerca nel titolo o nel percorso',
+                    all: 'Tutti', allLibraries: 'Tutte le librerie', allKinds: 'Tutti i problemi',
+                    sevError: 'Errori', sevWarning: 'Avvisi', sevInfo: 'Da sistemare',
+                    showIgnored: 'Mostra anche gli ignorati',
+                    colSeverity: 'Gravit\u00e0', colProblem: 'Problema', colTitle: 'Titolo', colLibrary: 'Libreria', colDetail: 'Dettagli', colSeen: 'Visto',
+                    ignore: 'Ignora', restore: 'Ripristina', open: 'Apri',
+                    empty: 'Nessun problema con questi filtri. \ud83c\udf89', count: '{n} problemi mostrati',
+                    s_error: 'Errore', s_warning: 'Avviso', s_info: 'Da sistemare',
+                    k_file_missing: 'File mancante', k_empty_file: 'File vuoto', k_unreadable: 'Illeggibile (ffprobe)',
+                    k_no_audio: 'Nessuna traccia audio', k_no_language: 'Tracce senza lingua', k_duration_mismatch: 'Durata diversa dai metadati',
+                    k_subtitle_unreadable: 'Sottotitolo illeggibile', k_subtitle_encoding: 'Sottotitolo non UTF-8', k_subtitle_garbled: 'Sottotitolo con caratteri strani',
+                    k_subtitle_format: 'Sottotitolo non valido', k_decode_errors: 'Corruzione (decodifica)', k_deep_timeout: 'Controllo profondo non finito',
+                    settings: 'Impostazioni', language: 'Lingua della pagina', langAuto: 'Automatica (come Jellyfin)',
+                    secLibraries: 'Librerie', librariesHelp: 'Togli la spunta alle librerie da non controllare.',
+                    secQuick: 'Controllo veloce (ogni notte)',
+                    useProbe: 'Usa ffprobe sui file nuovi o modificati',
+                    useProbeHelp: 'Un\u2019occhiata leggera al file: scopre i file che non si aprono e misura la durata reale. I file gi\u00e0 controllati e non modificati non vengono riletti.',
+                    probeTimeout: 'Tempo massimo di ffprobe per file (secondi)',
+                    tolPct: 'Differenza di durata tollerata (%)', tolSec: 'Differenza minima segnalata (secondi)',
+                    tolHelp: 'La durata viene segnalata solo se supera entrambe le soglie: per esempio 10% e 120 secondi.',
+                    reportLang: 'Segnala le tracce audio e sottotitoli senza lingua', checkSubs: 'Controlla i sottotitoli esterni (leggibili, in UTF-8, formato valido)',
+                    secDeep: 'Controllo profondo (su richiesta)',
+                    deepHelp: 'Decodifica il file intero con ffmpeg: \u00e8 l\u2019unico modo affidabile per trovare corruzioni a met\u00e0 file, ma impiega circa quanto la durata del video. Usa la CPU del server a bassa priorit\u00e0.',
+                    deepNew: 'Solo file nuovi o modificati dall\u2019ultimo controllo profondo',
+                    deepMax: 'File massimi per esecuzione (0 = nessun limite)', deepHours: 'Ore massime per esecuzione (0 = nessun limite)',
+                    deepTimeout: 'Tempo massimo per un singolo file (minuti)',
+                    secWebhook: 'Notifica (facoltativa)', hookUrl: 'Indirizzo del webhook',
+                    hookHelp: 'Dopo ogni controllo, solo se ci sono problemi nuovi. Lascia vuoto per non inviare nulla.',
+                    hookFormat: 'Formato', hookMin: 'Avvisa per', hookMinWarning: 'Errori e avvisi', hookMinAll: 'Tutto',
+                    hookTest: 'Invia un messaggio di prova', hookOk: 'Messaggio inviato.', hookFail: 'Invio non riuscito: controlla l\u2019indirizzo e salva prima di provare.',
+                    save: 'Salva'
+                },
+                en: {
+                    intro: 'Finds video files that are broken, incomplete or badly tagged. The quick scan runs every night; the deep scan runs when you start it, or schedule it in Dashboard \u2192 Scheduled tasks.',
+                    errors: 'errors', warnings: 'warnings', infos: 'to tidy up', files: 'files checked',
+                    runQuick: 'Run the quick scan', runDeep: 'Run the deep scan', refresh: 'Refresh',
+                    started: 'Started: you can follow it in Scheduled tasks. Press Refresh when it\u2019s done.',
+                    notFound: 'Task not found: restart Jellyfin after installing.',
+                    lastQuick: 'Last quick scan', lastDeep: 'Last deep scan', never: 'never', running: 'running',
+                    runLine: '{date}: {files} files, {issues} problems ({new} new)', cancelled: 'cancelled', failed: 'failed',
+                    deepChecked: '{n} files already deep-checked',
+                    results: 'Problems found', severity: 'Severity', library: 'Library', kind: 'Problem', search: 'Search title or path',
+                    all: 'All', allLibraries: 'All libraries', allKinds: 'All problems',
+                    sevError: 'Errors', sevWarning: 'Warnings', sevInfo: 'To tidy up',
+                    showIgnored: 'Show ignored ones too',
+                    colSeverity: 'Severity', colProblem: 'Problem', colTitle: 'Title', colLibrary: 'Library', colDetail: 'Details', colSeen: 'Seen',
+                    ignore: 'Ignore', restore: 'Restore', open: 'Open',
+                    empty: 'No problems with these filters. \ud83c\udf89', count: '{n} problems shown',
+                    s_error: 'Error', s_warning: 'Warning', s_info: 'Tidy up',
+                    k_file_missing: 'File missing', k_empty_file: 'Empty file', k_unreadable: 'Unreadable (ffprobe)',
+                    k_no_audio: 'No audio track', k_no_language: 'Tracks without language', k_duration_mismatch: 'Length differs from metadata',
+                    k_subtitle_unreadable: 'Subtitle unreadable', k_subtitle_encoding: 'Subtitle not UTF-8', k_subtitle_garbled: 'Subtitle with garbled text',
+                    k_subtitle_format: 'Subtitle not valid', k_decode_errors: 'Corruption (decoding)', k_deep_timeout: 'Deep check didn\u2019t finish',
+                    settings: 'Settings', language: 'Page language', langAuto: 'Automatic (like Jellyfin)',
+                    secLibraries: 'Libraries', librariesHelp: 'Untick the libraries not to check.',
+                    secQuick: 'Quick scan (every night)',
+                    useProbe: 'Use ffprobe on new or changed files',
+                    useProbeHelp: 'A light look at the file: finds files that won\u2019t open and measures the real length. Files already checked and unchanged aren\u2019t read again.',
+                    probeTimeout: 'ffprobe time limit per file (seconds)',
+                    tolPct: 'Length difference allowed (%)', tolSec: 'Smallest difference reported (seconds)',
+                    tolHelp: 'A length is reported only above both: for example 10% and 120 seconds.',
+                    reportLang: 'Report audio and subtitle tracks without a language', checkSubs: 'Check external subtitles (readable, UTF-8, valid format)',
+                    secDeep: 'Deep scan (on demand)',
+                    deepHelp: 'Decodes the whole file with ffmpeg: the only reliable way to find damage in the middle of a file, but it takes about as long as the video. Uses the server\u2019s CPU at low priority.',
+                    deepNew: 'Only files new or changed since their last deep check',
+                    deepMax: 'Most files per run (0 = no limit)', deepHours: 'Most hours per run (0 = no limit)',
+                    deepTimeout: 'Time limit for a single file (minutes)',
+                    secWebhook: 'Notification (optional)', hookUrl: 'Webhook address',
+                    hookHelp: 'After each scan, only when there are new problems. Leave empty to send nothing.',
+                    hookFormat: 'Format', hookMin: 'Notify for', hookMinWarning: 'Errors and warnings', hookMinAll: 'Everything',
+                    hookTest: 'Send a test message', hookOk: 'Message sent.', hookFail: 'Not sent: check the address and save before testing.',
+                    save: 'Save'
+                }
+            };
+
+            function lang() {
+                var v = page.querySelector('#hcLanguage').value || (config && config.Language) || 'auto';
+                if (v === 'it' || v === 'en') return v;
+                var ui = (document.documentElement.lang || navigator.language || 'en').toLowerCase();
+                return ui.indexOf('it') === 0 ? 'it' : 'en';
+            }
+            function t(key, vars) {
+                var s = T[lang()][key] || T.en[key] || key;
+                if (vars) Object.keys(vars).forEach(function (k) { s = s.split('{' + k + '}').join(vars[k]); });
+                return s;
+            }
+            function esc(v) {
+                return String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, function (c) {
+                    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+                });
+            }
+            function when(iso) {
+                if (!iso) return '';
+                var d = new Date(iso);
+                return isNaN(d) ? '' : d.toLocaleString(lang() === 'it' ? 'it-IT' : 'en-GB', { dateStyle: 'short', timeStyle: 'short' });
+            }
+            function api(path, method) {
+                return ApiClient.ajax({ type: method || 'GET', url: ApiClient.getUrl('HealthCheck/' + path), dataType: method === 'POST' ? undefined : 'json' });
+            }
+
+            function translate() {
+                page.querySelectorAll('[data-hc]').forEach(function (el) { el.textContent = t(el.getAttribute('data-hc')); });
+                page.querySelector('#hcFSearch').setAttribute('placeholder', '');
+                fillKinds();
+                fillLibraryFilter();
+                renderSummary();
+                renderRows();
+            }
+
+            var KINDS = ['file_missing', 'empty_file', 'unreadable', 'decode_errors', 'deep_timeout', 'no_audio', 'duration_mismatch',
+                'subtitle_unreadable', 'subtitle_encoding', 'subtitle_garbled', 'subtitle_format', 'no_language'];
+            function fillKinds() {
+                var sel = page.querySelector('#hcFKind'), cur = sel.value;
+                sel.innerHTML = '<option value="">' + esc(t('allKinds')) + '</option>' +
+                    KINDS.map(function (k) { return '<option value="' + k + '">' + esc(t('k_' + k)) + '</option>'; }).join('');
+                sel.value = cur;
+            }
+            function fillLibraryFilter() {
+                var sel = page.querySelector('#hcFLibrary'), cur = sel.value;
+                var libs = (summary && summary.LibrariesWithIssues) || [];
+                sel.innerHTML = '<option value="">' + esc(t('allLibraries')) + '</option>' +
+                    libs.map(function (l) { return '<option value="' + esc(l.Id) + '">' + esc(l.Name) + '</option>'; }).join('');
+                sel.value = cur;
+            }
+            function runText(r) {
+                if (!r) return t('never');
+                if (!r.Finished) return when(r.Started) + ' (' + t('running') + ')';
+                var line = t('runLine', { date: when(r.Finished), files: r.Files, issues: r.Issues, 'new': r.NewIssues });
+                if (r.Status === 'cancelled') line += ' \u2013 ' + t('cancelled');
+                if (r.Status === 'failed') line += ' \u2013 ' + t('failed');
+                return line;
+            }
+            function renderSummary() {
+                if (!summary) return;
+                var c = summary.Counts || {};
+                page.querySelector('#hcErrors').textContent = c.error || 0;
+                page.querySelector('#hcWarnings').textContent = c.warning || 0;
+                page.querySelector('#hcInfos').textContent = c.info || 0;
+                page.querySelector('#hcFiles').textContent = c.files || 0;
+                page.querySelector('#hcRuns').innerHTML =
+                    '<div>' + esc(t('lastQuick')) + ': ' + esc(runText(summary.Quick)) + '</div>' +
+                    '<div>' + esc(t('lastDeep')) + ': ' + esc(runText(summary.Deep)) + ' \u00b7 ' + esc(t('deepChecked', { n: c.deepChecked || 0 })) + '</div>';
+            }
+            function renderRows() {
+                var q = (page.querySelector('#hcFSearch').value || '').toLowerCase();
+                var rows = issues.filter(function (i) {
+                    return !q || (i.Name || '').toLowerCase().indexOf(q) >= 0 || (i.Path || '').toLowerCase().indexOf(q) >= 0;
+                });
+                var body = page.querySelector('#hcRows');
+                if (!rows.length) {
+                    body.innerHTML = '<tr><td colspan="7" class="hc-empty">' + esc(t('empty')) + '</td></tr>';
+                } else {
+                    body.innerHTML = rows.map(function (i) {
+                        var detail = i.Detail || '';
+                        if (i.SubPath) detail = detail || i.SubPath;
+                        return '<tr class="' + (i.Ignored ? 'ignored' : '') + '">' +
+                            '<td><span class="hc-sev ' + esc(i.Severity) + '">' + esc(t('s_' + i.Severity)) + '</span></td>' +
+                            '<td>' + esc(t('k_' + i.Kind)) + (i.Mode === 'deep' ? ' <span class="hc-small">(deep)</span>' : '') + '</td>' +
+                            '<td>' + esc(i.Name) + '<div class="hc-path">' + esc(i.Path) + '</div></td>' +
+                            '<td>' + esc(i.Library) + '</td>' +
+                            '<td class="hc-detail">' + esc(detail) + '</td>' +
+                            '<td class="hc-small">' + esc(when(i.LastSeen)) + '</td>' +
+                            '<td style="white-space:nowrap">' +
+                            (i.ItemId && i.ItemId !== '00000000-0000-0000-0000-000000000000' ? '<a is="emby-linkbutton" class="button-link" href="#/details?id=' + esc(String(i.ItemId).replace(/-/g, '')) + '">' + esc(t('open')) + '</a> \u00b7 ' : '') +
+                            '<a href="#" class="button-link" data-ignore="' + esc(i.Id) + '" data-to="' + (!i.Ignored) + '">' + esc(i.Ignored ? t('restore') : t('ignore')) + '</a></td></tr>';
+                    }).join('');
+                }
+                page.querySelector('#hcCount').textContent = t('count', { n: rows.length });
+            }
+
+            function loadSummary() {
+                return api('Summary').then(function (s) { summary = s; fillLibraryFilter(); renderSummary(); renderLibs(); });
+            }
+            function loadIssues() {
+                var p = [];
+                var sev = page.querySelector('#hcFSeverity').value, lib = page.querySelector('#hcFLibrary').value, kind = page.querySelector('#hcFKind').value;
+                if (sev) p.push('severity=' + encodeURIComponent(sev));
+                if (lib) p.push('library=' + encodeURIComponent(lib));
+                if (kind) p.push('kind=' + encodeURIComponent(kind));
+                if (page.querySelector('#hcFIgnored').checked) p.push('ignored=true');
+                return api('Issues' + (p.length ? '?' + p.join('&') : '')).then(function (list) { issues = list || []; renderRows(); });
+            }
+            function refresh() {
+                Dashboard.showLoadingMsg();
+                return Promise.all([loadSummary(), loadIssues()]).catch(function () {}).then(function () { Dashboard.hideLoadingMsg(); });
+            }
+
+            function renderLibs() {
+                if (!summary || !config) return;
+                var excluded = (config.ExcludedLibraries || []).map(function (x) { return String(x).replace(/-/g, '').toLowerCase(); });
+                page.querySelector('#hcLibs').innerHTML = (summary.Libraries || []).map(function (l) {
+                    var id = String(l.Id).replace(/-/g, '').toLowerCase();
+                    return '<label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" data-lib="' + esc(id) + '"' + (excluded.indexOf(id) >= 0 ? '' : ' checked') + '><span>' + esc(l.Name) + '</span></label>';
+                }).join('');
+            }
+
+            function startTask(key) {
+                ApiClient.getScheduledTasks().then(function (tasks) {
+                    var task = (tasks || []).filter(function (x) { return x.Key === key; })[0];
+                    if (!task) { Dashboard.alert(t('notFound')); return; }
+                    ApiClient.startScheduledTask(task.Id).then(function () { Dashboard.alert(t('started')); });
+                });
+            }
+
+            function set(id, value) {
+                var el = page.querySelector('#' + id);
+                if (el.type === 'checkbox') el.checked = !!value;
+                else el.value = value === null || value === undefined ? '' : value;
+            }
+            function num(id, fallback) {
+                var n = parseInt(page.querySelector('#' + id).value, 10);
+                return isNaN(n) ? fallback : n;
+            }
+
+            page.querySelector('#hcLanguage').addEventListener('change', translate);
+            ['#hcFSeverity', '#hcFLibrary', '#hcFKind', '#hcFIgnored'].forEach(function (s) { page.querySelector(s).addEventListener('change', loadIssues); });
+            page.querySelector('#hcFSearch').addEventListener('input', renderRows);
+            page.querySelector('#hcRefresh').addEventListener('click', refresh);
+            page.querySelector('#hcRunQuick').addEventListener('click', function () { startTask('HealthCheckQuick'); });
+            page.querySelector('#hcRunDeep').addEventListener('click', function () { startTask('HealthCheckDeep'); });
+            page.querySelector('#hcRows').addEventListener('click', function (e) {
+                var a = e.target.closest('[data-ignore]');
+                if (!a) return;
+                e.preventDefault();
+                api('Issues/' + a.getAttribute('data-ignore') + '/Ignore?ignored=' + a.getAttribute('data-to'), 'POST').then(function () { loadIssues(); loadSummary(); });
+            });
+            page.querySelector('#hcHookTest').addEventListener('click', function () {
+                ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('HealthCheck/Webhook/Test'), dataType: 'json' })
+                    .then(function (ok) { Dashboard.alert(ok ? t('hookOk') : t('hookFail')); }, function () { Dashboard.alert(t('hookFail')); });
+            });
+
+            page.addEventListener('pageshow', function () {
+                Dashboard.showLoadingMsg();
+                ApiClient.getPluginConfiguration(pluginId).then(function (c) {
+                    config = c;
+                    set('hcLanguage', c.Language || 'auto');
+                    set('hcUseProbe', c.QuickUseFfprobe !== false);
+                    set('hcProbeTimeout', c.FfprobeTimeoutSeconds || 30);
+                    set('hcTolPct', c.DurationTolerancePercent || 10);
+                    set('hcTolSec', c.DurationToleranceSeconds || 120);
+                    set('hcLang', c.ReportMissingLanguage !== false);
+                    set('hcSubs', c.CheckExternalSubtitles !== false);
+                    set('hcDeepNew', c.DeepOnlyNewOrChanged !== false);
+                    set('hcDeepMax', c.DeepMaxFilesPerRun === undefined ? 50 : c.DeepMaxFilesPerRun);
+                    set('hcDeepHours', c.DeepMaxHours === undefined ? 6 : c.DeepMaxHours);
+                    set('hcDeepTimeout', c.DeepTimeoutMinutes || 240);
+                    set('hcHookUrl', c.WebhookUrl || '');
+                    set('hcHookFormat', c.WebhookFormat || 'json');
+                    set('hcHookMin', c.WebhookMinSeverity || 'warning');
+                    translate();
+                    return refresh();
+                }).then(function () { Dashboard.hideLoadingMsg(); });
+            });
+
+            page.querySelector('#HealthCheckConfigForm').addEventListener('submit', function (e) {
+                e.preventDefault();
+                Dashboard.showLoadingMsg();
+                ApiClient.getPluginConfiguration(pluginId).then(function (c) {
+                    c.Language = page.querySelector('#hcLanguage').value;
+                    c.QuickUseFfprobe = page.querySelector('#hcUseProbe').checked;
+                    c.FfprobeTimeoutSeconds = Math.max(5, Math.min(600, num('hcProbeTimeout', 30)));
+                    c.DurationTolerancePercent = Math.max(1, Math.min(90, num('hcTolPct', 10)));
+                    c.DurationToleranceSeconds = Math.max(10, Math.min(3600, num('hcTolSec', 120)));
+                    c.ReportMissingLanguage = page.querySelector('#hcLang').checked;
+                    c.CheckExternalSubtitles = page.querySelector('#hcSubs').checked;
+                    c.DeepOnlyNewOrChanged = page.querySelector('#hcDeepNew').checked;
+                    c.DeepMaxFilesPerRun = Math.max(0, num('hcDeepMax', 50));
+                    c.DeepMaxHours = Math.max(0, Math.min(168, num('hcDeepHours', 6)));
+                    c.DeepTimeoutMinutes = Math.max(5, Math.min(1440, num('hcDeepTimeout', 240)));
+                    c.WebhookUrl = (page.querySelector('#hcHookUrl').value || '').trim();
+                    c.WebhookFormat = page.querySelector('#hcHookFormat').value;
+                    c.WebhookMinSeverity = page.querySelector('#hcHookMin').value;
+                    c.ExcludedLibraries = [].slice.call(page.querySelectorAll('[data-lib]')).filter(function (x) { return !x.checked; }).map(function (x) { return x.getAttribute('data-lib'); });
+                    return ApiClient.updatePluginConfiguration(pluginId, c).then(function (r) {
+                        config = c;
+                        Dashboard.processPluginConfigurationUpdateResult(r);
+                    });
+                });
+                return false;
+            });
+        })();
+    </script>
+</div>
+</body>
+</html>

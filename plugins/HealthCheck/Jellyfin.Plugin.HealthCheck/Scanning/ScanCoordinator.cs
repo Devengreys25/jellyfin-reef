@@ -1,0 +1,228 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Jellyfin.Plugin.HealthCheck.Configuration;
+using Jellyfin.Plugin.HealthCheck.Data;
+using Jellyfin.Plugin.HealthCheck.Models;
+using Jellyfin.Plugin.HealthCheck.Notifications;
+using Microsoft.Extensions.Logging;
+
+namespace Jellyfin.Plugin.HealthCheck.Scanning;
+
+/// <summary>Runs the quick and deep scans (one at a time) and records the results.</summary>
+public class ScanCoordinator
+{
+    private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly HealthStore _store;
+    private readonly LibraryWalker _walker;
+    private readonly QuickChecker _quick;
+    private readonly DeepChecker _deep;
+    private readonly WebhookNotifier _webhook;
+    private readonly ILogger<ScanCoordinator> _logger;
+
+    /// <summary>Initializes a new instance of the <see cref="ScanCoordinator"/> class.</summary>
+    /// <param name="store">Database.</param>
+    /// <param name="walker">Library walker.</param>
+    /// <param name="quick">Quick checker.</param>
+    /// <param name="deep">Deep checker.</param>
+    /// <param name="webhook">Webhook notifier.</param>
+    /// <param name="logger">Logger.</param>
+    public ScanCoordinator(HealthStore store, LibraryWalker walker, QuickChecker quick, DeepChecker deep, WebhookNotifier webhook, ILogger<ScanCoordinator> logger)
+    {
+        _store = store;
+        _walker = walker;
+        _quick = quick;
+        _deep = deep;
+        _webhook = webhook;
+        _logger = logger;
+    }
+
+    private static PluginConfiguration Config => Plugin.Instance?.Configuration ?? new PluginConfiguration();
+
+    /// <summary>The quick scan of every file.</summary>
+    /// <param name="progress">Progress 0-100.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <returns>A task.</returns>
+    public async Task RunQuickAsync(IProgress<double> progress, CancellationToken cancellationToken)
+    {
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        var run = _store.StartRun("quick");
+        int checkedFiles = 0, found = 0;
+        var fresh = new List<Issue>();
+        var status = "ok";
+        try
+        {
+            var config = Config;
+            var files = _walker.Files(config.ExcludedLibraries);
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            _logger.LogInformation("Health Check: quick scan of {Count} files", files.Count);
+            for (var i = 0; i < files.Count; i++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var file = files[i];
+                seen.Add(file.Path);
+                try
+                {
+                    var (issues, state) = await _quick.CheckAsync(file, _store.GetState(file.Path), config, cancellationToken).ConfigureAwait(false);
+                    if (state is not null)
+                    {
+                        _store.SaveQuickState(state);
+                    }
+
+                    found += issues.Count;
+                    fresh.AddRange(_store.ReplaceIssues(file.Path, "quick", issues));
+                    checkedFiles++;
+                }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Health Check: could not check {Path}", file.Path);
+                }
+
+                progress.Report(100.0 * (i + 1) / Math.Max(1, files.Count));
+            }
+
+            var pruned = _store.Prune(seen);
+            if (pruned > 0)
+            {
+                _logger.LogInformation("Health Check: forgot {Count} files no longer in the libraries", pruned);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            status = "cancelled";
+            throw;
+        }
+        catch (Exception ex)
+        {
+            status = "failed";
+            _logger.LogError(ex, "Health Check: quick scan failed");
+            throw;
+        }
+        finally
+        {
+            _store.FinishRun(run, checkedFiles, found, fresh.Count, status);
+            _gate.Release();
+            _logger.LogInformation("Health Check: quick scan {Status}: {Files} files, {Found} problems, {New} new", status, checkedFiles, found, fresh.Count);
+            await NotifyAsync("quick", fresh, checkedFiles).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>The deep scan: decodes new or changed files (or all), within the limits set.</summary>
+    /// <param name="progress">Progress 0-100.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <returns>A task.</returns>
+    public async Task RunDeepAsync(IProgress<double> progress, CancellationToken cancellationToken)
+    {
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        var run = _store.StartRun("deep");
+        int checkedFiles = 0, found = 0;
+        var fresh = new List<Issue>();
+        var status = "ok";
+        try
+        {
+            var config = Config;
+            var clock = Stopwatch.StartNew();
+            var maxTime = config.DeepMaxHours > 0 ? TimeSpan.FromHours(config.DeepMaxHours) : TimeSpan.MaxValue;
+            var timeout = TimeSpan.FromMinutes(Math.Clamp(config.DeepTimeoutMinutes, 5, 24 * 60));
+
+            // Never checked first, then the ones checked longest ago.
+            var todo = new List<(MediaFile File, FileInfo Info, DateTime Last)>();
+            foreach (var f in _walker.Files(config.ExcludedLibraries))
+            {
+                var info = new FileInfo(f.Path);
+                if (!info.Exists || info.Length == 0)
+                {
+                    continue; // the quick scan reports these
+                }
+
+                var state = _store.GetState(f.Path);
+                var unchanged = state?.DeepAt is not null && state.DeepSize == info.Length && state.DeepMTime == info.LastWriteTimeUtc.Ticks;
+                if (config.DeepOnlyNewOrChanged && unchanged)
+                {
+                    continue;
+                }
+
+                todo.Add((f, info, unchanged ? state!.DeepAt!.Value : DateTime.MinValue));
+            }
+
+            todo = todo.OrderBy(t => t.Last).ToList();
+            if (config.DeepMaxFilesPerRun > 0 && todo.Count > config.DeepMaxFilesPerRun)
+            {
+                todo = todo.Take(config.DeepMaxFilesPerRun).ToList();
+            }
+
+            _logger.LogInformation("Health Check: deep scan of {Count} files", todo.Count);
+            for (var i = 0; i < todo.Count; i++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (clock.Elapsed > maxTime)
+                {
+                    _logger.LogInformation("Health Check: deep scan reached its time limit; the rest goes to the next run");
+                    break;
+                }
+
+                var (file, info, _) = todo[i];
+                try
+                {
+                    var (issues, finished) = await _deep.CheckAsync(file, timeout, cancellationToken).ConfigureAwait(false);
+                    if (finished)
+                    {
+                        _store.SaveDeep(file.Path, info.Length, info.LastWriteTimeUtc.Ticks, issues.Count == 0);
+                    }
+
+                    found += issues.Count;
+                    fresh.AddRange(_store.ReplaceIssues(file.Path, "deep", issues));
+                    checkedFiles++;
+                }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Health Check: could not decode {Path}", file.Path);
+                }
+
+                progress.Report(100.0 * (i + 1) / Math.Max(1, todo.Count));
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            status = "cancelled";
+            throw;
+        }
+        catch (Exception ex)
+        {
+            status = "failed";
+            _logger.LogError(ex, "Health Check: deep scan failed");
+            throw;
+        }
+        finally
+        {
+            _store.FinishRun(run, checkedFiles, found, fresh.Count, status);
+            _gate.Release();
+            _logger.LogInformation("Health Check: deep scan {Status}: {Files} files, {Found} problems, {New} new", status, checkedFiles, found, fresh.Count);
+            await NotifyAsync("deep", fresh, checkedFiles).ConfigureAwait(false);
+        }
+    }
+
+    private async Task NotifyAsync(string mode, List<Issue> fresh, int files)
+    {
+        try
+        {
+            await _webhook.SendAsync(mode, fresh, files, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Health Check: webhook failed");
+        }
+    }
+}
