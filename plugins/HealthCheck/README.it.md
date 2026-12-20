@@ -38,6 +38,11 @@ avvia a bassa priorità e non modifica mai i tuoi file.
 
 Serve **Jellyfin 12.x**.
 
+- **Controlli sulla libreria** dopo ogni controllo veloce: **duplicati** (stesso film o episodio più volte, copia
+  migliore segnata con ★), **episodi mancanti** nelle serie, **metadati mancanti** (locandina, trama, anno, non
+  riconosciuto) e **compatibilità con i dispositivi** (audio, video o sottotitoli che costringono Jellyfin a transcodificare
+  su telefoni e browser).
+
 ## Cosa vogliono dire le gravità
 
 | Gravità | Problemi |

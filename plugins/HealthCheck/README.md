@@ -39,6 +39,10 @@ priority, and never changes your files.
 
 Requires **Jellyfin 12.x**.
 
+- **Library checks** after each quick scan: **duplicates** (same film or episode more than once, best copy marked ★),
+  **missing episodes** in series, **missing metadata** (poster, plot, year, not identified), and **device compatibility**
+  (audio, video or subtitles that make Jellyfin transcode on phones and browsers).
+
 ## What the severities mean
 
 | Severity | Problems |

@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.7
+
+- **Duplicati:** lo stesso film (per ID TMDb/IMDb, o titolo e anno) o lo stesso episodio presente più volte; per ogni copia mostra risoluzione, codec, audio e dimensione, con ★ sulla migliore. Le versioni che Jellyfin raggruppa apposta (Film - 1080p / Film - 4K) non contano.
+  **Duplicates:** the same film (by TMDb/IMDb id, or title and year) or the same episode more than once; each copy shows resolution, codec, audio and size, with ★ on the best one. Versions Jellyfin groups on purpose (Film - 1080p / Film - 4K) don't count.
+- **Compatibilità con i dispositivi:** audio solo DTS/TrueHD/PCM, video MPEG-2/VC-1/Xvid o H.264 a 10 bit, solo sottotitoli a immagine. «Correggi» sull'audio aggiunge una traccia AAC stereo senza ricodificare il video.
+  **Device compatibility:** only DTS/TrueHD/PCM audio, MPEG-2/VC-1/Xvid or 10-bit H.264 video, only picture subtitles. "Fix" on audio adds a stereo AAC track without re-encoding the video.
+- **Episodi mancanti:** buchi nella numerazione delle stagioni e, con «mostra episodi mancanti» attivo, episodi già andati in onda che non hai (per esempio «S02: E06–E07 · S05: E01–E16»).
+  **Missing episodes:** gaps in season numbering and, with "display missing episodes" on, aired episodes you don't have (e.g. "S02: E06–E07 · S05: E01–E16").
+- **Metadati mancanti:** film e serie senza locandina, trama, anno o non riconosciuti. «Correggi» fa cercare di nuovo metadati e immagini a Jellyfin; può farlo anche da solo dopo il controllo notturno.
+  **Missing metadata:** films and series without poster, plot, year or not identified. "Fix" makes Jellyfin look again for metadata and images; it can also do it by itself after the nightly scan.
+- Ognuno si attiva o disattiva nelle impostazioni del controllo veloce.
+  Each one can be turned on or off in the quick scan settings.
+
 ## 1.0.6
 
 - **Chi può usarlo.** Health Check resta solo per gli amministratori, a meno che un amministratore non abiliti altri profili nelle impostazioni («Chi può usare Health Check»). I profili abilitati vedono «Health Check» nel menu laterale di Jellyfin (serve il plugin File Transformation) e possono vedere i risultati, avviare i controlli e correggere i file; le impostazioni e «Ricomincia da zero» restano agli amministratori. Il server rifiuta le richieste di tutti gli altri.

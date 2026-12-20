@@ -868,9 +868,9 @@
             }
             function openLink(i) {
                 return i.ItemId && i.ItemId !== '00000000-0000-0000-0000-000000000000'
-                    ? '<a is="emby-linkbutton" class="button-link" href="' + (window.HC_STANDALONE ? esc(window.HC_WEB) : '') + '#/details?id=' + esc(String(i.ItemId).replace(/-/g, '')) + '"' + (window.HC_STANDALONE ? ' target="_top"' : '') + '>' + esc(t('open')) + '</a> \u00b7 ' +
+                    ? '<a is="emby-linkbutton" class="button-link" href="' + (window.HC_STANDALONE ? esc(window.HC_WEB) : '') + '#/details?id=' + esc(String(i.ItemId).replace(/-/g, '')) + '"' + (window.HC_STANDALONE ? ' target="_top"' : '') + '>' + esc(t('open')) + '</a>' +
                       (i.Kind === 'missing_episodes' || !/\.[A-Za-z0-9]{2,5}$/.test(i.Path || '') ? '' :
-                      '<a href="#" class="button-link" data-diag="' + esc(i.ItemId) + '" data-name="' + esc(i.Name) + '" data-path="' + esc(i.Path) + '">' + esc(t('diag')) + '</a>') : '';
+                      ' \u00b7 <a href="#" class="button-link" data-diag="' + esc(i.ItemId) + '" data-name="' + esc(i.Name) + '" data-path="' + esc(i.Path) + '">' + esc(t('diag')) + '</a>') : '';
             }
             function mdList(d) { return String(d || '').split(',').filter(Boolean).map(function (x) { return t('md_' + x); }).join(', '); }
             function detailOf(i) {
