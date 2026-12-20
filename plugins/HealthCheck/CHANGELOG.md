@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.4
+
+- In «Problemi trovati» i filtri Gravità e Problema permettono di spuntare più voci insieme (per esempio Errori + Avvisi, oppure più tipi di problema); «Mostra tutti» azzera la scelta, che resta memorizzata.
+  In "Problems found" the Severity and Problem filters let you tick several items at once (for example Errors + Warnings, or several kinds of problem); "Show all" clears the choice, which is remembered.
+
 ## 1.0.3
 
 - Se hai cambiato le impostazioni senza salvarle, all'avvio di un controllo il plugin chiede: «Salva e avvia», «Avvia senza salvare» o «Annulla».

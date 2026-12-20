@@ -61,6 +61,16 @@
         #HealthCheckConfigPage .hc-dot.warning { background: #ffb84d; }
         #HealthCheckConfigPage .hc-prob .hc-links { font-size: 12px; margin-top: 2px; }
         #HealthCheckConfigPage .hc-ask-buttons { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+        #HealthCheckConfigPage .hc-multi { position: relative; }
+        #HealthCheckConfigPage .hc-multi-btn { width: 100%; text-align: left; padding: .55em 2em .55em .7em; border-radius: .2em; border: 1px solid rgba(255,255,255,.15); background: #292929; color: inherit; font: inherit; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative; }
+        #HealthCheckConfigPage .hc-multi-btn::after { content: '\25BE'; position: absolute; right: .7em; top: 50%; transform: translateY(-50%); opacity: .7; }
+        #HealthCheckConfigPage .hc-multi-panel { display: none; position: absolute; z-index: 50; left: 0; top: 100%; min-width: 100%; max-height: 60vh; overflow-y: auto; margin-top: 4px; padding: 6px 0; background: #252525; border: 1px solid rgba(255,255,255,.15); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+        #HealthCheckConfigPage .hc-multi.open .hc-multi-panel { display: block; }
+        #HealthCheckConfigPage .hc-multi-panel label { display: flex; align-items: center; gap: 10px; padding: 7px 14px; cursor: pointer; white-space: nowrap; }
+        #HealthCheckConfigPage .hc-multi-panel label:hover { background: rgba(255,255,255,.06); }
+        #HealthCheckConfigPage .hc-multi-panel input { width: 18px; height: 18px; accent-color: #00a4dc; }
+        #HealthCheckConfigPage .hc-multi-tools { display: flex; gap: 14px; padding: 4px 14px 8px; border-bottom: 1px solid rgba(255,255,255,.08); margin-bottom: 4px; font-size: 13px; }
+        #HealthCheckConfigPage .hc-multi-tools a { cursor: pointer; }
         #HealthCheckConfigPage .hc-empty { padding: 24px 8px; opacity: .7; }
     </style>
     <div data-role="content">
@@ -95,22 +105,19 @@
 
             <h3 class="sectionTitle" data-hc="results"></h3>
             <div class="hc-filters">
-                <div class="selectContainer">
-                    <label class="selectLabel" for="hcFSeverity" data-hc="severity"></label>
-                    <select is="emby-select" id="hcFSeverity" class="emby-select-withcolor emby-select">
-                        <option value="" data-hc="all"></option>
-                        <option value="error" data-hc="sevError"></option>
-                        <option value="warning" data-hc="sevWarning"></option>
-                        <option value="info" data-hc="sevInfo"></option>
-                    </select>
+                <div class="selectContainer hc-multi" id="hcFSeverity">
+                    <label class="selectLabel" data-hc="severity"></label>
+                    <button type="button" class="hc-multi-btn" aria-haspopup="true" aria-expanded="false"></button>
+                    <div class="hc-multi-panel"></div>
                 </div>
                 <div class="selectContainer">
                     <label class="selectLabel" for="hcFLibrary" data-hc="library"></label>
                     <select is="emby-select" id="hcFLibrary" class="emby-select-withcolor emby-select"></select>
                 </div>
-                <div class="selectContainer">
-                    <label class="selectLabel" for="hcFKind" data-hc="kind"></label>
-                    <select is="emby-select" id="hcFKind" class="emby-select-withcolor emby-select"></select>
+                <div class="selectContainer hc-multi" id="hcFKind">
+                    <label class="selectLabel" data-hc="kind"></label>
+                    <button type="button" class="hc-multi-btn" aria-haspopup="true" aria-expanded="false"></button>
+                    <div class="hc-multi-panel"></div>
                 </div>
                 <div class="inputContainer">
                     <label class="inputLabel inputLabelUnfocused" for="hcFSearch" data-hc="search"></label>
@@ -287,6 +294,7 @@
                     intro: 'Trova i file video rotti, incompleti o etichettati male. Il controllo veloce gira ogni notte; quello profondo lo avvii tu, oppure lo pianifichi in Pannello di controllo \u2192 Attivit\u00e0 pianificate.',
                     errors: 'errori', warnings: 'avvisi', infos: 'da sistemare', files: 'file controllati',
                     runQuick: 'Avvia il controllo veloce', runDeep: 'Avvia il controllo profondo', refresh: 'Aggiorna',
+                    multiAll: 'Tutti', multiNone: 'Nessuno', multiN: '{n} selezionati', multiClear: 'Mostra tutti',
                     hideInfo: 'Nascondi \u00abDa sistemare\u00bb', groupByTitle: 'Una riga per titolo', exportCsv: 'Esporta la lista (CSV)', perPage: 'Righe per pagina',
                     pageOf: 'Pagina {p} di {n}', countGrouped: '{n} problemi in {t} titoli', countHidden: '{h} \u00abda sistemare\u00bb nascosti',
                     exportEmpty: 'Non c\u2019\u00e8 niente da esportare con questi filtri.',
@@ -353,6 +361,7 @@
                     intro: 'Finds video files that are broken, incomplete or badly tagged. The quick scan runs every night; the deep scan runs when you start it, or schedule it in Dashboard \u2192 Scheduled tasks.',
                     errors: 'errors', warnings: 'warnings', infos: 'to tidy up', files: 'files checked',
                     runQuick: 'Run the quick scan', runDeep: 'Run the deep scan', refresh: 'Refresh',
+                    multiAll: 'All', multiNone: 'None', multiN: '{n} selected', multiClear: 'Show all',
                     hideInfo: 'Hide "To tidy up"', groupByTitle: 'One row per title', exportCsv: 'Export the list (CSV)', perPage: 'Rows per page',
                     pageOf: 'Page {p} of {n}', countGrouped: '{n} problems in {t} titles', countHidden: '{h} "to tidy up" hidden',
                     exportEmpty: 'Nothing to export with these filters.',
@@ -453,12 +462,65 @@
 
             var KINDS = ['file_missing', 'empty_file', 'unreadable', 'decode_errors', 'deep_timeout', 'no_audio', 'duration_mismatch',
                 'subtitle_unreadable', 'subtitle_encoding', 'subtitle_garbled', 'subtitle_format', 'no_language'];
-            function fillKinds() {
-                var sel = page.querySelector('#hcFKind'), cur = sel.value;
-                sel.innerHTML = '<option value="">' + esc(t('allKinds')) + '</option>' +
-                    KINDS.map(function (k) { return '<option value="' + k + '">' + esc(t('k_' + k)) + '</option>'; }).join('');
-                sel.value = cur;
+            var sevSel = {}, kindSel = {};
+            function multiText(sel, opts, labelOf) {
+                var on = opts.filter(function (o) { return sel[o]; });
+                if (!on.length || on.length === opts.length) return t('multiAll');
+                if (on.length <= 2) return on.map(labelOf).join(', ');
+                return t('multiN', { n: on.length });
             }
+            function buildMulti(id, opts, sel, labelOf, dotOf) {
+                var box = page.querySelector('#' + id);
+                box.querySelector('.hc-multi-panel').innerHTML =
+                    '<div class="hc-multi-tools"><a data-multi="all">' + esc(t('multiClear')) + '</a></div>' +
+                    opts.map(function (o) {
+                        return '<label><input type="checkbox" value="' + o + '"' + (sel[o] ? ' checked' : '') + '>' +
+                            (dotOf ? '<span class="hc-dot ' + dotOf(o) + '"></span>' : '') + '<span>' + esc(labelOf(o)) + '</span></label>';
+                    }).join('');
+                box.querySelector('.hc-multi-btn').textContent = multiText(sel, opts, labelOf);
+            }
+            var SEVS = ['error', 'warning', 'info'];
+            function sevLabel(o) { return t({ error: 'sevError', warning: 'sevWarning', info: 'sevInfo' }[o]); }
+            function kindLabel(o) { return t('k_' + o); }
+            function kindSeverity(k) { return { file_missing: 'error', empty_file: 'error', unreadable: 'error', decode_errors: 'error', no_language: 'info' }[k] || 'warning'; }
+            function fillKinds() {
+                buildMulti('hcFSeverity', SEVS, sevSel, sevLabel, function (o) { return o; });
+                buildMulti('hcFKind', KINDS, kindSel, kindLabel, kindSeverity);
+            }
+            function anySel(sel) { return Object.keys(sel).some(function (k) { return sel[k]; }); }
+            function setupMulti(id, opts, sel, labelOf) {
+                var box = page.querySelector('#' + id), btn = box.querySelector('.hc-multi-btn');
+                btn.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    var open = !box.classList.contains('open');
+                    page.querySelectorAll('.hc-multi.open').forEach(function (x) { x.classList.remove('open'); x.querySelector('.hc-multi-btn').setAttribute('aria-expanded', 'false'); });
+                    box.classList.toggle('open', open);
+                    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                });
+                box.querySelector('.hc-multi-panel').addEventListener('click', function (e) { e.stopPropagation(); });
+                box.querySelector('.hc-multi-panel').addEventListener('change', function (e) {
+                    if (e.target.type !== 'checkbox') return;
+                    sel[e.target.value] = e.target.checked;
+                    btn.textContent = multiText(sel, opts, labelOf);
+                    store(id, opts.filter(function (o) { return sel[o]; }).join(','));
+                    pageNo = 0;
+                    renderRows();
+                });
+                box.querySelector('.hc-multi-panel').addEventListener('click', function (e) {
+                    if (!e.target.closest('[data-multi]')) return;
+                    opts.forEach(function (o) { sel[o] = false; });
+                    box.querySelectorAll('.hc-multi-panel input').forEach(function (x) { x.checked = false; });
+                    btn.textContent = multiText(sel, opts, labelOf);
+                    store(id, '');
+                    pageNo = 0;
+                    renderRows();
+                });
+                (store(id) || '').split(',').forEach(function (o) { if (opts.indexOf(o) >= 0) sel[o] = true; });
+            }
+            document.addEventListener('click', function () {
+                page.querySelectorAll('.hc-multi.open').forEach(function (x) { x.classList.remove('open'); });
+            });
+
             function fillLibraryFilter() {
                 var sel = page.querySelector('#hcFLibrary'), cur = sel.value;
                 var libs = (summary && summary.LibrariesWithIssues) || [];
@@ -487,10 +549,13 @@
             }
             var pageNo = 0;
             function store(k, v) { try { if (v === undefined) return localStorage.getItem('healthcheck.' + k); localStorage.setItem('healthcheck.' + k, v); } catch (e) { return null; } return null; }
-            function visibleIssues() {
+            function visibleIssues(keepInfo) {
                 var q = (page.querySelector('#hcFSearch').value || '').toLowerCase();
-                var hideInfo = page.querySelector('#hcFHideInfo').checked && !page.querySelector('#hcFSeverity').value;
+                var sevOn = anySel(sevSel), kindOn = anySel(kindSel);
+                var hideInfo = !keepInfo && page.querySelector('#hcFHideInfo').checked && !sevSel.info && !kindSel.no_language;
                 return issues.filter(function (i) {
+                    if (sevOn && !sevSel[i.Severity]) return false;
+                    if (kindOn && !kindSel[i.Kind]) return false;
                     if (hideInfo && i.Severity === 'info') return false;
                     return !q || (i.Name || '').toLowerCase().indexOf(q) >= 0 || (i.Path || '').toLowerCase().indexOf(q) >= 0;
                 });
@@ -507,8 +572,7 @@
             function detailOf(i) { return i.Detail || i.SubPath || ''; }
             function renderRows() {
                 var rows = visibleIssues();
-                var hidden = page.querySelector('#hcFHideInfo').checked && !page.querySelector('#hcFSeverity').value
-                    ? issues.filter(function (i) { return i.Severity === 'info'; }).length : 0;
+                var hidden = visibleIssues(true).length - rows.length;
                 var grouped = page.querySelector('#hcFGroup').checked;
                 var units = rows;
                 if (grouped) {
@@ -595,10 +659,8 @@
             }
             function loadIssues() {
                 var p = [];
-                var sev = page.querySelector('#hcFSeverity').value, lib = page.querySelector('#hcFLibrary').value, kind = page.querySelector('#hcFKind').value;
-                if (sev) p.push('severity=' + encodeURIComponent(sev));
+                var lib = page.querySelector('#hcFLibrary').value;
                 if (lib) p.push('library=' + encodeURIComponent(lib));
-                if (kind) p.push('kind=' + encodeURIComponent(kind));
                 if (page.querySelector('#hcFIgnored').checked) p.push('ignored=true');
                 p.push('limit=10000');
                 return api('Issues' + (p.length ? '?' + p.join('&') : '')).then(function (list) { issues = list || []; renderRows(); });
@@ -800,7 +862,10 @@
             }
 
             page.querySelector('#hcLanguage').addEventListener('change', translate);
-            ['#hcFSeverity', '#hcFLibrary', '#hcFKind', '#hcFIgnored'].forEach(function (s) { page.querySelector(s).addEventListener('change', function () { pageNo = 0; loadIssues(); }); });
+            setupMulti('hcFSeverity', SEVS, sevSel, sevLabel);
+            setupMulti('hcFKind', KINDS, kindSel, kindLabel);
+            fillKinds();
+            ['#hcFLibrary', '#hcFIgnored'].forEach(function (s) { page.querySelector(s).addEventListener('change', function () { pageNo = 0; loadIssues(); }); });
             page.querySelector('#hcFSearch').addEventListener('input', function () { pageNo = 0; renderRows(); });
             page.querySelector('#hcFHideInfo').addEventListener('change', function () { store('hideInfo', this.checked ? '1' : '0'); pageNo = 0; renderRows(); });
             page.querySelector('#hcFGroup').addEventListener('change', function () { store('group', this.checked ? '1' : '0'); pageNo = 0; renderRows(); });
