@@ -22,6 +22,9 @@ halfway through a film.
   a link to each title, and **Ignore** for the ones you're fine with.
 - **Webhook** (optional) after each scan, only when there are **new** problems at or above the severity you choose:
   generic JSON, **Discord** or **ntfy**.
+- **Library checks** after each quick scan: **duplicates** (same film or episode more than once, best copy marked ★),
+  **missing episodes** in series, **missing metadata** (poster, plot, year, not identified), and **device compatibility**
+  (audio, video or subtitles that make Jellyfin transcode on phones and browsers).
 - **Italian and English.**
 
 It uses Jellyfin's own `ffmpeg` and `ffprobe` (the ones set in Dashboard → Playback → Transcoding), runs them at low
@@ -38,10 +41,6 @@ priority, and never changes your files.
    **Run the quick scan**.
 
 Requires **Jellyfin 12.x**.
-
-- **Library checks** after each quick scan: **duplicates** (same film or episode more than once, best copy marked ★),
-  **missing episodes** in series, **missing metadata** (poster, plot, year, not identified), and **device compatibility**
-  (audio, video or subtitles that make Jellyfin transcode on phones and browsers).
 
 ## What the severities mean
 

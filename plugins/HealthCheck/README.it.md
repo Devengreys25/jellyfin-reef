@@ -21,6 +21,10 @@ Trova i file video delle librerie Jellyfin **rotti, incompleti o etichettati mal
   libreria, problema, ricerca), link a ogni titolo e **Ignora** per quelli che ti vanno bene così.
 - **Webhook** (facoltativo) dopo ogni controllo, solo se ci sono problemi **nuovi** dalla gravità che scegli in su:
   JSON generico, **Discord** o **ntfy**.
+- **Controlli sulla libreria** dopo ogni controllo veloce: **duplicati** (stesso film o episodio più volte, copia
+  migliore segnata con ★), **episodi mancanti** nelle serie, **metadati mancanti** (locandina, trama, anno, non
+  riconosciuto) e **compatibilità con i dispositivi** (audio, video o sottotitoli che costringono Jellyfin a transcodificare
+  su telefoni e browser).
 - **Italiano e inglese.**
 
 Usa l'`ffmpeg` e l'`ffprobe` di Jellyfin (quelli impostati in Pannello di controllo → Riproduzione → Transcodifica), li
@@ -37,11 +41,6 @@ avvia a bassa priorità e non modifica mai i tuoi file.
    oppure premi **Avvia il controllo veloce**.
 
 Serve **Jellyfin 12.x**.
-
-- **Controlli sulla libreria** dopo ogni controllo veloce: **duplicati** (stesso film o episodio più volte, copia
-  migliore segnata con ★), **episodi mancanti** nelle serie, **metadati mancanti** (locandina, trama, anno, non
-  riconosciuto) e **compatibilità con i dispositivi** (audio, video o sottotitoli che costringono Jellyfin a transcodificare
-  su telefoni e browser).
 
 ## Cosa vogliono dire le gravità
 
