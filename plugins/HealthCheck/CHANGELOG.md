@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.3
+
+- Se hai cambiato le impostazioni senza salvarle, all'avvio di un controllo il plugin chiede: «Salva e avvia», «Avvia senza salvare» o «Annulla».
+  If you changed the settings without saving, starting a scan asks: "Save and start", "Start without saving" or "Cancel".
+- Lista più compatta: «Una riga per titolo» raggruppa i problemi dello stesso file, la tabella è divisa in pagine (25/50/100/250 righe) e «Nascondi "Da sistemare"» toglie le tracce senza lingua dalla vista. Le scelte restano memorizzate.
+  A more compact list: "One row per title" groups the problems of the same file, the table is split into pages (25/50/100/250 rows) and "Hide 'To tidy up'" takes tracks without language out of view. The choices are remembered.
+- «Esporta la lista (CSV)» scarica i problemi mostrati (con filtri e ricerca), pronti per Excel.
+  "Export the list (CSV)" downloads the problems shown (with filters and search), ready for Excel.
+
 ## 1.0.2
 
 - Tasto «Ferma il controllo» sempre visibile accanto ai pulsanti di avvio.

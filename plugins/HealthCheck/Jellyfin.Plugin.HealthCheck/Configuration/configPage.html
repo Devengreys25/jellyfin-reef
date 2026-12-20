@@ -48,6 +48,19 @@
         #HealthCheckConfigPage .hc-note.err { background: rgba(255,107,107,.18); }
         #HealthCheckConfigPage .hc-dialog-buttons { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
         #HealthCheckConfigPage .hc-all { display: flex; gap: 12px; align-items: center; margin: 12px 0 4px; flex-wrap: wrap; }
+        #HealthCheckConfigPage .hc-opts { display: flex; flex-wrap: wrap; gap: 4px 24px; align-items: center; }
+        #HealthCheckConfigPage .hc-opts .checkboxContainer { margin-bottom: 0; }
+        #HealthCheckConfigPage .hc-pager { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin: 10px 0 24px; }
+        #HealthCheckConfigPage .hc-pager > div { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        #HealthCheckConfigPage .hc-pager select { padding: 4px; border-radius: 6px; background: #303030; color: inherit; border: 1px solid rgba(255,255,255,.15); }
+        #HealthCheckConfigPage .hc-pager button[disabled] { opacity: .4; }
+        #HealthCheckConfigPage .hc-prob { padding: 2px 0; }
+        #HealthCheckConfigPage .hc-prob + .hc-prob { border-top: 1px dashed rgba(255,255,255,.08); margin-top: 4px; padding-top: 6px; }
+        #HealthCheckConfigPage .hc-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; vertical-align: middle; background: #7fb8ff; }
+        #HealthCheckConfigPage .hc-dot.error { background: #ff6b6b; }
+        #HealthCheckConfigPage .hc-dot.warning { background: #ffb84d; }
+        #HealthCheckConfigPage .hc-prob .hc-links { font-size: 12px; margin-top: 2px; }
+        #HealthCheckConfigPage .hc-ask-buttons { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
         #HealthCheckConfigPage .hc-empty { padding: 24px 8px; opacity: .7; }
     </style>
     <div data-role="content">
@@ -104,11 +117,26 @@
                     <input is="emby-input" type="search" id="hcFSearch">
                 </div>
             </div>
-            <div class="checkboxContainer">
-                <label class="emby-checkbox-label">
-                    <input is="emby-checkbox" type="checkbox" id="hcFIgnored">
-                    <span data-hc="showIgnored"></span>
-                </label>
+            <div class="hc-opts">
+                <div class="checkboxContainer">
+                    <label class="emby-checkbox-label">
+                        <input is="emby-checkbox" type="checkbox" id="hcFHideInfo">
+                        <span data-hc="hideInfo"></span>
+                    </label>
+                </div>
+                <div class="checkboxContainer">
+                    <label class="emby-checkbox-label">
+                        <input is="emby-checkbox" type="checkbox" id="hcFGroup">
+                        <span data-hc="groupByTitle"></span>
+                    </label>
+                </div>
+                <div class="checkboxContainer">
+                    <label class="emby-checkbox-label">
+                        <input is="emby-checkbox" type="checkbox" id="hcFIgnored">
+                        <span data-hc="showIgnored"></span>
+                    </label>
+                </div>
+                <button is="emby-button" type="button" class="raised" id="hcExport"><span data-hc="exportCsv"></span></button>
             </div>
             <div class="hc-table-wrap">
                 <table class="hc">
@@ -124,7 +152,27 @@
                     <tbody id="hcRows"></tbody>
                 </table>
             </div>
-            <p class="hc-small" id="hcCount"></p>
+            <div class="hc-pager">
+                <div class="hc-small" id="hcCount"></div>
+                <div>
+                    <button is="emby-button" type="button" class="raised" id="hcPrev">‹</button>
+                    <span class="hc-small" id="hcPage"></span>
+                    <button is="emby-button" type="button" class="raised" id="hcNext">›</button>
+                    <label class="hc-small" for="hcPerPage" data-hc="perPage"></label>
+                    <select id="hcPerPage"><option>25</option><option selected>50</option><option>100</option><option>250</option></select>
+                </div>
+            </div>
+            <div class="hc-modal" id="hcAsk">
+                <div class="hc-dialog" role="dialog" aria-modal="true">
+                    <h3 data-hc="askTitle"></h3>
+                    <p data-hc="askText"></p>
+                    <div class="hc-ask-buttons">
+                        <button is="emby-button" type="button" class="raised" id="hcAskCancel"><span data-hc="cancel"></span></button>
+                        <button is="emby-button" type="button" class="raised" id="hcAskNoSave"><span data-hc="askNoSave"></span></button>
+                        <button is="emby-button" type="button" class="raised button-submit" id="hcAskSave"><span data-hc="askSave"></span></button>
+                    </div>
+                </div>
+            </div>
 
             <div class="hc-modal" id="hcModal">
                 <div class="hc-dialog" role="dialog" aria-modal="true">
@@ -239,6 +287,13 @@
                     intro: 'Trova i file video rotti, incompleti o etichettati male. Il controllo veloce gira ogni notte; quello profondo lo avvii tu, oppure lo pianifichi in Pannello di controllo \u2192 Attivit\u00e0 pianificate.',
                     errors: 'errori', warnings: 'avvisi', infos: 'da sistemare', files: 'file controllati',
                     runQuick: 'Avvia il controllo veloce', runDeep: 'Avvia il controllo profondo', refresh: 'Aggiorna',
+                    hideInfo: 'Nascondi \u00abDa sistemare\u00bb', groupByTitle: 'Una riga per titolo', exportCsv: 'Esporta la lista (CSV)', perPage: 'Righe per pagina',
+                    pageOf: 'Pagina {p} di {n}', countGrouped: '{n} problemi in {t} titoli', countHidden: '{h} \u00abda sistemare\u00bb nascosti',
+                    exportEmpty: 'Non c\u2019\u00e8 niente da esportare con questi filtri.',
+                    csvHead: 'Gravit\u00e0;Problema;Titolo;Libreria;Percorso;Sottotitolo;Dettagli;Controllo;Visto la prima volta;Visto l\u2019ultima volta;Ignorato',
+                    yes: 's\u00ec', no: 'no',
+                    askTitle: 'Hai modifiche non salvate', askText: 'Hai cambiato le impostazioni ma non le hai salvate. Il controllo user\u00e0 quelle salvate: vuoi salvarle prima di partire?',
+                    askSave: 'Salva e avvia', askNoSave: 'Avvia senza salvare',
                     stopScan: 'Ferma il controllo', chooseLang: 'Scegli la lingua',
                     langTitle: 'Scegli la lingua delle tracce', cancel: 'Annulla', apply: 'Applica', applying: 'Sto applicando\u2026',
                     langLeave: '\u2014 lascia cos\u00ec \u2014', langCommon: 'Le pi\u00f9 usate', langAll: 'Tutte le lingue', langAllTo: 'Imposta tutte a:',
@@ -298,6 +353,13 @@
                     intro: 'Finds video files that are broken, incomplete or badly tagged. The quick scan runs every night; the deep scan runs when you start it, or schedule it in Dashboard \u2192 Scheduled tasks.',
                     errors: 'errors', warnings: 'warnings', infos: 'to tidy up', files: 'files checked',
                     runQuick: 'Run the quick scan', runDeep: 'Run the deep scan', refresh: 'Refresh',
+                    hideInfo: 'Hide "To tidy up"', groupByTitle: 'One row per title', exportCsv: 'Export the list (CSV)', perPage: 'Rows per page',
+                    pageOf: 'Page {p} of {n}', countGrouped: '{n} problems in {t} titles', countHidden: '{h} "to tidy up" hidden',
+                    exportEmpty: 'Nothing to export with these filters.',
+                    csvHead: 'Severity,Problem,Title,Library,Path,Subtitle,Details,Check,First seen,Last seen,Ignored',
+                    yes: 'yes', no: 'no',
+                    askTitle: 'You have unsaved changes', askText: 'You changed the settings but didn\u2019t save them. The scan will use the saved ones: save them before starting?',
+                    askSave: 'Save and start', askNoSave: 'Start without saving',
                     stopScan: 'Stop the scan', chooseLang: 'Choose language',
                     langTitle: 'Choose the language of the tracks', cancel: 'Cancel', apply: 'Apply', applying: 'Applying\u2026',
                     langLeave: '\u2014 leave as is \u2014', langCommon: 'Most used', langAll: 'All languages', langAllTo: 'Set all to:',
@@ -423,32 +485,109 @@
                     '<div>' + esc(t('lastQuick')) + ': ' + esc(runText(summary.Quick)) + '</div>' +
                     '<div>' + esc(t('lastDeep')) + ': ' + esc(runText(summary.Deep)) + ' \u00b7 ' + esc(t('deepChecked', { n: c.deepChecked || 0 })) + '</div>';
             }
-            function renderRows() {
+            var pageNo = 0;
+            function store(k, v) { try { if (v === undefined) return localStorage.getItem('healthcheck.' + k); localStorage.setItem('healthcheck.' + k, v); } catch (e) { return null; } return null; }
+            function visibleIssues() {
                 var q = (page.querySelector('#hcFSearch').value || '').toLowerCase();
-                var rows = issues.filter(function (i) {
+                var hideInfo = page.querySelector('#hcFHideInfo').checked && !page.querySelector('#hcFSeverity').value;
+                return issues.filter(function (i) {
+                    if (hideInfo && i.Severity === 'info') return false;
                     return !q || (i.Name || '').toLowerCase().indexOf(q) >= 0 || (i.Path || '').toLowerCase().indexOf(q) >= 0;
                 });
+            }
+            var SEVRANK = { error: 0, warning: 1, info: 2 };
+            function problemLinks(i) {
+                return (i.Kind === 'no_language' && !i.Ignored ? '<a href="#" class="button-link" data-lang="' + esc(i.Id) + '">' + esc(t('chooseLang')) + '</a> \u00b7 ' : '') +
+                    '<a href="#" class="button-link" data-ignore="' + esc(i.Id) + '" data-to="' + (!i.Ignored) + '">' + esc(i.Ignored ? t('restore') : t('ignore')) + '</a>';
+            }
+            function openLink(i) {
+                return i.ItemId && i.ItemId !== '00000000-0000-0000-0000-000000000000'
+                    ? '<a is="emby-linkbutton" class="button-link" href="#/details?id=' + esc(String(i.ItemId).replace(/-/g, '')) + '">' + esc(t('open')) + '</a>' : '';
+            }
+            function detailOf(i) { return i.Detail || i.SubPath || ''; }
+            function renderRows() {
+                var rows = visibleIssues();
+                var hidden = page.querySelector('#hcFHideInfo').checked && !page.querySelector('#hcFSeverity').value
+                    ? issues.filter(function (i) { return i.Severity === 'info'; }).length : 0;
+                var grouped = page.querySelector('#hcFGroup').checked;
+                var units = rows;
+                if (grouped) {
+                    var map = {}, order = [];
+                    rows.forEach(function (i) {
+                        if (!map[i.Path]) { map[i.Path] = []; order.push(i.Path); }
+                        map[i.Path].push(i);
+                    });
+                    units = order.map(function (k) { return map[k]; });
+                    units.sort(function (x, y) {
+                        var a = Math.min.apply(null, x.map(function (i) { return SEVRANK[i.Severity]; }));
+                        var b = Math.min.apply(null, y.map(function (i) { return SEVRANK[i.Severity]; }));
+                        return a - b || (x[0].Name || '').localeCompare(y[0].Name || '');
+                    });
+                }
+                var per = parseInt(page.querySelector('#hcPerPage').value, 10) || 50;
+                var pages = Math.max(1, Math.ceil(units.length / per));
+                if (pageNo >= pages) pageNo = pages - 1;
+                if (pageNo < 0) pageNo = 0;
+                var slice = units.slice(pageNo * per, pageNo * per + per);
                 var body = page.querySelector('#hcRows');
-                if (!rows.length) {
+                if (!slice.length) {
                     body.innerHTML = '<tr><td colspan="7" class="hc-empty">' + esc(t('empty')) + '</td></tr>';
+                } else if (grouped) {
+                    body.innerHTML = slice.map(function (g) {
+                        g.sort(function (x, y) { return SEVRANK[x.Severity] - SEVRANK[y.Severity]; });
+                        var first = g[0], allIgnored = g.every(function (i) { return i.Ignored; });
+                        var last = g.reduce(function (m, i) { return i.LastSeen > m ? i.LastSeen : m; }, first.LastSeen);
+                        return '<tr class="' + (allIgnored ? 'ignored' : '') + '">' +
+                            '<td><span class="hc-sev ' + esc(first.Severity) + '">' + esc(t('s_' + first.Severity)) + '</span></td>' +
+                            '<td colspan="1">' + g.map(function (i) {
+                                return '<div class="hc-prob"' + (i.Ignored ? ' style="opacity:.5"' : '') + '><span class="hc-dot ' + esc(i.Severity) + '" title="' + esc(t('s_' + i.Severity)) + '"></span>' +
+                                    esc(t('k_' + i.Kind)) + (i.Mode === 'deep' ? ' <span class="hc-small">(deep)</span>' : '') +
+                                    '<div class="hc-links">' + problemLinks(i) + '</div></div>';
+                            }).join('') + '</td>' +
+                            '<td>' + esc(first.Name) + '<div class="hc-path">' + esc(first.Path) + '</div></td>' +
+                            '<td>' + esc(first.Library) + '</td>' +
+                            '<td class="hc-detail">' + g.map(function (i) { var d = detailOf(i); return d ? '<div class="hc-prob">' + esc(d) + '</div>' : ''; }).join('') + '</td>' +
+                            '<td class="hc-small">' + esc(when(last)) + '</td>' +
+                            '<td style="white-space:nowrap">' + openLink(first) + '</td></tr>';
+                    }).join('');
                 } else {
-                    body.innerHTML = rows.map(function (i) {
-                        var detail = i.Detail || '';
-                        if (i.SubPath) detail = detail || i.SubPath;
+                    body.innerHTML = slice.map(function (i) {
+                        var open = openLink(i);
                         return '<tr class="' + (i.Ignored ? 'ignored' : '') + '">' +
                             '<td><span class="hc-sev ' + esc(i.Severity) + '">' + esc(t('s_' + i.Severity)) + '</span></td>' +
                             '<td>' + esc(t('k_' + i.Kind)) + (i.Mode === 'deep' ? ' <span class="hc-small">(deep)</span>' : '') + '</td>' +
                             '<td>' + esc(i.Name) + '<div class="hc-path">' + esc(i.Path) + '</div></td>' +
                             '<td>' + esc(i.Library) + '</td>' +
-                            '<td class="hc-detail">' + esc(detail) + '</td>' +
+                            '<td class="hc-detail">' + esc(detailOf(i)) + '</td>' +
                             '<td class="hc-small">' + esc(when(i.LastSeen)) + '</td>' +
-                            '<td style="white-space:nowrap">' +
-                            (i.ItemId && i.ItemId !== '00000000-0000-0000-0000-000000000000' ? '<a is="emby-linkbutton" class="button-link" href="#/details?id=' + esc(String(i.ItemId).replace(/-/g, '')) + '">' + esc(t('open')) + '</a> \u00b7 ' : '') +
-                            (i.Kind === 'no_language' && !i.Ignored ? '<a href="#" class="button-link" data-lang="' + esc(i.Id) + '">' + esc(t('chooseLang')) + '</a> \u00b7 ' : '') +
-                            '<a href="#" class="button-link" data-ignore="' + esc(i.Id) + '" data-to="' + (!i.Ignored) + '">' + esc(i.Ignored ? t('restore') : t('ignore')) + '</a></td></tr>';
+                            '<td style="white-space:nowrap">' + (open ? open + ' \u00b7 ' : '') + problemLinks(i) + '</td></tr>';
                     }).join('');
                 }
-                page.querySelector('#hcCount').textContent = t('count', { n: rows.length });
+                var count = grouped ? t('countGrouped', { n: rows.length, t: units.length }) : t('count', { n: rows.length });
+                if (hidden) count += ' \u00b7 ' + t('countHidden', { h: hidden });
+                page.querySelector('#hcCount').textContent = count;
+                page.querySelector('#hcPage').textContent = t('pageOf', { p: pageNo + 1, n: pages });
+                page.querySelector('#hcPrev').disabled = pageNo === 0;
+                page.querySelector('#hcNext').disabled = pageNo >= pages - 1;
+            }
+            function exportCsv() {
+                var rows = visibleIssues();
+                if (!rows.length) { Dashboard.alert(t('exportEmpty')); return; }
+                var sep = lang() === 'it' ? ';' : ',';
+                var cell = function (v) { v = String(v === null || v === undefined ? '' : v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+                var lines = [t('csvHead').split(lang() === 'it' ? ';' : ',').map(cell).join(sep)];
+                rows.forEach(function (i) {
+                    lines.push([t('s_' + i.Severity), t('k_' + i.Kind), i.Name, i.Library, i.Path, i.SubPath, i.Detail, i.Mode,
+                        when(i.FirstSeen), when(i.LastSeen), i.Ignored ? t('yes') : t('no')].map(cell).join(sep));
+                });
+                var blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+                var a = document.createElement('a');
+                var d = new Date();
+                a.href = URL.createObjectURL(blob);
+                a.download = 'healthcheck-' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + '.csv';
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
             }
 
             function loadSummary() {
@@ -461,6 +600,7 @@
                 if (lib) p.push('library=' + encodeURIComponent(lib));
                 if (kind) p.push('kind=' + encodeURIComponent(kind));
                 if (page.querySelector('#hcFIgnored').checked) p.push('ignored=true');
+                p.push('limit=10000');
                 return api('Issues' + (p.length ? '?' + p.join('&') : '')).then(function (list) { issues = list || []; renderRows(); });
             }
             function refresh() {
@@ -468,13 +608,16 @@
                 return Promise.all([loadSummary(), loadIssues()]).catch(function () {}).then(function () { Dashboard.hideLoadingMsg(); });
             }
 
+            var libsShown = false;
             function renderLibs() {
-                if (!summary || !config) return;
+                if (!summary || !config || libsShown) return;
+                libsShown = true;
                 var excluded = (config.ExcludedLibraries || []).map(function (x) { return String(x).replace(/-/g, '').toLowerCase(); });
                 page.querySelector('#hcLibs').innerHTML = (summary.Libraries || []).map(function (l) {
                     var id = String(l.Id).replace(/-/g, '').toLowerCase();
                     return '<label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" data-lib="' + esc(id) + '"' + (excluded.indexOf(id) >= 0 ? '' : ' checked') + '><span>' + esc(l.Name) + '</span></label>';
                 }).join('');
+                snapshot = formState();
             }
 
             var poll = null, wasRunning = false, pollTick = 0, startedAt = 0;
@@ -657,11 +800,29 @@
             }
 
             page.querySelector('#hcLanguage').addEventListener('change', translate);
-            ['#hcFSeverity', '#hcFLibrary', '#hcFKind', '#hcFIgnored'].forEach(function (s) { page.querySelector(s).addEventListener('change', loadIssues); });
-            page.querySelector('#hcFSearch').addEventListener('input', renderRows);
+            ['#hcFSeverity', '#hcFLibrary', '#hcFKind', '#hcFIgnored'].forEach(function (s) { page.querySelector(s).addEventListener('change', function () { pageNo = 0; loadIssues(); }); });
+            page.querySelector('#hcFSearch').addEventListener('input', function () { pageNo = 0; renderRows(); });
+            page.querySelector('#hcFHideInfo').addEventListener('change', function () { store('hideInfo', this.checked ? '1' : '0'); pageNo = 0; renderRows(); });
+            page.querySelector('#hcFGroup').addEventListener('change', function () { store('group', this.checked ? '1' : '0'); pageNo = 0; renderRows(); });
+            page.querySelector('#hcPerPage').addEventListener('change', function () { store('perPage', this.value); pageNo = 0; renderRows(); });
+            page.querySelector('#hcPrev').addEventListener('click', function () { pageNo--; renderRows(); page.querySelector('.hc-table-wrap').scrollIntoView({ block: 'start' }); });
+            page.querySelector('#hcNext').addEventListener('click', function () { pageNo++; renderRows(); page.querySelector('.hc-table-wrap').scrollIntoView({ block: 'start' }); });
+            page.querySelector('#hcExport').addEventListener('click', exportCsv);
+            page.querySelector('#hcFHideInfo').checked = store('hideInfo') === '1';
+            page.querySelector('#hcFGroup').checked = store('group') !== '0';
+            if (['25', '50', '100', '250'].indexOf(store('perPage')) >= 0) page.querySelector('#hcPerPage').value = store('perPage');
             page.querySelector('#hcRefresh').addEventListener('click', refresh);
-            page.querySelector('#hcRunQuick').addEventListener('click', function () { startScan('quick'); });
-            page.querySelector('#hcRunDeep').addEventListener('click', function () { startScan('deep'); });
+            page.querySelector('#hcRunQuick').addEventListener('click', function () { askThenStart('quick'); });
+            page.querySelector('#hcRunDeep').addEventListener('click', function () { askThenStart('deep'); });
+            page.querySelector('#hcAskCancel').addEventListener('click', function () { page.querySelector('#hcAsk').classList.remove('on'); askMode = null; });
+            page.querySelector('#hcAsk').addEventListener('click', function (e) { if (e.target.id === 'hcAsk') { page.querySelector('#hcAsk').classList.remove('on'); askMode = null; } });
+            page.querySelector('#hcAskNoSave').addEventListener('click', function () { var m = askMode; page.querySelector('#hcAsk').classList.remove('on'); askMode = null; if (m) startScan(m); });
+            page.querySelector('#hcAskSave').addEventListener('click', function () {
+                var m = askMode;
+                page.querySelector('#hcAsk').classList.remove('on');
+                askMode = null;
+                saveConfig().then(function () { if (m) startScan(m); });
+            });
             page.querySelector('#hcStop').addEventListener('click', stopScan);
             page.querySelector('#hcStopTop').addEventListener('click', stopScan);
             page.querySelector('#hcLangCancel').addEventListener('click', closeLanguage);
@@ -685,6 +846,8 @@
             });
 
             page.addEventListener('pageshow', function () {
+                libsShown = false;
+                snapshot = null;
                 Dashboard.showLoadingMsg();
                 ApiClient.getPluginConfiguration(pluginId).then(function (c) {
                     config = c;
@@ -708,10 +871,24 @@
                 }).then(function () { Dashboard.hideLoadingMsg(); });
             });
 
-            page.querySelector('#HealthCheckConfigForm').addEventListener('submit', function (e) {
-                e.preventDefault();
+            var snapshot = null, askMode = null;
+            var FIELDS = ['hcLanguage', 'hcUseProbe', 'hcProbeTimeout', 'hcTolPct', 'hcTolSec', 'hcLang', 'hcSubs', 'hcDeepNew', 'hcDeepMax', 'hcDeepHours', 'hcDeepTimeout', 'hcHookUrl', 'hcHookFormat', 'hcHookMin'];
+            function formState() {
+                var v = FIELDS.map(function (id) { var el = page.querySelector('#' + id); return el.type === 'checkbox' ? (el.checked ? '1' : '0') : String(el.value).trim(); });
+                [].slice.call(page.querySelectorAll('[data-lib]')).forEach(function (x) { v.push(x.getAttribute('data-lib') + (x.checked ? '1' : '0')); });
+                return v.join('\u0001');
+            }
+            function askThenStart(mode) {
+                if (snapshot !== null && formState() !== snapshot) {
+                    askMode = mode;
+                    page.querySelector('#hcAsk').classList.add('on');
+                } else {
+                    startScan(mode);
+                }
+            }
+            function saveConfig() {
                 Dashboard.showLoadingMsg();
-                ApiClient.getPluginConfiguration(pluginId).then(function (c) {
+                return ApiClient.getPluginConfiguration(pluginId).then(function (c) {
                     c.Language = page.querySelector('#hcLanguage').value;
                     c.QuickUseFfprobe = page.querySelector('#hcUseProbe').checked;
                     c.FfprobeTimeoutSeconds = Math.max(5, Math.min(600, num('hcProbeTimeout', 30)));
@@ -729,9 +906,15 @@
                     c.ExcludedLibraries = [].slice.call(page.querySelectorAll('[data-lib]')).filter(function (x) { return !x.checked; }).map(function (x) { return x.getAttribute('data-lib'); });
                     return ApiClient.updatePluginConfiguration(pluginId, c).then(function (r) {
                         config = c;
+                        snapshot = formState();
                         Dashboard.processPluginConfigurationUpdateResult(r);
                     });
-                });
+                }).then(function () { Dashboard.hideLoadingMsg(); }, function () { Dashboard.hideLoadingMsg(); });
+            }
+
+            page.querySelector('#HealthCheckConfigForm').addEventListener('submit', function (e) {
+                e.preventDefault();
+                saveConfig();
                 return false;
             });
         })();
