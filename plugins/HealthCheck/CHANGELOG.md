@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.11
+
+- Filtro «Libreria»: solo i nomi, senza il numero tra parentesi; e trova i problemi anche per nome della libreria.
+  "Library" filter: names only, without the number in brackets; it also matches problems by library name.
+
 ## 1.0.10
 
 - Filtro «Libreria»: mostra tutte le librerie controllate, ognuna con il numero di problemi (anche 0), non solo quelle con problemi.

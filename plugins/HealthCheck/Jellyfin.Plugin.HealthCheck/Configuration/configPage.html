@@ -885,7 +885,7 @@
                     libs.push({ id: k, name: l.Name || '?' });
                 });
                 sel.innerHTML = '<option value="">' + esc(t('allLibraries')) + '</option>' +
-                    libs.map(function (l) { return '<option value="' + esc(l.id) + '">' + esc(l.name) + ' (' + (counts[l.id] || 0) + ')</option>'; }).join('');
+                    libs.map(function (l) { return '<option value="' + esc(l.id) + '" data-name="' + esc(l.name) + '">' + esc(l.name) + '</option>'; }).join('');
                 sel.value = libs.some(function (l) { return l.id === cur; }) ? cur : '';
             }
             function runText(r) {
@@ -914,12 +914,13 @@
             function visibleIssues(keepInfo) {
                 var q = (page.querySelector('#hcFSearch').value || '').toLowerCase();
                 var sevOn = anySel(sevSel), kindOn = anySel(kindSel), libOn = page.querySelector('#hcFLibrary').value;
+                var libOpt = page.querySelector('#hcFLibrary').selectedOptions[0], libName = libOpt ? libOpt.getAttribute('data-name') : null;
                 var onlyTodo = page.querySelector('#hcFTodo').checked;
                 var hideInfo = !keepInfo && !onlyTodo && page.querySelector('#hcFHideInfo').checked && !sevSel.info && !kindSel.no_language;
                 var excl = ((config && config.ExcludedLibraries) || []).map(function (x) { return String(x).replace(/-/g, '').toLowerCase(); });
                 return issues.filter(function (i) {
                     if (excl.length && excl.indexOf(String(i.LibraryId || '').replace(/-/g, '').toLowerCase()) >= 0) return false;
-                    if (libOn && libKey(i.LibraryId) !== libOn) return false;
+                    if (libOn && libKey(i.LibraryId) !== libOn && (i.Library || '') !== libName) return false;
                     if (sevOn && !sevSel[i.Severity]) return false;
                     if (kindOn && !kindSel[i.Kind]) return false;
                     if (onlyTodo && !i.Todo) return false;
