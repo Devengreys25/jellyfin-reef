@@ -66,6 +66,13 @@ Requires **Jellyfin 12.x**.
 To run the deep scan regularly, add a trigger to **Health Check: deep scan** in **Dashboard → Scheduled tasks**
 (for example weekly at night).
 
+## Who can use it
+
+Administrators always. Other profiles only if an administrator ticks them in **Who can use Health Check**: they get
+"Health Check" in Jellyfin's side menu (this needs the [File Transformation](https://github.com/IAmParadox27/jellyfin-plugin-file-transformation)
+plugin; without it they can open `/HealthCheck/Page` on your server) and can see results, start scans and fix files.
+Settings and "Start over" stay with administrators. The server checks every request, so other profiles get nothing.
+
 ## Fixing problems
 
 Each problem has **Fix**, and **Fix automatically…** works on the whole filtered list. After every fix the file is

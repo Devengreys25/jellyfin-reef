@@ -309,6 +309,10 @@
                 <div class="fieldDescription" data-hc="librariesHelp"></div>
                 <div class="hc-libs" id="hcLibs"></div>
 
+                <h4 data-hc="secUsers"></h4>
+                <div class="fieldDescription" data-hc="usersHelp"></div>
+                <div class="hc-libs" id="hcUsers"></div>
+
                 <h4 data-hc="secQuick"></h4>
                 <div class="checkboxContainer checkboxContainer-withDescription">
                     <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="hcUseProbe"><span data-hc="useProbe"></span></label>
@@ -476,6 +480,7 @@
                     defAudio: 'Lingua da dare all\u2019audio senza lingua', defAudioHelp: 'Solo per i file con una sola traccia audio, in correzione manuale e automatica. Lascia vuoto per non indovinare mai.', defAudioNone: '\u2014 mai \u2014',
                     subEnc: 'Codifica dei sottotitoli non UTF-8', subEncAuto: 'Automatica (occidentale, o cirillico se lo riconosce)',
                     keepBackup: 'Conserva l\u2019originale quando un file video viene riscritto', keepBackupHelp: 'Resta accanto al file come nome.mkv.hc-backup (Jellyfin lo ignora). Cancellalo quando sei sicuro: occupa quanto il file.',
+                    secUsers: 'Chi pu\u00f2 usare Health Check', usersHelp: 'Gli amministratori possono sempre. Spunta gli altri profili che possono vedere i risultati, avviare i controlli e correggere i file: per loro compare \u00abHealth Check\u00bb nel menu laterale (serve il plugin File Transformation). Le impostazioni restano solo agli amministratori.', usersNone: 'Non ci sono altri profili oltre agli amministratori.',
                     resetBtn: 'Ricomincia da zero', resetTitle: 'Ricominciare i controlli da zero?',
                     resetText: 'Cancella tutti i risultati, i conteggi, lo storico delle esecuzioni e la memoria dei file gi\u00e0 controllati: il controllo veloce rilegger\u00e0 ogni file con ffprobe e quello profondo ridecodificher\u00e0 tutto da capo. I tuoi file non vengono toccati.',
                     resetKeep: 'Mantieni i problemi che hai ignorato (se ritrovati restano ignorati)', resetStart: 'Avvia subito il controllo veloce',
@@ -596,6 +601,7 @@
                     defAudio: 'Language for audio without one', defAudioHelp: 'Only for files with a single audio track, in manual and automatic fixes. Leave empty to never guess.', defAudioNone: '\u2014 never \u2014',
                     subEnc: 'Encoding of subtitles that aren\u2019t UTF-8', subEncAuto: 'Automatic (Western, or Cyrillic when it recognises it)',
                     keepBackup: 'Keep the original when a video file is rewritten', keepBackupHelp: 'It stays next to the file as name.mkv.hc-backup (Jellyfin ignores it). Delete it once you\u2019re sure: it takes as much space as the file.',
+                    secUsers: 'Who can use Health Check', usersHelp: 'Administrators always can. Tick the other profiles that may see the results, start scans and fix files: "Health Check" appears in their side menu (needs the File Transformation plugin). The settings stay for administrators only.', usersNone: 'There are no profiles besides administrators.',
                     resetBtn: 'Start over', resetTitle: 'Start the checks over from zero?',
                     resetText: 'Clears every result, count, run history and the memory of files already checked: the quick scan will read every file again with ffprobe and the deep scan will decode everything again. Your files aren\u2019t touched.',
                     resetKeep: 'Keep the problems you ignored (if found again they stay ignored)', resetStart: 'Start the quick scan right away',
@@ -815,7 +821,7 @@
             }
             function openLink(i) {
                 return i.ItemId && i.ItemId !== '00000000-0000-0000-0000-000000000000'
-                    ? '<a is="emby-linkbutton" class="button-link" href="#/details?id=' + esc(String(i.ItemId).replace(/-/g, '')) + '">' + esc(t('open')) + '</a> \u00b7 ' +
+                    ? '<a is="emby-linkbutton" class="button-link" href="' + (window.HC_STANDALONE ? esc(window.HC_WEB) : '') + '#/details?id=' + esc(String(i.ItemId).replace(/-/g, '')) + '"' + (window.HC_STANDALONE ? ' target="_top"' : '') + '>' + esc(t('open')) + '</a> \u00b7 ' +
                       '<a href="#" class="button-link" data-diag="' + esc(i.ItemId) + '" data-name="' + esc(i.Name) + '" data-path="' + esc(i.Path) + '">' + esc(t('diag')) + '</a>' : '';
             }
             function detailOf(i) { return i.Detail || i.SubPath || ''; }
@@ -1277,6 +1283,18 @@
                     if (snapshot !== null) snapshot = formState();
                 });
             }
+            function renderUsers() {
+                if (!ApiClient.getUsers || (window.HC_STANDALONE && !(window.HC_ME && window.HC_ME.Admin))) return;
+                ApiClient.getUsers().then(function (list) {
+                    var on = ((config && config.AllowedUserIds) || []).map(function (x) { return String(x).replace(/-/g, '').toLowerCase(); });
+                    var others = (list || []).filter(function (u) { return !(u.Policy && u.Policy.IsAdministrator); });
+                    page.querySelector('#hcUsers').innerHTML = others.length ? others.map(function (u) {
+                        var id = String(u.Id).replace(/-/g, '').toLowerCase();
+                        return '<div class="checkboxContainer"><label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" data-user="' + esc(id) + '"' + (on.indexOf(id) >= 0 ? ' checked' : '') + '><span>' + esc(u.Name) + (u.Policy && u.Policy.IsDisabled ? ' (\u2715)' : '') + '</span></label></div>';
+                    }).join('') : '<div class="hc-small">' + esc(t('usersNone')) + '</div>';
+                    if (snapshot !== null) snapshot = formState();
+                }, function () {});
+            }
             function renderAutoKinds() {
                 var on = (config && config.AutoFixKinds) || [];
                 page.querySelector('#hcAutoKinds').innerHTML = SAFE_AUTO.map(function (k) {
@@ -1404,6 +1422,11 @@
                     set('hcSubEnc', c.SubtitleFallbackEncoding || 'auto');
                     renderAutoKinds();
                     fillDefAudio();
+                    renderUsers();
+                    if (window.HC_STANDALONE && !(window.HC_ME && window.HC_ME.Admin)) {
+                        page.querySelector('#HealthCheckConfigForm').style.display = 'none';
+                        page.querySelector('#hcReset').style.display = 'none';
+                    }
                     api('Job').then(function (j) { if (j && j.Running) watchJob(false); }, function () {});
                     set('hcTolPct', c.DurationTolerancePercent || 10);
                     set('hcTolSec', c.DurationToleranceSeconds || 120);
@@ -1428,6 +1451,7 @@
                 var v = FIELDS.map(function (id) { var el = page.querySelector('#' + id); return el.type === 'checkbox' ? (el.checked ? '1' : '0') : String(el.value).trim(); });
                 [].slice.call(page.querySelectorAll('[data-lib]')).forEach(function (x) { v.push(x.getAttribute('data-lib') + (x.checked ? '1' : '0')); });
                 [].slice.call(page.querySelectorAll('[data-autokind]')).forEach(function (x) { v.push(x.getAttribute('data-autokind') + (x.checked ? '1' : '0')); });
+                [].slice.call(page.querySelectorAll('[data-user]')).forEach(function (x) { v.push(x.getAttribute('data-user') + (x.checked ? '1' : '0')); });
                 return v.join('\u0001');
             }
             function askThenStart(mode) {
@@ -1447,6 +1471,9 @@
                     c.FixKeepBackup = page.querySelector('#hcBackup').checked;
                     c.SubtitleFallbackEncoding = page.querySelector('#hcSubEnc').value;
                     c.DefaultAudioLanguage = page.querySelector('#hcDefAudio').value;
+                    if (page.querySelector('#hcUsers [data-user]') || page.querySelector('#hcUsers .hc-small')) {
+                        c.AllowedUserIds = [].slice.call(page.querySelectorAll('[data-user]')).filter(function (x) { return x.checked; }).map(function (x) { return x.getAttribute('data-user'); });
+                    }
                     c.AutoFixKinds = [].slice.call(page.querySelectorAll('[data-autokind]')).filter(function (x) { return x.checked; }).map(function (x) { return x.getAttribute('data-autokind'); });
                     c.DurationTolerancePercent = Math.max(1, Math.min(90, num('hcTolPct', 10)));
                     c.DurationToleranceSeconds = Math.max(10, Math.min(3600, num('hcTolSec', 120)));

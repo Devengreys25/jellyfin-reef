@@ -51,6 +51,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets the lowest severity that triggers the webhook: "error", "warning" or "info".</summary>
     public string WebhookMinSeverity { get; set; } = "warning";
 
+    /// <summary>Gets or sets the profiles (user ids) that may use Health Check besides administrators.</summary>
+    public string[] AllowedUserIds { get; set; } = System.Array.Empty<string>();
+
     /// <summary>Gets or sets the kinds of problem fixed by themselves after each quick scan (only the safe fixes).</summary>
     public string[] AutoFixKinds { get; set; } = System.Array.Empty<string>();
 

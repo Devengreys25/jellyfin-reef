@@ -65,6 +65,14 @@ Serve **Jellyfin 12.x**.
 Per far girare il controllo profondo con regolarità, aggiungi una pianificazione a **Health Check: deep scan** in
 **Pannello di controllo → Attività pianificate** (per esempio ogni settimana di notte).
 
+## Chi può usarlo
+
+Gli amministratori sempre. Gli altri profili solo se un amministratore li spunta in **Chi può usare Health Check**:
+trovano «Health Check» nel menu laterale di Jellyfin (serve il plugin [File Transformation](https://github.com/IAmParadox27/jellyfin-plugin-file-transformation);
+senza, possono aprire `/HealthCheck/Page` sul tuo server) e possono vedere i risultati, avviare i controlli e correggere
+i file. Impostazioni e «Ricomincia da zero» restano agli amministratori. Il server controlla ogni richiesta, quindi gli
+altri profili non ottengono niente.
+
 ## Correggere i problemi
 
 Ogni problema ha **Correggi**, e **Correggi automaticamente…** lavora su tutta la lista filtrata. Dopo ogni correzione

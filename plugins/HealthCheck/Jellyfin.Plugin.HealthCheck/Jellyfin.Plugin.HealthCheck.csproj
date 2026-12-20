@@ -36,6 +36,10 @@
   <ItemGroup>
     <None Remove="Configuration\configPage.html" />
     <EmbeddedResource Include="Configuration\configPage.html" />
+    <None Remove="Web\page.html" />
+    <EmbeddedResource Include="Web\page.html" />
+    <None Remove="Web\client.js" />
+    <EmbeddedResource Include="Web\client.js" />
   </ItemGroup>
 
 </Project>

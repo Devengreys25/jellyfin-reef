@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Health Check</title>
+<style>
+  html, body { margin: 0; background: #101010; color: #e8e8e8; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { padding: 16px 16px 40px; }
+  a { color: #00a4dc; }
+  h2 { font-size: 22px; margin: 4px 0 8px; }
+  h3 { font-size: 18px; margin: 24px 0 10px; }
+  .content-primary { max-width: 1200px; margin: 0 auto; }
+  input, select, button { font: inherit; color: inherit; }
+  input[type=search], input[type=text], input[type=number], input[type=url], select {
+    background: #292929; border: 1px solid rgba(255,255,255,.15); border-radius: 6px; padding: 8px 10px; box-sizing: border-box; max-width: 100%; }
+  .inputContainer input, .selectContainer select { width: 100%; }
+  .inputContainer, .selectContainer { margin-bottom: 12px; }
+  .inputLabel, .selectLabel { display: block; font-size: 13px; opacity: .8; margin-bottom: 4px; }
+  button { background: #303030; border: 1px solid rgba(255,255,255,.15); border-radius: 6px; padding: 8px 14px; cursor: pointer; }
+  button.button-submit { background: #00a4dc; border-color: #00a4dc; color: #fff; }
+  button[disabled] { opacity: .45; cursor: default; }
+  .checkboxContainer { margin: 6px 0; }
+  .emby-checkbox-label { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
+  .fieldDescription { font-size: 13px; opacity: .7; margin-top: 4px; }
+  .button-link { color: #00a4dc; text-decoration: none; }
+  .hc-denied { max-width: 520px; margin: 60px auto; text-align: center; opacity: .85; }
+</style>
+<script>
+  (function () {
+    'use strict';
+    var root = location.pathname.replace(/\/HealthCheck\/Page.*$/, '');
+    window.HC_STANDALONE = true;
+    window.HC_WEB = root + '/web/';
+    try { if (parent !== window && parent.document.documentElement.lang) document.documentElement.lang = parent.document.documentElement.lang; } catch (e) { /* ignore */ }
+
+    function token() {
+      try { if (parent !== window && parent.ApiClient && parent.ApiClient.accessToken()) return parent.ApiClient.accessToken(); } catch (e) { /* ignore */ }
+      try {
+        var creds = JSON.parse(localStorage.getItem('jellyfin_credentials') || '{}');
+        var list = creds.Servers || [];
+        var here = list.filter(function (s) { return [s.ManualAddress, s.LocalAddress, s.RemoteAddress].some(function (a) { return a && a.indexOf(location.host) >= 0; }); })[0];
+        return (here || list[0] || {}).AccessToken || null;
+      } catch (e) { return null; }
+    }
+    function ajax(o) {
+      var headers = { 'Authorization': 'MediaBrowser Token="' + (token() || '') + '"' };
+      if (o.contentType) headers['Content-Type'] = o.contentType;
+      return fetch(o.url, { method: o.type || 'GET', headers: headers, body: o.data }).then(function (r) {
+        if (!r.ok) throw r;
+        if (r.status === 204) return null;
+        var ct = r.headers.get('content-type') || '';
+        if (o.dataType === 'json' || ct.indexOf('json') >= 0) return r.text().then(function (t) { return t ? JSON.parse(t) : null; });
+        return r.text();
+      });
+    }
+    var pluginId = 'de0d1472-fc09-4d48-b424-332b0ed67fe9';
+    window.ApiClient = {
+      getUrl: function (p) { return root + '/' + String(p).replace(/^\//, ''); },
+      ajax: ajax,
+      getPluginConfiguration: function () {
+        return window.HC_ME && window.HC_ME.Admin
+          ? ajax({ url: root + '/Plugins/' + pluginId + '/Configuration', dataType: 'json' })
+          : ajax({ url: root + '/HealthCheck/ViewConfig', dataType: 'json' });
+      },
+      updatePluginConfiguration: function (id, c) {
+        return ajax({ type: 'POST', url: root + '/Plugins/' + pluginId + '/Configuration', data: JSON.stringify(c), contentType: 'application/json' });
+      },
+      getUsers: function () { return ajax({ url: root + '/Users', dataType: 'json' }); }
+    };
+    var loading = 0;
+    window.Dashboard = {
+      showLoadingMsg: function () { loading++; document.body.style.cursor = 'progress'; },
+      hideLoadingMsg: function () { loading = Math.max(0, loading - 1); if (!loading) document.body.style.cursor = ''; },
+      alert: function (m) { window.alert(typeof m === 'string' ? m : (m && (m.message || m.text)) || ''); },
+      processPluginConfigurationUpdateResult: function () { window.alert(/^it/i.test(document.documentElement.lang || navigator.language) ? 'Impostazioni salvate.' : 'Settings saved.'); }
+    };
+
+    document.addEventListener('DOMContentLoaded', function () {
+      var page = document.getElementById('HealthCheckConfigPage');
+      ajax({ url: root + '/HealthCheck/Me', dataType: 'json' }).then(function (me) {
+        window.HC_ME = me;
+        if (!me || !me.Allowed) throw new Error('denied');
+        page.dispatchEvent(new Event('pageshow'));
+      }).catch(function () {
+        var it = /^it/i.test(document.documentElement.lang || navigator.language);
+        document.body.innerHTML = '<div class="hc-denied"><h2>Health Check</h2><p>' + (it
+          ? 'Il tuo profilo non \u00e8 abilitato a usare Health Check. Chiedi a un amministratore di abilitarlo nelle impostazioni del plugin, oppure accedi a Jellyfin e riapri questa pagina.'
+          : 'Your profile isn\u2019t allowed to use Health Check. Ask an administrator to enable it in the plugin settings, or sign in to Jellyfin and open this page again.') + '</p></div>';
+      });
+    });
+  })();
+</script>
+</head>
+<body>
+<!--HC_BODY-->
+</body>
+</html>

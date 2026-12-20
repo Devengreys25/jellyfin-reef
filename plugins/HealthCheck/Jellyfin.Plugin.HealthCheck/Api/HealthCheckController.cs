@@ -14,10 +14,11 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Jellyfin.Plugin.HealthCheck.Api;
 
-/// <summary>Results for the settings page. Administrators only.</summary>
+/// <summary>Results and actions for the Health Check page: administrators and the profiles they enabled.</summary>
 [ApiController]
 [Route("HealthCheck")]
-[Authorize(Policy = "RequiresElevation")]
+[Authorize]
+[HealthCheckAccess]
 public class HealthCheckController : ControllerBase
 {
     private readonly HealthStore _store;
@@ -115,6 +116,7 @@ public class HealthCheckController : ControllerBase
     /// <param name="keepIgnored">Keep the problems marked as ignored.</param>
     /// <returns>No content, or 409 while a scan is running.</returns>
     [HttpPost("Reset")]
+    [HealthCheckAdmin]
     public ActionResult Reset([FromQuery] bool keepIgnored = true)
     {
         var running = _tasks.ScheduledTasks.Any(w => (w.ScheduledTask.Key == "HealthCheckQuick" || w.ScheduledTask.Key == "HealthCheckDeep") && w.State != TaskState.Idle);
@@ -187,6 +189,76 @@ public class HealthCheckController : ControllerBase
     public async Task<ActionResult<FixResult>> SetLanguage([FromRoute] long id, [FromBody] LanguageRequest request)
     {
         return await _fixer.ApplyAsync(id, request?.Languages ?? new Dictionary<int, string>(), HttpContext.RequestAborted).ConfigureAwait(false);
+    }
+
+    /// <summary>Whether the caller may use Health Check (for the menu entry).</summary>
+    /// <returns>Allowed and admin flags.</returns>
+    [HttpGet("Me")]
+    [HealthCheckOpen]
+    public ActionResult<object> Me()
+    {
+        HealthCheckAccessAttribute.Who(HttpContext, out var admin, out var allowed);
+        return new { Allowed = allowed, Admin = admin, Language = Plugin.Instance?.Configuration.Language ?? "auto" };
+    }
+
+    /// <summary>The settings the page needs, for profiles that can't read the plugin settings.</summary>
+    /// <returns>A subset of the settings.</returns>
+    [HttpGet("ViewConfig")]
+    public ActionResult<object> ViewConfig()
+    {
+        var c = Plugin.Instance?.Configuration ?? new Configuration.PluginConfiguration();
+        return new { c.Language, c.ExcludedLibraries, c.FixKeepBackup, c.AutoFixKinds, c.DefaultAudioLanguage, c.FfprobeTimeoutSeconds };
+    }
+
+    /// <summary>The Health Check page for profiles that can't open the dashboard. It signs in with the web app's own session.</summary>
+    /// <returns>HTML.</returns>
+    [HttpGet("Page")]
+    [AllowAnonymous]
+    [HealthCheckOpen]
+    public ActionResult Page()
+    {
+        var shell = ReadResource("Web.page.html");
+        var config = ReadResource("Configuration.configPage.html");
+        if (shell is null || config is null)
+        {
+            return NotFound();
+        }
+
+        var start = config.IndexOf("<div id=\"HealthCheckConfigPage\"", StringComparison.Ordinal);
+        var end = config.LastIndexOf("</body>", StringComparison.OrdinalIgnoreCase);
+        var body = start >= 0 && end > start ? config.Substring(start, end - start) : string.Empty;
+        Response.Headers["Cache-Control"] = "no-cache";
+        Response.Headers["X-Frame-Options"] = "SAMEORIGIN";
+        return Content(shell.Replace("<!--HC_BODY-->", body, StringComparison.Ordinal), "text/html; charset=utf-8");
+    }
+
+    /// <summary>The script that adds Health Check to the side menu of the profiles allowed to use it.</summary>
+    /// <returns>JavaScript.</returns>
+    [HttpGet("client.js")]
+    [AllowAnonymous]
+    [HealthCheckOpen]
+    public ActionResult ClientScript()
+    {
+        var js = ReadResource("Web.client.js");
+        if (js is null)
+        {
+            return NotFound();
+        }
+
+        Response.Headers["Cache-Control"] = "no-cache";
+        return Content(js, "application/javascript; charset=utf-8");
+    }
+
+    private static string? ReadResource(string name)
+    {
+        using var stream = typeof(Plugin).Assembly.GetManifestResourceStream(typeof(Plugin).Namespace + "." + name);
+        if (stream is null)
+        {
+            return null;
+        }
+
+        using var reader = new System.IO.StreamReader(stream);
+        return reader.ReadToEnd();
     }
 
     /// <summary>Video titles matching a text, for the single check.</summary>
@@ -273,6 +345,7 @@ public class HealthCheckController : ControllerBase
     /// <param name="cancellationToken">Cancellation.</param>
     /// <returns>Whether it worked.</returns>
     [HttpPost("Webhook/Test")]
+    [HealthCheckAdmin]
     public async Task<ActionResult<bool>> TestWebhook(CancellationToken cancellationToken)
     {
         try

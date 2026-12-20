@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.6
+
+- **Chi può usarlo.** Health Check resta solo per gli amministratori, a meno che un amministratore non abiliti altri profili nelle impostazioni («Chi può usare Health Check»). I profili abilitati vedono «Health Check» nel menu laterale di Jellyfin (serve il plugin File Transformation) e possono vedere i risultati, avviare i controlli e correggere i file; le impostazioni e «Ricomincia da zero» restano agli amministratori. Il server rifiuta le richieste di tutti gli altri.
+  **Who can use it.** Health Check stays administrators-only unless an administrator enables other profiles in the settings ("Who can use Health Check"). Enabled profiles see "Health Check" in Jellyfin's side menu (needs the File Transformation plugin) and can see results, start scans and fix files; settings and "Start over" stay with administrators. The server refuses everyone else.
+
 ## 1.0.5
 
 - «Ricomincia da zero» azzera risultati, conteggi, storico e memoria dei file già controllati, così i controlli ripartono da capo (con l'opzione di mantenere i problemi ignorati e di avviare subito il controllo veloce). Non si può usare mentre un controllo è in corso.
