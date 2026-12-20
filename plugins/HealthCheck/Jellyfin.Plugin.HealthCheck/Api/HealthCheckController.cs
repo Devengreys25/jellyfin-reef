@@ -26,6 +26,7 @@ public class HealthCheckController : ControllerBase
     private readonly ScanCoordinator _scans;
     private readonly ITaskManager _tasks;
     private readonly LanguageFixer _fixer;
+    private readonly JobRunner _jobs;
 
     /// <summary>Initializes a new instance of the <see cref="HealthCheckController"/> class.</summary>
     /// <param name="store">Database.</param>
@@ -34,8 +35,10 @@ public class HealthCheckController : ControllerBase
     /// <param name="scans">Scan coordinator.</param>
     /// <param name="tasks">Jellyfin's scheduled tasks.</param>
     /// <param name="fixer">Language fixer.</param>
-    public HealthCheckController(HealthStore store, LibraryWalker walker, WebhookNotifier webhook, ScanCoordinator scans, ITaskManager tasks, LanguageFixer fixer)
+    /// <param name="jobs">Single checks and fixes.</param>
+    public HealthCheckController(HealthStore store, LibraryWalker walker, WebhookNotifier webhook, ScanCoordinator scans, ITaskManager tasks, LanguageFixer fixer, JobRunner jobs)
     {
+        _jobs = jobs;
         _fixer = fixer;
         _scans = scans;
         _tasks = tasks;
@@ -186,6 +189,71 @@ public class HealthCheckController : ControllerBase
         return await _fixer.ApplyAsync(id, request?.Languages ?? new Dictionary<int, string>(), HttpContext.RequestAborted).ConfigureAwait(false);
     }
 
+    /// <summary>Video titles matching a text, for the single check.</summary>
+    /// <param name="q">What to look for.</param>
+    /// <returns>Up to 20 titles.</returns>
+    [HttpGet("Search")]
+    public ActionResult<object> Search([FromQuery] string? q)
+    {
+        if (string.IsNullOrWhiteSpace(q) || q.Trim().Length < 2)
+        {
+            return Array.Empty<object>();
+        }
+
+        return _walker.Search(q.Trim(), 20).Select(i => new { Id = i.Id, Name = QuickChecker.Title(i), Path = i.Path }).ToList();
+    }
+
+    /// <summary>Checks one title now, in the background.</summary>
+    /// <param name="itemId">The title.</param>
+    /// <param name="deep">Also decode the whole file.</param>
+    /// <param name="probeMinutes">ffprobe time limit in minutes (0 = the settings' one).</param>
+    /// <returns>Accepted, 404 or 409 when another job is running.</returns>
+    [HttpPost("Check/{itemId}")]
+    public ActionResult Check([FromRoute] Guid itemId, [FromQuery] bool deep = false, [FromQuery] int probeMinutes = 0)
+    {
+        return JobAnswer(_jobs.StartCheck(itemId, deep, probeMinutes));
+    }
+
+    /// <summary>Tries to fix problems, then checks the files again, in the background.</summary>
+    /// <param name="request">Which problems and how.</param>
+    /// <returns>Accepted, or 409 when another job is running.</returns>
+    [HttpPost("Fix")]
+    public ActionResult Fix([FromBody] FixRequest request)
+    {
+        return JobAnswer(_jobs.StartFix(request?.Ids ?? new List<long>(), request?.Rewrite ?? false, request?.ProbeMinutes ?? 0));
+    }
+
+    /// <summary>The current or last single check / fix job.</summary>
+    /// <returns>The job, or no content.</returns>
+    [HttpGet("Job")]
+    public ActionResult<JobStatus> Job()
+    {
+        var job = _jobs.Snapshot();
+        if (job is null)
+        {
+            return NoContent();
+        }
+
+        return job;
+    }
+
+    /// <summary>Stops the running single check / fix job.</summary>
+    /// <returns>No content.</returns>
+    [HttpPost("Job/Cancel")]
+    public ActionResult CancelJob()
+    {
+        _jobs.Cancel();
+        return NoContent();
+    }
+
+    private ActionResult JobAnswer(string? error) => error switch
+    {
+        null => Accepted(),
+        "busy" => Conflict(),
+        "not_found" => NotFound(),
+        _ => BadRequest()
+    };
+
     /// <summary>Ignores a problem (or brings it back).</summary>
     /// <param name="id">The problem.</param>
     /// <param name="ignored">True to ignore.</param>
@@ -223,4 +291,17 @@ public class LanguageRequest
 {
     /// <summary>Gets or sets the stream index to ISO 639-2 code (for example "ita").</summary>
     public Dictionary<int, string> Languages { get; set; } = new();
+}
+
+/// <summary>Problems to fix.</summary>
+public class FixRequest
+{
+    /// <summary>Gets or sets the problems.</summary>
+    public List<long> Ids { get; set; } = new();
+
+    /// <summary>Gets or sets a value indicating whether whole video files may be rewritten (remux).</summary>
+    public bool Rewrite { get; set; }
+
+    /// <summary>Gets or sets the new ffprobe time limit in minutes for ffprobe timeouts (0 = up to 6 hours).</summary>
+    public int ProbeMinutes { get; set; }
 }

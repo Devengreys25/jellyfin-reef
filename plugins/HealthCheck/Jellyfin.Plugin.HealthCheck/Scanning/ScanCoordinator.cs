@@ -22,6 +22,7 @@ public class ScanCoordinator
     private readonly QuickChecker _quick;
     private readonly DeepChecker _deep;
     private readonly WebhookNotifier _webhook;
+    private readonly FileFixer _fixer;
     private readonly ILogger<ScanCoordinator> _logger;
 
     /// <summary>Initializes a new instance of the <see cref="ScanCoordinator"/> class.</summary>
@@ -30,9 +31,11 @@ public class ScanCoordinator
     /// <param name="quick">Quick checker.</param>
     /// <param name="deep">Deep checker.</param>
     /// <param name="webhook">Webhook notifier.</param>
+    /// <param name="fixer">Automatic fixes.</param>
     /// <param name="logger">Logger.</param>
-    public ScanCoordinator(HealthStore store, LibraryWalker walker, QuickChecker quick, DeepChecker deep, WebhookNotifier webhook, ILogger<ScanCoordinator> logger)
+    public ScanCoordinator(HealthStore store, LibraryWalker walker, QuickChecker quick, DeepChecker deep, WebhookNotifier webhook, FileFixer fixer, ILogger<ScanCoordinator> logger)
     {
+        _fixer = fixer;
         _store = store;
         _walker = walker;
         _quick = quick;
@@ -125,6 +128,8 @@ public class ScanCoordinator
             {
                 _logger.LogInformation("Health Check: forgot {Count} files no longer in the libraries", pruned);
             }
+
+            await AutoFixAsync(config, live, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -250,6 +255,39 @@ public class ScanCoordinator
             _logger.LogInformation("Health Check: deep scan {Status}: {Files} files, {Found} problems, {New} new", status, checkedFiles, found, fresh.Count);
             await NotifyAsync("deep", fresh, checkedFiles).ConfigureAwait(false);
         }
+    }
+
+    // The safe fixes chosen in the settings, after the quick scan. Never rewrites whole video files.
+    private async Task AutoFixAsync(PluginConfiguration config, LiveStatus live, CancellationToken cancellationToken)
+    {
+        var kinds = new HashSet<string>((config.AutoFixKinds ?? Array.Empty<string>()).Where(FileFixer.SafeKinds.Contains), StringComparer.Ordinal);
+        if (kinds.Count == 0)
+        {
+            return;
+        }
+
+        var todo = _store.ListIssues(null, null, null, false, 10000).Where(i => kinds.Contains(i.Kind)).ToList();
+        if (todo.Count == 0)
+        {
+            return;
+        }
+
+        _logger.LogInformation("Health Check: trying to fix {Count} problems by themselves", todo.Count);
+        int fixedCount = 0, done = 0;
+        foreach (var issue in todo)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            live.Current = issue.Name;
+            var outcome = await _fixer.FixAsync(issue.Id, false, TimeSpan.FromMinutes(10), null, cancellationToken).ConfigureAwait(false);
+            if (outcome.Status == "fixed")
+            {
+                fixedCount++;
+            }
+
+            done++;
+        }
+
+        _logger.LogInformation("Health Check: automatic fixes done: {Fixed} of {Count} fixed", fixedCount, done);
     }
 
     private async Task NotifyAsync(string mode, List<Issue> fresh, int files)

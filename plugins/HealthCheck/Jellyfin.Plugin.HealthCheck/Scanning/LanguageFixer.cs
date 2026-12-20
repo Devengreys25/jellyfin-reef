@@ -121,7 +121,7 @@ public class LanguageFixer
             return null;
         }
 
-        var tracks = Untagged(item);
+        var tracks = UntaggedTracks(item);
         var method = "none";
         long size = 0;
         var space = true;
@@ -150,19 +150,6 @@ public class LanguageFixer
     /// <returns>What happened.</returns>
     public async Task<FixResult> ApplyAsync(long issueId, IReadOnlyDictionary<int, string> languages, CancellationToken cancellationToken)
     {
-        if (languages.Count == 0)
-        {
-            return new FixResult(false, "nothing", null, 0);
-        }
-
-        foreach (var code in languages.Values)
-        {
-            if (code is null || !LanguageCode.IsMatch(code))
-            {
-                return new FixResult(false, "bad_language", code, 0);
-            }
-        }
-
         if (!await _gate.WaitAsync(0, cancellationToken).ConfigureAwait(false))
         {
             return new FixResult(false, "busy", null, 0);
@@ -176,14 +163,63 @@ public class LanguageFixer
                 return new FixResult(false, "not_found", null, 0);
             }
 
+            var result = await ApplyToItemAsync(item, languages, true, cancellationToken).ConfigureAwait(false);
+            if (result.Ok && UntaggedTracks(item).All(t => languages.ContainsKey(t.Index)))
+            {
+                _store.DeleteIssue(issueId);
+            }
+
+            if (result.Changed > 0)
+            {
+                Refresh(item);
+            }
+
+            return result;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    /// <summary>Sets languages on one title's tracks. No refresh, no database change.</summary>
+    /// <param name="item">The title.</param>
+    /// <param name="languages">Stream index to ISO 639-2 code.</param>
+    /// <param name="allowRewrite">Whether rewriting the whole video with ffmpeg is allowed (otherwise only renames and mkvpropedit).</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <returns>What happened.</returns>
+    public async Task<FixResult> ApplyToItemAsync(BaseItem item, IReadOnlyDictionary<int, string> languages, bool allowRewrite, CancellationToken cancellationToken)
+    {
+        if (languages.Count == 0)
+        {
+            return new FixResult(false, "nothing", null, 0);
+        }
+
+        foreach (var code in languages.Values)
+        {
+            if (code is null || !LanguageCode.IsMatch(code))
+            {
+                return new FixResult(false, "bad_language", code, 0);
+            }
+        }
+
+        var changed = 0;
+        try
+        {
             var all = item.GetMediaStreams();
-            var tracks = Untagged(item).Where(t => languages.ContainsKey(t.Index)).ToList();
+            var tracks = UntaggedTracks(item).Where(t => languages.ContainsKey(t.Index)).ToList();
             if (tracks.Count == 0)
             {
                 return new FixResult(false, "nothing", null, 0);
             }
 
-            var changed = 0;
+            var embedded = tracks.Where(t => !t.External).ToList();
+            var info = new FileInfo(item.Path);
+            var inPlace = MatroskaExtensions.Contains(info.Extension) && Mkvpropedit is not null;
+            if (embedded.Count > 0 && !inPlace && !allowRewrite)
+            {
+                embedded.Clear(); // left for a manual fix
+            }
 
             // External subtitles: put the language in the file name.
             foreach (var t in tracks.Where(t => t.External))
@@ -201,53 +237,49 @@ public class LanguageFixer
             }
 
             // Tracks inside the file.
-            var embedded = tracks.Where(t => !t.External).ToList();
             if (embedded.Count > 0)
             {
-                var info = new FileInfo(item.Path);
-                var result = MatroskaExtensions.Contains(info.Extension) && Mkvpropedit is not null
+                var result = inPlace
                     ? await EditMatroskaAsync(item, info, embedded, languages, cancellationToken).ConfigureAwait(false)
                     : await RewriteAsync(item, info, embedded, languages, cancellationToken).ConfigureAwait(false);
                 if (!result.Ok)
                 {
-                    if (changed > 0)
-                    {
-                        Refresh(item);
-                    }
-
                     return result with { Changed = changed };
                 }
 
                 changed += embedded.Count;
             }
 
-            var allFixed = Untagged(item).All(t => languages.ContainsKey(t.Index));
-            if (allFixed)
+            if (changed == 0)
             {
-                _store.DeleteIssue(issueId);
+                return new FixResult(false, "needs_rewrite", null, 0);
             }
 
-            Refresh(item);
             return new FixResult(true, null, null, changed);
         }
         catch (UnauthorizedAccessException ex)
         {
             _logger.LogWarning(ex, "Health Check: no permission to change the file");
-            return new FixResult(false, "no_permission", ex.Message, 0);
+            return new FixResult(false, "no_permission", ex.Message, changed);
         }
         catch (OperationCanceledException)
         {
-            return new FixResult(false, "cancelled", null, 0);
+            return new FixResult(false, "cancelled", null, changed);
         }
         catch (IOException ex)
         {
             _logger.LogWarning(ex, "Health Check: could not change the file");
-            return new FixResult(false, ex.HResult == 13 || ex.Message.Contains("ermission", StringComparison.Ordinal) ? "no_permission" : "io", ex.Message, 0);
+            return new FixResult(false, ex.Message.Contains("ermission", StringComparison.Ordinal) ? "no_permission" : "io", ex.Message, changed);
         }
-        finally
-        {
-            _gate.Release();
-        }
+    }
+
+    /// <summary>Asks Jellyfin to re-read a title (probe included) and waits for it.</summary>
+    /// <param name="item">The title.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <returns>A task.</returns>
+    public async Task RefreshAndWaitAsync(BaseItem item, CancellationToken cancellationToken)
+    {
+        await _providers.RefreshFullItem(item, RefreshOptions(), cancellationToken).ConfigureAwait(false);
     }
 
     private static string SubtitleNameWithLanguage(string videoPath, string subtitlePath, string code)
@@ -341,7 +373,10 @@ public class LanguageFixer
         return item is not null && string.Equals(item.Path, issue.Path, StringComparison.Ordinal) ? item : null;
     }
 
-    private List<UntaggedTrack> Untagged(BaseItem item)
+    /// <summary>The audio and subtitle tracks of a title that have no language.</summary>
+    /// <param name="item">The title.</param>
+    /// <returns>The tracks.</returns>
+    public List<UntaggedTrack> UntaggedTracks(BaseItem item)
     {
         var streams = item.GetMediaStreams();
         var list = new List<UntaggedTrack>();
@@ -373,8 +408,12 @@ public class LanguageFixer
         return list;
     }
 
-    // Position of a stream among the embedded streams of its type (0-based), as mkvpropedit and ffmpeg count them.
-    private static int Position(BaseItem item, int index, MediaStreamType type)
+    /// <summary>Position of a stream among the embedded streams of its type (0-based).</summary>
+    /// <param name="item">The title.</param>
+    /// <param name="index">Jellyfin's stream index.</param>
+    /// <param name="type">Audio or subtitle.</param>
+    /// <returns>The position, or -1.</returns>
+    public static int Position(BaseItem item, int index, MediaStreamType type)
     {
         return item.GetMediaStreams().Where(s => s.Type == type && !s.IsExternal).OrderBy(s => s.Index).ToList().FindIndex(s => s.Index == index);
     }
@@ -519,15 +558,16 @@ public class LanguageFixer
         }
     }
 
+    private MetadataRefreshOptions RefreshOptions() => new(new DirectoryService(_fileSystem))
+    {
+        MetadataRefreshMode = MetadataRefreshMode.FullRefresh,
+        ImageRefreshMode = MetadataRefreshMode.ValidationOnly,
+        ReplaceAllMetadata = false,
+        ReplaceAllImages = false
+    };
+
     private void Refresh(BaseItem item)
     {
-        var options = new MetadataRefreshOptions(new DirectoryService(_fileSystem))
-        {
-            MetadataRefreshMode = MetadataRefreshMode.FullRefresh,
-            ImageRefreshMode = MetadataRefreshMode.ValidationOnly,
-            ReplaceAllMetadata = false,
-            ReplaceAllImages = false
-        };
-        _providers.QueueRefresh(item.Id, options, RefreshPriority.High);
+        _providers.QueueRefresh(item.Id, RefreshOptions(), RefreshPriority.High);
     }
 }

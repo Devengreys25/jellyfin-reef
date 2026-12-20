@@ -16,7 +16,7 @@ public class PluginConfiguration : BasePluginConfiguration
     public bool QuickUseFfprobe { get; set; } = true;
 
     /// <summary>Gets or sets the ffprobe time limit per file, in seconds.</summary>
-    public int FfprobeTimeoutSeconds { get; set; } = 30;
+    public int FfprobeTimeoutSeconds { get; set; } = 120;
 
     /// <summary>Gets or sets how far (in %) the real length may differ from the metadata before it is reported.</summary>
     public int DurationTolerancePercent { get; set; } = 10;
@@ -50,4 +50,16 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Gets or sets the lowest severity that triggers the webhook: "error", "warning" or "info".</summary>
     public string WebhookMinSeverity { get; set; } = "warning";
+
+    /// <summary>Gets or sets the kinds of problem fixed by themselves after each quick scan (only the safe fixes).</summary>
+    public string[] AutoFixKinds { get; set; } = System.Array.Empty<string>();
+
+    /// <summary>Gets or sets the language given to the only audio track of a file when it has none ("" = never guess).</summary>
+    public string DefaultAudioLanguage { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets a value indicating whether to keep the original (name.hc-backup) when a file is rewritten.</summary>
+    public bool FixKeepBackup { get; set; } = true;
+
+    /// <summary>Gets or sets the encoding of subtitles that aren't UTF-8: "auto", "windows-1252", "windows-1250", "windows-1251", "iso-8859-15"...</summary>
+    public string SubtitleFallbackEncoding { get; set; } = "auto";
 }

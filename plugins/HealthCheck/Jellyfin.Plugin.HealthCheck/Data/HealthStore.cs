@@ -330,6 +330,28 @@ public class HealthStore
         }
     }
 
+    /// <summary>All the problems of one file, ignored ones too.</summary>
+    /// <param name="path">The file.</param>
+    /// <returns>The problems.</returns>
+    public List<Issue> IssuesForPath(string path)
+    {
+        lock (_lock)
+        {
+            using var db = Open();
+            using var cmd = db.CreateCommand();
+            cmd.CommandText = "SELECT id, path, sub, item_id, name, library, library_id, kind, severity, detail, mode, first_seen, last_seen, ignored FROM issues WHERE path = $p ORDER BY CASE severity WHEN 'error' THEN 0 WHEN 'warning' THEN 1 ELSE 2 END";
+            cmd.Parameters.AddWithValue("$p", path);
+            var list = new List<Issue>();
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+            {
+                list.Add(ReadIssue(r));
+            }
+
+            return list;
+        }
+    }
+
     /// <summary>Removes a problem that was fixed.</summary>
     /// <param name="id">The problem.</param>
     public void DeleteIssue(long id)

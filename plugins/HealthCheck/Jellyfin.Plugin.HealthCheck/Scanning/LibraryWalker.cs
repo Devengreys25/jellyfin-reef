@@ -72,6 +72,36 @@ public class LibraryWalker
         return result;
     }
 
+    /// <summary>One title as a file to check, with its library.</summary>
+    /// <param name="item">The title.</param>
+    /// <returns>The file, or null if it has no local path.</returns>
+    public MediaFile? ForItem(BaseItem item)
+    {
+        if (string.IsNullOrEmpty(item.Path) || item.Path.Contains("://", StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var folder = _library.GetCollectionFolders(item).FirstOrDefault();
+        return new MediaFile(item, item.Path, folder?.Name ?? string.Empty, folder?.Id ?? Guid.Empty);
+    }
+
+    /// <summary>Video titles whose name contains the text, for the single check.</summary>
+    /// <param name="text">What to look for.</param>
+    /// <param name="limit">At most this many.</param>
+    /// <returns>Matching titles.</returns>
+    public List<BaseItem> Search(string text, int limit)
+    {
+        return _library.GetItemList(new InternalItemsQuery
+        {
+            SearchTerm = text,
+            IncludeItemTypes = new[] { BaseItemKind.Movie, BaseItemKind.Episode, BaseItemKind.MusicVideo, BaseItemKind.Video },
+            IsVirtualItem = false,
+            Recursive = true,
+            Limit = limit
+        }).Where(i => !string.IsNullOrEmpty(i.Path)).ToList();
+    }
+
     /// <summary>The libraries of the server (id to name), to choose which to skip.</summary>
     /// <returns>The libraries.</returns>
     public List<KeyValuePair<string, string>> Libraries()

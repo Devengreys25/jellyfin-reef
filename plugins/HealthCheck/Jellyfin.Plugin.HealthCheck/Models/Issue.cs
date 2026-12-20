@@ -64,6 +64,9 @@ public static class IssueKind
 
     /// <summary>The deep check didn't finish in time.</summary>
     public const string DeepTimeout = "deep_timeout";
+
+    /// <summary>ffprobe didn't answer in time (often a very large file or a slow disk).</summary>
+    public const string ProbeTimeout = "probe_timeout";
 }
 
 /// <summary>A problem found in a file.</summary>

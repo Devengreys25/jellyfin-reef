@@ -38,8 +38,10 @@ public class QuickChecker
     /// <param name="previous">What was remembered about it, or null.</param>
     /// <param name="config">Settings.</param>
     /// <param name="cancellationToken">Cancellation.</param>
+    /// <param name="forceProbe">Run ffprobe even if the file didn't change (single check, after a fix).</param>
+    /// <param name="probeTimeout">ffprobe time limit instead of the one in the settings.</param>
     /// <returns>The problems and the updated state (null if the file is missing).</returns>
-    public async Task<(List<Issue> Issues, FileState? State)> CheckAsync(MediaFile file, FileState? previous, PluginConfiguration config, CancellationToken cancellationToken)
+    public async Task<(List<Issue> Issues, FileState? State)> CheckAsync(MediaFile file, FileState? previous, PluginConfiguration config, CancellationToken cancellationToken, bool forceProbe = false, TimeSpan? probeTimeout = null)
     {
         var issues = new List<Issue>();
         var info = new FileInfo(file.Path);
@@ -58,9 +60,9 @@ public class QuickChecker
 
         // ffprobe only for new or changed files; otherwise reuse what it said last time.
         var changed = previous is null || previous.Size != state.Size || previous.MTime != state.MTime || previous.ProbeOk is null;
-        if (changed && config.QuickUseFfprobe)
+        if ((changed && config.QuickUseFfprobe) || forceProbe)
         {
-            await ProbeAsync(state, config, cancellationToken).ConfigureAwait(false);
+            await ProbeAsync(state, probeTimeout ?? TimeSpan.FromSeconds(Math.Clamp(config.FfprobeTimeoutSeconds, 5, 1800)), cancellationToken).ConfigureAwait(false);
         }
         else if (previous is not null)
         {
@@ -68,6 +70,12 @@ public class QuickChecker
             state.ProbeDuration = previous.ProbeDuration;
             state.ProbeError = previous.ProbeError;
             state.ProbeAudio = previous.ProbeAudio;
+        }
+
+        if (state.ProbeOk == false && state.ProbeError == ProbeTimedOut)
+        {
+            issues.Add(Make(file, IssueKind.ProbeTimeout, Severity.Warning, string.Empty));
+            return (issues, state);
         }
 
         if (state.ProbeOk == false)
@@ -250,18 +258,21 @@ public class QuickChecker
         return item.ProductionYear is int y ? (item.Name ?? string.Empty) + " (" + y.ToString(CultureInfo.InvariantCulture) + ")" : item.Name ?? string.Empty;
     }
 
-    private async Task ProbeAsync(FileState state, PluginConfiguration config, CancellationToken cancellationToken)
+    /// <summary>What the state says when ffprobe ran out of time.</summary>
+    public const string ProbeTimedOut = "ffprobe timed out";
+
+    private async Task ProbeAsync(FileState state, TimeSpan timeout, CancellationToken cancellationToken)
     {
         var result = await _tools.RunAsync(
             _tools.FfprobePath,
             new[] { "-v", "error", "-show_entries", "format=duration:stream=codec_type", "-of", "json", state.Path },
-            TimeSpan.FromSeconds(Math.Clamp(config.FfprobeTimeoutSeconds, 5, 600)),
+            timeout,
             cancellationToken).ConfigureAwait(false);
 
         if (result.TimedOut)
         {
             state.ProbeOk = false;
-            state.ProbeError = "ffprobe timed out";
+            state.ProbeError = ProbeTimedOut;
             return;
         }
 
