@@ -3,6 +3,14 @@
     "guid": "de0d1472-fc09-4d48-b424-332b0ed67fe9",
     "versions": [
       {
+        "version": "1.0.3.0",
+        "changelog": "- Se hai cambiato le impostazioni senza salvarle, all'avvio di un controllo il plugin chiede: «Salva e avvia», «Avvia senza salvare» o «Annulla».\nIf you changed the settings without saving, starting a scan asks: \"Save and start\", \"Start without saving\" or \"Cancel\".\n- Lista più compatta: «Una riga per titolo» raggruppa i problemi dello stesso file, la tabella è divisa in pagine (25/50/100/250 righe) e «Nascondi \"Da sistemare\"» toglie le tracce senza lingua dalla vista. Le scelte restano memorizzate.\nA more compact list: \"One row per title\" groups the problems of the same file, the table is split into pages (25/50/100/250 rows) and \"Hide 'To tidy up'\" takes tracks without language out of view. The choices are remembered.\n- «Esporta la lista (CSV)» scarica i problemi mostrati (con filtri e ricerca), pronti per Excel.\n\"Export the list (CSV)\" downloads the problems shown (with filters and search), ready for Excel.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-plugin-healthcheck/releases/download/v1.0.3/healthcheck_1.0.3.0.zip",
+        "checksum": "8a5227e3226793a8883afffc82b0267f",
+        "timestamp": "2026-12-20T10:07:51Z"
+      },
+      {
         "version": "1.0.2.0",
         "changelog": "- Tasto «Ferma il controllo» sempre visibile accanto ai pulsanti di avvio.\nA \"Stop the scan\" button always next to the start buttons.\n- Tracce senza lingua: «Scegli la lingua» apre una finestra con ogni traccia (codec, canali, titolo) e un elenco delle lingue, con «Imposta tutte a». I sottotitoli esterni vengono rinominati (Film.ita.srt); i file MKV vengono modificati all'istante con mkvpropedit se il server lo ha; altrimenti il file viene riscritto con ffmpeg senza ricodificare, passando da una copia temporanea controllata prima di sostituire l'originale. Poi Jellyfin rilegge il titolo.\nTracks without a language: \"Choose language\" opens a window with each track (codec, channels, title) and a language list, with \"Set all to\". Separate subtitles are renamed (Film.ita.srt); MKV files are edited instantly with mkvpropedit when the server has it; otherwise the file is rewritten with ffmpeg without re-encoding, through a temporary copy checked before it replaces the original. Then Jellyfin re-reads the title.\n- Anche i sottotitoli esterni senza lingua vengono segnalati.\nSeparate subtitles without a language are reported too.",
         "targetAbi": "12.0.0.0",
