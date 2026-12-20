@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.10
+
+- Filtro «Libreria»: mostra tutte le librerie controllate, ognuna con il numero di problemi (anche 0), non solo quelle con problemi.
+  "Library" filter: lists every checked library, each with its number of problems (0 too), not only those with problems.
+- Ogni file viene assegnato alla libreria in base alle cartelle della libreria: prima alcuni episodi potevano finire sotto un'altra libreria (per esempio Movies invece di Shows). Si sistema al prossimo controllo veloce.
+  Each file is assigned to its library from the library's folders: before, some episodes could end up under another library (e.g. Movies instead of Shows). It sorts itself out at the next quick scan.
+
 ## 1.0.9
 
 - **Frequenza del controllo veloce:** ogni giorno, ogni settimana (domenica), ogni mese (la prima domenica) o mai, all'ora che scegli. Il plugin aggiorna da solo l'attività pianificata di Jellyfin; i pulsanti «Avvia» funzionano sempre.

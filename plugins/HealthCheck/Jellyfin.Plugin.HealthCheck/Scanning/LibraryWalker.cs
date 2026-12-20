@@ -41,6 +41,7 @@ public class LibraryWalker
             Recursive = true
         });
 
+        var locations = Locations();
         var libraries = new Dictionary<Guid, (string Name, Guid Id)>();
         var result = new List<MediaFile>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -53,12 +54,20 @@ public class LibraryWalker
                 continue;
             }
 
-            var parent = item.GetTopParent()?.Id ?? Guid.Empty;
-            if (!libraries.TryGetValue(parent, out var lib))
+            // The library whose folder contains the file; otherwise ask Jellyfin (cached by parent folder).
+            var lib = ByLocation(locations, path);
+            if (lib.Id == Guid.Empty)
             {
-                var folder = _library.GetCollectionFolders(item).FirstOrDefault();
-                lib = folder is null ? (string.Empty, Guid.Empty) : (folder.Name ?? string.Empty, folder.Id);
-                libraries[parent] = lib;
+                var parent = item.ParentId;
+                if (parent == Guid.Empty || !libraries.TryGetValue(parent, out lib))
+                {
+                    var folder = _library.GetCollectionFolders(item).FirstOrDefault();
+                    lib = folder is null ? (string.Empty, Guid.Empty) : (folder.Name ?? string.Empty, folder.Id);
+                    if (parent != Guid.Empty)
+                    {
+                        libraries[parent] = lib;
+                    }
+                }
             }
 
             if (skip.Contains(lib.Id.ToString("N")))
@@ -82,8 +91,55 @@ public class LibraryWalker
             return null;
         }
 
-        var folder = _library.GetCollectionFolders(item).FirstOrDefault();
-        return new MediaFile(item, item.Path, folder?.Name ?? string.Empty, folder?.Id ?? Guid.Empty);
+        var lib = ByLocation(Locations(), item.Path);
+        if (lib.Id == Guid.Empty)
+        {
+            var folder = _library.GetCollectionFolders(item).FirstOrDefault();
+            lib = folder is null ? (string.Empty, Guid.Empty) : (folder.Name ?? string.Empty, folder.Id);
+        }
+
+        return new MediaFile(item, item.Path, lib.Name, lib.Id);
+    }
+
+    // Every folder of every library, longest first, so the most specific one wins.
+    private List<(string Path, string Name, Guid Id)> Locations()
+    {
+        var list = new List<(string Path, string Name, Guid Id)>();
+        foreach (var v in _library.GetVirtualFolders())
+        {
+            if (!Guid.TryParse(v.ItemId, out var id))
+            {
+                continue;
+            }
+
+            foreach (var loc in v.Locations ?? Array.Empty<string>())
+            {
+                if (!string.IsNullOrWhiteSpace(loc))
+                {
+                    list.Add((loc.TrimEnd('/', '\\'), v.Name ?? string.Empty, id));
+                }
+            }
+        }
+
+        return list.OrderByDescending(l => l.Path.Length).ToList();
+    }
+
+    private static (string Name, Guid Id) ByLocation(List<(string Path, string Name, Guid Id)> locations, string path)
+    {
+        foreach (var l in locations)
+        {
+            if (path.Length > l.Path.Length && path.StartsWith(l.Path, StringComparison.Ordinal) && (path[l.Path.Length] == '/' || path[l.Path.Length] == '\\'))
+            {
+                return (l.Name, l.Id);
+            }
+
+            if (string.Equals(path, l.Path, StringComparison.Ordinal))
+            {
+                return (l.Name, l.Id);
+            }
+        }
+
+        return (string.Empty, Guid.Empty);
     }
 
     /// <summary>Video titles whose name contains the text, for the single check.</summary>

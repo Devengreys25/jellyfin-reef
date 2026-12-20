@@ -871,13 +871,22 @@
                 page.querySelectorAll('.hc-multi.open').forEach(function (x) { x.classList.remove('open'); });
             });
 
+            function libKey(x) { return String(x || '').replace(/-/g, '').toLowerCase(); }
             function fillLibraryFilter() {
                 var sel = page.querySelector('#hcFLibrary'), cur = sel.value;
-                var excl = ((config && config.ExcludedLibraries) || []).map(function (x) { return String(x).replace(/-/g, '').toLowerCase(); });
-                var libs = ((summary && summary.LibrariesWithIssues) || []).filter(function (l) { return excl.indexOf(String(l.Id).replace(/-/g, '').toLowerCase()) < 0; });
+                var excl = ((config && config.ExcludedLibraries) || []).map(libKey);
+                var counts = {};
+                issues.forEach(function (i) { if (!i.Ignored) { var k = libKey(i.LibraryId); counts[k] = (counts[k] || 0) + 1; } });
+                var libs = [], seen = {};
+                ((summary && summary.Libraries) || []).concat((summary && summary.LibrariesWithIssues) || []).forEach(function (l) {
+                    var k = libKey(l.Id);
+                    if (seen[k] || excl.indexOf(k) >= 0 || (!l.Name && !counts[k])) return;
+                    seen[k] = true;
+                    libs.push({ id: k, name: l.Name || '?' });
+                });
                 sel.innerHTML = '<option value="">' + esc(t('allLibraries')) + '</option>' +
-                    libs.map(function (l) { return '<option value="' + esc(l.Id) + '">' + esc(l.Name) + '</option>'; }).join('');
-                sel.value = cur;
+                    libs.map(function (l) { return '<option value="' + esc(l.id) + '">' + esc(l.name) + ' (' + (counts[l.id] || 0) + ')</option>'; }).join('');
+                sel.value = libs.some(function (l) { return l.id === cur; }) ? cur : '';
             }
             function runText(r) {
                 if (!r) return t('never');
@@ -904,12 +913,13 @@
             function store(k, v) { try { if (v === undefined) return localStorage.getItem('healthcheck.' + k); localStorage.setItem('healthcheck.' + k, v); } catch (e) { return null; } return null; }
             function visibleIssues(keepInfo) {
                 var q = (page.querySelector('#hcFSearch').value || '').toLowerCase();
-                var sevOn = anySel(sevSel), kindOn = anySel(kindSel);
+                var sevOn = anySel(sevSel), kindOn = anySel(kindSel), libOn = page.querySelector('#hcFLibrary').value;
                 var onlyTodo = page.querySelector('#hcFTodo').checked;
                 var hideInfo = !keepInfo && !onlyTodo && page.querySelector('#hcFHideInfo').checked && !sevSel.info && !kindSel.no_language;
                 var excl = ((config && config.ExcludedLibraries) || []).map(function (x) { return String(x).replace(/-/g, '').toLowerCase(); });
                 return issues.filter(function (i) {
                     if (excl.length && excl.indexOf(String(i.LibraryId || '').replace(/-/g, '').toLowerCase()) >= 0) return false;
+                    if (libOn && libKey(i.LibraryId) !== libOn) return false;
                     if (sevOn && !sevSel[i.Severity]) return false;
                     if (kindOn && !kindSel[i.Kind]) return false;
                     if (onlyTodo && !i.Todo) return false;
@@ -1026,11 +1036,10 @@
             }
             function loadIssues() {
                 var p = [];
-                var lib = page.querySelector('#hcFLibrary').value;
-                if (lib) p.push('library=' + encodeURIComponent(lib));
+
                 if (page.querySelector('#hcFIgnored').checked) p.push('ignored=true');
                 p.push('limit=10000');
-                return api('Issues' + (p.length ? '?' + p.join('&') : '')).then(function (list) { issues = list || []; renderRows(); });
+                return api('Issues' + (p.length ? '?' + p.join('&') : '')).then(function (list) { issues = list || []; fillLibraryFilter(); renderRows(); });
             }
             function refresh() {
                 Dashboard.showLoadingMsg();
@@ -1462,7 +1471,8 @@
             setupMulti('hcFSeverity', SEVS, sevSel, sevLabel);
             setupMulti('hcFKind', KINDS, kindSel, kindLabel);
             fillKinds();
-            ['#hcFLibrary', '#hcFIgnored'].forEach(function (s) { page.querySelector(s).addEventListener('change', function () { pageNo = 0; loadIssues(); }); });
+            page.querySelector('#hcFLibrary').addEventListener('change', function () { pageNo = 0; renderRows(); });
+            ['#hcFIgnored'].forEach(function (s) { page.querySelector(s).addEventListener('change', function () { pageNo = 0; loadIssues(); }); });
             page.querySelector('#hcFSearch').addEventListener('input', function () { pageNo = 0; renderRows(); });
             page.querySelector('#hcFHideInfo').addEventListener('change', function () { store('hideInfo', this.checked ? '1' : '0'); pageNo = 0; renderRows(); });
             page.querySelector('#hcFGroup').addEventListener('change', function () { store('group', this.checked ? '1' : '0'); pageNo = 0; renderRows(); });
