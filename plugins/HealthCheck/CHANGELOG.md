@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.5
+
+- «Ricomincia da zero» azzera risultati, conteggi, storico e memoria dei file già controllati, così i controlli ripartono da capo (con l'opzione di mantenere i problemi ignorati e di avviare subito il controllo veloce). Non si può usare mentre un controllo è in corso.
+  "Start over" clears results, counts, history and the memory of files already checked, so the scans start again from the beginning (with the option to keep ignored problems and start the quick scan at once). It can't be used while a scan is running.
+
 ## 1.0.4
 
 - In «Problemi trovati» i filtri Gravità e Problema permettono di spuntare più voci insieme (per esempio Errori + Avvisi, oppure più tipi di problema); «Mostra tutti» azzera la scelta, che resta memorizzata.

@@ -101,6 +101,7 @@
                 <button is="emby-button" type="button" class="raised button-submit" id="hcRunQuick"><span data-hc="runQuick"></span></button>
                 <button is="emby-button" type="button" class="raised" id="hcRunDeep"><span data-hc="runDeep"></span></button>
                 <button is="emby-button" type="button" class="raised" id="hcStopTop" disabled><span data-hc="stopScan"></span></button>
+                <button is="emby-button" type="button" class="raised" id="hcReset"><span data-hc="resetBtn"></span></button>
                 <button is="emby-button" type="button" class="raised" id="hcRefresh"><span data-hc="refresh"></span></button>
             </div>
 
@@ -168,6 +169,22 @@
                     <button is="emby-button" type="button" class="raised" id="hcNext">›</button>
                     <label class="hc-small" for="hcPerPage" data-hc="perPage"></label>
                     <select id="hcPerPage"><option>25</option><option selected>50</option><option>100</option><option>250</option></select>
+                </div>
+            </div>
+            <div class="hc-modal" id="hcResetAsk">
+                <div class="hc-dialog" role="dialog" aria-modal="true">
+                    <h3 data-hc="resetTitle"></h3>
+                    <p data-hc="resetText"></p>
+                    <div class="checkboxContainer">
+                        <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="hcResetKeep" checked><span data-hc="resetKeep"></span></label>
+                    </div>
+                    <div class="checkboxContainer">
+                        <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="hcResetStart" checked><span data-hc="resetStart"></span></label>
+                    </div>
+                    <div class="hc-ask-buttons">
+                        <button is="emby-button" type="button" class="raised" id="hcResetCancel"><span data-hc="cancel"></span></button>
+                        <button is="emby-button" type="button" class="raised button-submit" id="hcResetGo"><span data-hc="resetGo"></span></button>
+                    </div>
                 </div>
             </div>
             <div class="hc-modal" id="hcAsk">
@@ -295,6 +312,10 @@
                     intro: 'Trova i file video rotti, incompleti o etichettati male. Il controllo veloce gira ogni notte; quello profondo lo avvii tu, oppure lo pianifichi in Pannello di controllo \u2192 Attivit\u00e0 pianificate.',
                     errors: 'errori', warnings: 'avvisi', infos: 'da sistemare', files: 'file controllati',
                     runQuick: 'Avvia il controllo veloce', runDeep: 'Avvia il controllo profondo', refresh: 'Aggiorna',
+                    resetBtn: 'Ricomincia da zero', resetTitle: 'Ricominciare i controlli da zero?',
+                    resetText: 'Cancella tutti i risultati, i conteggi, lo storico delle esecuzioni e la memoria dei file gi\u00e0 controllati: il controllo veloce rilegger\u00e0 ogni file con ffprobe e quello profondo ridecodificher\u00e0 tutto da capo. I tuoi file non vengono toccati.',
+                    resetKeep: 'Mantieni i problemi che hai ignorato (se ritrovati restano ignorati)', resetStart: 'Avvia subito il controllo veloce',
+                    resetGo: 'Azzera', resetDone: 'Azzerato.', resetBusy: 'C\u2019\u00e8 un controllo in corso: fermalo prima di azzerare.',
                     multiAll: 'Tutti', multiNone: 'Nessuno', multiN: '{n} selezionati', multiClear: 'Mostra tutti',
                     hideInfo: 'Nascondi \u00abDa sistemare\u00bb', groupByTitle: 'Una riga per titolo', exportCsv: 'Esporta la lista (CSV)', perPage: 'Righe per pagina',
                     pageOf: 'Pagina {p} di {n}', countGrouped: '{n} problemi in {t} titoli', countHidden: '{h} \u00abda sistemare\u00bb nascosti',
@@ -362,6 +383,10 @@
                     intro: 'Finds video files that are broken, incomplete or badly tagged. The quick scan runs every night; the deep scan runs when you start it, or schedule it in Dashboard \u2192 Scheduled tasks.',
                     errors: 'errors', warnings: 'warnings', infos: 'to tidy up', files: 'files checked',
                     runQuick: 'Run the quick scan', runDeep: 'Run the deep scan', refresh: 'Refresh',
+                    resetBtn: 'Start over', resetTitle: 'Start the checks over from zero?',
+                    resetText: 'Clears every result, count, run history and the memory of files already checked: the quick scan will read every file again with ffprobe and the deep scan will decode everything again. Your files aren\u2019t touched.',
+                    resetKeep: 'Keep the problems you ignored (if found again they stay ignored)', resetStart: 'Start the quick scan right away',
+                    resetGo: 'Reset', resetDone: 'Reset done.', resetBusy: 'A scan is running: stop it before resetting.',
                     multiAll: 'All', multiNone: 'None', multiN: '{n} selected', multiClear: 'Show all',
                     hideInfo: 'Hide "To tidy up"', groupByTitle: 'One row per title', exportCsv: 'Export the list (CSV)', perPage: 'Rows per page',
                     pageOf: 'Page {p} of {n}', countGrouped: '{n} problems in {t} titles', countHidden: '{h} "to tidy up" hidden',
@@ -708,6 +733,7 @@
                 page.querySelector('#hcRunQuick').disabled = running;
                 page.querySelector('#hcRunDeep').disabled = running;
                 page.querySelector('#hcStopTop').disabled = !running;
+                page.querySelector('#hcReset').disabled = running;
                 if (!running) return false;
                 box.setAttribute('data-mode', mode);
                 var stopping = st.Quick === 'stopping' || st.Deep === 'stopping';
@@ -894,6 +920,22 @@
             });
             page.querySelector('#hcStop').addEventListener('click', stopScan);
             page.querySelector('#hcStopTop').addEventListener('click', stopScan);
+            page.querySelector('#hcReset').addEventListener('click', function () { page.querySelector('#hcResetAsk').classList.add('on'); });
+            page.querySelector('#hcResetCancel').addEventListener('click', function () { page.querySelector('#hcResetAsk').classList.remove('on'); });
+            page.querySelector('#hcResetAsk').addEventListener('click', function (e) { if (e.target.id === 'hcResetAsk') page.querySelector('#hcResetAsk').classList.remove('on'); });
+            page.querySelector('#hcResetGo').addEventListener('click', function () {
+                var keep = page.querySelector('#hcResetKeep').checked, go = page.querySelector('#hcResetStart').checked;
+                page.querySelector('#hcResetAsk').classList.remove('on');
+                Dashboard.showLoadingMsg();
+                ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('HealthCheck/Reset?keepIgnored=' + keep) }).then(function () {
+                    Dashboard.hideLoadingMsg();
+                    pageNo = 0;
+                    refresh().then(function () { if (go) askThenStart('quick'); else Dashboard.alert(t('resetDone')); });
+                }, function () {
+                    Dashboard.hideLoadingMsg();
+                    Dashboard.alert(t('resetBusy'));
+                });
+            });
             page.querySelector('#hcLangCancel').addEventListener('click', closeLanguage);
             page.querySelector('#hcModal').addEventListener('click', function (e) { if (e.target.id === 'hcModal') closeLanguage(); });
             page.querySelector('#hcLangApply').addEventListener('click', applyLanguage);

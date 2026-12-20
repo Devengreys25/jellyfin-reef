@@ -46,6 +46,27 @@ public class ScanCoordinator
     /// <summary>Gets what the running scan is doing right now, or null when none is running.</summary>
     public LiveStatus? Live => _live;
 
+    /// <summary>Forgets every check, unless a scan is running.</summary>
+    /// <param name="keepIgnored">Keep the ignored problems.</param>
+    /// <returns>False when a scan is running.</returns>
+    public bool Reset(bool keepIgnored)
+    {
+        if (!_gate.Wait(0))
+        {
+            return false;
+        }
+
+        try
+        {
+            _store.Reset(keepIgnored);
+            return true;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
     private static PluginConfiguration Config => Plugin.Instance?.Configuration ?? new PluginConfiguration();
 
     /// <summary>The quick scan of every file.</summary>

@@ -108,6 +108,21 @@ public class HealthCheckController : ControllerBase
         return NoContent();
     }
 
+    /// <summary>Forgets every check and every count, so the scans start again from zero.</summary>
+    /// <param name="keepIgnored">Keep the problems marked as ignored.</param>
+    /// <returns>No content, or 409 while a scan is running.</returns>
+    [HttpPost("Reset")]
+    public ActionResult Reset([FromQuery] bool keepIgnored = true)
+    {
+        var running = _tasks.ScheduledTasks.Any(w => (w.ScheduledTask.Key == "HealthCheckQuick" || w.ScheduledTask.Key == "HealthCheckDeep") && w.State != TaskState.Idle);
+        if (running || !_scans.Reset(keepIgnored))
+        {
+            return Conflict();
+        }
+
+        return NoContent();
+    }
+
     /// <summary>Stops a running scan; what was checked so far is kept.</summary>
     /// <param name="mode">quick or deep.</param>
     /// <returns>No content.</returns>

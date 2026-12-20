@@ -199,6 +199,33 @@ public class HealthStore
     /// <returns>How many files were forgotten.</returns>
     public int Prune(ISet<string> stillThere)
     {
+        return PruneCore(stillThere);
+    }
+
+    /// <summary>Forgets every check, so the next scans start from zero.</summary>
+    /// <param name="keepIgnored">Keep the problems marked as ignored, so they stay ignored if found again.</param>
+    public void Reset(bool keepIgnored)
+    {
+        lock (_lock)
+        {
+            using var db = Open();
+            using var tx = db.BeginTransaction();
+            foreach (var sql in new[] { "DELETE FROM files", "DELETE FROM runs", keepIgnored ? "DELETE FROM issues WHERE ignored = 0" : "DELETE FROM issues" })
+            {
+                using var cmd = db.CreateCommand();
+                cmd.Transaction = tx;
+                cmd.CommandText = sql;
+                cmd.ExecuteNonQuery();
+            }
+
+            tx.Commit();
+        }
+
+        _logger.LogInformation("Health Check: all checks reset (ignored problems kept: {Keep})", keepIgnored);
+    }
+
+    private int PruneCore(ISet<string> stillThere)
+    {
         lock (_lock)
         {
             using var db = Open();
