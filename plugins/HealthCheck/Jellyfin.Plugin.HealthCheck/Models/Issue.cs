@@ -131,6 +131,15 @@ public class Issue
 
     /// <summary>Gets or sets a value indicating whether an administrator chose to ignore it.</summary>
     public bool Ignored { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether it's on the to-do list.</summary>
+    public bool Todo { get; set; }
+
+    /// <summary>Gets or sets the note written for it.</summary>
+    public string Note { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets when it was put on the to-do list.</summary>
+    public DateTime? TodoAt { get; set; }
 }
 
 /// <summary>What is remembered about a file between runs.</summary>

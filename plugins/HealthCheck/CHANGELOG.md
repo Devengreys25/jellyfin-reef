@@ -4,6 +4,8 @@
 
 - Quando una correzione non ha il permesso di scrivere, il messaggio dice quale utente del server e quale cartella, e lo stesso finisce nel log di Jellyfin.
   When a fix isn't allowed to write, the message says which server user and which folder, and the same goes to Jellyfin's log.
+- **Da fare:** «📌 Da fare» su ogni problema lo mette in una lista che resta tra un controllo e l'altro, con una nota facoltativa; la casella «📌 da fare» in alto (o «Solo i da fare») mostra solo quelli, e «Metti i mostrati nei da fare» aggiunge in un colpo quelli filtrati. Escono dalla lista quando il problema sparisce. Anche nell'esportazione CSV.
+  **To do:** "📌 To do" on each problem puts it on a list that stays between scans, with an optional note; the "📌 to do" box at the top (or "Only to-dos") shows just those, and "Put the shown ones on the to-do list" adds the filtered ones at once. They leave the list when the problem goes away. Also in the CSV export.
 
 ## 1.0.7
 

@@ -326,6 +326,20 @@ public class HealthCheckController : ControllerBase
         _ => BadRequest()
     };
 
+    /// <summary>Puts problems on the to-do list or takes them off, with an optional note.</summary>
+    /// <param name="request">Which problems, on or off, and the note.</param>
+    /// <returns>How many changed.</returns>
+    [HttpPost("Todo")]
+    public ActionResult<int> Todo([FromBody] TodoRequest request)
+    {
+        if (request?.Ids is null || request.Ids.Count == 0)
+        {
+            return BadRequest();
+        }
+
+        return _store.SetTodo(request.Ids.Distinct().Take(10000), request.Todo, request.Note);
+    }
+
     /// <summary>Ignores a problem (or brings it back).</summary>
     /// <param name="id">The problem.</param>
     /// <param name="ignored">True to ignore.</param>
@@ -377,4 +391,17 @@ public class FixRequest
 
     /// <summary>Gets or sets the new ffprobe time limit in minutes for ffprobe timeouts (0 = up to 6 hours).</summary>
     public int ProbeMinutes { get; set; }
+}
+
+/// <summary>Problems to put on or take off the to-do list.</summary>
+public class TodoRequest
+{
+    /// <summary>Gets or sets the problems.</summary>
+    public List<long> Ids { get; set; } = new();
+
+    /// <summary>Gets or sets a value indicating whether they go on the list (true) or off it (false).</summary>
+    public bool Todo { get; set; } = true;
+
+    /// <summary>Gets or sets the note, or null to keep the current one.</summary>
+    public string? Note { get; set; }
 }

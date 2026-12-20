@@ -95,6 +95,12 @@
         #HealthCheckConfigPage .hc-kinds label { display: flex; gap: 10px; align-items: center; padding: 6px 0; }
         #HealthCheckConfigPage .hc-kinds input { width: 18px; height: 18px; flex: 0 0 18px; accent-color: #00a4dc; }
         #HealthCheckConfigPage .hc-kinds .hc-dot { flex: 0 0 9px; }
+        #HealthCheckConfigPage .hc-todo-card { cursor: pointer; }
+        #HealthCheckConfigPage .hc-todo-card b { color: #c9a7ff; }
+        #HealthCheckConfigPage .hc-todo-card.on { outline: 2px solid #c9a7ff; }
+        #HealthCheckConfigPage .hc-pin { color: #c9a7ff; margin-right: 4px; }
+        #HealthCheckConfigPage .hc-note-text { font-style: italic; color: #d9c6ff; font-size: 13px; margin-top: 3px; white-space: pre-wrap; }
+        #HealthCheckConfigPage .hc-dialog textarea { width: 100%; min-height: 110px; box-sizing: border-box; padding: 8px; border-radius: 6px; background: #303030; color: inherit; border: 1px solid rgba(255,255,255,.15); font: inherit; }
         #HealthCheckConfigPage .hc-empty { padding: 24px 8px; opacity: .7; }
     </style>
     <div data-role="content">
@@ -108,6 +114,7 @@
                 <div class="hc-card error"><b id="hcErrors">–</b><span data-hc="errors"></span></div>
                 <div class="hc-card warning"><b id="hcWarnings">–</b><span data-hc="warnings"></span></div>
                 <div class="hc-card info"><b id="hcInfos">–</b><span data-hc="infos"></span></div>
+                <div class="hc-card hc-todo-card" id="hcTodoCard" role="button" tabindex="0"><b id="hcTodos">–</b><span data-hc="todos"></span></div>
                 <div class="hc-card"><b id="hcFiles">–</b><span data-hc="files"></span></div>
             </div>
             <div class="hc-runs" id="hcRuns"></div>
@@ -198,12 +205,19 @@
                 </div>
                 <div class="checkboxContainer">
                     <label class="emby-checkbox-label">
+                        <input is="emby-checkbox" type="checkbox" id="hcFTodo">
+                        <span data-hc="onlyTodo"></span>
+                    </label>
+                </div>
+                <div class="checkboxContainer">
+                    <label class="emby-checkbox-label">
                         <input is="emby-checkbox" type="checkbox" id="hcFIgnored">
                         <span data-hc="showIgnored"></span>
                     </label>
                 </div>
                 <button is="emby-button" type="button" class="raised" id="hcExport"><span data-hc="exportCsv"></span></button>
                 <button is="emby-button" type="button" class="raised" id="hcFixMany"><span data-hc="fixMany"></span></button>
+                <button is="emby-button" type="button" class="raised" id="hcTodoMany"><span data-hc="todoMany"></span></button>
             </div>
             <div class="hc-table-wrap">
                 <table class="hc">
@@ -250,6 +264,19 @@
                     <div class="hc-ask-buttons">
                         <button is="emby-button" type="button" class="raised" id="hcFixCancel"><span data-hc="cancel"></span></button>
                         <button is="emby-button" type="button" class="raised button-submit" id="hcFixGo"><span data-hc="fixGo"></span></button>
+                    </div>
+                </div>
+            </div>
+            <div class="hc-modal" id="hcNoteAsk">
+                <div class="hc-dialog" role="dialog" aria-modal="true">
+                    <h3 data-hc="todoTitle"></h3>
+                    <div class="hc-small" id="hcNoteItem"></div>
+                    <p class="hc-small" data-hc="todoHelp"></p>
+                    <textarea id="hcNoteText" maxlength="2000"></textarea>
+                    <div class="hc-ask-buttons">
+                        <button is="emby-button" type="button" class="raised" id="hcNoteRemove"><span data-hc="todoRemove"></span></button>
+                        <button is="emby-button" type="button" class="raised" id="hcNoteCancel"><span data-hc="cancel"></span></button>
+                        <button is="emby-button" type="button" class="raised button-submit" id="hcNoteSave"><span data-hc="todoSave"></span></button>
                     </div>
                 </div>
             </div>
@@ -513,13 +540,16 @@
                     oc_metadata_found: 'Metadati trovati.', oc_metadata_still: 'Manca ancora: {detail}.', oc_aac_added: 'Aggiunta la traccia AAC stereo.',
                     resetBtn: 'Ricomincia da zero', resetTitle: 'Ricominciare i controlli da zero?',
                     resetText: 'Cancella tutti i risultati, i conteggi, lo storico delle esecuzioni e la memoria dei file gi\u00e0 controllati: il controllo veloce rilegger\u00e0 ogni file con ffprobe e quello profondo ridecodificher\u00e0 tutto da capo. I tuoi file non vengono toccati.',
-                    resetKeep: 'Mantieni i problemi che hai ignorato (se ritrovati restano ignorati)', resetStart: 'Avvia subito il controllo veloce',
+                    resetKeep: 'Mantieni i problemi ignorati e quelli nei da fare (se ritrovati restano come li avevi lasciati)',
+                    todos: 'da fare', onlyTodo: 'Solo i da fare', todoMany: '\ud83d\udccc Metti i mostrati nei da fare', todoAdd: '\ud83d\udccc Da fare', todoEdit: 'Nota',
+                    todoTitle: 'Da fare', todoHelp: 'Resta nella lista finch\u00e9 non lo risolvi o non lo togli: anche dopo i controlli dei giorni successivi. Puoi scriverti una nota (cosa fare, dove trovare il file giusto\u2026).',
+                    todoSave: 'Salva', todoRemove: 'Togli dai da fare', todoAdded: 'Aggiunti {n} problemi ai da fare.', todoNone: 'Nessun problema da aggiungere con questi filtri.', todoSince: 'nei da fare dal {date}', resetStart: 'Avvia subito il controllo veloce',
                     resetGo: 'Azzera', resetDone: 'Azzerato.', resetBusy: 'C\u2019\u00e8 un controllo in corso: fermalo prima di azzerare.',
                     multiAll: 'Tutti', multiNone: 'Nessuno', multiN: '{n} selezionati', multiClear: 'Mostra tutti',
                     hideInfo: 'Nascondi \u00abDa sistemare\u00bb', groupByTitle: 'Una riga per titolo', exportCsv: 'Esporta la lista (CSV)', perPage: 'Righe per pagina',
                     pageOf: 'Pagina {p} di {n}', countGrouped: '{n} problemi in {t} titoli', countHidden: '{h} \u00abda sistemare\u00bb nascosti',
                     exportEmpty: 'Non c\u2019\u00e8 niente da esportare con questi filtri.',
-                    csvHead: 'Gravit\u00e0;Problema;Titolo;Libreria;Percorso;Sottotitolo;Dettagli;Controllo;Visto la prima volta;Visto l\u2019ultima volta;Ignorato',
+                    csvHead: 'Gravit\u00e0;Problema;Titolo;Libreria;Percorso;Sottotitolo;Dettagli;Controllo;Visto la prima volta;Visto l\u2019ultima volta;Ignorato;Da fare;Nota',
                     yes: 's\u00ec', no: 'no',
                     askTitle: 'Hai modifiche non salvate', askText: 'Hai cambiato le impostazioni ma non le hai salvate. Il controllo user\u00e0 quelle salvate: vuoi salvarle prima di partire?',
                     askSave: 'Salva e avvia', askNoSave: 'Avvia senza salvare',
@@ -650,13 +680,16 @@
                     oc_metadata_found: 'Metadata found.', oc_metadata_still: 'Still missing: {detail}.', oc_aac_added: 'Added the stereo AAC track.',
                     resetBtn: 'Start over', resetTitle: 'Start the checks over from zero?',
                     resetText: 'Clears every result, count, run history and the memory of files already checked: the quick scan will read every file again with ffprobe and the deep scan will decode everything again. Your files aren\u2019t touched.',
-                    resetKeep: 'Keep the problems you ignored (if found again they stay ignored)', resetStart: 'Start the quick scan right away',
+                    resetKeep: 'Keep ignored problems and those on the to-do list (if found again they stay as you left them)',
+                    todos: 'to do', onlyTodo: 'Only to-dos', todoMany: '\ud83d\udccc Put the shown ones on the to-do list', todoAdd: '\ud83d\udccc To do', todoEdit: 'Note',
+                    todoTitle: 'To do', todoHelp: 'It stays on the list until you fix it or take it off, also through the following days\u2019 scans. You can write yourself a note (what to do, where the right file is\u2026).',
+                    todoSave: 'Save', todoRemove: 'Take off the to-do list', todoAdded: 'Added {n} problems to the to-do list.', todoNone: 'No problems to add with these filters.', todoSince: 'to do since {date}', resetStart: 'Start the quick scan right away',
                     resetGo: 'Reset', resetDone: 'Reset done.', resetBusy: 'A scan is running: stop it before resetting.',
                     multiAll: 'All', multiNone: 'None', multiN: '{n} selected', multiClear: 'Show all',
                     hideInfo: 'Hide "To tidy up"', groupByTitle: 'One row per title', exportCsv: 'Export the list (CSV)', perPage: 'Rows per page',
                     pageOf: 'Page {p} of {n}', countGrouped: '{n} problems in {t} titles', countHidden: '{h} "to tidy up" hidden',
                     exportEmpty: 'Nothing to export with these filters.',
-                    csvHead: 'Severity,Problem,Title,Library,Path,Subtitle,Details,Check,First seen,Last seen,Ignored',
+                    csvHead: 'Severity,Problem,Title,Library,Path,Subtitle,Details,Check,First seen,Last seen,Ignored,To do,Note',
                     yes: 'yes', no: 'no',
                     askTitle: 'You have unsaved changes', askText: 'You changed the settings but didn\u2019t save them. The scan will use the saved ones: save them before starting?',
                     askSave: 'Save and start', askNoSave: 'Start without saving',
@@ -840,6 +873,8 @@
                 page.querySelector('#hcErrors').textContent = c.error || 0;
                 page.querySelector('#hcWarnings').textContent = c.warning || 0;
                 page.querySelector('#hcInfos').textContent = c.info || 0;
+                page.querySelector('#hcTodos').textContent = c.todo || 0;
+                page.querySelector('#hcTodoCard').classList.toggle('on', page.querySelector('#hcFTodo').checked);
                 page.querySelector('#hcFiles').textContent = c.files || 0;
                 page.querySelector('#hcRuns').innerHTML =
                     '<div>' + esc(t('lastQuick')) + ': ' + esc(runText(summary.Quick)) + '</div>' +
@@ -850,12 +885,14 @@
             function visibleIssues(keepInfo) {
                 var q = (page.querySelector('#hcFSearch').value || '').toLowerCase();
                 var sevOn = anySel(sevSel), kindOn = anySel(kindSel);
-                var hideInfo = !keepInfo && page.querySelector('#hcFHideInfo').checked && !sevSel.info && !kindSel.no_language;
+                var onlyTodo = page.querySelector('#hcFTodo').checked;
+                var hideInfo = !keepInfo && !onlyTodo && page.querySelector('#hcFHideInfo').checked && !sevSel.info && !kindSel.no_language;
                 var excl = ((config && config.ExcludedLibraries) || []).map(function (x) { return String(x).replace(/-/g, '').toLowerCase(); });
                 return issues.filter(function (i) {
                     if (excl.length && excl.indexOf(String(i.LibraryId || '').replace(/-/g, '').toLowerCase()) >= 0) return false;
                     if (sevOn && !sevSel[i.Severity]) return false;
                     if (kindOn && !kindSel[i.Kind]) return false;
+                    if (onlyTodo && !i.Todo) return false;
                     if (hideInfo && i.Severity === 'info') return false;
                     return !q || (i.Name || '').toLowerCase().indexOf(q) >= 0 || (i.Path || '').toLowerCase().indexOf(q) >= 0;
                 });
@@ -864,8 +901,11 @@
             function problemLinks(i) {
                 return (!i.Ignored && !NOFIX[i.Kind] ? '<a href="#" class="button-link" data-fix="' + esc(i.Id) + '">' + esc(t('fix')) + '</a> \u00b7 ' : '') +
                     (i.Kind === 'no_language' && !i.Ignored ? '<a href="#" class="button-link" data-lang="' + esc(i.Id) + '">' + esc(t('chooseLang')) + '</a> \u00b7 ' : '') +
+                    '<a href="#" class="button-link" data-note="' + esc(i.Id) + '">' + esc(i.Todo ? t('todoEdit') : t('todoAdd')) + '</a> \u00b7 ' +
                     '<a href="#" class="button-link" data-ignore="' + esc(i.Id) + '" data-to="' + (!i.Ignored) + '">' + esc(i.Ignored ? t('restore') : t('ignore')) + '</a>';
             }
+            function pin(i) { return i.Todo ? '<span class="hc-pin" title="' + esc(t('todoSince', { date: when(i.TodoAt) })) + '">\ud83d\udccc</span>' : ''; }
+            function noteHtml(i) { return i.Todo && i.Note ? '<div class="hc-note-text">' + esc(i.Note) + '</div>' : ''; }
             function openLink(i) {
                 return i.ItemId && i.ItemId !== '00000000-0000-0000-0000-000000000000'
                     ? '<a is="emby-linkbutton" class="button-link" href="' + (window.HC_STANDALONE ? esc(window.HC_WEB) : '') + '#/details?id=' + esc(String(i.ItemId).replace(/-/g, '')) + '"' + (window.HC_STANDALONE ? ' target="_top"' : '') + '>' + esc(t('open')) + '</a>' +
@@ -912,7 +952,7 @@
                             '<td><span class="hc-sev ' + esc(first.Severity) + '">' + esc(t('s_' + first.Severity)) + '</span></td>' +
                             '<td colspan="1">' + g.map(function (i) {
                                 return '<div class="hc-prob"' + (i.Ignored ? ' style="opacity:.5"' : '') + '><span class="hc-dot ' + esc(i.Severity) + '" title="' + esc(t('s_' + i.Severity)) + '"></span>' +
-                                    esc(t('k_' + i.Kind)) + (i.Mode === 'deep' ? ' <span class="hc-small">(deep)</span>' : '') +
+                                    pin(i) + esc(t('k_' + i.Kind)) + (i.Mode === 'deep' ? ' <span class="hc-small">(deep)</span>' : '') + noteHtml(i) +
                                     '<div class="hc-links">' + problemLinks(i) + '</div></div>';
                             }).join('') + '</td>' +
                             '<td>' + esc(first.Name) + '<div class="hc-path">' + esc(first.Path) + '</div></td>' +
@@ -926,7 +966,7 @@
                         var open = openLink(i);
                         return '<tr class="' + (i.Ignored ? 'ignored' : '') + '">' +
                             '<td><span class="hc-sev ' + esc(i.Severity) + '">' + esc(t('s_' + i.Severity)) + '</span></td>' +
-                            '<td>' + esc(t('k_' + i.Kind)) + (i.Mode === 'deep' ? ' <span class="hc-small">(deep)</span>' : '') + '</td>' +
+                            '<td>' + pin(i) + esc(t('k_' + i.Kind)) + (i.Mode === 'deep' ? ' <span class="hc-small">(deep)</span>' : '') + noteHtml(i) + '</td>' +
                             '<td>' + esc(i.Name) + '<div class="hc-path">' + esc(i.Path) + '</div></td>' +
                             '<td>' + esc(i.Library) + '</td>' +
                             '<td class="hc-detail">' + esc(detailOf(i)) + '</td>' +
@@ -949,7 +989,7 @@
                 var lines = [t('csvHead').split(lang() === 'it' ? ';' : ',').map(cell).join(sep)];
                 rows.forEach(function (i) {
                     lines.push([t('s_' + i.Severity), t('k_' + i.Kind), i.Name, i.Library, i.Path, i.SubPath, detailOf(i), i.Mode,
-                        when(i.FirstSeen), when(i.LastSeen), i.Ignored ? t('yes') : t('no')].map(cell).join(sep));
+                        when(i.FirstSeen), when(i.LastSeen), i.Ignored ? t('yes') : t('no'), i.Todo ? t('yes') : t('no'), i.Note || ''].map(cell).join(sep));
                 });
                 var blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
                 var a = document.createElement('a');
@@ -1359,6 +1399,35 @@
                 }).join('');
             }
 
+            var noteFor = null;
+            function findIssue(id) {
+                id = Number(id);
+                return issues.filter(function (i) { return i.Id === id; })[0] || null;
+            }
+            function openNote(id) {
+                var i = findIssue(id);
+                noteFor = Number(id);
+                page.querySelector('#hcNoteItem').textContent = i ? i.Name + ' \u2014 ' + t('k_' + i.Kind) : '';
+                page.querySelector('#hcNoteText').value = i && i.Note ? i.Note : '';
+                page.querySelector('#hcNoteRemove').style.display = i && i.Todo ? '' : 'none';
+                page.querySelector('#hcNoteAsk').classList.add('on');
+                setTimeout(function () { page.querySelector('#hcNoteText').focus(); }, 50);
+            }
+            function saveTodo(ids, on, note) {
+                return ApiClient.ajax({
+                    type: 'POST', url: ApiClient.getUrl('HealthCheck/Todo'), contentType: 'application/json', dataType: 'json',
+                    data: JSON.stringify({ Ids: ids, Todo: on, Note: note })
+                }).then(function (n) { return Promise.all([loadIssues(), loadSummary()]).then(function () { return n; }); });
+            }
+            function todoClick(e) {
+                var a = e.target.closest('[data-note]');
+                if (!a) return false;
+                e.preventDefault();
+                var id = a.getAttribute('data-note');
+                if (findIssue(id)) openNote(id); else loadIssues().then(function () { openNote(id); });
+                return true;
+            }
+
             function set(id, value) {
                 var el = page.querySelector('#' + id);
                 if (el.type === 'checkbox') el.checked = !!value;
@@ -1381,6 +1450,28 @@
             page.querySelector('#hcPrev').addEventListener('click', function () { pageNo--; renderRows(); page.querySelector('.hc-table-wrap').scrollIntoView({ block: 'start' }); });
             page.querySelector('#hcNext').addEventListener('click', function () { pageNo++; renderRows(); page.querySelector('.hc-table-wrap').scrollIntoView({ block: 'start' }); });
             page.querySelector('#hcExport').addEventListener('click', exportCsv);
+            page.querySelector('#hcFTodo').checked = store('onlyTodo') === '1';
+            page.querySelector('#hcFTodo').addEventListener('change', function () { store('onlyTodo', this.checked ? '1' : '0'); pageNo = 0; renderSummary(); renderRows(); });
+            page.querySelector('#hcTodoCard').addEventListener('click', function () {
+                var cb = page.querySelector('#hcFTodo');
+                cb.checked = !cb.checked;
+                cb.dispatchEvent(new Event('change'));
+            });
+            page.querySelector('#hcTodoMany').addEventListener('click', function () {
+                var ids = visibleIssues().filter(function (i) { return !i.Todo && !i.Ignored; }).map(function (i) { return i.Id; });
+                if (!ids.length) { Dashboard.alert(t('todoNone')); return; }
+                saveTodo(ids, true, null).then(function (n) { Dashboard.alert(t('todoAdded', { n: n || ids.length })); });
+            });
+            page.querySelector('#hcNoteCancel').addEventListener('click', function () { page.querySelector('#hcNoteAsk').classList.remove('on'); });
+            page.querySelector('#hcNoteAsk').addEventListener('click', function (e) { if (e.target.id === 'hcNoteAsk') page.querySelector('#hcNoteAsk').classList.remove('on'); });
+            page.querySelector('#hcNoteSave').addEventListener('click', function () {
+                page.querySelector('#hcNoteAsk').classList.remove('on');
+                if (noteFor !== null) saveTodo([noteFor], true, page.querySelector('#hcNoteText').value.trim());
+            });
+            page.querySelector('#hcNoteRemove').addEventListener('click', function () {
+                page.querySelector('#hcNoteAsk').classList.remove('on');
+                if (noteFor !== null) saveTodo([noteFor], false, '');
+            });
             page.querySelector('#hcFixMany').addEventListener('click', function () { openFix(null); });
             page.querySelector('#hcFixCancel').addEventListener('click', function () { page.querySelector('#hcFixAsk').classList.remove('on'); });
             page.querySelector('#hcFixAsk').addEventListener('click', function (e) { if (e.target.id === 'hcFixAsk') page.querySelector('#hcFixAsk').classList.remove('on'); });
@@ -1391,6 +1482,7 @@
             });
             page.querySelector('#hcJobStop').addEventListener('click', function () { ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('HealthCheck/Job/Cancel') }); });
             page.querySelector('#hcJobOut').addEventListener('click', function (e) {
+                if (todoClick(e)) return;
                 var fx = e.target.closest('[data-fix]');
                 if (fx) { e.preventDefault(); var id = Number(fx.getAttribute('data-fix')); if (!issues.some(function (i) { return i.Id === id; })) { loadIssues().then(function () { openFix([id]); }); } else { openFix([id]); } return; }
                 var l = e.target.closest('[data-lang]');
@@ -1446,6 +1538,7 @@
                 page.querySelectorAll('[data-track]').forEach(function (s) { s.value = e.target.value; });
             });
             page.querySelector('#hcRows').addEventListener('click', function (e) {
+                if (todoClick(e)) return;
                 var l = e.target.closest('[data-lang]');
                 if (l) { e.preventDefault(); openLanguage(l.getAttribute('data-lang')); return; }
                 var fx = e.target.closest('[data-fix]');

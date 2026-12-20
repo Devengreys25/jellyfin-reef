@@ -221,7 +221,7 @@ public class HealthStore
         {
             using var db = Open();
             using var tx = db.BeginTransaction();
-            foreach (var sql in new[] { "DELETE FROM files", "DELETE FROM runs", keepIgnored ? "DELETE FROM issues WHERE ignored = 0" : "DELETE FROM issues" })
+            foreach (var sql in new[] { "DELETE FROM files", "DELETE FROM runs", keepIgnored ? "DELETE FROM issues WHERE ignored = 0 AND todo = 0" : "DELETE FROM issues" })
             {
                 using var cmd = db.CreateCommand();
                 cmd.Transaction = tx;
@@ -310,7 +310,7 @@ public class HealthStore
                 where.Add("ignored = 0");
             }
 
-            cmd.CommandText = "SELECT id, path, sub, item_id, name, library, library_id, kind, severity, detail, mode, first_seen, last_seen, ignored FROM issues"
+            cmd.CommandText = "SELECT id, path, sub, item_id, name, library, library_id, kind, severity, detail, mode, first_seen, last_seen, ignored, todo, note, todo_at FROM issues"
                 + (where.Count > 0 ? " WHERE " + string.Join(" AND ", where) : string.Empty)
                 + " ORDER BY CASE severity WHEN 'error' THEN 0 WHEN 'warning' THEN 1 ELSE 2 END, last_seen DESC LIMIT $lim";
             cmd.Parameters.AddWithValue("$lim", Math.Clamp(limit, 1, 10000));
@@ -334,7 +334,7 @@ public class HealthStore
         {
             using var db = Open();
             using var cmd = db.CreateCommand();
-            cmd.CommandText = "SELECT id, path, sub, item_id, name, library, library_id, kind, severity, detail, mode, first_seen, last_seen, ignored FROM issues WHERE id = $id";
+            cmd.CommandText = "SELECT id, path, sub, item_id, name, library, library_id, kind, severity, detail, mode, first_seen, last_seen, ignored, todo, note, todo_at FROM issues WHERE id = $id";
             cmd.Parameters.AddWithValue("$id", id);
             using var r = cmd.ExecuteReader();
             return r.Read() ? ReadIssue(r) : null;
@@ -372,7 +372,7 @@ public class HealthStore
         {
             using var db = Open();
             using var cmd = db.CreateCommand();
-            cmd.CommandText = "SELECT id, path, sub, item_id, name, library, library_id, kind, severity, detail, mode, first_seen, last_seen, ignored FROM issues WHERE path = $p ORDER BY CASE severity WHEN 'error' THEN 0 WHEN 'warning' THEN 1 ELSE 2 END";
+            cmd.CommandText = "SELECT id, path, sub, item_id, name, library, library_id, kind, severity, detail, mode, first_seen, last_seen, ignored, todo, note, todo_at FROM issues WHERE path = $p ORDER BY CASE severity WHEN 'error' THEN 0 WHEN 'warning' THEN 1 ELSE 2 END";
             cmd.Parameters.AddWithValue("$p", path);
             var list = new List<Issue>();
             using var r = cmd.ExecuteReader();
@@ -396,6 +396,41 @@ public class HealthStore
             cmd.CommandText = "DELETE FROM issues WHERE id = $id";
             cmd.Parameters.AddWithValue("$id", id);
             cmd.ExecuteNonQuery();
+        }
+    }
+
+    /// <summary>Puts problems on the to-do list (or takes them off), optionally with a note.</summary>
+    /// <param name="ids">The problems.</param>
+    /// <param name="todo">On the list or not.</param>
+    /// <param name="note">A note, or null to leave it as it is.</param>
+    /// <returns>How many changed.</returns>
+    public int SetTodo(IEnumerable<long> ids, bool todo, string? note)
+    {
+        lock (_lock)
+        {
+            using var db = Open();
+            using var tx = db.BeginTransaction();
+            var n = 0;
+            foreach (var id in ids)
+            {
+                using var cmd = db.CreateCommand();
+                cmd.Transaction = tx;
+                cmd.CommandText = note is null
+                    ? "UPDATE issues SET todo = $t, todo_at = CASE WHEN $t = 1 THEN COALESCE(todo_at, $now) ELSE NULL END WHERE id = $id"
+                    : "UPDATE issues SET todo = $t, note = $note, todo_at = CASE WHEN $t = 1 THEN COALESCE(todo_at, $now) ELSE NULL END WHERE id = $id";
+                cmd.Parameters.AddWithValue("$t", todo ? 1 : 0);
+                cmd.Parameters.AddWithValue("$now", Now());
+                cmd.Parameters.AddWithValue("$id", id);
+                if (note is not null)
+                {
+                    cmd.Parameters.AddWithValue("$note", note.Length > 2000 ? note.Substring(0, 2000) : note);
+                }
+
+                n += cmd.ExecuteNonQuery();
+            }
+
+            tx.Commit();
+            return n;
         }
     }
 
@@ -423,11 +458,12 @@ public class HealthStore
         lock (_lock)
         {
             using var db = Open();
-            var result = new Dictionary<string, long> { ["error"] = 0, ["warning"] = 0, ["info"] = 0, ["ignored"] = 0, ["files"] = 0, ["deepChecked"] = 0 };
+            var result = new Dictionary<string, long> { ["error"] = 0, ["warning"] = 0, ["info"] = 0, ["ignored"] = 0, ["todo"] = 0, ["files"] = 0, ["deepChecked"] = 0 };
             foreach (var (sql, key) in new[]
             {
                 ("SELECT severity, COUNT(*) FROM issues WHERE ignored = 0 GROUP BY severity", (string?)null),
                 ("SELECT 'ignored', COUNT(*) FROM issues WHERE ignored = 1", null),
+                ("SELECT 'todo', COUNT(*) FROM issues WHERE todo = 1", null),
                 ("SELECT 'files', COUNT(*) FROM files", null),
                 ("SELECT 'deepChecked', COUNT(*) FROM files WHERE deep_at IS NOT NULL", null)
             })
@@ -551,7 +587,10 @@ public class HealthStore
             Mode = r.GetString(10),
             FirstSeen = ParseDate(r.GetString(11)),
             LastSeen = ParseDate(r.GetString(12)),
-            Ignored = r.GetInt64(13) == 1
+            Ignored = r.GetInt64(13) == 1,
+            Todo = r.GetInt64(14) == 1,
+            Note = r.IsDBNull(15) ? string.Empty : r.GetString(15),
+            TodoAt = r.IsDBNull(16) ? null : ParseDate(r.GetString(16))
         };
     }
 
@@ -617,6 +656,34 @@ CREATE TABLE IF NOT EXISTS runs (
     status TEXT NOT NULL
 );";
             cmd.ExecuteNonQuery();
+
+            // 1.0.8: to-do list.
+            var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            using (var info = db.CreateCommand())
+            {
+                info.CommandText = "PRAGMA table_info(issues)";
+                using var r = info.ExecuteReader();
+                while (r.Read())
+                {
+                    columns.Add(r.GetString(1));
+                }
+            }
+
+            foreach (var (name, sql) in new[]
+            {
+                ("todo", "ALTER TABLE issues ADD COLUMN todo INTEGER NOT NULL DEFAULT 0"),
+                ("note", "ALTER TABLE issues ADD COLUMN note TEXT NOT NULL DEFAULT ''"),
+                ("todo_at", "ALTER TABLE issues ADD COLUMN todo_at TEXT")
+            })
+            {
+                if (!columns.Contains(name))
+                {
+                    using var alter = db.CreateCommand();
+                    alter.CommandText = sql;
+                    alter.ExecuteNonQuery();
+                }
+            }
+
             _logger.LogInformation("Health Check: database ready");
         }
     }
