@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.8
+
+- Quando una correzione non ha il permesso di scrivere, il messaggio dice quale utente del server e quale cartella, e lo stesso finisce nel log di Jellyfin.
+  When a fix isn't allowed to write, the message says which server user and which folder, and the same goes to Jellyfin's log.
+
 ## 1.0.7
 
 - **Duplicati:** lo stesso film (per ID TMDb/IMDb, o titolo e anno) o lo stesso episodio presente più volte; per ogni copia mostra risoluzione, codec, audio e dimensione, con ★ sulla migliore. Le versioni che Jellyfin raggruppa apposta (Film - 1080p / Film - 4K) non contano.

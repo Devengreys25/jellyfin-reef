@@ -95,6 +95,22 @@ public class FileFixer
     /// <returns>How it went.</returns>
     public async Task<FixOutcome> FixAsync(long issueId, bool allowRewrite, TimeSpan? probeTimeout, Action<string>? step, CancellationToken cancellationToken)
     {
+        var outcome = await FixCoreAsync(issueId, allowRewrite, probeTimeout, step, cancellationToken).ConfigureAwait(false);
+        if (outcome.Code == "no_permission")
+        {
+            // Say which folder and which system user, so it can be fixed on the server.
+            var issue = _store.GetIssue(issueId);
+            var target = issue is null ? null : (!string.IsNullOrEmpty(issue.SubPath) ? issue.SubPath : issue.Path);
+            var folder = target is null ? string.Empty : (Directory.Exists(target) ? target : Path.GetDirectoryName(target) ?? string.Empty);
+            _logger.LogWarning("Health Check: user {User} can't write in {Folder} ({Detail})", Environment.UserName, folder, outcome.Detail);
+            outcome.Detail = Environment.UserName + "|" + folder;
+        }
+
+        return outcome;
+    }
+
+    private async Task<FixOutcome> FixCoreAsync(long issueId, bool allowRewrite, TimeSpan? probeTimeout, Action<string>? step, CancellationToken cancellationToken)
+    {
         var issue = _store.GetIssue(issueId);
         var outcome = new FixOutcome { IssueId = issueId };
         if (issue is null)

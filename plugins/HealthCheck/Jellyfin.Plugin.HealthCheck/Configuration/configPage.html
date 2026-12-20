@@ -482,7 +482,7 @@
                     oc_subtitle_missing: 'Il sottotitolo non c\u2019\u00e8 pi\u00f9.', oc_subtitle_empty: 'Il sottotitolo \u00e8 vuoto.', oc_subtitle_picture: 'Sottotitolo a immagini: non riparabile.', oc_subtitle_unreadable: 'Sottotitolo illeggibile: va sostituito.',
                     oc_unknown: 'Nessuna correzione disponibile.', oc_found_again: 'Il file \u00e8 di nuovo al suo posto.', oc_title_gone: 'Il titolo non \u00e8 pi\u00f9 in Jellyfin.', oc_library_scan: 'Scansione della libreria avviata: Jellyfin lo ritrova o lo toglie.',
                     oc_no_space: 'Spazio su disco insufficiente.', oc_tool_failed: 'ffmpeg non \u00e8 riuscito. Il file originale non \u00e8 stato toccato.', oc_verify_failed: 'Il file ricostruito non era valido: l\u2019originale non \u00e8 stato toccato.',
-                    oc_cancelled: 'Fermato.', oc_no_permission: 'Jellyfin non ha il permesso di modificare il file.', oc_exists: 'Esiste gi\u00e0 {detail}.', oc_io: 'Errore nel modificare il file.',
+                    oc_cancelled: 'Fermato.', oc_no_permission: 'Jellyfin non ha il permesso di modificare il file.', oc_no_permission_where: 'Jellyfin pu\u00f2 leggere ma non scrivere: l\u2019utente \u00ab{user}\u00bb del server non ha il permesso di scrittura nella cartella {folder}. Il file non \u00e8 stato toccato.', oc_exists: 'Esiste gi\u00e0 {detail}.', oc_io: 'Errore nel modificare il file.',
                     oc_no_audio_real: 'Il file non ha davvero l\u2019audio: va sostituito.', oc_decode_still: 'Il video \u00e8 danneggiato dentro: va riscaricato.', oc_unreadable_still: 'Ancora illeggibile: va sostituito.',
                     oc_probe_still: 'ffprobe ancora troppo lento: prova con pi\u00f9 tempo o controlla il disco.', oc_deep_still: 'Ancora non finito in tempo.', oc_duration_still: 'La durata \u00e8 ancora diversa: forse il file \u00e8 incompleto.',
                     oc_lang_partial: 'Alcune tracce restano senza lingua: usa \u00abScegli la lingua\u00bb.', oc_still_there: 'Il problema c\u2019\u00e8 ancora.',
@@ -619,7 +619,7 @@
                     oc_subtitle_missing: 'The subtitle is gone.', oc_subtitle_empty: 'The subtitle is empty.', oc_subtitle_picture: 'Picture subtitle: can\u2019t be repaired.', oc_subtitle_unreadable: 'Subtitle unreadable: replace it.',
                     oc_unknown: 'No fix available.', oc_found_again: 'The file is back in place.', oc_title_gone: 'The title is no longer in Jellyfin.', oc_library_scan: 'Library scan started: Jellyfin finds it again or removes it.',
                     oc_no_space: 'Not enough disk space.', oc_tool_failed: 'ffmpeg failed. The original file wasn\u2019t touched.', oc_verify_failed: 'The rebuilt file wasn\u2019t valid: the original wasn\u2019t touched.',
-                    oc_cancelled: 'Stopped.', oc_no_permission: 'Jellyfin isn\u2019t allowed to change the file.', oc_exists: '{detail} already exists.', oc_io: 'Error changing the file.',
+                    oc_cancelled: 'Stopped.', oc_no_permission: 'Jellyfin isn\u2019t allowed to change the file.', oc_no_permission_where: 'Jellyfin can read but not write: the server user "{user}" has no write permission in the folder {folder}. The file wasn\u2019t touched.', oc_exists: '{detail} already exists.', oc_io: 'Error changing the file.',
                     oc_no_audio_real: 'The file really has no audio: replace it.', oc_decode_still: 'The video is damaged inside: download it again.', oc_unreadable_still: 'Still unreadable: replace it.',
                     oc_probe_still: 'ffprobe still too slow: try more time or check the disk.', oc_deep_still: 'Still didn\u2019t finish in time.', oc_duration_still: 'The length still differs: the file may be incomplete.',
                     oc_lang_partial: 'Some tracks still have no language: use "Choose language".', oc_still_there: 'The problem is still there.',
@@ -1268,6 +1268,10 @@
             function outcomeText(o) {
                 var code = o.Code || '';
                 if (code === 'metadata_still') return t('oc_metadata_still', { detail: mdList(o.Detail) });
+                if (code === 'no_permission' && o.Detail && o.Detail.indexOf('|') > 0) {
+                    var bits = o.Detail.split('|');
+                    return t('oc_no_permission_where', { user: bits[0], folder: bits.slice(1).join('|') });
+                }
                 var key = code.indexOf('format_renamed') === 0 ? 'oc_format_renamed' : 'oc_' + code;
                 var txt = t(key, { detail: o.Detail || '' });
                 return txt === key ? (o.Detail || code) : txt;
