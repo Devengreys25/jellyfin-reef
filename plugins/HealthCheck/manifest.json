@@ -3,6 +3,14 @@
     "guid": "de0d1472-fc09-4d48-b424-332b0ed67fe9",
     "versions": [
       {
+        "version": "1.0.10.0",
+        "changelog": "- Filtro «Libreria»: mostra tutte le librerie controllate, ognuna con il numero di problemi (anche 0), non solo quelle con problemi.\n\"Library\" filter: lists every checked library, each with its number of problems (0 too), not only those with problems.\n- Ogni file viene assegnato alla libreria in base alle cartelle della libreria: prima alcuni episodi potevano finire sotto un'altra libreria (per esempio Movies invece di Shows). Si sistema al prossimo controllo veloce.\nEach file is assigned to its library from the library's folders: before, some episodes could end up under another library (e.g. Movies instead of Shows). It sorts itself out at the next quick scan.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-plugin-healthcheck/releases/download/v1.0.10/healthcheck_1.0.10.0.zip",
+        "checksum": "f5c98ac7487643fcd74998587ffcf37a",
+        "timestamp": "2026-12-20T17:29:57Z"
+      },
+      {
         "version": "1.0.9.0",
         "changelog": "- **Frequenza del controllo veloce:** ogni giorno, ogni settimana (domenica), ogni mese (la prima domenica) o mai, all'ora che scegli. Il plugin aggiorna da solo l'attività pianificata di Jellyfin; i pulsanti «Avvia» funzionano sempre.\n**Quick scan frequency:** every day, every week (Sunday), every month (first Sunday) or never, at the hour you choose. The plugin updates Jellyfin's scheduled task by itself; the Start buttons always work.",
         "targetAbi": "12.0.0.0",
