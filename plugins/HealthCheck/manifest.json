@@ -3,6 +3,14 @@
     "guid": "de0d1472-fc09-4d48-b424-332b0ed67fe9",
     "versions": [
       {
+        "version": "1.0.4.0",
+        "changelog": "- In «Problemi trovati» i filtri Gravità e Problema permettono di spuntare più voci insieme (per esempio Errori + Avvisi, oppure più tipi di problema); «Mostra tutti» azzera la scelta, che resta memorizzata.\nIn \"Problems found\" the Severity and Problem filters let you tick several items at once (for example Errors + Warnings, or several kinds of problem); \"Show all\" clears the choice, which is remembered.\n- Librerie nelle impostazioni: le caselle usano la disposizione standard di Jellyfin e non si sovrappongono più alle impostazioni sotto. Dopo aver salvato, i problemi delle librerie escluse spariscono subito dalla lista e dal filtro (il controllo veloce successivo li cancella del tutto).\nLibraries in the settings: the checkboxes use Jellyfin's standard layout and no longer overlap the settings below. After saving, the problems of excluded libraries disappear from the list and filter at once (the next quick scan removes them for good).",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-plugin-healthcheck/releases/download/v1.0.4/healthcheck_1.0.4.0.zip",
+        "checksum": "8623e5284da2a4ed288cc36203f2dd1c",
+        "timestamp": "2026-12-20T10:29:47Z"
+      },
+      {
         "version": "1.0.3.0",
         "changelog": "- Se hai cambiato le impostazioni senza salvarle, all'avvio di un controllo il plugin chiede: «Salva e avvia», «Avvia senza salvare» o «Annulla».\nIf you changed the settings without saving, starting a scan asks: \"Save and start\", \"Start without saving\" or \"Cancel\".\n- Lista più compatta: «Una riga per titolo» raggruppa i problemi dello stesso file, la tabella è divisa in pagine (25/50/100/250 righe) e «Nascondi \"Da sistemare\"» toglie le tracce senza lingua dalla vista. Le scelte restano memorizzate.\nA more compact list: \"One row per title\" groups the problems of the same file, the table is split into pages (25/50/100/250 rows) and \"Hide 'To tidy up'\" takes tracks without language out of view. The choices are remembered.\n- «Esporta la lista (CSV)» scarica i problemi mostrati (con filtri e ricerca), pronti per Excel.\n\"Export the list (CSV)\" downloads the problems shown (with filters and search), ready for Excel.",
         "targetAbi": "12.0.0.0",
