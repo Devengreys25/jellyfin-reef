@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.2
+
+- Tasto «Ferma il controllo» sempre visibile accanto ai pulsanti di avvio.
+  A "Stop the scan" button always next to the start buttons.
+- Tracce senza lingua: «Scegli la lingua» apre una finestra con ogni traccia (codec, canali, titolo) e un elenco delle lingue, con «Imposta tutte a». I sottotitoli esterni vengono rinominati (Film.ita.srt); i file MKV vengono modificati all'istante con mkvpropedit se il server lo ha; altrimenti il file viene riscritto con ffmpeg senza ricodificare, passando da una copia temporanea controllata prima di sostituire l'originale. Poi Jellyfin rilegge il titolo.
+  Tracks without a language: "Choose language" opens a window with each track (codec, channels, title) and a language list, with "Set all to". Separate subtitles are renamed (Film.ita.srt); MKV files are edited instantly with mkvpropedit when the server has it; otherwise the file is rewritten with ffmpeg without re-encoding, through a temporary copy checked before it replaces the original. Then Jellyfin re-reads the title.
+- Anche i sottotitoli esterni senza lingua vengono segnalati.
+  Separate subtitles without a language are reported too.
+
 ## 1.0.1
 
 - I controlli si avviano e si fermano direttamente dalla pagina del plugin, con barra di avanzamento, file in corso, problemi trovati e tempo stimato; a fine controllo i risultati si aggiornano da soli.

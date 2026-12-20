@@ -36,6 +36,18 @@
         #HealthCheckConfigPage .hc-bar { height: 10px; border-radius: 5px; background: rgba(255,255,255,.12); overflow: hidden; margin: 10px 0 6px; }
         #HealthCheckConfigPage .hc-bar div { height: 100%; width: 0; background: #7fd1c1; transition: width .6s; }
         #HealthCheckConfigPage .hc-live-file { font-size: 13px; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        #HealthCheckConfigPage .hc-modal { position: fixed; inset: 0; z-index: 1100; background: rgba(0,0,0,.6); display: none; align-items: center; justify-content: center; padding: 16px; }
+        #HealthCheckConfigPage .hc-modal.on { display: flex; }
+        #HealthCheckConfigPage .hc-dialog { background: #202020; color: inherit; border-radius: 12px; padding: 20px; width: min(620px, 100%); max-height: 90vh; overflow-y: auto; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+        #HealthCheckConfigPage .hc-dialog h3 { margin: 0 0 4px; }
+        #HealthCheckConfigPage .hc-track { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.08); flex-wrap: wrap; }
+        #HealthCheckConfigPage .hc-track > div:first-child { flex: 1 1 240px; }
+        #HealthCheckConfigPage .hc-track select, #HealthCheckConfigPage .hc-all select { min-width: 200px; padding: 6px; border-radius: 6px; background: #303030; color: inherit; border: 1px solid rgba(255,255,255,.15); }
+        #HealthCheckConfigPage .hc-note { font-size: 13px; padding: 10px 12px; border-radius: 8px; background: rgba(255,255,255,.06); margin: 12px 0; }
+        #HealthCheckConfigPage .hc-note.warn { background: rgba(255,184,77,.15); }
+        #HealthCheckConfigPage .hc-note.err { background: rgba(255,107,107,.18); }
+        #HealthCheckConfigPage .hc-dialog-buttons { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+        #HealthCheckConfigPage .hc-all { display: flex; gap: 12px; align-items: center; margin: 12px 0 4px; flex-wrap: wrap; }
         #HealthCheckConfigPage .hc-empty { padding: 24px 8px; opacity: .7; }
     </style>
     <div data-role="content">
@@ -64,6 +76,7 @@
             <div class="hc-actions">
                 <button is="emby-button" type="button" class="raised button-submit" id="hcRunQuick"><span data-hc="runQuick"></span></button>
                 <button is="emby-button" type="button" class="raised" id="hcRunDeep"><span data-hc="runDeep"></span></button>
+                <button is="emby-button" type="button" class="raised" id="hcStopTop" disabled><span data-hc="stopScan"></span></button>
                 <button is="emby-button" type="button" class="raised" id="hcRefresh"><span data-hc="refresh"></span></button>
             </div>
 
@@ -112,6 +125,18 @@
                 </table>
             </div>
             <p class="hc-small" id="hcCount"></p>
+
+            <div class="hc-modal" id="hcModal">
+                <div class="hc-dialog" role="dialog" aria-modal="true">
+                    <h3 data-hc="langTitle"></h3>
+                    <div class="hc-small" id="hcLangItem"></div>
+                    <div id="hcLangBody"></div>
+                    <div class="hc-dialog-buttons">
+                        <button is="emby-button" type="button" class="raised" id="hcLangCancel"><span data-hc="cancel"></span></button>
+                        <button is="emby-button" type="button" class="raised button-submit" id="hcLangApply"><span data-hc="apply"></span></button>
+                    </div>
+                </div>
+            </div>
 
             <form id="HealthCheckConfigForm">
                 <h3 class="sectionTitle" data-hc="settings"></h3>
@@ -214,6 +239,22 @@
                     intro: 'Trova i file video rotti, incompleti o etichettati male. Il controllo veloce gira ogni notte; quello profondo lo avvii tu, oppure lo pianifichi in Pannello di controllo \u2192 Attivit\u00e0 pianificate.',
                     errors: 'errori', warnings: 'avvisi', infos: 'da sistemare', files: 'file controllati',
                     runQuick: 'Avvia il controllo veloce', runDeep: 'Avvia il controllo profondo', refresh: 'Aggiorna',
+                    stopScan: 'Ferma il controllo', chooseLang: 'Scegli la lingua',
+                    langTitle: 'Scegli la lingua delle tracce', cancel: 'Annulla', apply: 'Applica', applying: 'Sto applicando\u2026',
+                    langLeave: '\u2014 lascia cos\u00ec \u2014', langCommon: 'Le pi\u00f9 usate', langAll: 'Tutte le lingue', langAllTo: 'Imposta tutte a:',
+                    trAudio: 'Audio {n}', trSub: 'Sottotitoli {n}', trExternal: 'file esterno', trDefault: 'predefinita', trForced: 'forzati', trCh: '{n} canali',
+                    mMkv: 'Modifica istantanea dell\u2019intestazione del file MKV con mkvpropedit: il video non viene toccato.',
+                    mFfmpeg: 'Il file verr\u00e0 riscritto con ffmpeg senza ricodificare niente (audio e video restano identici). Serve spazio libero quanto il file ({size}) e pu\u00f2 volerci qualche minuto: tieni aperta la pagina. Con un file MKV e mkvpropedit installato sul server sarebbe istantaneo.',
+                    mNoSpace: 'Sul disco non c\u2019\u00e8 abbastanza spazio libero per la copia temporanea ({size}).',
+                    mRename: 'I sottotitoli esterni vengono rinominati con la lingua, per esempio Film.ita.srt.',
+                    mPerm: 'Jellyfin deve avere il permesso di scrivere nella cartella del file.',
+                    noTracks: 'Non ci sono pi\u00f9 tracce senza lingua: aggiorna i risultati.',
+                    pickOne: 'Scegli la lingua di almeno una traccia.',
+                    fixed: 'Fatto: lingua impostata su {n} tracce. Jellyfin sta rileggendo il titolo.',
+                    e_not_found: 'Titolo o traccia non trovati: aggiorna i metadati e riprova.', e_bad_language: 'Codice lingua non valido.',
+                    e_no_permission: 'Jellyfin non ha il permesso di modificare il file o la cartella.', e_no_space: 'Spazio su disco insufficiente per la copia temporanea.',
+                    e_tool_failed: 'Il programma non \u00e8 riuscito a modificare il file. Il file originale non \u00e8 stato toccato.', e_verify_failed: 'La copia non corrispondeva all\u2019originale, quindi non l\u2019ho sostituito. Il file originale non \u00e8 stato toccato.',
+                    e_busy: 'Sto gi\u00e0 correggendo un altro file: riprova tra poco.', e_nothing: 'Niente da cambiare.', e_exists: 'Esiste gi\u00e0 un file con quel nome: {msg}', e_io: 'Errore nel modificare il file.', e_cancelled: 'Annullato. Il file originale non \u00e8 stato toccato.',
                     stop: 'Ferma', liveQuick: 'Controllo veloce in corso', liveDeep: 'Controllo profondo in corso', liveWait: 'In partenza\u2026', liveStopping: 'Mi sto fermando\u2026',
                     liveCount: '{done} di {total} file \u00b7 {found} problemi \u00b7 {eta}', liveEta: 'circa {m} min alla fine', liveEtaCalc: 'calcolo il tempo\u2026', liveNow: 'Ora: {name}',
                     finished: 'Controllo finito.', startFail: 'Non sono riuscito ad avviarlo: riavvia Jellyfin dopo l\u2019installazione e riprova.',
@@ -257,6 +298,22 @@
                     intro: 'Finds video files that are broken, incomplete or badly tagged. The quick scan runs every night; the deep scan runs when you start it, or schedule it in Dashboard \u2192 Scheduled tasks.',
                     errors: 'errors', warnings: 'warnings', infos: 'to tidy up', files: 'files checked',
                     runQuick: 'Run the quick scan', runDeep: 'Run the deep scan', refresh: 'Refresh',
+                    stopScan: 'Stop the scan', chooseLang: 'Choose language',
+                    langTitle: 'Choose the language of the tracks', cancel: 'Cancel', apply: 'Apply', applying: 'Applying\u2026',
+                    langLeave: '\u2014 leave as is \u2014', langCommon: 'Most used', langAll: 'All languages', langAllTo: 'Set all to:',
+                    trAudio: 'Audio {n}', trSub: 'Subtitles {n}', trExternal: 'separate file', trDefault: 'default', trForced: 'forced', trCh: '{n} channels',
+                    mMkv: 'Instant edit of the MKV file\u2019s header with mkvpropedit: the video isn\u2019t touched.',
+                    mFfmpeg: 'The file will be rewritten with ffmpeg without re-encoding anything (audio and video stay identical). It needs as much free space as the file ({size}) and can take a few minutes: keep the page open. With an MKV file and mkvpropedit installed on the server it would be instant.',
+                    mNoSpace: 'There isn\u2019t enough free disk space for the temporary copy ({size}).',
+                    mRename: 'Separate subtitle files get the language in their name, for example Film.ita.srt.',
+                    mPerm: 'Jellyfin needs permission to write in the file\u2019s folder.',
+                    noTracks: 'No tracks without a language any more: refresh the results.',
+                    pickOne: 'Choose the language of at least one track.',
+                    fixed: 'Done: language set on {n} tracks. Jellyfin is re-reading the title.',
+                    e_not_found: 'Title or track not found: refresh its metadata and try again.', e_bad_language: 'Language code not valid.',
+                    e_no_permission: 'Jellyfin isn\u2019t allowed to change the file or its folder.', e_no_space: 'Not enough disk space for the temporary copy.',
+                    e_tool_failed: 'The tool couldn\u2019t change the file. The original file wasn\u2019t touched.', e_verify_failed: 'The copy didn\u2019t match the original, so it didn\u2019t replace it. The original file wasn\u2019t touched.',
+                    e_busy: 'Already fixing another file: try again shortly.', e_nothing: 'Nothing to change.', e_exists: 'A file with that name already exists: {msg}', e_io: 'Error changing the file.', e_cancelled: 'Cancelled. The original file wasn\u2019t touched.',
                     stop: 'Stop', liveQuick: 'Quick scan running', liveDeep: 'Deep scan running', liveWait: 'Starting\u2026', liveStopping: 'Stopping\u2026',
                     liveCount: '{done} of {total} files \u00b7 {found} problems \u00b7 {eta}', liveEta: 'about {m} min to go', liveEtaCalc: 'working out the time\u2026', liveNow: 'Now: {name}',
                     finished: 'Scan finished.', startFail: 'Couldn\u2019t start it: restart Jellyfin after installing and try again.',
@@ -387,6 +444,7 @@
                             '<td class="hc-small">' + esc(when(i.LastSeen)) + '</td>' +
                             '<td style="white-space:nowrap">' +
                             (i.ItemId && i.ItemId !== '00000000-0000-0000-0000-000000000000' ? '<a is="emby-linkbutton" class="button-link" href="#/details?id=' + esc(String(i.ItemId).replace(/-/g, '')) + '">' + esc(t('open')) + '</a> \u00b7 ' : '') +
+                            (i.Kind === 'no_language' && !i.Ignored ? '<a href="#" class="button-link" data-lang="' + esc(i.Id) + '">' + esc(t('chooseLang')) + '</a> \u00b7 ' : '') +
                             '<a href="#" class="button-link" data-ignore="' + esc(i.Id) + '" data-to="' + (!i.Ignored) + '">' + esc(i.Ignored ? t('restore') : t('ignore')) + '</a></td></tr>';
                     }).join('');
                 }
@@ -440,6 +498,7 @@
                 box.classList.toggle('on', running);
                 page.querySelector('#hcRunQuick').disabled = running;
                 page.querySelector('#hcRunDeep').disabled = running;
+                page.querySelector('#hcStopTop').disabled = !running;
                 if (!running) return false;
                 box.setAttribute('data-mode', mode);
                 var stopping = st.Quick === 'stopping' || st.Deep === 'stopping';
@@ -479,6 +538,114 @@
             }
             page.addEventListener('pagehide', function () { if (poll) { clearInterval(poll); poll = null; } });
 
+
+            var COMMON = ['ita', 'eng', 'jpn', 'fre', 'ger', 'spa', 'por', 'rus', 'kor', 'chi'];
+            var cultures = null, langIssue = null, langBusy = false;
+            function loadCultures() {
+                if (cultures) return Promise.resolve(cultures);
+                return ApiClient.ajax({ type: 'GET', url: ApiClient.getUrl('Localization/Cultures'), dataType: 'json' }).then(function (list) {
+                    var names = null;
+                    try { names = new Intl.DisplayNames([lang()], { type: 'language' }); } catch (e) { names = null; }
+                    var seen = {};
+                    cultures = (list || []).filter(function (c) { return c.ThreeLetterISOLanguageName && /^[a-z]{3}$/.test(c.ThreeLetterISOLanguageName); }).map(function (c) {
+                        var n = null;
+                        try { n = names && c.TwoLetterISOLanguageName ? names.of(c.TwoLetterISOLanguageName) : null; } catch (e) { n = null; }
+                        if (!n || n === c.TwoLetterISOLanguageName) n = c.DisplayName || c.ThreeLetterISOLanguageName;
+                        return { code: c.ThreeLetterISOLanguageName, name: n.charAt(0).toUpperCase() + n.slice(1) };
+                    }).filter(function (c) { if (seen[c.code]) return false; seen[c.code] = true; return true; });
+                    cultures.sort(function (a, b) { return a.name.localeCompare(b.name); });
+                    return cultures;
+                }, function () { cultures = []; return cultures; });
+            }
+            function langOptions(first) {
+                var byCode = {};
+                cultures.forEach(function (c) { byCode[c.code] = c.name; });
+                var common = COMMON.filter(function (c) { return byCode[c]; });
+                return '<option value="">' + esc(first) + '</option>' +
+                    (common.length ? '<optgroup label="' + esc(t('langCommon')) + '">' + common.map(function (c) { return '<option value="' + c + '">' + esc(byCode[c]) + '</option>'; }).join('') + '</optgroup>' : '') +
+                    '<optgroup label="' + esc(t('langAll')) + '">' + cultures.map(function (c) { return '<option value="' + c.code + '">' + esc(c.name) + ' (' + c.code + ')</option>'; }).join('') + '</optgroup>';
+            }
+            function sizeText(b) {
+                if (!b) return '?';
+                return b >= 1073741824 ? (b / 1073741824).toFixed(1) + ' GB' : Math.max(1, Math.round(b / 1048576)) + ' MB';
+            }
+            function openLanguage(id) {
+                langIssue = id;
+                Dashboard.showLoadingMsg();
+                Promise.all([api('Issues/' + id + '/Tracks'), loadCultures()]).then(function (r) {
+                    Dashboard.hideLoadingMsg();
+                    var plan = r[0], body = page.querySelector('#hcLangBody');
+                    page.querySelector('#hcLangItem').textContent = plan.Name || '';
+                    page.querySelector('#hcLangApply').disabled = false;
+                    if (!plan.Tracks || !plan.Tracks.length) {
+                        body.innerHTML = '<div class="hc-note">' + esc(t('noTracks')) + '</div>';
+                        page.querySelector('#hcLangApply').disabled = true;
+                    } else {
+                        var html = plan.Tracks.length > 1 ? '<div class="hc-all"><span>' + esc(t('langAllTo')) + '</span><select id="hcLangAll">' + langOptions('\u2014') + '</select></div>' : '';
+                        html += plan.Tracks.map(function (tr) {
+                            var bits = [];
+                            if (tr.Codec) bits.push(tr.Codec.toUpperCase());
+                            if (tr.Channels) bits.push(t('trCh', { n: tr.Channels }));
+                            if (tr.IsDefault) bits.push(t('trDefault'));
+                            if (tr.IsForced) bits.push(t('trForced'));
+                            if (tr.External) bits.push(t('trExternal') + (tr.FileName ? ': ' + tr.FileName : ''));
+                            return '<div class="hc-track"><div><b>' + esc(t(tr.Type === 'audio' ? 'trAudio' : 'trSub', { n: tr.Number })) + '</b>' +
+                                (tr.Title ? ' \u00ab' + esc(tr.Title) + '\u00bb' : '') + '<div class="hc-small">' + esc(bits.join(' \u00b7 ')) + '</div></div>' +
+                                '<select data-track="' + esc(tr.Index) + '">' + langOptions(t('langLeave')) + '</select></div>';
+                        }).join('');
+                        var notes = [];
+                        if (plan.EmbeddedMethod === 'mkvpropedit') notes.push('<div class="hc-note">' + esc(t('mMkv')) + '</div>');
+                        if (plan.EmbeddedMethod === 'ffmpeg') notes.push('<div class="hc-note warn">' + esc(t('mFfmpeg', { size: sizeText(plan.FileSize) })) + '</div>');
+                        if (plan.EmbeddedMethod === 'ffmpeg' && !plan.EnoughSpace) notes.push('<div class="hc-note err">' + esc(t('mNoSpace', { size: sizeText(plan.FileSize) })) + '</div>');
+                        if (plan.Tracks.some(function (x) { return x.External; })) notes.push('<div class="hc-note">' + esc(t('mRename')) + '</div>');
+                        notes.push('<div class="hc-small">' + esc(t('mPerm')) + '</div>');
+                        body.innerHTML = html + notes.join('') + '<div id="hcLangMsg"></div>';
+                    }
+                    page.querySelector('#hcModal').classList.add('on');
+                }, function () { Dashboard.hideLoadingMsg(); Dashboard.alert(t('e_not_found')); });
+            }
+            function closeLanguage() {
+                if (langBusy) return;
+                page.querySelector('#hcModal').classList.remove('on');
+                langIssue = null;
+            }
+            function langMessage(text, cls) {
+                var m = page.querySelector('#hcLangMsg');
+                if (m) m.innerHTML = text ? '<div class="hc-note ' + (cls || '') + '">' + esc(text) + '</div>' : '';
+            }
+            function applyLanguage() {
+                if (langBusy || !langIssue) return;
+                var chosen = {}, n = 0;
+                page.querySelectorAll('[data-track]').forEach(function (s) { if (s.value) { chosen[s.getAttribute('data-track')] = s.value; n++; } });
+                if (!n) { langMessage(t('pickOne'), 'warn'); return; }
+                langBusy = true;
+                var btn = page.querySelector('#hcLangApply');
+                btn.disabled = true;
+                page.querySelector('#hcLangCancel').disabled = true;
+                langMessage(t('applying'));
+                ApiClient.ajax({
+                    type: 'POST', url: ApiClient.getUrl('HealthCheck/Issues/' + langIssue + '/Language'),
+                    data: JSON.stringify({ Languages: chosen }), contentType: 'application/json', dataType: 'json'
+                }).then(function (r) {
+                    langBusy = false;
+                    btn.disabled = false;
+                    page.querySelector('#hcLangCancel').disabled = false;
+                    if (r && r.Ok) {
+                        closeLanguage();
+                        Dashboard.alert(t('fixed', { n: r.Changed }));
+                        loadIssues(); loadSummary();
+                    } else {
+                        var code = (r && r.Error) || 'io';
+                        langMessage(t('e_' + code, { msg: (r && r.Message) || '' }) + (r && r.Message && code !== 'exists' ? ' (' + r.Message + ')' : ''), 'err');
+                    }
+                }, function () {
+                    langBusy = false;
+                    btn.disabled = false;
+                    page.querySelector('#hcLangCancel').disabled = false;
+                    langMessage(t('e_io'), 'err');
+                });
+            }
+
             function set(id, value) {
                 var el = page.querySelector('#' + id);
                 if (el.type === 'checkbox') el.checked = !!value;
@@ -496,7 +663,17 @@
             page.querySelector('#hcRunQuick').addEventListener('click', function () { startScan('quick'); });
             page.querySelector('#hcRunDeep').addEventListener('click', function () { startScan('deep'); });
             page.querySelector('#hcStop').addEventListener('click', stopScan);
+            page.querySelector('#hcStopTop').addEventListener('click', stopScan);
+            page.querySelector('#hcLangCancel').addEventListener('click', closeLanguage);
+            page.querySelector('#hcModal').addEventListener('click', function (e) { if (e.target.id === 'hcModal') closeLanguage(); });
+            page.querySelector('#hcLangApply').addEventListener('click', applyLanguage);
+            page.querySelector('#hcLangBody').addEventListener('change', function (e) {
+                if (e.target.id !== 'hcLangAll' || !e.target.value) return;
+                page.querySelectorAll('[data-track]').forEach(function (s) { s.value = e.target.value; });
+            });
             page.querySelector('#hcRows').addEventListener('click', function (e) {
+                var l = e.target.closest('[data-lang]');
+                if (l) { e.preventDefault(); openLanguage(l.getAttribute('data-lang')); return; }
                 var a = e.target.closest('[data-ignore]');
                 if (!a) return;
                 e.preventDefault();

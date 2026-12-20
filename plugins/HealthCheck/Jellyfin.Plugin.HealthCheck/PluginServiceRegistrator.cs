@@ -20,5 +20,6 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<LibraryWalker>();
         serviceCollection.AddSingleton<WebhookNotifier>();
         serviceCollection.AddSingleton<ScanCoordinator>();
+        serviceCollection.AddSingleton<LanguageFixer>();
     }
 }

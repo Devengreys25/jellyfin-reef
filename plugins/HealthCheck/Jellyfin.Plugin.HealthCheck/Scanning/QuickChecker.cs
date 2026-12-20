@@ -93,8 +93,8 @@ public class QuickChecker
         // Tracks without a language.
         if (config.ReportMissingLanguage)
         {
-            var missing = internalStreams
-                .Where(s => (s.Type == MediaStreamType.Audio || s.Type == MediaStreamType.Subtitle) && NoLanguage(s.Language))
+            var missing = streams
+                .Where(s => (s.Type == MediaStreamType.Audio || s.Type == MediaStreamType.Subtitle) && NoLanguage(s.Language) && (!s.IsExternal || !string.IsNullOrEmpty(s.Path)))
                 .Select(s => (s.Type == MediaStreamType.Audio ? "audio" : "subtitle") + " #" + s.Index.ToString(CultureInfo.InvariantCulture))
                 .ToList();
             if (missing.Count > 0)
@@ -214,8 +214,7 @@ public class QuickChecker
         return ok ? null : (IssueKind.SubtitleFormat, Severity.Warning, name + ": content doesn't look like " + ext.TrimStart('.').ToUpperInvariant());
     }
 
-    private static bool NoLanguage(string? lang) =>
-        string.IsNullOrWhiteSpace(lang) || lang.Equals("und", StringComparison.OrdinalIgnoreCase) || lang.Equals("unknown", StringComparison.OrdinalIgnoreCase);
+    private static bool NoLanguage(string? lang) => LanguageFixer.NoLanguage(lang);
 
     private static string Clock(double seconds)
     {

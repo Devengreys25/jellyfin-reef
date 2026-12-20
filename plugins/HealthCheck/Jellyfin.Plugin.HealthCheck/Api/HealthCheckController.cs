@@ -25,6 +25,7 @@ public class HealthCheckController : ControllerBase
     private readonly WebhookNotifier _webhook;
     private readonly ScanCoordinator _scans;
     private readonly ITaskManager _tasks;
+    private readonly LanguageFixer _fixer;
 
     /// <summary>Initializes a new instance of the <see cref="HealthCheckController"/> class.</summary>
     /// <param name="store">Database.</param>
@@ -32,8 +33,10 @@ public class HealthCheckController : ControllerBase
     /// <param name="webhook">Webhook notifier.</param>
     /// <param name="scans">Scan coordinator.</param>
     /// <param name="tasks">Jellyfin's scheduled tasks.</param>
-    public HealthCheckController(HealthStore store, LibraryWalker walker, WebhookNotifier webhook, ScanCoordinator scans, ITaskManager tasks)
+    /// <param name="fixer">Language fixer.</param>
+    public HealthCheckController(HealthStore store, LibraryWalker walker, WebhookNotifier webhook, ScanCoordinator scans, ITaskManager tasks, LanguageFixer fixer)
     {
+        _fixer = fixer;
         _scans = scans;
         _tasks = tasks;
         _store = store;
@@ -143,6 +146,31 @@ public class HealthCheckController : ControllerBase
         };
     }
 
+    /// <summary>The tracks without a language for a problem, and how they would be fixed.</summary>
+    /// <param name="id">The problem.</param>
+    /// <returns>The plan.</returns>
+    [HttpGet("Issues/{id}/Tracks")]
+    public ActionResult<FixPlan> Tracks([FromRoute] long id)
+    {
+        var plan = _fixer.Describe(id);
+        if (plan is null)
+        {
+            return NotFound();
+        }
+
+        return plan;
+    }
+
+    /// <summary>Sets the language of tracks that have none.</summary>
+    /// <param name="id">The problem.</param>
+    /// <param name="request">Stream index to ISO 639-2 code.</param>
+    /// <returns>What happened.</returns>
+    [HttpPost("Issues/{id}/Language")]
+    public async Task<ActionResult<FixResult>> SetLanguage([FromRoute] long id, [FromBody] LanguageRequest request)
+    {
+        return await _fixer.ApplyAsync(id, request?.Languages ?? new Dictionary<int, string>(), HttpContext.RequestAborted).ConfigureAwait(false);
+    }
+
     /// <summary>Ignores a problem (or brings it back).</summary>
     /// <param name="id">The problem.</param>
     /// <param name="ignored">True to ignore.</param>
@@ -173,4 +201,11 @@ public class HealthCheckController : ControllerBase
             return false;
         }
     }
+}
+
+/// <summary>Languages chosen on the page.</summary>
+public class LanguageRequest
+{
+    /// <summary>Gets or sets the stream index to ISO 639-2 code (for example "ita").</summary>
+    public Dictionary<int, string> Languages { get; set; } = new();
 }

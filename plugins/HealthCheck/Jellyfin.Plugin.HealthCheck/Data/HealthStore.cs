@@ -280,26 +280,40 @@ public class HealthStore
             using var r = cmd.ExecuteReader();
             while (r.Read())
             {
-                list.Add(new Issue
-                {
-                    Id = r.GetInt64(0),
-                    Path = r.GetString(1),
-                    SubPath = r.GetString(2),
-                    ItemId = Guid.TryParse(r.GetString(3), out var iid) ? iid : Guid.Empty,
-                    Name = r.GetString(4),
-                    Library = r.GetString(5),
-                    LibraryId = Guid.TryParse(r.GetString(6), out var lid) ? lid : Guid.Empty,
-                    Kind = r.GetString(7),
-                    Severity = r.GetString(8),
-                    Detail = r.GetString(9),
-                    Mode = r.GetString(10),
-                    FirstSeen = ParseDate(r.GetString(11)),
-                    LastSeen = ParseDate(r.GetString(12)),
-                    Ignored = r.GetInt64(13) == 1
-                });
+                list.Add(ReadIssue(r));
             }
 
             return list;
+        }
+    }
+
+    /// <summary>One problem.</summary>
+    /// <param name="id">The problem.</param>
+    /// <returns>The problem, or null.</returns>
+    public Issue? GetIssue(long id)
+    {
+        lock (_lock)
+        {
+            using var db = Open();
+            using var cmd = db.CreateCommand();
+            cmd.CommandText = "SELECT id, path, sub, item_id, name, library, library_id, kind, severity, detail, mode, first_seen, last_seen, ignored FROM issues WHERE id = $id";
+            cmd.Parameters.AddWithValue("$id", id);
+            using var r = cmd.ExecuteReader();
+            return r.Read() ? ReadIssue(r) : null;
+        }
+    }
+
+    /// <summary>Removes a problem that was fixed.</summary>
+    /// <param name="id">The problem.</param>
+    public void DeleteIssue(long id)
+    {
+        lock (_lock)
+        {
+            using var db = Open();
+            using var cmd = db.CreateCommand();
+            cmd.CommandText = "DELETE FROM issues WHERE id = $id";
+            cmd.Parameters.AddWithValue("$id", id);
+            cmd.ExecuteNonQuery();
         }
     }
 
@@ -436,6 +450,27 @@ public class HealthStore
                 Status = r.GetString(5)
             };
         }
+    }
+
+    private static Issue ReadIssue(SqliteDataReader r)
+    {
+        return new Issue
+        {
+            Id = r.GetInt64(0),
+            Path = r.GetString(1),
+            SubPath = r.GetString(2),
+            ItemId = Guid.TryParse(r.GetString(3), out var iid) ? iid : Guid.Empty,
+            Name = r.GetString(4),
+            Library = r.GetString(5),
+            LibraryId = Guid.TryParse(r.GetString(6), out var lid) ? lid : Guid.Empty,
+            Kind = r.GetString(7),
+            Severity = r.GetString(8),
+            Detail = r.GetString(9),
+            Mode = r.GetString(10),
+            FirstSeen = ParseDate(r.GetString(11)),
+            LastSeen = ParseDate(r.GetString(12)),
+            Ignored = r.GetInt64(13) == 1
+        };
     }
 
     private static string Now() => DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
