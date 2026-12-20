@@ -4,6 +4,8 @@
 
 - In «Problemi trovati» i filtri Gravità e Problema permettono di spuntare più voci insieme (per esempio Errori + Avvisi, oppure più tipi di problema); «Mostra tutti» azzera la scelta, che resta memorizzata.
   In "Problems found" the Severity and Problem filters let you tick several items at once (for example Errors + Warnings, or several kinds of problem); "Show all" clears the choice, which is remembered.
+- Librerie nelle impostazioni: le caselle usano la disposizione standard di Jellyfin e non si sovrappongono più alle impostazioni sotto. Dopo aver salvato, i problemi delle librerie escluse spariscono subito dalla lista e dal filtro (il controllo veloce successivo li cancella del tutto).
+  Libraries in the settings: the checkboxes use Jellyfin's standard layout and no longer overlap the settings below. After saving, the problems of excluded libraries disappear from the list and filter at once (the next quick scan removes them for good).
 
 ## 1.0.3
 

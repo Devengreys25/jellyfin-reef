@@ -29,7 +29,8 @@
         #HealthCheckConfigPage .hc-path { font-family: monospace; font-size: 12px; opacity: .7; word-break: break-all; }
         #HealthCheckConfigPage .hc-detail { font-size: 13px; word-break: break-word; max-width: 420px; }
         #HealthCheckConfigPage .hc-small { font-size: 13px; opacity: .75; }
-        #HealthCheckConfigPage .hc-libs label { display: block; margin: 4px 0; }
+        #HealthCheckConfigPage .hc-libs { margin: .5em 0 1.5em; }
+        #HealthCheckConfigPage .hc-libs .checkboxContainer { margin-bottom: .6em; }
         #HealthCheckConfigPage .hc-live { display: none; padding: 14px 16px; border-radius: 10px; background: rgba(109,90,230,.15); margin-bottom: 18px; }
         #HealthCheckConfigPage .hc-live.on { display: block; }
         #HealthCheckConfigPage .hc-live-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -523,7 +524,8 @@
 
             function fillLibraryFilter() {
                 var sel = page.querySelector('#hcFLibrary'), cur = sel.value;
-                var libs = (summary && summary.LibrariesWithIssues) || [];
+                var excl = ((config && config.ExcludedLibraries) || []).map(function (x) { return String(x).replace(/-/g, '').toLowerCase(); });
+                var libs = ((summary && summary.LibrariesWithIssues) || []).filter(function (l) { return excl.indexOf(String(l.Id).replace(/-/g, '').toLowerCase()) < 0; });
                 sel.innerHTML = '<option value="">' + esc(t('allLibraries')) + '</option>' +
                     libs.map(function (l) { return '<option value="' + esc(l.Id) + '">' + esc(l.Name) + '</option>'; }).join('');
                 sel.value = cur;
@@ -553,7 +555,9 @@
                 var q = (page.querySelector('#hcFSearch').value || '').toLowerCase();
                 var sevOn = anySel(sevSel), kindOn = anySel(kindSel);
                 var hideInfo = !keepInfo && page.querySelector('#hcFHideInfo').checked && !sevSel.info && !kindSel.no_language;
+                var excl = ((config && config.ExcludedLibraries) || []).map(function (x) { return String(x).replace(/-/g, '').toLowerCase(); });
                 return issues.filter(function (i) {
+                    if (excl.length && excl.indexOf(String(i.LibraryId || '').replace(/-/g, '').toLowerCase()) >= 0) return false;
                     if (sevOn && !sevSel[i.Severity]) return false;
                     if (kindOn && !kindSel[i.Kind]) return false;
                     if (hideInfo && i.Severity === 'info') return false;
@@ -677,7 +681,7 @@
                 var excluded = (config.ExcludedLibraries || []).map(function (x) { return String(x).replace(/-/g, '').toLowerCase(); });
                 page.querySelector('#hcLibs').innerHTML = (summary.Libraries || []).map(function (l) {
                     var id = String(l.Id).replace(/-/g, '').toLowerCase();
-                    return '<label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" data-lib="' + esc(id) + '"' + (excluded.indexOf(id) >= 0 ? '' : ' checked') + '><span>' + esc(l.Name) + '</span></label>';
+                    return '<div class="checkboxContainer"><label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" data-lib="' + esc(id) + '"' + (excluded.indexOf(id) >= 0 ? '' : ' checked') + '><span>' + esc(l.Name) + '</span></label></div>';
                 }).join('');
                 snapshot = formState();
             }
@@ -972,6 +976,8 @@
                     return ApiClient.updatePluginConfiguration(pluginId, c).then(function (r) {
                         config = c;
                         snapshot = formState();
+                        fillLibraryFilter();
+                        renderRows();
                         Dashboard.processPluginConfigurationUpdateResult(r);
                     });
                 }).then(function () { Dashboard.hideLoadingMsg(); }, function () { Dashboard.hideLoadingMsg(); });
