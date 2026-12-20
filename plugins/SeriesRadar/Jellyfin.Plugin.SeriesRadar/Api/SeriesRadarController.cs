@@ -55,6 +55,51 @@ public class SeriesRadarController : ControllerBase
         return s is null ? NotFound() : View(s, true);
     }
 
+    /// <summary>What airs soon for the followed series, and the new seasons announced.</summary>
+    /// <param name="days">How many days ahead (0 = the setting).</param>
+    /// <returns>Events, by date.</returns>
+    [HttpGet("Calendar")]
+    public ActionResult<object> Calendar([FromQuery] int days = 0)
+    {
+        var config = Plugin.Instance?.Configuration ?? new Configuration.PluginConfiguration();
+        var until = DateTime.UtcNow.AddDays(days > 0 ? Math.Min(days, 730) : Math.Max(7, config.CalendarDays));
+        var now = DateTime.UtcNow;
+        var events = new List<object>();
+        foreach (var s in _store.All().Where(x => x.Follow != 0 && RadarService.Followed(x) && !string.IsNullOrEmpty(x.Analysis)))
+        {
+            Analysis? a;
+            try
+            {
+                a = JsonSerializer.Deserialize<Analysis>(s.Analysis);
+            }
+            catch (JsonException)
+            {
+                continue;
+            }
+
+            if (a is null)
+            {
+                continue;
+            }
+
+            foreach (var season in a.Grid)
+            {
+                foreach (var e in season.Eps.Where(e => e.S == "future" && e.D is not null && e.D <= until && (!s.SeasonsOnly || e.E == 1)))
+                {
+                    events.Add(new { Date = e.D, s.SeriesId, s.Name, Season = season.N, Episode = e.E, Title = e.T, Kind = e.E == 1 ? "premiere" : "episode" });
+                }
+            }
+
+            // A new season announced but further away (or without a date yet).
+            if (a.UpcomingSeason is int n && (a.UpcomingPremiere is null || a.UpcomingPremiere > until))
+            {
+                events.Add(new { Date = a.UpcomingPremiere, s.SeriesId, s.Name, Season = n, Episode = 0, Title = string.Empty, Kind = "season" });
+            }
+        }
+
+        return events;
+    }
+
     /// <summary>Totals, last update and libraries.</summary>
     /// <returns>The summary.</returns>
     [HttpGet("Summary")]
