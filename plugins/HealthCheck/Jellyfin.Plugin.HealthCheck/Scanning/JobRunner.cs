@@ -120,7 +120,7 @@ public class JobRunner
     public string? StartCheck(Guid itemId, bool deep, int probeMinutes)
     {
         var item = _library.GetItemById(itemId);
-        var file = item is null ? null : _walker.ForItem(item);
+        var file = item is null || item is MediaBrowser.Controller.Entities.Folder ? null : _walker.ForItem(item);
         if (file is null)
         {
             return "not_found";

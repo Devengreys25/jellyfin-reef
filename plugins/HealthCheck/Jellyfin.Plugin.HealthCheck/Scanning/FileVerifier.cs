@@ -112,14 +112,17 @@ public class FileVerifier
     private readonly DeepChecker _deep;
     private readonly HealthStore _store;
     private readonly ToolRunner _tools;
+    private readonly LibraryAnalyzer _analyzer;
 
     /// <summary>Initializes a new instance of the <see cref="FileVerifier"/> class.</summary>
     /// <param name="quick">Quick checker.</param>
     /// <param name="deep">Deep checker.</param>
     /// <param name="store">Database.</param>
     /// <param name="tools">Tool runner.</param>
-    public FileVerifier(QuickChecker quick, DeepChecker deep, HealthStore store, ToolRunner tools)
+    /// <param name="analyzer">Whole-library checks (for the metadata of this title).</param>
+    public FileVerifier(QuickChecker quick, DeepChecker deep, HealthStore store, ToolRunner tools, LibraryAnalyzer analyzer)
     {
+        _analyzer = analyzer;
         _quick = quick;
         _deep = deep;
         _store = store;
@@ -147,6 +150,7 @@ public class FileVerifier
         }
 
         _store.ReplaceIssues(file.Path, "quick", issues);
+        UpdateMetadata(file.Item);
 
         var report = new FileReport
         {
@@ -212,6 +216,19 @@ public class FileVerifier
 
         report.Issues = _store.IssuesForPath(file.Path);
         return report;
+    }
+
+    /// <summary>Checks the metadata of one film or series again and records it.</summary>
+    /// <param name="item">The film or series.</param>
+    public void UpdateMetadata(MediaBrowser.Controller.Entities.BaseItem item)
+    {
+        if (!Config.CheckMetadata || string.IsNullOrEmpty(item.Path))
+        {
+            return;
+        }
+
+        var issue = _analyzer.MetadataIssue(item);
+        _store.ReplaceIssues(item.Path, LibraryAnalyzer.Mode, issue is null ? Array.Empty<Issue>() : new[] { issue }, new HashSet<string> { IssueKind.MetadataMissing });
     }
 
     private async Task DescribeAsync(FileReport report, CancellationToken cancellationToken)

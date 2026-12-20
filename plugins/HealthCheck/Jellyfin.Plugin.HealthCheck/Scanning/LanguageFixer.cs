@@ -277,9 +277,16 @@ public class LanguageFixer
     /// <param name="item">The title.</param>
     /// <param name="cancellationToken">Cancellation.</param>
     /// <returns>A task.</returns>
-    public async Task RefreshAndWaitAsync(BaseItem item, CancellationToken cancellationToken)
+    /// <param name="images">Also look for missing images.</param>
+    public async Task RefreshAndWaitAsync(BaseItem item, CancellationToken cancellationToken, bool images = false)
     {
-        await _providers.RefreshFullItem(item, RefreshOptions(), cancellationToken).ConfigureAwait(false);
+        var options = RefreshOptions();
+        if (images)
+        {
+            options.ImageRefreshMode = MetadataRefreshMode.FullRefresh;
+        }
+
+        await _providers.RefreshFullItem(item, options, cancellationToken).ConfigureAwait(false);
     }
 
     private static string SubtitleNameWithLanguage(string videoPath, string subtitlePath, string code)

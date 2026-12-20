@@ -124,7 +124,15 @@ public class HealthStore
     /// <param name="mode">"quick" or "deep".</param>
     /// <param name="found">What was found now.</param>
     /// <returns>The problems that are new.</returns>
-    public List<Issue> ReplaceIssues(string path, string mode, IReadOnlyList<Issue> found)
+    public List<Issue> ReplaceIssues(string path, string mode, IReadOnlyList<Issue> found) => ReplaceIssues(path, mode, found, null);
+
+    /// <summary>Replaces the problems of a file for one mode, only among some kinds (others are left alone).</summary>
+    /// <param name="path">The file.</param>
+    /// <param name="mode">quick, deep or library.</param>
+    /// <param name="found">What was found now.</param>
+    /// <param name="onlyKinds">The kinds this check covers, or null for all.</param>
+    /// <returns>The problems that are new.</returns>
+    public List<Issue> ReplaceIssues(string path, string mode, IReadOnlyList<Issue> found, ISet<string>? onlyKinds)
     {
         var fresh = new List<Issue>();
         lock (_lock)
@@ -141,7 +149,10 @@ public class HealthStore
                 using var r = sel.ExecuteReader();
                 while (r.Read())
                 {
-                    existing[r.GetString(1) + "\n" + r.GetString(2)] = r.GetInt64(0);
+                    if (onlyKinds is null || onlyKinds.Contains(r.GetString(1)))
+                    {
+                        existing[r.GetString(1) + "\n" + r.GetString(2)] = r.GetInt64(0);
+                    }
                 }
             }
 
@@ -327,6 +338,28 @@ public class HealthStore
             cmd.Parameters.AddWithValue("$id", id);
             using var r = cmd.ExecuteReader();
             return r.Read() ? ReadIssue(r) : null;
+        }
+    }
+
+    /// <summary>Paths that have problems of one mode.</summary>
+    /// <param name="mode">The mode.</param>
+    /// <returns>The paths.</returns>
+    public HashSet<string> PathsWithMode(string mode)
+    {
+        lock (_lock)
+        {
+            using var db = Open();
+            using var cmd = db.CreateCommand();
+            cmd.CommandText = "SELECT DISTINCT path FROM issues WHERE mode = $m";
+            cmd.Parameters.AddWithValue("$m", mode);
+            var set = new HashSet<string>(StringComparer.Ordinal);
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+            {
+                set.Add(r.GetString(0));
+            }
+
+            return set;
         }
     }
 

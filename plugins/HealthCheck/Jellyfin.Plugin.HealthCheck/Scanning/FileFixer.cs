@@ -50,7 +50,7 @@ public class FileFixer
     public static readonly HashSet<string> SafeKinds = new(StringComparer.Ordinal)
     {
         IssueKind.FileMissing, IssueKind.NoAudio, IssueKind.DurationMismatch, IssueKind.NoLanguage,
-        IssueKind.SubtitleEncoding, IssueKind.SubtitleGarbled, IssueKind.SubtitleFormat, IssueKind.ProbeTimeout
+        IssueKind.SubtitleEncoding, IssueKind.SubtitleGarbled, IssueKind.SubtitleFormat, IssueKind.ProbeTimeout, IssueKind.MetadataMissing
     };
 
     private static readonly HashSet<string> TextSubtitleCodecs = new(StringComparer.OrdinalIgnoreCase) { "subrip", "srt", "ass", "ssa", "webvtt", "mov_text", "text", "vtt" };
@@ -109,6 +109,24 @@ public class FileFixer
         try
         {
             var item = issue.ItemId == Guid.Empty ? null : _library.GetItemById(issue.ItemId);
+            if (issue.Kind is IssueKind.Duplicate or IssueKind.MissingEpisodes or IssueKind.CompatVideo or IssueKind.CompatSubtitle)
+            {
+                return NoFix(outcome, "manual_" + issue.Kind);
+            }
+
+            if (issue.Kind == IssueKind.MetadataMissing && item is not null)
+            {
+                step?.Invoke("metadata");
+                await _languages.RefreshAndWaitAsync(item, cancellationToken, true).ConfigureAwait(false);
+                var fresh = _library.GetItemById(item.Id) ?? item;
+                _verifier.UpdateMetadata(fresh);
+                var left = LibraryAnalyzer.MetadataProblems(fresh);
+                outcome.Status = left is null ? "fixed" : "not_fixed";
+                outcome.Code = left is null ? "metadata_found" : "metadata_still";
+                outcome.Detail = left;
+                return outcome;
+            }
+
             if (issue.Kind == IssueKind.FileMissing || item is null || !File.Exists(issue.Path))
             {
                 return await MissingAsync(issue, item, outcome, step, cancellationToken).ConfigureAwait(false);
@@ -165,6 +183,21 @@ public class FileFixer
                         return outcome;
                     }
 
+                    break;
+
+                case IssueKind.CompatAudio:
+                    if (!allowRewrite)
+                    {
+                        return NoFix(outcome, "needs_remux");
+                    }
+
+                    var aac = await RemuxAndRefreshAsync(item, step, cancellationToken, AddAacArgs(item)).ConfigureAwait(false);
+                    if (aac is not null)
+                    {
+                        return Failed(outcome, aac.Value.Code, aac.Value.Detail);
+                    }
+
+                    outcome.Code = "aac_added";
                     break;
 
                 case IssueKind.Unreadable:
@@ -438,9 +471,35 @@ public class FileFixer
         return chosen;
     }
 
-    private async Task<(string Code, string? Detail)?> RemuxAndRefreshAsync(BaseItem item, Action<string>? step, CancellationToken cancellationToken)
+    // Adds a stereo AAC copy of the first audio track, after all the others, same language, not default.
+    private static List<string> AddAacArgs(BaseItem item)
     {
-        step?.Invoke("remux");
+        var streams = item.GetMediaStreams();
+        var audio = streams.Where(s => s.Type == MediaStreamType.Audio && !s.IsExternal).OrderBy(s => s.Index).ToList();
+        var source = audio.FirstOrDefault(a => a.IsDefault) ?? audio.FirstOrDefault();
+        var pos = source is null ? 0 : audio.IndexOf(source);
+        var n = audio.Count;
+        var args = new List<string>
+        {
+            "-map", "0:a:" + pos.ToString(CultureInfo.InvariantCulture),
+            "-c:a:" + n.ToString(CultureInfo.InvariantCulture), "aac",
+            "-b:a:" + n.ToString(CultureInfo.InvariantCulture), "192k",
+            "-ac:a:" + n.ToString(CultureInfo.InvariantCulture), "2",
+            "-disposition:a:" + n.ToString(CultureInfo.InvariantCulture), "0",
+            "-metadata:s:a:" + n.ToString(CultureInfo.InvariantCulture), "title=AAC 2.0 (Health Check)"
+        };
+        if (!string.IsNullOrEmpty(source?.Language))
+        {
+            args.Add("-metadata:s:a:" + n.ToString(CultureInfo.InvariantCulture));
+            args.Add("language=" + source.Language);
+        }
+
+        return args;
+    }
+
+    private async Task<(string Code, string? Detail)?> RemuxAndRefreshAsync(BaseItem item, Action<string>? step, CancellationToken cancellationToken, List<string>? extra = null)
+    {
+        step?.Invoke(extra is null ? "remux" : "aac");
         var info = new FileInfo(item.Path);
         if (!HasRoomFor(info))
         {
@@ -460,9 +519,20 @@ public class FileFixer
                 "-nostdin", "-hide_banner", "-v", "error", "-y",
                 "-fflags", "+genpts+discardcorrupt", "-err_detect", "ignore_err", "-ignore_unknown",
                 "-i", info.FullName,
-                "-map", "0", "-c", "copy", "-map_metadata", "0", "-map_chapters", "0",
-                temp
+                "-map", "0"
             };
+            if (extra is not null)
+            {
+                // The extra outputs come after the full copy; "-c copy" applies to everything else.
+                args.AddRange(new[] { "-c", "copy" });
+                args.AddRange(extra);
+            }
+            else
+            {
+                args.AddRange(new[] { "-c", "copy" });
+            }
+
+            args.AddRange(new[] { "-map_metadata", "0", "-map_chapters", "0", "-strict", "-2", temp });
             var result = await _tools.RunAsync(_tools.FfmpegPath, args, TimeSpan.FromHours(3), cancellationToken).ConfigureAwait(false);
             var tempInfo = new FileInfo(temp);
             if (result.TimedOut || !tempInfo.Exists || tempInfo.Length == 0)

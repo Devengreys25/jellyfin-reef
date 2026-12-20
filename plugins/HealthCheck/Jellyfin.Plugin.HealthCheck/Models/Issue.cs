@@ -67,6 +67,24 @@ public static class IssueKind
 
     /// <summary>ffprobe didn't answer in time (often a very large file or a slow disk).</summary>
     public const string ProbeTimeout = "probe_timeout";
+
+    /// <summary>The same film or episode is in the libraries more than once.</summary>
+    public const string Duplicate = "duplicate";
+
+    /// <summary>A series has episodes missing.</summary>
+    public const string MissingEpisodes = "missing_episodes";
+
+    /// <summary>A film or series lacks poster, plot, year or identification.</summary>
+    public const string MetadataMissing = "metadata_missing";
+
+    /// <summary>No audio track most devices play directly (only DTS, TrueHD, PCM...).</summary>
+    public const string CompatAudio = "compat_audio";
+
+    /// <summary>A video codec most devices can't play directly (MPEG-2, VC-1, Xvid, 10-bit H.264...).</summary>
+    public const string CompatVideo = "compat_video";
+
+    /// <summary>Only picture subtitles (PGS, VobSub): they get burned in, which means transcoding.</summary>
+    public const string CompatSubtitle = "compat_subtitle";
 }
 
 /// <summary>A problem found in a file.</summary>

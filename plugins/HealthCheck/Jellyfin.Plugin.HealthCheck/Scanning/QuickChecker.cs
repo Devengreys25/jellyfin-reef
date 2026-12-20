@@ -138,8 +138,63 @@ public class QuickChecker
             }
         }
 
+        if (config.CheckCompatibility && file.Item is Video)
+        {
+            issues.AddRange(Compatibility(file, streams));
+        }
+
         return (issues, state);
     }
+
+    /// <summary>Codecs almost every device plays without transcoding.</summary>
+    private static readonly HashSet<string> GoodAudio = new(StringComparer.OrdinalIgnoreCase) { "aac", "ac3", "eac3", "mp3", "opus", "flac", "alac", "mp2" };
+
+    private static readonly HashSet<string> GoodVideo = new(StringComparer.OrdinalIgnoreCase) { "h264", "hevc", "h265", "av1", "vp9" };
+
+    private static readonly HashSet<string> PictureSubtitles = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "pgssub", "hdmv_pgs_subtitle", "pgs", "dvdsub", "dvd_subtitle", "vobsub", "dvbsub", "dvb_subtitle", "xsub"
+    };
+
+    private static IEnumerable<Issue> Compatibility(MediaFile file, List<MediaStream> streams)
+    {
+        var audio = streams.Where(s => s.Type == MediaStreamType.Audio).ToList();
+        if (audio.Count > 0 && !audio.Any(a => GoodAudio.Contains(a.Codec ?? string.Empty)))
+        {
+            var what = string.Join(", ", audio.Select(a => (a.Codec ?? "?").ToUpperInvariant() + (a.Channels is int c && c > 0 ? " " + Channels(c) : string.Empty)).Distinct());
+            yield return Make(file, IssueKind.CompatAudio, Severity.Info, what);
+        }
+
+        var video = streams.FirstOrDefault(s => s.Type == MediaStreamType.Video && !string.Equals(s.Codec, "mjpeg", StringComparison.OrdinalIgnoreCase) && !string.Equals(s.Codec, "png", StringComparison.OrdinalIgnoreCase));
+        if (video is not null)
+        {
+            var codec = video.Codec ?? string.Empty;
+            if (!GoodVideo.Contains(codec))
+            {
+                yield return Make(file, IssueKind.CompatVideo, Severity.Info, codec.ToUpperInvariant());
+            }
+            else if (string.Equals(codec, "h264", StringComparison.OrdinalIgnoreCase) && video.BitDepth is int depth && depth > 8)
+            {
+                yield return Make(file, IssueKind.CompatVideo, Severity.Info, "H264 " + depth.ToString(CultureInfo.InvariantCulture) + "-bit (Hi10P)");
+            }
+        }
+
+        var subs = streams.Where(s => s.Type == MediaStreamType.Subtitle).ToList();
+        if (subs.Count > 0 && subs.All(s => PictureSubtitles.Contains(s.Codec ?? string.Empty)))
+        {
+            var what = string.Join(", ", subs.GroupBy(s => (s.Codec ?? "?").ToUpperInvariant()).Select(g => g.Key + " \u00d7" + g.Count().ToString(CultureInfo.InvariantCulture)));
+            yield return Make(file, IssueKind.CompatSubtitle, Severity.Info, what);
+        }
+    }
+
+    private static string Channels(int c) => c switch
+    {
+        1 => "1.0",
+        2 => "2.0",
+        6 => "5.1",
+        8 => "7.1",
+        _ => c.ToString(CultureInfo.InvariantCulture) + "ch"
+    };
 
     /// <summary>Checks an external subtitle file: readable, UTF-8, not garbled, matching its format.</summary>
     /// <param name="path">The subtitle file.</param>

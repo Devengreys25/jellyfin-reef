@@ -23,6 +23,7 @@ public class ScanCoordinator
     private readonly DeepChecker _deep;
     private readonly WebhookNotifier _webhook;
     private readonly FileFixer _fixer;
+    private readonly LibraryAnalyzer _analyzer;
     private readonly ILogger<ScanCoordinator> _logger;
 
     /// <summary>Initializes a new instance of the <see cref="ScanCoordinator"/> class.</summary>
@@ -32,9 +33,11 @@ public class ScanCoordinator
     /// <param name="deep">Deep checker.</param>
     /// <param name="webhook">Webhook notifier.</param>
     /// <param name="fixer">Automatic fixes.</param>
+    /// <param name="analyzer">Whole-library checks.</param>
     /// <param name="logger">Logger.</param>
-    public ScanCoordinator(HealthStore store, LibraryWalker walker, QuickChecker quick, DeepChecker deep, WebhookNotifier webhook, FileFixer fixer, ILogger<ScanCoordinator> logger)
+    public ScanCoordinator(HealthStore store, LibraryWalker walker, QuickChecker quick, DeepChecker deep, WebhookNotifier webhook, FileFixer fixer, LibraryAnalyzer analyzer, ILogger<ScanCoordinator> logger)
     {
+        _analyzer = analyzer;
         _fixer = fixer;
         _store = store;
         _walker = walker;
@@ -123,12 +126,33 @@ public class ScanCoordinator
                 progress.Report(100.0 * (i + 1) / Math.Max(1, files.Count));
             }
 
+            // Whole-library checks: duplicates, missing episodes, missing metadata.
+            Dictionary<string, List<Issue>> library = new(StringComparer.Ordinal);
+            try
+            {
+                live.Current = null;
+                library = _analyzer.Analyze(files, config);
+                seen.UnionWith(library.Keys);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Health Check: library checks failed");
+            }
+
             var pruned = _store.Prune(seen);
             if (pruned > 0)
             {
                 _logger.LogInformation("Health Check: forgot {Count} files no longer in the libraries", pruned);
             }
 
+            foreach (var path in _store.PathsWithMode(LibraryAnalyzer.Mode).Union(library.Keys, StringComparer.Ordinal).ToList())
+            {
+                var list = library.TryGetValue(path, out var l) ? l : new List<Issue>();
+                found += list.Count;
+                fresh.AddRange(_store.ReplaceIssues(path, LibraryAnalyzer.Mode, list));
+            }
+
+            live.Found = found;
             await AutoFixAsync(config, live, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException)

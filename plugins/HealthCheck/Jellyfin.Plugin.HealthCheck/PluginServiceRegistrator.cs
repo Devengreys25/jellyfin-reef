@@ -21,6 +21,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<WebhookNotifier>();
         serviceCollection.AddSingleton<ScanCoordinator>();
         serviceCollection.AddSingleton<LanguageFixer>();
+        serviceCollection.AddSingleton<LibraryAnalyzer>();
         serviceCollection.AddSingleton<FileVerifier>();
         serviceCollection.AddSingleton<FileFixer>();
         serviceCollection.AddSingleton<JobRunner>();

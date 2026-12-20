@@ -51,6 +51,18 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets the lowest severity that triggers the webhook: "error", "warning" or "info".</summary>
     public string WebhookMinSeverity { get; set; } = "warning";
 
+    /// <summary>Gets or sets a value indicating whether to report files most devices can't play directly.</summary>
+    public bool CheckCompatibility { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether to look for duplicates.</summary>
+    public bool CheckDuplicates { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether to look for missing episodes.</summary>
+    public bool CheckMissingEpisodes { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether to look for missing metadata (poster, plot, year, identification).</summary>
+    public bool CheckMetadata { get; set; } = true;
+
     /// <summary>Gets or sets the profiles (user ids) that may use Health Check besides administrators.</summary>
     public string[] AllowedUserIds { get; set; } = System.Array.Empty<string>();
 
