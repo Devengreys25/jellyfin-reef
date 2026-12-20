@@ -96,6 +96,11 @@ public class HealthCheckController : ControllerBase
     [HttpPost("Scan/{mode}")]
     public ActionResult StartScan([FromRoute] string mode)
     {
+        if (_jobs.FixRunning)
+        {
+            return Conflict(); // let the fixes end first
+        }
+
         if (string.Equals(mode, "quick", StringComparison.OrdinalIgnoreCase))
         {
             _scans.MarkManualQuick();
@@ -189,6 +194,11 @@ public class HealthCheckController : ControllerBase
     [HttpPost("Issues/{id}/Language")]
     public async Task<ActionResult<FixResult>> SetLanguage([FromRoute] long id, [FromBody] LanguageRequest request)
     {
+        if (_scans.RunningMode is not null)
+        {
+            return new FixResult(false, "scan_running", null, 0);
+        }
+
         return await _fixer.ApplyAsync(id, request?.Languages ?? new Dictionary<int, string>(), HttpContext.RequestAborted).ConfigureAwait(false);
     }
 
@@ -323,6 +333,7 @@ public class HealthCheckController : ControllerBase
     {
         null => Accepted(),
         "busy" => Conflict(),
+        "scan_running" => StatusCode(423),
         "not_found" => NotFound(),
         _ => BadRequest()
     };

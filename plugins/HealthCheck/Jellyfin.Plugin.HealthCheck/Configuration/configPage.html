@@ -101,6 +101,10 @@
         #HealthCheckConfigPage .hc-pin { color: #c9a7ff; margin-right: 4px; }
         #HealthCheckConfigPage .hc-note-text { font-style: italic; color: #d9c6ff; font-size: 13px; margin-top: 3px; white-space: pre-wrap; }
         #HealthCheckConfigPage .hc-dialog textarea { width: 100%; min-height: 110px; box-sizing: border-box; padding: 8px; border-radius: 6px; background: #303030; color: inherit; border: 1px solid rgba(255,255,255,.15); font: inherit; }
+        #HealthCheckConfigPage.hc-scanning [data-fix], #HealthCheckConfigPage.hc-fixing [data-fix] { opacity: .4; }
+        #HealthCheckConfigPage .hc-lock { font-size: 13px; margin-top: 8px; padding: 6px 10px; border-radius: 6px; background: rgba(255,255,255,.07); }
+        #HealthCheckConfigPage .hc-x { background: none; border: 0; color: inherit; font-size: 20px; line-height: 1; padding: 6px 10px; cursor: pointer; opacity: .8; }
+        #HealthCheckConfigPage .hc-x:hover { opacity: 1; }
         #HealthCheckConfigPage .hc-empty { padding: 24px 8px; opacity: .7; }
     </style>
     <div data-role="content">
@@ -126,6 +130,7 @@
                 <div class="hc-bar"><div id="hcLiveBar"></div></div>
                 <div class="hc-small" id="hcLiveCount"></div>
                 <div class="hc-live-file" id="hcLiveFile"></div>
+                <div class="hc-lock" data-hc="lockScan"></div>
             </div>
             <div class="hc-actions">
                 <button is="emby-button" type="button" class="raised button-submit" id="hcRunQuick"><span data-hc="runQuick"></span></button>
@@ -138,10 +143,14 @@
             <div class="hc-job" id="hcJob">
                 <div class="hc-live-head">
                     <b id="hcJobTitle"></b>
-                    <button is="emby-button" type="button" class="raised" id="hcJobStop"><span data-hc="stop"></span></button>
+                    <span>
+                        <button is="emby-button" type="button" class="raised" id="hcJobStop"><span data-hc="stop"></span></button>
+                        <button type="button" class="hc-x" id="hcJobClose" aria-label="Chiudi" title="Chiudi">✕</button>
+                    </span>
                 </div>
                 <div class="hc-bar" id="hcJobBarWrap"><div id="hcJobBar"></div></div>
                 <div class="hc-small" id="hcJobStep"></div>
+                <div class="hc-lock" id="hcJobLock" data-hc="lockFix" style="display:none"></div>
                 <div id="hcJobOut"></div>
             </div>
 
@@ -554,6 +563,12 @@
                     step_metadata: 'Jellyfin cerca metadati e immagini\u2026', step_aac: 'Aggiungo la traccia AAC\u2026',
                     oc_manual_duplicate: 'Da sistemare a mano: tieni la versione migliore.', oc_manual_missing_episodes: 'Gli episodi vanno recuperati a mano.', oc_manual_compat_video: 'Il video andrebbe ricodificato: da fare a mano.', oc_manual_compat_subtitle: 'Serve un sottotitolo di testo: da aggiungere a mano.',
                     oc_metadata_found: 'Metadati trovati.', oc_metadata_still: 'Manca ancora: {detail}.', oc_aac_added: 'Aggiunta la traccia AAC stereo.',
+                    lockScan: 'Durante il controllo le correzioni sono in pausa (Correggi, Scegli la lingua, Correggi automaticamente): ripartono alla fine. Diagnostica e \u00abControlla un file\u00bb funzionano.',
+                    lockFix: 'Mentre le correzioni lavorano, i controlli non partono: aspetta che finiscano o fermale.',
+                    waitScan: 'C\u2019\u00e8 un controllo in corso: le correzioni modificano i file che sta leggendo, quindi aspetta che finisca (o fermalo). Nel frattempo puoi usare Diagnostica.',
+                    waitFix: 'Ci sono correzioni in corso: aspetta che finiscano (o fermale) prima di avviare un controllo.',
+                    waitDeep: 'C\u2019\u00e8 un controllo profondo in corso: due decodifiche complete insieme rallenterebbero tutto. Usa il controllo veloce del file o aspetta la fine.',
+                    e_scan_running: 'C\u2019\u00e8 un controllo in corso: riprova quando ha finito.', close: 'Chiudi',
                     resetBtn: 'Ricomincia da zero', resetTitle: 'Ricominciare i controlli da zero?',
                     resetText: 'Cancella tutti i risultati, i conteggi, lo storico delle esecuzioni e la memoria dei file gi\u00e0 controllati: il controllo veloce rilegger\u00e0 ogni file con ffprobe e quello profondo ridecodificher\u00e0 tutto da capo. I tuoi file non vengono toccati.',
                     resetKeep: 'Mantieni i problemi ignorati e quelli nei da fare (se ritrovati restano come li avevi lasciati)',
@@ -696,6 +711,12 @@
                     step_metadata: 'Jellyfin is looking for metadata and images\u2026', step_aac: 'Adding the AAC track\u2026',
                     oc_manual_duplicate: 'To sort out by hand: keep the best version.', oc_manual_missing_episodes: 'The episodes need getting by hand.', oc_manual_compat_video: 'The video would need re-encoding: by hand.', oc_manual_compat_subtitle: 'Needs a text subtitle: add it by hand.',
                     oc_metadata_found: 'Metadata found.', oc_metadata_still: 'Still missing: {detail}.', oc_aac_added: 'Added the stereo AAC track.',
+                    lockScan: 'While a scan runs, fixes are paused (Fix, Choose language, Fix automatically): they come back when it ends. Diagnose and "Check one file" work.',
+                    lockFix: 'While fixes are working, scans don\u2019t start: wait for them to end or stop them.',
+                    waitScan: 'A scan is running: fixes change the files it is reading, so wait for it to end (or stop it). Meanwhile you can use Diagnose.',
+                    waitFix: 'Fixes are running: wait for them to end (or stop them) before starting a scan.',
+                    waitDeep: 'A deep scan is running: two full decodes at once would slow everything down. Use the quick check of the file or wait for the end.',
+                    e_scan_running: 'A scan is running: try again when it has finished.', close: 'Close',
                     resetBtn: 'Start over', resetTitle: 'Start the checks over from zero?',
                     resetText: 'Clears every result, count, run history and the memory of files already checked: the quick scan will read every file again with ffprobe and the deep scan will decode everything again. Your files aren\u2019t touched.',
                     resetKeep: 'Keep ignored problems and those on the to-do list (if found again they stay as you left them)',
@@ -1060,12 +1081,25 @@
             }
 
             var poll = null, wasRunning = false, pollTick = 0, startedAt = 0;
+            var scanMode = null, fixRunning = false;
+            function applyLocks() {
+                page.classList.toggle('hc-scanning', !!scanMode);
+                page.classList.toggle('hc-fixing', fixRunning);
+                var busy = !!scanMode || fixRunning;
+                page.querySelector('#hcRunQuick').disabled = busy;
+                page.querySelector('#hcRunDeep').disabled = busy;
+                page.querySelector('#hcReset').disabled = busy;
+                page.querySelector('#hcFixMany').disabled = busy;
+                page.querySelector('#hcOneDeep').disabled = scanMode === 'deep';
+                page.querySelector('#hcJobLock').style.display = fixRunning ? '' : 'none';
+            }
             function startScan(mode) {
+                if (fixRunning) { Dashboard.alert(t('waitFix')); return; }
                 ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('HealthCheck/Scan/' + mode) }).then(function () {
                     startedAt = Date.now();
                     showLive({ Quick: mode === 'quick' ? 'running' : 'idle', Deep: mode === 'deep' ? 'running' : 'idle', Live: null }, mode);
                     watch();
-                }, function () { Dashboard.alert(t('startFail')); });
+                }, function (err) { Dashboard.alert(err && err.status === 409 ? t('waitFix') : t('startFail')); });
             }
             function stopScan() {
                 var mode = page.querySelector('#hcLive').getAttribute('data-mode') || 'quick';
@@ -1078,12 +1112,11 @@
                 var mode = st.Live ? st.Live.Mode : (st.Deep === 'running' || st.Deep === 'stopping' ? 'deep' : (st.Quick === 'running' || st.Quick === 'stopping' ? 'quick' : hint));
                 var running = !!st.Live || st.Quick === 'running' || st.Deep === 'running' || st.Quick === 'stopping' || st.Deep === 'stopping' || !!hint;
                 box.classList.toggle('on', running);
-                page.querySelector('#hcRunQuick').disabled = running;
-                page.querySelector('#hcRunDeep').disabled = running;
                 page.querySelector('#hcStopTop').disabled = !running;
-                page.querySelector('#hcReset').disabled = running;
+                scanMode = running ? (mode || 'quick') : null;
+                applyLocks();
                 if (!running) return false;
-                box.setAttribute('data-mode', mode);
+                box.setAttribute('data-mode', mode || 'quick');
                 var stopping = st.Quick === 'stopping' || st.Deep === 'stopping';
                 page.querySelector('#hcLiveTitle').textContent = stopping ? t('liveStopping') : (mode === 'deep' ? t('liveDeep') : t('liveQuick'));
                 var l = st.Live;
@@ -1201,6 +1234,7 @@
             }
             function applyLanguage() {
                 if (langBusy || !langIssue) return;
+                if (scanMode) { langMessage(t('waitScan'), 'warn'); return; }
                 var chosen = {}, n = 0;
                 page.querySelectorAll('[data-track]').forEach(function (s) { if (s.value) { chosen[s.getAttribute('data-track')] = s.value; n++; } });
                 if (!n) { langMessage(t('pickOne'), 'warn'); return; }
@@ -1266,14 +1300,17 @@
             }
             function startCheck(deep) {
                 if (!oneItem) return;
+                if (deep && scanMode === 'deep') { Dashboard.alert(t('waitDeep')); return; }
                 var probe = page.querySelector('#hcOneProbe').value;
                 ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('HealthCheck/Check/' + oneItem + '?deep=' + deep + '&probeMinutes=' + probe) })
-                    .then(function () { watchJob(true); }, function () { Dashboard.alert(t('jobBusy')); });
+                    .then(function () { watchJob(true); }, function (err) { Dashboard.alert(err && err.status === 423 ? t('waitDeep') : t('jobBusy')); });
             }
             function fixableIds(list, kinds) {
                 return list.filter(function (i) { return !i.Ignored && !NOFIX[i.Kind] && (!kinds || kinds[i.Kind]); }).map(function (i) { return i.Id; });
             }
             function openFix(ids) {
+                if (scanMode) { Dashboard.alert(t('waitScan')); return; }
+                if (fixRunning) { Dashboard.alert(t('jobBusy')); return; }
                 fixMany = !ids;
                 var body = page.querySelector('#hcFixBody'), kindsHere = {};
                 var list = fixMany ? visibleIssues() : issues.filter(function (i) { return ids.indexOf(i.Id) >= 0; });
@@ -1315,9 +1352,10 @@
                 ApiClient.ajax({
                     type: 'POST', url: ApiClient.getUrl('HealthCheck/Fix'), contentType: 'application/json',
                     data: JSON.stringify({ Ids: ids, Rewrite: page.querySelector('#hcFixRewrite').checked, ProbeMinutes: Number(page.querySelector('#hcFixProbe').value) })
-                }).then(function () { watchJob(true); }, function () { Dashboard.alert(t('jobBusy')); });
+                }).then(function () { watchJob(true); }, function (err) { Dashboard.alert(err && err.status === 423 ? t('waitScan') : t('jobBusy')); });
             }
             function watchJob(fresh) {
+                if (fresh) { closedJob = null; store('closedJob', ''); }
                 if (fresh) { lastJobId = -1; setTimeout(function () { page.querySelector('#hcJob').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 300); }
                 if (!jobPoll) jobPoll = setInterval(pollJob, 1500);
                 pollJob();
@@ -1346,9 +1384,18 @@
                 var txt = t(key, { detail: o.Detail || '' });
                 return txt === key ? (o.Detail || code) : txt;
             }
+            var closedJob = store('closedJob');
             function renderJob(j) {
                 var box = page.querySelector('#hcJob');
+                var wasFixing = fixRunning;
+                fixRunning = !!(j.Running && j.Kind === 'fix');
+                if (wasFixing !== fixRunning) applyLocks();
+                if (!j.Running && closedJob && closedJob === String(j.Started)) { box.classList.remove('on'); return; }
                 box.classList.add('on');
+                page.querySelector('#hcJobClose').style.display = j.Running ? 'none' : '';
+                page.querySelector('#hcJobClose').setAttribute('aria-label', t('close'));
+                page.querySelector('#hcJobClose').title = t('close');
+                box.setAttribute('data-started', String(j.Started));
                 page.querySelector('#hcJobStop').style.display = j.Running ? '' : 'none';
                 var title = j.Kind === 'check' ? t('jobCheck', { name: j.Title }) : t('jobFix', { done: j.Done, total: j.Total });
                 if (!j.Running) title += ' \u2014 ' + (j.Cancelled ? t('jobStopped') : t('jobDone'));
@@ -1510,6 +1557,12 @@
             page.querySelector('#hcFixBody').addEventListener('change', function (e) {
                 var k = e.target.getAttribute && e.target.getAttribute('data-fixkind');
                 if (k && NEEDS_REWRITE[k] && e.target.checked) page.querySelector('#hcFixRewrite').checked = true;
+            });
+            page.querySelector('#hcJobClose').addEventListener('click', function () {
+                var box = page.querySelector('#hcJob');
+                closedJob = box.getAttribute('data-started') || '';
+                store('closedJob', closedJob);
+                box.classList.remove('on');
             });
             page.querySelector('#hcJobStop').addEventListener('click', function () { ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('HealthCheck/Job/Cancel') }); });
             page.querySelector('#hcJobOut').addEventListener('click', function (e) {

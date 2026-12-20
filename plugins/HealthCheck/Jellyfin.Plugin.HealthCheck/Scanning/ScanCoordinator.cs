@@ -53,6 +53,10 @@ public class ScanCoordinator
     public LiveStatus? Live => _live;
 
     private volatile bool _manualQuick;
+    private volatile string? _running;
+
+    /// <summary>Gets quick or deep while a scan holds the lock, otherwise null.</summary>
+    public string? RunningMode => _running;
 
     /// <summary>Marks the next quick scan as started by hand (it always runs, whatever the frequency).</summary>
     public void MarkManualQuick() => _manualQuick = true;
@@ -106,6 +110,7 @@ public class ScanCoordinator
     public async Task RunQuickAsync(IProgress<double> progress, CancellationToken cancellationToken)
     {
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        _running = "quick";
         var run = _store.StartRun("quick");
         int checkedFiles = 0, found = 0;
         var fresh = new List<Issue>();
@@ -193,6 +198,7 @@ public class ScanCoordinator
         finally
         {
             _live = null;
+            _running = null;
             _store.FinishRun(run, checkedFiles, found, fresh.Count, status);
             _gate.Release();
             _logger.LogInformation("Health Check: quick scan {Status}: {Files} files, {Found} problems, {New} new", status, checkedFiles, found, fresh.Count);
@@ -207,6 +213,7 @@ public class ScanCoordinator
     public async Task RunDeepAsync(IProgress<double> progress, CancellationToken cancellationToken)
     {
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        _running = "deep";
         var run = _store.StartRun("deep");
         int checkedFiles = 0, found = 0;
         var fresh = new List<Issue>();
@@ -298,6 +305,7 @@ public class ScanCoordinator
         finally
         {
             _live = null;
+            _running = null;
             _store.FinishRun(run, checkedFiles, found, fresh.Count, status);
             _gate.Release();
             _logger.LogInformation("Health Check: deep scan {Status}: {Files} files, {Found} problems, {New} new", status, checkedFiles, found, fresh.Count);

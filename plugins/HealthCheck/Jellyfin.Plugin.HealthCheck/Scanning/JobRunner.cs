@@ -59,6 +59,7 @@ public class JobRunner
     private readonly LibraryWalker _walker;
     private readonly FileVerifier _verifier;
     private readonly FileFixer _fixer;
+    private readonly ScanCoordinator _scans;
     private readonly ILogger<JobRunner> _logger;
     private CancellationTokenSource? _cts;
     private JobStatus? _current;
@@ -70,8 +71,10 @@ public class JobRunner
     /// <param name="verifier">Single-file checker.</param>
     /// <param name="fixer">Fixer.</param>
     /// <param name="logger">Logger.</param>
-    public JobRunner(ILibraryManager library, LibraryWalker walker, FileVerifier verifier, FileFixer fixer, ILogger<JobRunner> logger)
+    /// <param name="scans">Scans (fixes wait for them to end).</param>
+    public JobRunner(ILibraryManager library, LibraryWalker walker, FileVerifier verifier, FileFixer fixer, ScanCoordinator scans, ILogger<JobRunner> logger)
     {
+        _scans = scans;
         _library = library;
         _walker = walker;
         _verifier = verifier;
@@ -126,6 +129,11 @@ public class JobRunner
             return "not_found";
         }
 
+        if (deep && _scans.RunningMode == "deep")
+        {
+            return "scan_running"; // two full decodes at once would slow both down
+        }
+
         var probe = probeMinutes > 0 ? TimeSpan.FromMinutes(Math.Min(probeMinutes, 360)) : (TimeSpan?)null;
         return Start("check", file.Path, 1, async (job, ct) =>
         {
@@ -148,6 +156,11 @@ public class JobRunner
             return "nothing";
         }
 
+        if (_scans.RunningMode is not null)
+        {
+            return "scan_running"; // fixes change files the scan may be reading: wait for it to end
+        }
+
         var probe = TimeSpan.FromMinutes(probeMinutes > 0 ? Math.Min(probeMinutes, 360) : 360);
         return Start("fix", string.Empty, list.Count, async (job, ct) =>
         {
@@ -165,6 +178,18 @@ public class JobRunner
                 job.Done++;
             }
         });
+    }
+
+    /// <summary>Gets a value indicating whether fixes are running (scans wait for them).</summary>
+    public bool FixRunning
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _current is { Running: true, Kind: "fix" };
+            }
+        }
     }
 
     /// <summary>Stops the running job.</summary>

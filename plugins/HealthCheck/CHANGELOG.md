@@ -4,6 +4,10 @@
 
 - Filtro «Libreria»: solo i nomi, senza il numero tra parentesi; e trova i problemi anche per nome della libreria.
   "Library" filter: names only, without the number in brackets; it also matches problems by library name.
+- Durante un controllo le correzioni sono in pausa (Correggi, Scegli la lingua, Correggi automaticamente): modificherebbero i file che il controllo sta leggendo. Diagnostica e «Controlla un file» restano disponibili; il controllo completo di un file aspetta la fine di un controllo profondo. Al contrario, mentre le correzioni lavorano i controlli non partono. Lo impone anche il server.
+  While a scan runs, fixes are paused (Fix, Choose language, Fix automatically): they would change files the scan is reading. Diagnose and "Check one file" stay available; a full check of one file waits for a deep scan to end. The other way round, scans don't start while fixes are working. The server enforces it too.
+- Il riquadro della diagnostica e delle correzioni ha una ✕ per chiuderlo quando ha finito; resta chiuso anche ricaricando la pagina, fino alla prossima diagnostica o correzione.
+  The diagnose and fix panel has an ✕ to close it once finished; it stays closed after reloading the page, until the next diagnose or fix.
 
 ## 1.0.10
 
