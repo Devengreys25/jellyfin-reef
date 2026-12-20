@@ -2,6 +2,8 @@
 
 *[Leggi in italiano](README.it.md)*
 
+**Website and guide:** https://devengreys25.github.io/jellyfin-plugin-healthcheck/
+
 Finds the video files in your Jellyfin libraries that are **broken, incomplete or badly tagged**, before you find out
 halfway through a film.
 

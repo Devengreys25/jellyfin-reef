@@ -2,6 +2,8 @@
 
 *[Read in English](README.md)*
 
+**Sito e guida:** https://devengreys25.github.io/jellyfin-plugin-healthcheck/
+
 Trova i file video delle librerie Jellyfin **rotti, incompleti o etichettati male**, prima che te ne accorga a metà film.
 
 - **Controllo veloce, ogni notte** (un'attività pianificata di Jellyfin, alle 3:00 di default). Usa quello che Jellyfin
