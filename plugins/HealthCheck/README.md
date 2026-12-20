@@ -66,6 +66,28 @@ Requires **Jellyfin 12.x**.
 To run the deep scan regularly, add a trigger to **Health Check: deep scan** in **Dashboard → Scheduled tasks**
 (for example weekly at night).
 
+## Fixing problems
+
+Each problem has **Fix**, and **Fix automatically…** works on the whole filtered list. After every fix the file is
+checked again, and you see whether it worked:
+
+| Problem | What the fix does |
+|---|---|
+| File missing | Starts Jellyfin's library scan (finds a moved file, drops a deleted one) |
+| Unreadable, decoding errors | Rebuilds the container with ffmpeg, copying without re-encoding (only if you allow rewriting; the original is kept as `.hc-backup`) |
+| No audio, wrong length | Jellyfin reads the file again; for the length, a container rebuild if allowed |
+| Tracks without language | Subtitle language recognised from the text; a default language for a single audio track (setting) |
+| Subtitle not UTF-8 / garbled / not valid | Converted to UTF-8, accents repaired, extension/header/times fixed (original kept as `.hc-backup`) |
+| ffprobe too slow, deep check not finished | Tried again with more time |
+| Empty file, subtitle missing | Nothing automatic: replace the file |
+
+**Automatic fixes** can run after the nightly scan for the kinds you tick: safe fixes only, never a video rewrite.
+
+## Check one file
+
+Search a title and run a quick or full check on just that one: you get a report with container, length, bit rate,
+tracks and problems, with the fix buttons. **Diagnose** on each row of the list does the same.
+
 ## Webhook format
 
 JSON (default):

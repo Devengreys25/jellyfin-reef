@@ -65,6 +65,29 @@ Serve **Jellyfin 12.x**.
 Per far girare il controllo profondo con regolarità, aggiungi una pianificazione a **Health Check: deep scan** in
 **Pannello di controllo → Attività pianificate** (per esempio ogni settimana di notte).
 
+## Correggere i problemi
+
+Ogni problema ha **Correggi**, e **Correggi automaticamente…** lavora su tutta la lista filtrata. Dopo ogni correzione
+il file viene ricontrollato e vedi se ha funzionato:
+
+| Problema | Cosa fa la correzione |
+|---|---|
+| File mancante | Avvia la scansione della libreria di Jellyfin (ritrova un file spostato, toglie uno cancellato) |
+| Illeggibile, errori di decodifica | Ricostruisce il contenitore con ffmpeg copiando senza ricodificare (solo se permetti la riscrittura; l'originale resta come `.hc-backup`) |
+| Niente audio, durata sbagliata | Jellyfin rilegge il file; per la durata, ricostruzione del contenitore se permessa |
+| Tracce senza lingua | Lingua dei sottotitoli riconosciuta dal testo; una lingua predefinita per l'unica traccia audio (impostazione) |
+| Sottotitolo non UTF-8 / con caratteri strani / non valido | Convertito in UTF-8, accenti riparati, estensione/intestazione/tempi corretti (l'originale resta come `.hc-backup`) |
+| ffprobe troppo lento, controllo profondo non finito | Riprova con più tempo |
+| File vuoto, sottotitolo mancante | Niente di automatico: va sostituito |
+
+La **correzione automatica** può partire dopo il controllo notturno per i tipi che spunti: solo correzioni sicure, mai
+riscritture di video.
+
+## Controllare un file
+
+Cerca un titolo e fai un controllo veloce o completo solo su quello: ottieni un rapporto con contenitore, durata,
+bitrate, tracce e problemi, con i pulsanti per correggere. **Diagnostica** su ogni riga della lista fa lo stesso.
+
 ## Formato del webhook
 
 Vedi il [README in inglese](README.md#webhook-format): JSON con `newIssues` e `text`; Discord riceve `{ "content": testo }`;

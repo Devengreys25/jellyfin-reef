@@ -4,6 +4,14 @@
 
 - «Ricomincia da zero» azzera risultati, conteggi, storico e memoria dei file già controllati, così i controlli ripartono da capo (con l'opzione di mantenere i problemi ignorati e di avviare subito il controllo veloce). Non si può usare mentre un controllo è in corso.
   "Start over" clears results, counts, history and the memory of files already checked, so the scans start again from the beginning (with the option to keep ignored problems and start the quick scan at once). It can't be used while a scan is running.
+- **Correzione dei problemi.** «Correggi» su ogni problema (e «Correggi automaticamente…» per tutta la lista filtrata) prova a risolverlo e poi ricontrolla il file per dire se ha funzionato: scansione della libreria per i file mancanti, rilettura del file da parte di Jellyfin (audio o durata non aggiornati), conversione in UTF-8 e riparazione delle lettere accentate dei sottotitoli, correzione di estensione/intestazione/tempi, riconoscimento della lingua dei sottotitoli dal testo (e lingua predefinita per l'unica traccia audio), ricostruzione del contenitore con ffmpeg senza ricodificare per file illeggibili o con errori (solo se lo permetti, con copia .hc-backup dell'originale).
+  **Fixing problems.** "Fix" on each problem (and "Fix automatically…" for the whole filtered list) tries to solve it, then checks the file again to tell whether it worked: library scan for missing files, Jellyfin re-reading the file (stale audio or length), subtitle UTF-8 conversion and accent repair, extension/header/time fixes, subtitle language recognised from the text (and a default language for a single audio track), container rebuild with ffmpeg without re-encoding for unreadable or damaged files (only if you allow it, keeping a .hc-backup of the original).
+- **Correzione automatica** dopo il controllo notturno per i tipi che scegli (solo correzioni sicure, mai riscritture di video).
+  **Automatic fixes** after the nightly scan for the kinds you choose (safe fixes only, never video rewrites).
+- **Controlla un file:** cerca un titolo e fai un controllo veloce o completo solo su quello, con un rapporto (contenitore, durata, bitrate, tracce, problemi) e i pulsanti per correggere. «Diagnostica» su ogni riga fa lo stesso.
+  **Check one file:** search a title and run a quick or full check on just that one, with a report (container, length, bit rate, tracks, problems) and fix buttons. "Diagnose" on each row does the same.
+- ffprobe lento: il tempo scaduto ora è un problema a sé («ffprobe troppo lento»), non «illeggibile»; si può riprovare solo quel file con 10 min, 30 min, 2 ore o senza limite. Il tempo predefinito sale a 2 minuti ed è un menu (30 s – 30 min).
+  Slow ffprobe: a timeout is now its own problem ("ffprobe too slow"), not "unreadable"; you can retry just that file with 10 min, 30 min, 2 hours or no limit. The default goes up to 2 minutes and is a menu (30 s – 30 min).
 
 ## 1.0.4
 

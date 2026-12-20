@@ -10,7 +10,7 @@ namespace Jellyfin.Plugin.HealthCheck.Scanning;
 /// <summary>Repairs for text subtitle files: encoding, garbled accents, format and language guess.</summary>
 public static class SubtitleRepair
 {
-    private static readonly Regex SrtTiming = new(@"^\s*\d{1,2}:\d{2}:\d{2}[,.]\d{1,3}\s*-->\s*\d{1,2}:\d{2}:\d{2}[,.]\d{1,3}", RegexOptions.Multiline | RegexOptions.Compiled);
+    private static readonly Regex SrtTiming = new(@"^\s*\d{1,2}:\d{2}:\d{2},\d{1,3}\s*-->\s*\d{1,2}:\d{2}:\d{2},\d{1,3}", RegexOptions.Multiline | RegexOptions.Compiled);
     private static readonly Regex VttTiming = new(@"^\s*(\d{1,2}:)?\d{2}:\d{2}\.\d{3}\s*-->", RegexOptions.Multiline | RegexOptions.Compiled);
     private static readonly Regex Words = new(@"[\p{L}']+", RegexOptions.Compiled);
     private static readonly Regex Tags = new(@"<[^>]*>|\{[^}]*\}", RegexOptions.Compiled);

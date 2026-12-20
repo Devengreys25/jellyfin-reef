@@ -72,6 +72,29 @@
         #HealthCheckConfigPage .hc-multi-panel input { width: 18px; height: 18px; accent-color: #00a4dc; }
         #HealthCheckConfigPage .hc-multi-tools { display: flex; gap: 14px; padding: 4px 14px 8px; border-bottom: 1px solid rgba(255,255,255,.08); margin-bottom: 4px; font-size: 13px; }
         #HealthCheckConfigPage .hc-multi-tools a { cursor: pointer; }
+        #HealthCheckConfigPage .hc-one { padding: 14px 16px; border-radius: 10px; background: rgba(255,255,255,.04); margin-bottom: 18px; }
+        #HealthCheckConfigPage .hc-one-results { margin-top: 6px; max-height: 260px; overflow-y: auto; }
+        #HealthCheckConfigPage .hc-one-results a { display: block; padding: 7px 8px; border-radius: 6px; cursor: pointer; color: inherit; text-decoration: none; }
+        #HealthCheckConfigPage .hc-one-results a:hover { background: rgba(255,255,255,.08); }
+        #HealthCheckConfigPage .hc-one-pick { display: none; margin-top: 10px; }
+        #HealthCheckConfigPage .hc-one-pick.on { display: block; }
+        #HealthCheckConfigPage .hc-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+        #HealthCheckConfigPage .hc-row select, #HealthCheckConfigPage .hc-dialog select { padding: 6px; border-radius: 6px; background: #303030; color: inherit; border: 1px solid rgba(255,255,255,.15); }
+        #HealthCheckConfigPage .hc-job { display: none; padding: 14px 16px; border-radius: 10px; background: rgba(127,209,193,.12); margin-bottom: 18px; }
+        #HealthCheckConfigPage .hc-job.on { display: block; }
+        #HealthCheckConfigPage .hc-report dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 10px 0; font-size: 14px; }
+        #HealthCheckConfigPage .hc-report dt { opacity: .7; }
+        #HealthCheckConfigPage .hc-report dd { margin: 0; word-break: break-all; }
+        #HealthCheckConfigPage .hc-report table, #HealthCheckConfigPage .hc-results table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+        #HealthCheckConfigPage .hc-report td, #HealthCheckConfigPage .hc-report th, #HealthCheckConfigPage .hc-results td { padding: 5px 6px; border-bottom: 1px solid rgba(255,255,255,.08); text-align: left; vertical-align: top; }
+        #HealthCheckConfigPage .hc-st { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+        #HealthCheckConfigPage .hc-st.fixed { background: #1f4d36; color: #a8f0c6; }
+        #HealthCheckConfigPage .hc-st.not_fixed, #HealthCheckConfigPage .hc-st.failed { background: #5a1f24; color: #ffb3b3; }
+        #HealthCheckConfigPage .hc-st.no_fix, #HealthCheckConfigPage .hc-st.skipped { background: rgba(255,255,255,.1); }
+        #HealthCheckConfigPage .hc-st.pending { background: #1b3557; color: #b8d8ff; }
+        #HealthCheckConfigPage .hc-kinds label { display: flex; gap: 10px; align-items: center; padding: 6px 0; }
+        #HealthCheckConfigPage .hc-kinds input { width: 18px; height: 18px; flex: 0 0 18px; accent-color: #00a4dc; }
+        #HealthCheckConfigPage .hc-kinds .hc-dot { flex: 0 0 9px; }
         #HealthCheckConfigPage .hc-empty { padding: 24px 8px; opacity: .7; }
     </style>
     <div data-role="content">
@@ -103,6 +126,40 @@
                 <button is="emby-button" type="button" class="raised" id="hcStopTop" disabled><span data-hc="stopScan"></span></button>
                 <button is="emby-button" type="button" class="raised" id="hcReset"><span data-hc="resetBtn"></span></button>
                 <button is="emby-button" type="button" class="raised" id="hcRefresh"><span data-hc="refresh"></span></button>
+            </div>
+
+            <div class="hc-job" id="hcJob">
+                <div class="hc-live-head">
+                    <b id="hcJobTitle"></b>
+                    <button is="emby-button" type="button" class="raised" id="hcJobStop"><span data-hc="stop"></span></button>
+                </div>
+                <div class="hc-bar" id="hcJobBarWrap"><div id="hcJobBar"></div></div>
+                <div class="hc-small" id="hcJobStep"></div>
+                <div id="hcJobOut"></div>
+            </div>
+
+            <h3 class="sectionTitle" data-hc="oneTitle"></h3>
+            <div class="hc-one">
+                <div class="inputContainer" style="margin-bottom:0">
+                    <label class="inputLabel inputLabelUnfocused" for="hcOneSearch" data-hc="oneSearch"></label>
+                    <input is="emby-input" type="search" id="hcOneSearch" autocomplete="off">
+                </div>
+                <div class="hc-one-results" id="hcOneResults"></div>
+                <div class="hc-one-pick" id="hcOnePick">
+                    <b id="hcOneName"></b>
+                    <div class="hc-path" id="hcOnePath"></div>
+                    <div class="hc-row">
+                        <button is="emby-button" type="button" class="raised button-submit" id="hcOneQuick"><span data-hc="oneQuick"></span></button>
+                        <button is="emby-button" type="button" class="raised" id="hcOneDeep"><span data-hc="oneDeep"></span></button>
+                        <label class="hc-small" for="hcOneProbe" data-hc="oneProbe"></label>
+                        <select id="hcOneProbe">
+                            <option value="0" data-hc="probeSettings"></option>
+                            <option value="10">10 min</option>
+                            <option value="30">30 min</option>
+                            <option value="360" data-hc="probeNoLimit"></option>
+                        </select>
+                    </div>
+                </div>
             </div>
 
             <h3 class="sectionTitle" data-hc="results"></h3>
@@ -146,6 +203,7 @@
                     </label>
                 </div>
                 <button is="emby-button" type="button" class="raised" id="hcExport"><span data-hc="exportCsv"></span></button>
+                <button is="emby-button" type="button" class="raised" id="hcFixMany"><span data-hc="fixMany"></span></button>
             </div>
             <div class="hc-table-wrap">
                 <table class="hc">
@@ -169,6 +227,30 @@
                     <button is="emby-button" type="button" class="raised" id="hcNext">›</button>
                     <label class="hc-small" for="hcPerPage" data-hc="perPage"></label>
                     <select id="hcPerPage"><option>25</option><option selected>50</option><option>100</option><option>250</option></select>
+                </div>
+            </div>
+            <div class="hc-modal" id="hcFixAsk">
+                <div class="hc-dialog" role="dialog" aria-modal="true">
+                    <h3 id="hcFixTitle"></h3>
+                    <div class="hc-small" id="hcFixItem"></div>
+                    <div id="hcFixBody"></div>
+                    <div class="checkboxContainer" id="hcFixRewriteBox">
+                        <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="hcFixRewrite"><span data-hc="fixRewrite"></span></label>
+                        <div class="fieldDescription" id="hcFixRewriteHelp"></div>
+                    </div>
+                    <div class="hc-row" id="hcFixProbeBox">
+                        <label class="hc-small" for="hcFixProbe" data-hc="fixProbe"></label>
+                        <select id="hcFixProbe">
+                            <option value="10">10 min</option>
+                            <option value="30" selected>30 min</option>
+                            <option value="120">2 h</option>
+                            <option value="0" data-hc="probeNoLimit"></option>
+                        </select>
+                    </div>
+                    <div class="hc-ask-buttons">
+                        <button is="emby-button" type="button" class="raised" id="hcFixCancel"><span data-hc="cancel"></span></button>
+                        <button is="emby-button" type="button" class="raised button-submit" id="hcFixGo"><span data-hc="fixGo"></span></button>
+                    </div>
                 </div>
             </div>
             <div class="hc-modal" id="hcResetAsk">
@@ -232,9 +314,17 @@
                     <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="hcUseProbe"><span data-hc="useProbe"></span></label>
                     <div class="fieldDescription checkboxFieldDescription" data-hc="useProbeHelp"></div>
                 </div>
-                <div class="inputContainer">
-                    <label class="inputLabel inputLabelUnfocused" for="hcProbeTimeout" data-hc="probeTimeout"></label>
-                    <input is="emby-input" type="number" id="hcProbeTimeout" min="5" max="600">
+                <div class="selectContainer">
+                    <label class="selectLabel" for="hcProbeTimeout" data-hc="probeTimeout"></label>
+                    <select is="emby-select" id="hcProbeTimeout" class="emby-select-withcolor emby-select">
+                        <option value="30">30 s</option>
+                        <option value="60">1 min</option>
+                        <option value="120">2 min</option>
+                        <option value="300">5 min</option>
+                        <option value="600">10 min</option>
+                        <option value="1800">30 min</option>
+                    </select>
+                    <div class="fieldDescription" data-hc="probeTimeoutHelp"></div>
                 </div>
                 <div class="inputContainer">
                     <label class="inputLabel inputLabelUnfocused" for="hcTolPct" data-hc="tolPct"></label>
@@ -268,6 +358,31 @@
                 <div class="inputContainer">
                     <label class="inputLabel inputLabelUnfocused" for="hcDeepTimeout" data-hc="deepTimeout"></label>
                     <input is="emby-input" type="number" id="hcDeepTimeout" min="5" max="1440">
+                </div>
+
+                <h4 data-hc="secAuto"></h4>
+                <div class="fieldDescription" data-hc="autoHelp"></div>
+                <div class="hc-kinds" id="hcAutoKinds"></div>
+                <div class="selectContainer">
+                    <label class="selectLabel" for="hcDefAudio" data-hc="defAudio"></label>
+                    <select is="emby-select" id="hcDefAudio" class="emby-select-withcolor emby-select"></select>
+                    <div class="fieldDescription" data-hc="defAudioHelp"></div>
+                </div>
+                <div class="selectContainer">
+                    <label class="selectLabel" for="hcSubEnc" data-hc="subEnc"></label>
+                    <select is="emby-select" id="hcSubEnc" class="emby-select-withcolor emby-select">
+                        <option value="auto" data-hc="subEncAuto"></option>
+                        <option value="windows-1252">Windows-1252 (Europa occidentale / Western)</option>
+                        <option value="iso-8859-15">ISO-8859-15 (Latin-9)</option>
+                        <option value="windows-1250">Windows-1250 (Europa centrale / Central)</option>
+                        <option value="windows-1251">Windows-1251 (Cirillico / Cyrillic)</option>
+                        <option value="windows-1253">Windows-1253 (Greco / Greek)</option>
+                        <option value="windows-1254">Windows-1254 (Turco / Turkish)</option>
+                    </select>
+                </div>
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="hcBackup"><span data-hc="keepBackup"></span></label>
+                    <div class="fieldDescription checkboxFieldDescription" data-hc="keepBackupHelp"></div>
                 </div>
 
                 <h4 data-hc="secWebhook"></h4>
@@ -312,6 +427,55 @@
                     intro: 'Trova i file video rotti, incompleti o etichettati male. Il controllo veloce gira ogni notte; quello profondo lo avvii tu, oppure lo pianifichi in Pannello di controllo \u2192 Attivit\u00e0 pianificate.',
                     errors: 'errori', warnings: 'avvisi', infos: 'da sistemare', files: 'file controllati',
                     runQuick: 'Avvia il controllo veloce', runDeep: 'Avvia il controllo profondo', refresh: 'Aggiorna',
+                    k_probe_timeout: 'ffprobe troppo lento (tempo scaduto)',
+                    probeTimeoutHelp: 'Per file molto grandi o dischi lenti serve pi\u00f9 tempo. Se scade, il file viene segnalato come \u00abffprobe troppo lento\u00bb e puoi riprovare solo quello con pi\u00f9 tempo.',
+                    oneTitle: 'Controlla un file', oneSearch: 'Cerca un titolo della libreria', oneQuick: 'Controllo veloce', oneDeep: 'Controllo completo (decodifica)',
+                    oneProbe: 'Tempo per ffprobe:', probeSettings: 'come nelle impostazioni', probeNoLimit: 'senza limite (fino a 6 ore)', oneNone: 'Nessun titolo trovato.',
+                    fixMany: 'Correggi automaticamente\u2026', fix: 'Correggi', diag: 'Diagnostica',
+                    fixTitle: 'Correggi: {kind}', fixManyTitle: 'Correggi automaticamente', fixGo: 'Correggi e ricontrolla',
+                    fixManyHelp: 'Prova a correggere i problemi mostrati nella lista (con i filtri attuali, esclusi gli ignorati), uno alla volta, e ricontrolla ogni file. Scegli quali tipi:',
+                    fixManyNone: 'Nella lista non ci sono problemi correggibili.',
+                    fixRewrite: 'Permetti di riscrivere i file video (ricostruzione del contenitore)',
+                    fixRewriteHelp: 'Copia audio e video senza ricodificare in un file nuovo, lo controlla e poi sostituisce l\u2019originale. Serve spazio libero quanto il file. {backup}',
+                    backupOn: 'L\u2019originale resta accanto come .hc-backup (lo puoi cancellare quando sei sicuro).', backupOff: 'Senza copia dell\u2019originale (impostazione).',
+                    fixProbe: 'Nuovo tempo massimo per ffprobe:',
+                    fx_file_missing: 'Avvia la scansione della libreria di Jellyfin: se il file \u00e8 stato spostato lo ritrova, se \u00e8 stato cancellato toglie il titolo.',
+                    fx_unreadable: 'Ricostruisce il contenitore con ffmpeg (copia senza ricodificare, scartando le parti rotte) e ricontrolla il file.',
+                    fx_no_audio: 'Fa rileggere il file a Jellyfin: se l\u2019audio c\u2019\u00e8 ma Jellyfin non lo vedeva, il problema sparisce. Un file davvero senza audio non si pu\u00f2 correggere.',
+                    fx_no_language: 'Riconosce la lingua dei sottotitoli di testo dalle parole pi\u00f9 comuni; per l\u2019audio usa la lingua scelta nelle impostazioni, solo se il file ha una sola traccia audio. Il resto lo scegli tu con \u00abScegli la lingua\u00bb.',
+                    fx_duration_mismatch: 'Fa rileggere il file a Jellyfin; se la durata resta sbagliata e permetti di riscrivere il file, ricostruisce il contenitore.',
+                    fx_subtitle_encoding: 'Converte il sottotitolo in UTF-8 (l\u2019originale resta come .hc-backup).',
+                    fx_subtitle_garbled: 'Ripara le lettere accentate rovinate (\u00abÃ¨\u00bb \u2192 \u00ab\u00e8\u00bb); l\u2019originale resta come .hc-backup.',
+                    fx_subtitle_format: 'Corregge l\u2019estensione, l\u2019intestazione WEBVTT o il formato dei tempi.',
+                    fx_decode_errors: 'Ricostruisce il contenitore con ffmpeg e rifa il controllo profondo. Risolve solo i difetti del contenitore: se il video stesso \u00e8 danneggiato va riscaricato.',
+                    fx_deep_timeout: 'Rifa il controllo profondo di questo file senza il limite di tempo (fino a 24 ore).',
+                    fx_probe_timeout: 'Riprova ffprobe su questo file dandogli pi\u00f9 tempo.',
+                    fx_none: 'Nessuna correzione automatica per questo problema.',
+                    jobCheck: 'Controllo di: {name}', jobFix: 'Correzione: {done} di {total}', jobDone: 'Finito', jobStopped: 'Fermato', jobBusy: 'C\u2019\u00e8 gi\u00e0 un controllo o una correzione in corso.',
+                    step_probe: 'Leggo il file con ffprobe\u2026', step_deep: 'Decodifico tutto il file (pu\u00f2 volerci molto)\u2026', step_refresh: 'Jellyfin sta rileggendo il titolo\u2026',
+                    step_remux: 'Ricostruisco il contenitore\u2026', step_subtitle: 'Riparo il sottotitolo\u2026', step_language: 'Cerco la lingua delle tracce\u2026', step_verify: 'Ricontrollo il file\u2026', step_library_scan: 'Avvio la scansione della libreria\u2026',
+                    st_fixed: 'Risolto', st_not_fixed: 'Non risolto', st_no_fix: 'Da fare a mano', st_skipped: 'Saltato', st_pending: 'In corso in Jellyfin', st_failed: 'Errore',
+                    sumFix: '{fixed} risolti \u00b7 {not} non risolti \u00b7 {manual} da fare a mano \u00b7 {err} errori',
+                    oc_gone: 'Il problema non c\u2019era pi\u00f9.', oc_not_local: 'Non \u00e8 un file locale.', oc_empty_file: 'Il file \u00e8 vuoto: va sostituito.',
+                    oc_probe_more_time: 'Riprovato con pi\u00f9 tempo.', oc_refreshed: 'Jellyfin ha riletto il file.', oc_remuxed: 'Contenitore ricostruito.', oc_needs_remux: 'Serve riscrivere il file: riprova permettendolo.',
+                    oc_deep_more_time: 'Controllo profondo rifatto senza limite.', oc_lang_unknown: 'Lingua non riconoscibile: sceglila con \u00abScegli la lingua\u00bb.', oc_needs_rewrite: 'Serve riscrivere il file (non MKV o senza mkvpropedit): usa \u00abScegli la lingua\u00bb.',
+                    oc_language_set: 'Lingua impostata: {detail}.', oc_converted: 'Convertito in UTF-8 (era {detail}).', oc_garbled_repaired: 'Riparati {detail} caratteri.', oc_garbled_unknown: 'Non ho trovato caratteri da riparare.',
+                    oc_format_vtt_header: 'Aggiunta l\u2019intestazione WEBVTT.', oc_format_srt_times: 'Corretto il formato dei tempi.', oc_format_renamed: 'Rinominato in {detail}.', oc_format_unknown: 'Formato non riconosciuto: va controllato a mano.',
+                    oc_subtitle_missing: 'Il sottotitolo non c\u2019\u00e8 pi\u00f9.', oc_subtitle_empty: 'Il sottotitolo \u00e8 vuoto.', oc_subtitle_picture: 'Sottotitolo a immagini: non riparabile.', oc_subtitle_unreadable: 'Sottotitolo illeggibile: va sostituito.',
+                    oc_unknown: 'Nessuna correzione disponibile.', oc_found_again: 'Il file \u00e8 di nuovo al suo posto.', oc_title_gone: 'Il titolo non \u00e8 pi\u00f9 in Jellyfin.', oc_library_scan: 'Scansione della libreria avviata: Jellyfin lo ritrova o lo toglie.',
+                    oc_no_space: 'Spazio su disco insufficiente.', oc_tool_failed: 'ffmpeg non \u00e8 riuscito. Il file originale non \u00e8 stato toccato.', oc_verify_failed: 'Il file ricostruito non era valido: l\u2019originale non \u00e8 stato toccato.',
+                    oc_cancelled: 'Fermato.', oc_no_permission: 'Jellyfin non ha il permesso di modificare il file.', oc_exists: 'Esiste gi\u00e0 {detail}.', oc_io: 'Errore nel modificare il file.',
+                    oc_no_audio_real: 'Il file non ha davvero l\u2019audio: va sostituito.', oc_decode_still: 'Il video \u00e8 danneggiato dentro: va riscaricato.', oc_unreadable_still: 'Ancora illeggibile: va sostituito.',
+                    oc_probe_still: 'ffprobe ancora troppo lento: prova con pi\u00f9 tempo o controlla il disco.', oc_deep_still: 'Ancora non finito in tempo.', oc_duration_still: 'La durata \u00e8 ancora diversa: forse il file \u00e8 incompleto.',
+                    oc_lang_partial: 'Alcune tracce restano senza lingua: usa \u00abScegli la lingua\u00bb.', oc_still_there: 'Il problema c\u2019\u00e8 ancora.',
+                    rpFile: 'File', rpLibrary: 'Libreria', rpSize: 'Dimensione', rpContainer: 'Contenitore', rpLength: 'Durata (file / metadati)', rpBitrate: 'Bitrate', rpModified: 'Modificato',
+                    rpTracks: 'Tracce', rpProblems: 'Problemi', rpNoProblems: 'Nessun problema trovato. \u2705', rpMissing: 'Il file non esiste.', rpProbeErr: 'Errore di ffprobe', rpDeepOk: 'Controllo completo: nessun errore di decodifica.', rpDeepTimeout: 'Controllo completo non finito in tempo.',
+                    rpType: 'Tipo', rpCodec: 'Codec', rpLang: 'Lingua', rpInfo: 'Dettagli', ty_video: 'Video', ty_audio: 'Audio', ty_subtitle: 'Sottotitoli', ty_other: 'Altro', none: '\u2014',
+                    secAuto: 'Correzione automatica (dopo il controllo notturno)',
+                    autoHelp: 'Dopo ogni controllo veloce prova da solo a correggere i tipi spuntati, poi ricontrolla i file. Fa solo correzioni sicure: non riscrive mai i file video (quelle si avviano a mano con \u00abCorreggi\u00bb).',
+                    defAudio: 'Lingua da dare all\u2019audio senza lingua', defAudioHelp: 'Solo per i file con una sola traccia audio, in correzione manuale e automatica. Lascia vuoto per non indovinare mai.', defAudioNone: '\u2014 mai \u2014',
+                    subEnc: 'Codifica dei sottotitoli non UTF-8', subEncAuto: 'Automatica (occidentale, o cirillico se lo riconosce)',
+                    keepBackup: 'Conserva l\u2019originale quando un file video viene riscritto', keepBackupHelp: 'Resta accanto al file come nome.mkv.hc-backup (Jellyfin lo ignora). Cancellalo quando sei sicuro: occupa quanto il file.',
                     resetBtn: 'Ricomincia da zero', resetTitle: 'Ricominciare i controlli da zero?',
                     resetText: 'Cancella tutti i risultati, i conteggi, lo storico delle esecuzioni e la memoria dei file gi\u00e0 controllati: il controllo veloce rilegger\u00e0 ogni file con ffprobe e quello profondo ridecodificher\u00e0 tutto da capo. I tuoi file non vengono toccati.',
                     resetKeep: 'Mantieni i problemi che hai ignorato (se ritrovati restano ignorati)', resetStart: 'Avvia subito il controllo veloce',
@@ -364,7 +528,7 @@
                     secQuick: 'Controllo veloce (ogni notte)',
                     useProbe: 'Usa ffprobe sui file nuovi o modificati',
                     useProbeHelp: 'Un\u2019occhiata leggera al file: scopre i file che non si aprono e misura la durata reale. I file gi\u00e0 controllati e non modificati non vengono riletti.',
-                    probeTimeout: 'Tempo massimo di ffprobe per file (secondi)',
+                    probeTimeout: 'Tempo massimo di ffprobe per file',
                     tolPct: 'Differenza di durata tollerata (%)', tolSec: 'Differenza minima segnalata (secondi)',
                     tolHelp: 'La durata viene segnalata solo se supera entrambe le soglie: per esempio 10% e 120 secondi.',
                     reportLang: 'Segnala le tracce audio e sottotitoli senza lingua', checkSubs: 'Controlla i sottotitoli esterni (leggibili, in UTF-8, formato valido)',
@@ -383,6 +547,55 @@
                     intro: 'Finds video files that are broken, incomplete or badly tagged. The quick scan runs every night; the deep scan runs when you start it, or schedule it in Dashboard \u2192 Scheduled tasks.',
                     errors: 'errors', warnings: 'warnings', infos: 'to tidy up', files: 'files checked',
                     runQuick: 'Run the quick scan', runDeep: 'Run the deep scan', refresh: 'Refresh',
+                    k_probe_timeout: 'ffprobe too slow (timed out)',
+                    probeTimeoutHelp: 'Very large files or slow disks need more time. If it runs out, the file is reported as "ffprobe too slow" and you can retry just that one with more time.',
+                    oneTitle: 'Check one file', oneSearch: 'Search a title in the libraries', oneQuick: 'Quick check', oneDeep: 'Full check (decode)',
+                    oneProbe: 'Time for ffprobe:', probeSettings: 'as in the settings', probeNoLimit: 'no limit (up to 6 hours)', oneNone: 'No title found.',
+                    fixMany: 'Fix automatically\u2026', fix: 'Fix', diag: 'Diagnose',
+                    fixTitle: 'Fix: {kind}', fixManyTitle: 'Fix automatically', fixGo: 'Fix and check again',
+                    fixManyHelp: 'Tries to fix the problems shown in the list (current filters, ignored ones left out), one at a time, and checks each file again. Choose which kinds:',
+                    fixManyNone: 'There are no fixable problems in the list.',
+                    fixRewrite: 'Allow rewriting video files (rebuilding the container)',
+                    fixRewriteHelp: 'Copies audio and video without re-encoding into a new file, checks it and then replaces the original. Needs as much free space as the file. {backup}',
+                    backupOn: 'The original stays next to it as .hc-backup (delete it once you\u2019re sure).', backupOff: 'No copy of the original is kept (setting).',
+                    fixProbe: 'New ffprobe time limit:',
+                    fx_file_missing: 'Starts Jellyfin\u2019s library scan: if the file moved it finds it, if it was deleted it removes the title.',
+                    fx_unreadable: 'Rebuilds the container with ffmpeg (copy without re-encoding, dropping broken parts) and checks the file again.',
+                    fx_no_audio: 'Makes Jellyfin read the file again: if the audio is there but Jellyfin didn\u2019t see it, the problem goes away. A file really without audio can\u2019t be fixed.',
+                    fx_no_language: 'Recognises the language of text subtitles from their most common words; for audio it uses the language chosen in the settings, only when the file has a single audio track. Choose the rest with "Choose language".',
+                    fx_duration_mismatch: 'Makes Jellyfin read the file again; if the length is still wrong and you allow rewriting the file, it rebuilds the container.',
+                    fx_subtitle_encoding: 'Converts the subtitle to UTF-8 (the original stays as .hc-backup).',
+                    fx_subtitle_garbled: 'Repairs broken accented letters ("Ã¨" \u2192 "\u00e8"); the original stays as .hc-backup.',
+                    fx_subtitle_format: 'Fixes the extension, the WEBVTT header or the time format.',
+                    fx_decode_errors: 'Rebuilds the container with ffmpeg and runs the deep check again. It only fixes container faults: if the video itself is damaged it needs downloading again.',
+                    fx_deep_timeout: 'Runs the deep check of this file again without the time limit (up to 24 hours).',
+                    fx_probe_timeout: 'Retries ffprobe on this file with more time.',
+                    fx_none: 'No automatic fix for this problem.',
+                    jobCheck: 'Checking: {name}', jobFix: 'Fixing: {done} of {total}', jobDone: 'Done', jobStopped: 'Stopped', jobBusy: 'A check or fix is already running.',
+                    step_probe: 'Reading the file with ffprobe\u2026', step_deep: 'Decoding the whole file (can take long)\u2026', step_refresh: 'Jellyfin is re-reading the title\u2026',
+                    step_remux: 'Rebuilding the container\u2026', step_subtitle: 'Repairing the subtitle\u2026', step_language: 'Looking for the tracks\u2019 language\u2026', step_verify: 'Checking the file again\u2026', step_library_scan: 'Starting the library scan\u2026',
+                    st_fixed: 'Fixed', st_not_fixed: 'Not fixed', st_no_fix: 'Do by hand', st_skipped: 'Skipped', st_pending: 'In progress in Jellyfin', st_failed: 'Error',
+                    sumFix: '{fixed} fixed \u00b7 {not} not fixed \u00b7 {manual} to do by hand \u00b7 {err} errors',
+                    oc_gone: 'The problem was already gone.', oc_not_local: 'Not a local file.', oc_empty_file: 'The file is empty: replace it.',
+                    oc_probe_more_time: 'Retried with more time.', oc_refreshed: 'Jellyfin read the file again.', oc_remuxed: 'Container rebuilt.', oc_needs_remux: 'The file needs rewriting: try again allowing it.',
+                    oc_deep_more_time: 'Deep check run again without a limit.', oc_lang_unknown: 'Language not recognisable: choose it with "Choose language".', oc_needs_rewrite: 'The file needs rewriting (not MKV or no mkvpropedit): use "Choose language".',
+                    oc_language_set: 'Language set: {detail}.', oc_converted: 'Converted to UTF-8 (was {detail}).', oc_garbled_repaired: 'Repaired {detail} characters.', oc_garbled_unknown: 'Found nothing to repair.',
+                    oc_format_vtt_header: 'Added the WEBVTT header.', oc_format_srt_times: 'Fixed the time format.', oc_format_renamed: 'Renamed to {detail}.', oc_format_unknown: 'Format not recognised: check it by hand.',
+                    oc_subtitle_missing: 'The subtitle is gone.', oc_subtitle_empty: 'The subtitle is empty.', oc_subtitle_picture: 'Picture subtitle: can\u2019t be repaired.', oc_subtitle_unreadable: 'Subtitle unreadable: replace it.',
+                    oc_unknown: 'No fix available.', oc_found_again: 'The file is back in place.', oc_title_gone: 'The title is no longer in Jellyfin.', oc_library_scan: 'Library scan started: Jellyfin finds it again or removes it.',
+                    oc_no_space: 'Not enough disk space.', oc_tool_failed: 'ffmpeg failed. The original file wasn\u2019t touched.', oc_verify_failed: 'The rebuilt file wasn\u2019t valid: the original wasn\u2019t touched.',
+                    oc_cancelled: 'Stopped.', oc_no_permission: 'Jellyfin isn\u2019t allowed to change the file.', oc_exists: '{detail} already exists.', oc_io: 'Error changing the file.',
+                    oc_no_audio_real: 'The file really has no audio: replace it.', oc_decode_still: 'The video is damaged inside: download it again.', oc_unreadable_still: 'Still unreadable: replace it.',
+                    oc_probe_still: 'ffprobe still too slow: try more time or check the disk.', oc_deep_still: 'Still didn\u2019t finish in time.', oc_duration_still: 'The length still differs: the file may be incomplete.',
+                    oc_lang_partial: 'Some tracks still have no language: use "Choose language".', oc_still_there: 'The problem is still there.',
+                    rpFile: 'File', rpLibrary: 'Library', rpSize: 'Size', rpContainer: 'Container', rpLength: 'Length (file / metadata)', rpBitrate: 'Bit rate', rpModified: 'Modified',
+                    rpTracks: 'Tracks', rpProblems: 'Problems', rpNoProblems: 'No problems found. \u2705', rpMissing: 'The file doesn\u2019t exist.', rpProbeErr: 'ffprobe error', rpDeepOk: 'Full check: no decoding errors.', rpDeepTimeout: 'Full check didn\u2019t finish in time.',
+                    rpType: 'Type', rpCodec: 'Codec', rpLang: 'Language', rpInfo: 'Details', ty_video: 'Video', ty_audio: 'Audio', ty_subtitle: 'Subtitles', ty_other: 'Other', none: '\u2014',
+                    secAuto: 'Automatic fixes (after the nightly scan)',
+                    autoHelp: 'After each quick scan it tries to fix the ticked kinds by itself, then checks the files again. Safe fixes only: it never rewrites video files (start those by hand with "Fix").',
+                    defAudio: 'Language for audio without one', defAudioHelp: 'Only for files with a single audio track, in manual and automatic fixes. Leave empty to never guess.', defAudioNone: '\u2014 never \u2014',
+                    subEnc: 'Encoding of subtitles that aren\u2019t UTF-8', subEncAuto: 'Automatic (Western, or Cyrillic when it recognises it)',
+                    keepBackup: 'Keep the original when a video file is rewritten', keepBackupHelp: 'It stays next to the file as name.mkv.hc-backup (Jellyfin ignores it). Delete it once you\u2019re sure: it takes as much space as the file.',
                     resetBtn: 'Start over', resetTitle: 'Start the checks over from zero?',
                     resetText: 'Clears every result, count, run history and the memory of files already checked: the quick scan will read every file again with ffprobe and the deep scan will decode everything again. Your files aren\u2019t touched.',
                     resetKeep: 'Keep the problems you ignored (if found again they stay ignored)', resetStart: 'Start the quick scan right away',
@@ -435,7 +648,7 @@
                     secQuick: 'Quick scan (every night)',
                     useProbe: 'Use ffprobe on new or changed files',
                     useProbeHelp: 'A light look at the file: finds files that won\u2019t open and measures the real length. Files already checked and unchanged aren\u2019t read again.',
-                    probeTimeout: 'ffprobe time limit per file (seconds)',
+                    probeTimeout: 'ffprobe time limit per file',
                     tolPct: 'Length difference allowed (%)', tolSec: 'Smallest difference reported (seconds)',
                     tolHelp: 'A length is reported only above both: for example 10% and 120 seconds.',
                     reportLang: 'Report audio and subtitle tracks without a language', checkSubs: 'Check external subtitles (readable, UTF-8, valid format)',
@@ -484,10 +697,15 @@
                 fillLibraryFilter();
                 renderSummary();
                 renderRows();
+                if (config) { var keep = [].slice.call(page.querySelectorAll('[data-autokind]')).filter(function (x) { return x.checked; }).map(function (x) { return x.getAttribute('data-autokind'); }); if (page.querySelector('[data-autokind]')) { config.AutoFixKinds = keep; } renderAutoKinds(); }
             }
 
             var KINDS = ['file_missing', 'empty_file', 'unreadable', 'decode_errors', 'deep_timeout', 'no_audio', 'duration_mismatch',
-                'subtitle_unreadable', 'subtitle_encoding', 'subtitle_garbled', 'subtitle_format', 'no_language'];
+                'subtitle_unreadable', 'subtitle_encoding', 'subtitle_garbled', 'subtitle_format', 'no_language', 'probe_timeout'];
+            var NOFIX = { empty_file: 1, subtitle_unreadable: 1 };
+            var NEEDS_REWRITE = { unreadable: 1, decode_errors: 1 };
+            var MAY_REWRITE = { duration_mismatch: 1, no_language: 1 };
+            var SAFE_AUTO = ['file_missing', 'no_audio', 'duration_mismatch', 'no_language', 'subtitle_encoding', 'subtitle_garbled', 'subtitle_format', 'probe_timeout'];
             var sevSel = {}, kindSel = {};
             function multiText(sel, opts, labelOf) {
                 var on = opts.filter(function (o) { return sel[o]; });
@@ -591,12 +809,14 @@
             }
             var SEVRANK = { error: 0, warning: 1, info: 2 };
             function problemLinks(i) {
-                return (i.Kind === 'no_language' && !i.Ignored ? '<a href="#" class="button-link" data-lang="' + esc(i.Id) + '">' + esc(t('chooseLang')) + '</a> \u00b7 ' : '') +
+                return (!i.Ignored && !NOFIX[i.Kind] ? '<a href="#" class="button-link" data-fix="' + esc(i.Id) + '">' + esc(t('fix')) + '</a> \u00b7 ' : '') +
+                    (i.Kind === 'no_language' && !i.Ignored ? '<a href="#" class="button-link" data-lang="' + esc(i.Id) + '">' + esc(t('chooseLang')) + '</a> \u00b7 ' : '') +
                     '<a href="#" class="button-link" data-ignore="' + esc(i.Id) + '" data-to="' + (!i.Ignored) + '">' + esc(i.Ignored ? t('restore') : t('ignore')) + '</a>';
             }
             function openLink(i) {
                 return i.ItemId && i.ItemId !== '00000000-0000-0000-0000-000000000000'
-                    ? '<a is="emby-linkbutton" class="button-link" href="#/details?id=' + esc(String(i.ItemId).replace(/-/g, '')) + '">' + esc(t('open')) + '</a>' : '';
+                    ? '<a is="emby-linkbutton" class="button-link" href="#/details?id=' + esc(String(i.ItemId).replace(/-/g, '')) + '">' + esc(t('open')) + '</a> \u00b7 ' +
+                      '<a href="#" class="button-link" data-diag="' + esc(i.ItemId) + '" data-name="' + esc(i.Name) + '" data-path="' + esc(i.Path) + '">' + esc(t('diag')) + '</a>' : '';
             }
             function detailOf(i) { return i.Detail || i.SubPath || ''; }
             function renderRows() {
@@ -771,7 +991,10 @@
                 wasRunning = true;
                 if (!poll) poll = setInterval(check, 2000);
             }
-            page.addEventListener('pagehide', function () { if (poll) { clearInterval(poll); poll = null; } });
+            page.addEventListener('pagehide', function () {
+                if (poll) { clearInterval(poll); poll = null; }
+                if (jobPoll) { clearInterval(jobPoll); jobPoll = null; }
+            });
 
 
             var COMMON = ['ita', 'eng', 'jpn', 'fre', 'ger', 'spa', 'por', 'rus', 'kor', 'chi'];
@@ -881,6 +1104,186 @@
                 });
             }
 
+
+            // ---------- single check, fixes, jobs
+            var oneItem = null, oneTimer = null, jobPoll = null, lastJobId = 0, fixIds = [], fixMany = false;
+            function sizeTextAny(b) {
+                if (!b && b !== 0) return t('none');
+                if (b >= 1073741824) return (b / 1073741824).toFixed(2) + ' GB';
+                if (b >= 1048576) return (b / 1048576).toFixed(1) + ' MB';
+                return Math.round(b / 1024) + ' KB';
+            }
+            function clock(sec) {
+                if (!sec && sec !== 0) return t('none');
+                sec = Math.round(sec);
+                var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s2 = sec % 60;
+                return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s2).padStart(2, '0');
+            }
+            function searchOne() {
+                var q = page.querySelector('#hcOneSearch').value.trim(), box = page.querySelector('#hcOneResults');
+                if (q.length < 2) { box.innerHTML = ''; return; }
+                api('Search?q=' + encodeURIComponent(q)).then(function (list) {
+                    if (page.querySelector('#hcOneSearch').value.trim() !== q) return;
+                    box.innerHTML = (list || []).length ? list.map(function (x) {
+                        return '<a data-one="' + esc(x.Id) + '" data-name="' + esc(x.Name) + '" data-path="' + esc(x.Path) + '"><b>' + esc(x.Name) + '</b><div class="hc-path">' + esc(x.Path) + '</div></a>';
+                    }).join('') : '<div class="hc-small" style="padding:8px">' + esc(t('oneNone')) + '</div>';
+                }, function () {});
+            }
+            function pickOne(id, name, path) {
+                oneItem = id;
+                page.querySelector('#hcOneName').textContent = name || '';
+                page.querySelector('#hcOnePath').textContent = path || '';
+                page.querySelector('#hcOnePick').classList.add('on');
+                page.querySelector('#hcOneResults').innerHTML = '';
+            }
+            function startCheck(deep) {
+                if (!oneItem) return;
+                var probe = page.querySelector('#hcOneProbe').value;
+                ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('HealthCheck/Check/' + oneItem + '?deep=' + deep + '&probeMinutes=' + probe) })
+                    .then(function () { watchJob(true); }, function () { Dashboard.alert(t('jobBusy')); });
+            }
+            function fixableIds(list, kinds) {
+                return list.filter(function (i) { return !i.Ignored && !NOFIX[i.Kind] && (!kinds || kinds[i.Kind]); }).map(function (i) { return i.Id; });
+            }
+            function openFix(ids) {
+                fixMany = !ids;
+                var body = page.querySelector('#hcFixBody'), kindsHere = {};
+                var list = fixMany ? visibleIssues() : issues.filter(function (i) { return ids.indexOf(i.Id) >= 0; });
+                list.forEach(function (i) { if (!i.Ignored && !NOFIX[i.Kind]) kindsHere[i.Kind] = (kindsHere[i.Kind] || 0) + 1; });
+                var kinds = Object.keys(kindsHere);
+                if (fixMany) {
+                    page.querySelector('#hcFixTitle').textContent = t('fixManyTitle');
+                    page.querySelector('#hcFixItem').textContent = '';
+                    body.innerHTML = kinds.length
+                        ? '<p class="hc-small">' + esc(t('fixManyHelp')) + '</p><div class="hc-kinds">' + KINDS.filter(function (k) { return kindsHere[k]; }).map(function (k) {
+                            return '<label><input type="checkbox" data-fixkind="' + k + '"' + (NEEDS_REWRITE[k] ? '' : ' checked') + '><span class="hc-dot ' + kindSeverity(k) + '"></span><span><b>' + esc(t('k_' + k)) + '</b> (' + kindsHere[k] + ')<div class="hc-small">' + esc(t('fx_' + k)) + '</div></span></label>';
+                        }).join('') + '</div>'
+                        : '<div class="hc-note">' + esc(t('fixManyNone')) + '</div>';
+                    fixIds = [];
+                } else {
+                    var it = list[0];
+                    page.querySelector('#hcFixTitle').textContent = t('fixTitle', { kind: it ? t('k_' + it.Kind) : '' });
+                    page.querySelector('#hcFixItem').textContent = it ? it.Name : '';
+                    body.innerHTML = '<div class="hc-note">' + esc(it ? t('fx_' + it.Kind) : t('fx_none')) + '</div>';
+                    fixIds = ids;
+                }
+                var rewriteUseful = kinds.some(function (k) { return NEEDS_REWRITE[k] || MAY_REWRITE[k]; });
+                page.querySelector('#hcFixRewriteBox').style.display = rewriteUseful ? '' : 'none';
+                page.querySelector('#hcFixRewrite').checked = !fixMany && kinds.some(function (k) { return NEEDS_REWRITE[k]; });
+                page.querySelector('#hcFixRewriteHelp').textContent = t('fixRewriteHelp', { backup: config && config.FixKeepBackup === false ? t('backupOff') : t('backupOn') });
+                page.querySelector('#hcFixProbeBox').style.display = kindsHere.probe_timeout ? '' : 'none';
+                page.querySelector('#hcFixGo').disabled = !kinds.length;
+                page.querySelector('#hcFixAsk').classList.add('on');
+            }
+            function runFix() {
+                var ids = fixIds;
+                if (fixMany) {
+                    var chosen = {};
+                    page.querySelectorAll('[data-fixkind]').forEach(function (c) { if (c.checked) chosen[c.getAttribute('data-fixkind')] = true; });
+                    ids = fixableIds(visibleIssues(), chosen);
+                }
+                page.querySelector('#hcFixAsk').classList.remove('on');
+                if (!ids.length) return;
+                ApiClient.ajax({
+                    type: 'POST', url: ApiClient.getUrl('HealthCheck/Fix'), contentType: 'application/json',
+                    data: JSON.stringify({ Ids: ids, Rewrite: page.querySelector('#hcFixRewrite').checked, ProbeMinutes: Number(page.querySelector('#hcFixProbe').value) })
+                }).then(function () { watchJob(true); }, function () { Dashboard.alert(t('jobBusy')); });
+            }
+            function watchJob(fresh) {
+                if (fresh) { lastJobId = -1; setTimeout(function () { page.querySelector('#hcJob').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 300); }
+                if (!jobPoll) jobPoll = setInterval(pollJob, 1500);
+                pollJob();
+            }
+            function pollJob() {
+                api('Job').then(function (j) {
+                    if (!j) { if (jobPoll) { clearInterval(jobPoll); jobPoll = null; } return; }
+                    renderJob(j);
+                    if (!j.Running) {
+                        if (jobPoll) { clearInterval(jobPoll); jobPoll = null; }
+                        if (lastJobId !== j.Id && lastJobId !== 0) { loadIssues(); loadSummary(); }
+                        lastJobId = j.Id;
+                    } else {
+                        lastJobId = -1;
+                    }
+                }, function () {});
+            }
+            function outcomeText(o) {
+                var code = o.Code || '';
+                var key = code.indexOf('format_renamed') === 0 ? 'oc_format_renamed' : 'oc_' + code;
+                var txt = t(key, { detail: o.Detail || '' });
+                return txt === key ? (o.Detail || code) : txt;
+            }
+            function renderJob(j) {
+                var box = page.querySelector('#hcJob');
+                box.classList.add('on');
+                page.querySelector('#hcJobStop').style.display = j.Running ? '' : 'none';
+                var title = j.Kind === 'check' ? t('jobCheck', { name: j.Title }) : t('jobFix', { done: j.Done, total: j.Total });
+                if (!j.Running) title += ' \u2014 ' + (j.Cancelled ? t('jobStopped') : t('jobDone'));
+                page.querySelector('#hcJobTitle').textContent = title;
+                page.querySelector('#hcJobBarWrap').style.display = j.Kind === 'fix' ? '' : 'none';
+                page.querySelector('#hcJobBar').style.width = (j.Total ? Math.round(100 * j.Done / j.Total) : 0) + '%';
+                page.querySelector('#hcJobStep').textContent = j.Running ? ((j.Kind === 'fix' && j.Title ? j.Title + ' \u00b7 ' : '') + (j.Step ? t('step_' + j.Step) : '')) : (j.Error || '');
+                var out = page.querySelector('#hcJobOut');
+                if (j.Kind === 'check') {
+                    out.innerHTML = j.Report ? reportHtml(j.Report) : '';
+                } else {
+                    var c = { fixed: 0, not: 0, manual: 0, err: 0 };
+                    (j.Results || []).forEach(function (o) {
+                        if (o.Status === 'fixed') c.fixed++; else if (o.Status === 'not_fixed' || o.Status === 'pending') c.not++; else if (o.Status === 'failed') c.err++; else c.manual++;
+                    });
+                    out.innerHTML = (j.Results || []).length ? '<p class="hc-small">' + esc(t('sumFix', c)) + '</p><div class="hc-results"><table>' + j.Results.slice().reverse().map(function (o) {
+                        return '<tr><td><span class="hc-st ' + esc(o.Status) + '">' + esc(t('st_' + o.Status)) + '</span></td><td>' + esc(o.Name) + '<div class="hc-small">' + esc(t('k_' + o.Kind)) + '</div></td><td class="hc-small">' + esc(outcomeText(o)) + '</td></tr>';
+                    }).join('') + '</table></div>' : '';
+                }
+            }
+            function reportHtml(r) {
+                var rows = [[t('rpFile'), r.Path], [t('rpLibrary'), r.Library]];
+                if (r.Exists) {
+                    rows.push([t('rpSize'), sizeTextAny(r.Size)], [t('rpContainer'), r.Container || t('none')],
+                        [t('rpLength'), clock(r.FileDuration) + ' / ' + clock(r.MetaDuration)],
+                        [t('rpBitrate'), r.BitRate ? Math.round(r.BitRate / 1000) + ' kb/s' : t('none')], [t('rpModified'), when(r.Modified)]);
+                }
+                if (r.ProbeError) rows.push([t('rpProbeErr'), r.ProbeError]);
+                var html = '<div class="hc-report">' + (r.Exists ? '' : '<div class="hc-note err">' + esc(t('rpMissing')) + '</div>') +
+                    '<dl>' + rows.map(function (x) { return '<dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('') + '</dl>';
+                if (r.Tracks && r.Tracks.length) {
+                    html += '<b>' + esc(t('rpTracks')) + '</b><table><tr><th>' + esc(t('rpType')) + '</th><th>' + esc(t('rpCodec')) + '</th><th>' + esc(t('rpLang')) + '</th><th>' + esc(t('rpInfo')) + '</th></tr>' +
+                        r.Tracks.map(function (tr) {
+                            var info = [];
+                            if (tr.Width) info.push(tr.Width + '\u00d7' + tr.Height);
+                            if (tr.Channels) info.push(t('trCh', { n: tr.Channels }));
+                            if (tr.Title) info.push('\u00ab' + tr.Title + '\u00bb');
+                            if (tr.IsDefault) info.push(t('trDefault'));
+                            if (tr.IsForced) info.push(t('trForced'));
+                            if (tr.External) info.push(t('trExternal') + (tr.FileName ? ': ' + tr.FileName : ''));
+                            var noLang = tr.Type !== 'video' && (!tr.Language || tr.Language === 'und');
+                            return '<tr><td>' + esc(t('ty_' + tr.Type)) + '</td><td>' + esc((tr.Codec || '').toUpperCase()) + '</td><td' + (noLang ? ' style="color:#7fb8ff"' : '') + '>' + esc(tr.Type === 'video' ? '' : (tr.Language || '?')) + '</td><td>' + esc(info.join(' \u00b7 ')) + '</td></tr>';
+                        }).join('') + '</table>';
+                }
+                if (r.DeepRan) html += '<div class="hc-note ' + (r.DeepFinished ? '' : 'warn') + '">' + esc(r.DeepFinished ? t('rpDeepOk') : t('rpDeepTimeout')) + '</div>';
+                var probs = (r.Issues || []);
+                html += '<p><b>' + esc(t('rpProblems')) + '</b></p>' + (probs.length ? probs.map(function (i) {
+                    return '<div class="hc-prob"' + (i.Ignored ? ' style="opacity:.5"' : '') + '><span class="hc-dot ' + esc(i.Severity) + '"></span>' + esc(t('k_' + i.Kind)) +
+                        (i.Detail ? ' <span class="hc-small">\u2014 ' + esc(i.Detail) + '</span>' : '') +
+                        '<div class="hc-links">' + problemLinks(i) + '</div></div>';
+                }).join('') : '<div class="hc-note">' + esc(t('rpNoProblems')) + '</div>');
+                return html + '</div>';
+            }
+            function fillDefAudio() {
+                loadCultures().then(function (list) {
+                    var sel = page.querySelector('#hcDefAudio');
+                    sel.innerHTML = '<option value="">' + esc(t('defAudioNone')) + '</option>' + list.map(function (c) { return '<option value="' + c.code + '">' + esc(c.name) + ' (' + c.code + ')</option>'; }).join('');
+                    sel.value = (config && config.DefaultAudioLanguage) || '';
+                    if (snapshot !== null) snapshot = formState();
+                });
+            }
+            function renderAutoKinds() {
+                var on = (config && config.AutoFixKinds) || [];
+                page.querySelector('#hcAutoKinds').innerHTML = SAFE_AUTO.map(function (k) {
+                    return '<label><input type="checkbox" data-autokind="' + k + '"' + (on.indexOf(k) >= 0 ? ' checked' : '') + '><span class="hc-dot ' + kindSeverity(k) + '"></span><span><b>' + esc(t('k_' + k)) + '</b><div class="hc-small">' + esc(t('fx_' + k)) + '</div></span></label>';
+                }).join('');
+            }
+
             function set(id, value) {
                 var el = page.querySelector('#' + id);
                 if (el.type === 'checkbox') el.checked = !!value;
@@ -903,6 +1306,30 @@
             page.querySelector('#hcPrev').addEventListener('click', function () { pageNo--; renderRows(); page.querySelector('.hc-table-wrap').scrollIntoView({ block: 'start' }); });
             page.querySelector('#hcNext').addEventListener('click', function () { pageNo++; renderRows(); page.querySelector('.hc-table-wrap').scrollIntoView({ block: 'start' }); });
             page.querySelector('#hcExport').addEventListener('click', exportCsv);
+            page.querySelector('#hcFixMany').addEventListener('click', function () { openFix(null); });
+            page.querySelector('#hcFixCancel').addEventListener('click', function () { page.querySelector('#hcFixAsk').classList.remove('on'); });
+            page.querySelector('#hcFixAsk').addEventListener('click', function (e) { if (e.target.id === 'hcFixAsk') page.querySelector('#hcFixAsk').classList.remove('on'); });
+            page.querySelector('#hcFixGo').addEventListener('click', runFix);
+            page.querySelector('#hcFixBody').addEventListener('change', function (e) {
+                var k = e.target.getAttribute && e.target.getAttribute('data-fixkind');
+                if (k && NEEDS_REWRITE[k] && e.target.checked) page.querySelector('#hcFixRewrite').checked = true;
+            });
+            page.querySelector('#hcJobStop').addEventListener('click', function () { ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('HealthCheck/Job/Cancel') }); });
+            page.querySelector('#hcJobOut').addEventListener('click', function (e) {
+                var fx = e.target.closest('[data-fix]');
+                if (fx) { e.preventDefault(); var id = Number(fx.getAttribute('data-fix')); if (!issues.some(function (i) { return i.Id === id; })) { loadIssues().then(function () { openFix([id]); }); } else { openFix([id]); } return; }
+                var l = e.target.closest('[data-lang]');
+                if (l) { e.preventDefault(); openLanguage(l.getAttribute('data-lang')); return; }
+                var a = e.target.closest('[data-ignore]');
+                if (a) { e.preventDefault(); api('Issues/' + a.getAttribute('data-ignore') + '/Ignore?ignored=' + a.getAttribute('data-to'), 'POST').then(function () { loadIssues(); loadSummary(); }); }
+            });
+            page.querySelector('#hcOneSearch').addEventListener('input', function () { clearTimeout(oneTimer); oneTimer = setTimeout(searchOne, 300); });
+            page.querySelector('#hcOneResults').addEventListener('click', function (e) {
+                var a = e.target.closest('[data-one]');
+                if (a) pickOne(a.getAttribute('data-one'), a.getAttribute('data-name'), a.getAttribute('data-path'));
+            });
+            page.querySelector('#hcOneQuick').addEventListener('click', function () { startCheck(false); });
+            page.querySelector('#hcOneDeep').addEventListener('click', function () { startCheck(true); });
             page.querySelector('#hcFHideInfo').checked = store('hideInfo') === '1';
             page.querySelector('#hcFGroup').checked = store('group') !== '0';
             if (['25', '50', '100', '250'].indexOf(store('perPage')) >= 0) page.querySelector('#hcPerPage').value = store('perPage');
@@ -946,6 +1373,10 @@
             page.querySelector('#hcRows').addEventListener('click', function (e) {
                 var l = e.target.closest('[data-lang]');
                 if (l) { e.preventDefault(); openLanguage(l.getAttribute('data-lang')); return; }
+                var fx = e.target.closest('[data-fix]');
+                if (fx) { e.preventDefault(); openFix([Number(fx.getAttribute('data-fix'))]); return; }
+                var dg = e.target.closest('[data-diag]');
+                if (dg) { e.preventDefault(); pickOne(dg.getAttribute('data-diag'), dg.getAttribute('data-name'), dg.getAttribute('data-path')); startCheck(false); return; }
                 var a = e.target.closest('[data-ignore]');
                 if (!a) return;
                 e.preventDefault();
@@ -964,7 +1395,16 @@
                     config = c;
                     set('hcLanguage', c.Language || 'auto');
                     set('hcUseProbe', c.QuickUseFfprobe !== false);
-                    set('hcProbeTimeout', c.FfprobeTimeoutSeconds || 30);
+                    var pt = String(c.FfprobeTimeoutSeconds || 120);
+                    if (!page.querySelector('#hcProbeTimeout option[value="' + pt + '"]')) {
+                        var o = document.createElement('option'); o.value = pt; o.textContent = pt + ' s'; page.querySelector('#hcProbeTimeout').appendChild(o);
+                    }
+                    set('hcProbeTimeout', pt);
+                    set('hcBackup', c.FixKeepBackup !== false);
+                    set('hcSubEnc', c.SubtitleFallbackEncoding || 'auto');
+                    renderAutoKinds();
+                    fillDefAudio();
+                    api('Job').then(function (j) { if (j && j.Running) watchJob(false); }, function () {});
                     set('hcTolPct', c.DurationTolerancePercent || 10);
                     set('hcTolSec', c.DurationToleranceSeconds || 120);
                     set('hcLang', c.ReportMissingLanguage !== false);
@@ -983,10 +1423,11 @@
             });
 
             var snapshot = null, askMode = null;
-            var FIELDS = ['hcLanguage', 'hcUseProbe', 'hcProbeTimeout', 'hcTolPct', 'hcTolSec', 'hcLang', 'hcSubs', 'hcDeepNew', 'hcDeepMax', 'hcDeepHours', 'hcDeepTimeout', 'hcHookUrl', 'hcHookFormat', 'hcHookMin'];
+            var FIELDS = ['hcBackup', 'hcSubEnc', 'hcDefAudio', 'hcLanguage', 'hcUseProbe', 'hcProbeTimeout', 'hcTolPct', 'hcTolSec', 'hcLang', 'hcSubs', 'hcDeepNew', 'hcDeepMax', 'hcDeepHours', 'hcDeepTimeout', 'hcHookUrl', 'hcHookFormat', 'hcHookMin'];
             function formState() {
                 var v = FIELDS.map(function (id) { var el = page.querySelector('#' + id); return el.type === 'checkbox' ? (el.checked ? '1' : '0') : String(el.value).trim(); });
                 [].slice.call(page.querySelectorAll('[data-lib]')).forEach(function (x) { v.push(x.getAttribute('data-lib') + (x.checked ? '1' : '0')); });
+                [].slice.call(page.querySelectorAll('[data-autokind]')).forEach(function (x) { v.push(x.getAttribute('data-autokind') + (x.checked ? '1' : '0')); });
                 return v.join('\u0001');
             }
             function askThenStart(mode) {
@@ -1002,7 +1443,11 @@
                 return ApiClient.getPluginConfiguration(pluginId).then(function (c) {
                     c.Language = page.querySelector('#hcLanguage').value;
                     c.QuickUseFfprobe = page.querySelector('#hcUseProbe').checked;
-                    c.FfprobeTimeoutSeconds = Math.max(5, Math.min(600, num('hcProbeTimeout', 30)));
+                    c.FfprobeTimeoutSeconds = Math.max(5, Math.min(1800, num('hcProbeTimeout', 120)));
+                    c.FixKeepBackup = page.querySelector('#hcBackup').checked;
+                    c.SubtitleFallbackEncoding = page.querySelector('#hcSubEnc').value;
+                    c.DefaultAudioLanguage = page.querySelector('#hcDefAudio').value;
+                    c.AutoFixKinds = [].slice.call(page.querySelectorAll('[data-autokind]')).filter(function (x) { return x.checked; }).map(function (x) { return x.getAttribute('data-autokind'); });
                     c.DurationTolerancePercent = Math.max(1, Math.min(90, num('hcTolPct', 10)));
                     c.DurationToleranceSeconds = Math.max(10, Math.min(3600, num('hcTolSec', 120)));
                     c.ReportMissingLanguage = page.querySelector('#hcLang').checked;
