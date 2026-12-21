@@ -7,10 +7,41 @@
 <body>
 <div id="SeriesRadarPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-select,emby-checkbox">
     <style>
-        #SeriesRadarPage .sr-cards { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0 16px; }
-        #SeriesRadarPage .sr-card { flex: 1 1 130px; padding: 14px 16px; border-radius: 10px; background: rgba(255,255,255,.06); cursor: pointer; border: 2px solid transparent; }
-        #SeriesRadarPage .sr-card.on { border-color: #6ea9ff; }
-        #SeriesRadarPage .sr-card b { display: block; font-size: 28px; line-height: 1.1; }
+        #SeriesRadarPage .sr-cards { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 14px; }
+        #SeriesRadarPage .sr-card { padding: 6px 14px; border-radius: 999px; background: rgba(255,255,255,.07); cursor: pointer; border: 1px solid transparent; font-size: 14px; }
+        #SeriesRadarPage .sr-card.on { border-color: #fff; background: rgba(255,255,255,.16); }
+        #SeriesRadarPage .sr-card b { font-size: 15px; margin-right: 6px; }
+        #SeriesRadarPage .sr-soonbar { display: flex; gap: 8px; margin: 4px 0 18px; flex-wrap: wrap; }
+        #SeriesRadarPage .sr-soonbar button { padding: 6px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.35); background: none; color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
+        #SeriesRadarPage .sr-soonbar button.on { background: #fff; color: #111; border-color: #fff; font-weight: 600; }
+        #SeriesRadarPage .sr-feed { max-width: 860px; }
+        #SeriesRadarPage .sr-fh { font-size: 20px; font-weight: 700; margin: 26px 0 14px; }
+        #SeriesRadarPage .sr-item { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 18px; margin-bottom: 34px; }
+        #SeriesRadarPage .sr-date { position: sticky; top: 80px; align-self: start; text-align: center; padding-top: 4px; }
+        #SeriesRadarPage .sr-date small { display: block; font-size: 13px; letter-spacing: .08em; opacity: .7; text-transform: uppercase; }
+        #SeriesRadarPage .sr-date b { display: block; font-size: 36px; line-height: 1; font-weight: 700; }
+        #SeriesRadarPage .sr-date.today small, #SeriesRadarPage .sr-date.today b { color: #e50914; opacity: 1; }
+        #SeriesRadarPage .sr-hero { position: relative; display: block; border-radius: 8px; overflow: hidden; aspect-ratio: 16 / 9; max-height: 340px; width: 100%; background: #1c1c1c; color: #fff; text-decoration: none; }
+        #SeriesRadarPage .sr-hero img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s; }
+        #SeriesRadarPage .sr-hero img.poster { object-position: center 25%; filter: saturate(1.05); }
+        #SeriesRadarPage .sr-hero:hover img { transform: scale(1.03); }
+        #SeriesRadarPage .sr-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.85) 0%, rgba(0,0,0,.25) 45%, rgba(0,0,0,0) 70%); }
+        #SeriesRadarPage .sr-hero h3 { position: absolute; left: 18px; right: 18px; bottom: 14px; margin: 0; z-index: 1; font-size: 28px; line-height: 1.1; font-weight: 800; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
+        #SeriesRadarPage .sr-badge { position: absolute; top: 12px; left: 12px; z-index: 1; padding: 3px 9px; border-radius: 3px; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; background: #e50914; color: #fff; }
+        #SeriesRadarPage .sr-badge.ep { background: rgba(0,0,0,.65); }
+        #SeriesRadarPage .sr-badge.have { background: #2e7d4f; }
+        #SeriesRadarPage .sr-info { padding: 12px 2px 0; }
+        #SeriesRadarPage .sr-when { font-weight: 700; font-size: 16px; }
+        #SeriesRadarPage .sr-when::first-letter { text-transform: uppercase; }
+        #SeriesRadarPage .sr-what { margin-top: 3px; font-size: 14.5px; }
+        #SeriesRadarPage .sr-ov { margin: 8px 0 0; font-size: 14px; line-height: 1.45; opacity: .78; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+        #SeriesRadarPage .sr-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 9px; font-size: 13px; opacity: .85; align-items: center; }
+        #SeriesRadarPage .sr-meta a { cursor: pointer; color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+        #SeriesRadarPage .sr-ok { color: #7fd18c; } #SeriesRadarPage .sr-ko { color: #ffb84d; }
+        #SeriesRadarPage .sr-prog { height: 5px; border-radius: 3px; background: rgba(255,255,255,.1); overflow: hidden; max-width: 260px; margin-top: 6px; }
+        #SeriesRadarPage .sr-prog i { display: block; height: 100%; background: #3fae6a; }
+        #SeriesRadarPage .sr-evimg { width: 34px; height: 51px; object-fit: cover; border-radius: 4px; flex: none; align-self: center; background: rgba(255,255,255,.06); }
+        @media (max-width: 600px) { #SeriesRadarPage .sr-item { grid-template-columns: 46px minmax(0, 1fr); gap: 10px; } #SeriesRadarPage .sr-date b { font-size: 26px; } #SeriesRadarPage .sr-hero h3 { font-size: 20px; } }
         #SeriesRadarPage .sr-card.inc b { color: #ff8a80; } #SeriesRadarPage .sr-card.new b { color: #ffc46b; }
         #SeriesRadarPage .sr-card.up b { color: #7fb8ff; } #SeriesRadarPage .sr-card.chk b { color: #c9a7ff; } #SeriesRadarPage .sr-card.end b { color: #9aa4b2; }
         #SeriesRadarPage .sr-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
@@ -21,7 +52,7 @@
         #SeriesRadarPage .sr-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
         #SeriesRadarPage .sr-filters > div { flex: 1 1 200px; }
         #SeriesRadarPage .sr-row { display: flex; gap: 14px; padding: 12px 4px; border-bottom: 1px solid rgba(255,255,255,.08); }
-        #SeriesRadarPage .sr-row img { width: 54px; height: 81px; object-fit: cover; border-radius: 6px; background: rgba(255,255,255,.06); flex: none; }
+        #SeriesRadarPage .sr-row img { width: 64px; height: 96px; object-fit: cover; border-radius: 6px; background: rgba(255,255,255,.06); flex: none; }
         #SeriesRadarPage .sr-main { flex: 1; min-width: 0; }
         #SeriesRadarPage .sr-title { font-weight: 600; font-size: 16px; }
         #SeriesRadarPage .sr-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
@@ -79,12 +110,6 @@
             <h2 class="sectionTitle">Series Radar</h2>
             <p data-sr="intro"></p>
 
-            <div class="sr-cards">
-                <div class="sr-card inc" data-card="incomplete"><b id="srCInc">–</b><span data-sr="cInc"></span></div>
-                <div class="sr-card new" data-card="new"><b id="srCNew">–</b><span data-sr="cNew"></span></div>
-                <div class="sr-card up" data-card="upcoming"><b id="srCUp">–</b><span data-sr="cUp"></span></div>
-                <div class="sr-card chk" data-card="check"><b id="srCChk">–</b><span data-sr="cChk"></span></div>
-                <div class="sr-card end" data-card="ended"><b id="srCEnd">–</b><span data-sr="cEnd"></span></div>
             </div>
             <div class="sr-bar">
                 <button is="emby-button" type="button" class="raised button-submit" id="srRefresh"><span data-sr="refresh"></span></button>
@@ -93,11 +118,29 @@
             </div>
 
             <div class="sr-tabs" role="tablist">
-                <button type="button" class="on" data-tab="series" data-sr="tabSeries"></button>
+                <button type="button" class="on" data-tab="soon" data-sr="tabSoon"></button>
                 <button type="button" data-tab="calendar" data-sr="tabCalendar"></button>
+                <button type="button" data-tab="series" data-sr="tabSeries"></button>
             </div>
 
-            <div id="srTabSeries">
+            <div id="srTabSoon">
+                <div class="sr-soonbar">
+                    <button type="button" class="on" data-soon="all" data-sr="soonAll"></button>
+                    <button type="button" data-soon="seasons" data-sr="soonSeasons"></button>
+                    <button type="button" data-soon="episodes" data-sr="soonEpisodes"></button>
+                    <button type="button" data-soon="missing" data-sr="soonMissingF"></button>
+                </div>
+                <div class="sr-feed" id="srSoon"></div>
+            </div>
+
+            <div id="srTabSeries" style="display:none">
+            <div class="sr-cards">
+                <div class="sr-card inc" data-card="incomplete"><b id="srCInc">–</b><span data-sr="cInc"></span></div>
+                <div class="sr-card new" data-card="new"><b id="srCNew">–</b><span data-sr="cNew"></span></div>
+                <div class="sr-card up" data-card="upcoming"><b id="srCUp">–</b><span data-sr="cUp"></span></div>
+                <div class="sr-card chk" data-card="check"><b id="srCChk">–</b><span data-sr="cChk"></span></div>
+                <div class="sr-card end" data-card="ended"><b id="srCEnd">–</b><span data-sr="cEnd"></span></div>
+            </div>
                 <div class="sr-filters">
                     <div class="selectContainer">
                         <label class="selectLabel" for="srView" data-sr="show"></label>
@@ -219,13 +262,17 @@
         (function () {
             var pluginId = 'b92bdf52-86ab-4bb3-9098-7d99cfebb808';
             var page = document.querySelector('#SeriesRadarPage');
-            var config = null, summary = null, series = [], open = {}, view = 'followed', tab = 'series', poll = null;
+            var config = null, summary = null, series = [], open = {}, view = 'followed', tab = 'soon', soonFilter = 'all', poll = null;
             var T = {
                 it: {
                     intro: 'Le serie delle tue librerie confrontate con TVmaze: cosa ti manca, cosa \u00e8 appena uscito e cosa sta per arrivare.',
                     cInc: 'incomplete', cNew: 'con episodi nuovi', cUp: 'in arrivo', cChk: 'da verificare', cEnd: 'concluse',
                     refresh: 'Aggiorna ora', stop: 'Ferma', running: 'Aggiornamento in corso: {done} di {total} \u00b7 {name}', last: 'Ultimo aggiornamento: {date}', never: 'Non ancora aggiornato: premi \u00abAggiorna ora\u00bb.',
-                    tabSeries: 'Serie', tabCalendar: 'Calendario', show: 'Mostra', library: 'Libreria', search: 'Cerca una serie', allLibs: 'Tutte le librerie',
+                    tabSeries: '\ud83d\udcda Le mie serie', tabCalendar: '\ud83d\udcc5 Calendario', tabSoon: '\ud83c\udf7f Prossimamente',
+                    soonAll: 'Tutto', soonSeasons: 'Nuove stagioni', soonEpisodes: 'Episodi', soonMissingF: 'Quelli che non hai', hRecent: 'Appena usciti', hComing: 'In arrivo', hTba: 'Annunciate, data da definire',
+                    bSeason: 'Nuova stagione', bEpisode: 'Episodio', bNew: 'Nuovo', bHave: 'Ce l\u2019hai', todayShort: 'Oggi', soonFrom: 'Dal {date}', soonOut: 'Uscito {date}', soonOutN: '{n} episodi nuovi, l\u2019ultimo {date}',
+                    soonMore: 'Poi altri {n} episodi, fino a {date}', soonMore1: 'Poi un altro episodio, {date}', soonHave: '\u2713 Ce l\u2019hai gi\u00e0', soonMissing: 'Non ce l\u2019hai ancora', soonMissingN: 'Te ne mancano {n}', soonSeasonN: 'Stagione {n}', soonTba: 'Data da annunciare',
+                    openJf: 'Apri in Jellyfin', openRadar: 'Dettagli', soonEmpty: 'Per ora non c\u2019\u00e8 niente qui per le serie che segui.', soonEmptyHint: 'Se non l\u2019hai ancora fatto, premi \u00abAggiorna ora\u00bb.', progress: '{have} di {total} episodi', show: 'Mostra', library: 'Libreria', search: 'Cerca una serie', allLibs: 'Tutte le librerie',
                     vFollowed: 'Serie seguite', vInc: 'Incomplete', vNew: 'Con episodi nuovi', vUp: 'In arrivo', vChk: 'Da verificare', vEnd: 'Concluse', vUndecided: 'Da decidere', vIgnored: 'Ignorate', vAll: 'Tutte',
                     count: '{n} serie', empty: 'Nessuna serie qui.',
                     stRunning: 'In corso', stEnded: 'Conclusa', stTbd: 'In attesa di rinnovo', stDev: 'In sviluppo',
@@ -257,7 +304,11 @@
                     intro: 'The series in your libraries compared with TVmaze: what you\u2019re missing, what just came out and what\u2019s coming.',
                     cInc: 'incomplete', cNew: 'with new episodes', cUp: 'coming up', cChk: 'to check', cEnd: 'ended',
                     refresh: 'Update now', stop: 'Stop', running: 'Updating: {done} of {total} \u00b7 {name}', last: 'Last update: {date}', never: 'Not updated yet: press "Update now".',
-                    tabSeries: 'Series', tabCalendar: 'Calendar', show: 'Show', library: 'Library', search: 'Search a series', allLibs: 'All libraries',
+                    tabSeries: '\ud83d\udcda My series', tabCalendar: '\ud83d\udcc5 Calendar', tabSoon: '\ud83c\udf7f Coming soon',
+                    soonAll: 'Everything', soonSeasons: 'New seasons', soonEpisodes: 'Episodes', soonMissingF: 'The ones you don\u2019t have', hRecent: 'Just out', hComing: 'Coming up', hTba: 'Announced, date to be set',
+                    bSeason: 'New season', bEpisode: 'Episode', bNew: 'New', bHave: 'You have it', todayShort: 'Today', soonFrom: 'From {date}', soonOut: 'Out {date}', soonOutN: '{n} new episodes, the latest {date}',
+                    soonMore: 'Then {n} more episodes, until {date}', soonMore1: 'Then one more episode, {date}', soonHave: '\u2713 You have it already', soonMissing: 'You don\u2019t have it yet', soonMissingN: 'You\u2019re missing {n}', soonSeasonN: 'Season {n}', soonTba: 'Date to be announced',
+                    openJf: 'Open in Jellyfin', openRadar: 'Details', soonEmpty: 'Nothing here yet for the series you follow.', soonEmptyHint: 'If you haven\u2019t yet, press "Update now".', progress: '{have} of {total} episodes', show: 'Show', library: 'Library', search: 'Search a series', allLibs: 'All libraries',
                     vFollowed: 'Followed series', vInc: 'Incomplete', vNew: 'With new episodes', vUp: 'Coming up', vChk: 'To check', vEnd: 'Ended', vUndecided: 'To decide', vIgnored: 'Ignored', vAll: 'All',
                     count: '{n} series', empty: 'No series here.',
                     stRunning: 'Running', stEnded: 'Ended', stTbd: 'Waiting for renewal', stDev: 'In development',
@@ -410,6 +461,13 @@
                 }
                 return html + '</div></div>';
             }
+            function progHtml(s) {
+                if (!s.Grid || !s.Grid.length) return '';
+                var have = 0, total = 0;
+                s.Grid.forEach(function (g) { g.Eps.forEach(function (e) { if (e.S === 'have' || e.S === 'missing' || e.S === 'new') { total++; if (e.S === 'have') have++; } }); });
+                if (!total) return '';
+                return '<div class="sr-prog" title="' + esc(t('progress', { have: have, total: total })) + '"><i style="width:' + Math.round(have * 100 / total) + '%"></i></div><div class="sr-small" style="margin:3px 0 4px">' + esc(t('progress', { have: have, total: total })) + '</div>';
+            }
             function rowHtml(s) {
                 var img = ApiClient.getUrl('Items/' + s.SeriesId + '/Images/Primary?maxHeight=162&quality=80');
                 var meta = [s.Year, s.Library, statusLabel(s.Status)].filter(Boolean).join(' \u00b7 ');
@@ -419,7 +477,7 @@
                     : '<a data-follow="' + esc(s.SeriesId) + '" data-to="0">' + esc(t('unfollow')) + '</a>';
                 return '<div class="sr-row" data-row="' + esc(s.SeriesId) + '"><img loading="lazy" alt="" src="' + esc(img) + '" onerror="this.style.visibility=\'hidden\'">' +
                     '<div class="sr-main"><div class="sr-title">' + esc(s.Name) + '</div><div class="sr-small" title="' + esc(s.Network ? t('netHint') : '') + '">' + esc(meta) + '</div>' +
-                    '<div class="sr-chips">' + chips(s) + '</div>' +
+                    '<div class="sr-chips">' + chips(s) + '</div>' + progHtml(s) +
                     '<div class="sr-links">' + followBtn + ' \u00b7 <a data-open="' + esc(s.SeriesId) + '">' + esc(open[s.SeriesId] ? t('hide') : t('details')) + '</a>' +
                     (s.TvmazeId && !isIgnored(s) ? ' \u00b7 <a data-upd="' + esc(s.SeriesId) + '">' + esc(t('update')) + '</a>' : '') + '</div>' +
                     detailHtml(s) + '</div></div>';
@@ -453,6 +511,97 @@
             }
             function loadOne(id) { return api('Series/' + id).then(function (s) { replace(s); render(); }); }
 
+            // ---- coming soon
+            function loadEvents(reload) {
+                return reload || !calEvents ? api('Calendar?days=400&past=120').then(function (ev) { calEvents = ev || []; }) : Promise.resolve();
+            }
+            function longDay(d) {
+                var o = { weekday: 'long', day: 'numeric', month: 'long' };
+                if (d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric';
+                return d.toLocaleDateString(locale(), o);
+            }
+            function heroImg(id) {
+                return '<img loading="lazy" alt="" src="' + esc(ApiClient.getUrl('Items/' + id + '/Images/Backdrop?maxWidth=960&quality=85')) + '" data-alt="' + esc(ApiClient.getUrl('Items/' + id + '/Images/Primary?maxWidth=720&quality=85')) + '" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt=\'\';this.className=\'poster\';}else{this.style.visibility=\'hidden\';}">';
+            }
+            function jfHref(id) { return (window.SR_STANDALONE ? ApiClient.getUrl('web/') : '') + '#/details?id=' + id; }
+            function dateCol(d) {
+                if (!d) return '<div class="sr-date"><small>&nbsp;</small><b>?</b></div>';
+                var today = ymd(d) === ymd(new Date());
+                return '<div class="sr-date' + (today ? ' today' : '') + '"><small>' + esc(today ? t('todayShort') : d.toLocaleDateString(locale(), { month: 'short' }).replace('.', '')) + '</small><b>' + d.getDate() + '</b></div>';
+            }
+            function isSeasonEv(e) { return e.Kind === 'season' || e.Kind === 'premiere' || e.Episode === 1; }
+            function itemHtml(it) {
+                var e = it.e, s = byId[e.SeriesId] || {}, d = e.Date ? new Date(e.Date) : null, when, what, badge, extra = '';
+                if (it.recent) {
+                    var missing = it.list.filter(function (x) { return x.State !== 'have'; }).length;
+                    badge = missing ? '<span class="sr-badge">' + esc(t('bNew')) + '</span>' : '<span class="sr-badge have">' + esc(t('bHave')) + '</span>';
+                    when = it.list.length > 1 ? t('soonOutN', { n: it.list.length, date: longDay(d) }) : t('soonOut', { date: longDay(d) });
+                    what = ep(e.Season, e.Episode) + (e.Title ? ' \u00b7 \u00ab' + e.Title + '\u00bb' : '');
+                    extra = missing ? '<span class="sr-ko">' + esc(it.list.length > 1 ? t('soonMissingN', { n: missing }) : t('soonMissing')) + '</span>' : '<span class="sr-ok">' + esc(t('soonHave')) + '</span>';
+                } else if (isSeasonEv(e)) {
+                    badge = '<span class="sr-badge">' + esc(t('bSeason')) + '</span>';
+                    when = d ? t('soonFrom', { date: longDay(d) }) : t('soonTba');
+                    what = t('soonSeasonN', { n: e.Season }) + (e.Kind !== 'season' && e.Title ? ' \u00b7 \u00ab' + e.Title + '\u00bb' : '');
+                } else {
+                    badge = '<span class="sr-badge ep">' + esc(t('bEpisode')) + ' ' + esc(ep(e.Season, e.Episode)) + '</span>';
+                    when = longDay(d);
+                    what = ep(e.Season, e.Episode) + (e.Title ? ' \u00b7 \u00ab' + e.Title + '\u00bb' : '');
+                }
+                if (!it.recent && it.more && it.more.length) {
+                    var last = it.more[it.more.length - 1];
+                    extra = esc(it.more.length === 1 ? t('soonMore1', { date: longDay(new Date(last.Date)) }) : t('soonMore', { n: it.more.length, date: longDay(new Date(last.Date)) }));
+                } else extra = extra || '';
+                var net = e.Network ? '<span title="' + esc(t('netHint')) + '">' + esc(netLabel(e.Network, e.NetworkKind, s.Country)) + '</span>' : '';
+                return '<div class="sr-item">' + dateCol(d) + '<div><a class="sr-hero" href="' + esc(jfHref(e.SeriesId)) + '" target="_top">' + heroImg(e.SeriesId) + badge + '<h3>' + esc(e.Name) + '</h3></a>' +
+                    '<div class="sr-info"><div class="sr-when">' + esc(when) + '</div><div class="sr-what">' + esc(what) + '</div>' +
+                    (s.Overview ? '<p class="sr-ov">' + esc(s.Overview) + '</p>' : '') +
+                    '<div class="sr-meta">' + [net, extra, '<a data-goto="' + esc(e.SeriesId) + '">' + esc(t('openRadar')) + '</a>'].filter(Boolean).join('<span>\u00b7</span>') + '</div></div></div></div>';
+            }
+            var byId = {};
+            function renderSoon(reload) {
+                loadEvents(reload).then(function () {
+                    byId = {};
+                    series.forEach(function (s) { byId[s.SeriesId] = s; });
+                    page.querySelectorAll('[data-soon]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-soon') === soonFilter); });
+                    var today = ymd(new Date()), newMs = ((config && config.NewDays) || 14) * 864e5, now = Date.now();
+                    var recent = {}, coming = {}, order = [], tba = [];
+                    calEvents.forEach(function (e) {
+                        if (!e.Date) { tba.push({ e: e }); return; }
+                        var d = new Date(e.Date), k = ymd(d);
+                        if (k < today) {
+                            if (e.Kind === 'season' || now - d.getTime() > newMs) return;
+                            var r = recent[e.SeriesId];
+                            if (!r) recent[e.SeriesId] = r = { e: e, list: [], recent: true };
+                            r.list.push(e);
+                            if (d > new Date(r.e.Date)) r.e = e;
+                            return;
+                        }
+                        var key = e.SeriesId + '|' + e.Season;
+                        if (!coming[key]) { coming[key] = { e: e, more: [] }; order.push(coming[key]); } else if (e.Kind !== 'season') coming[key].more.push(e);
+                    });
+                    var rec = Object.keys(recent).map(function (k) { return recent[k]; }).sort(function (a, b) { return new Date(b.e.Date) - new Date(a.e.Date); });
+                    order.sort(function (a, b) { return new Date(a.e.Date) - new Date(b.e.Date); });
+                    if (soonFilter === 'seasons') { rec = []; order = order.filter(function (i) { return isSeasonEv(i.e); }); }
+                    else if (soonFilter === 'episodes') { order = order.filter(function (i) { return !isSeasonEv(i.e); }); tba = []; }
+                    else if (soonFilter === 'missing') { rec = rec.filter(function (i) { return i.list.some(function (x) { return x.State !== 'have'; }); }); order = []; tba = []; }
+                    var html = '';
+                    if (rec.length) html += '<div class="sr-fh">' + esc(t('hRecent')) + '</div>' + rec.map(itemHtml).join('');
+                    if (order.length) html += '<div class="sr-fh">' + esc(t('hComing')) + '</div>' + order.map(itemHtml).join('');
+                    if (tba.length) html += '<div class="sr-fh">' + esc(t('hTba')) + '</div>' + tba.map(itemHtml).join('');
+                    page.querySelector('#srSoon').innerHTML = html || '<div class="sr-empty">' + esc(t('soonEmpty')) + ' ' + esc(t('soonEmptyHint')) + '</div>';
+                }, function () {});
+            }
+            page.querySelectorAll('[data-soon]').forEach(function (b) { b.addEventListener('click', function () { soonFilter = b.getAttribute('data-soon'); store('soon', soonFilter); renderSoon(); }); });
+            page.querySelector('#srSoon').addEventListener('click', function (e) {
+                var a = e.target.closest('[data-goto]');
+                if (!a) return;
+                var id = a.getAttribute('data-goto'), s = byId[id];
+                view = 'all'; page.querySelector('#srSearch').value = s ? s.Name : ''; page.querySelector('#srLib').value = '';
+                open[id] = {};
+                showTab('series');
+                loadOne(id).then(function () { var row = page.querySelector('[data-row="' + id + '"]'); if (row) row.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+            });
+
             // ---- calendar
             var calView = store('calView') || 'month', calMonth = new Date(), calEvents = null;
             calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth(), 1);
@@ -462,8 +611,7 @@
             function locale() { return lang() === 'it' ? 'it-IT' : 'en-GB'; }
             function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
             function renderCalendar(reload) {
-                var load = reload || !calEvents ? api('Calendar?days=400&past=120').then(function (ev) { calEvents = ev || []; }) : Promise.resolve();
-                load.then(function () {
+                loadEvents(reload).then(function () {
                     page.querySelectorAll('[data-calview]').forEach(function (b) { b.style.fontWeight = b.getAttribute('data-calview') === calView ? '700' : ''; });
                     ['#srPrev', '#srNext', '#srToday'].forEach(function (id) { page.querySelector(id).style.visibility = calView === 'month' ? '' : 'hidden'; });
                     page.querySelector('#srMonth').textContent = calView === 'month' ? calMonth.toLocaleDateString(locale(), { month: 'long', year: 'numeric' }) : '';
@@ -509,7 +657,7 @@
                 events.forEach(function (e) {
                     var label = e.Date ? new Date(e.Date).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : t('calSeasonTba');
                     if (label !== last) { html += '<div class="sr-day">' + esc(label) + '</div>'; last = label; }
-                    html += '<div class="sr-ev"><span class="sr-chip ' + (e.Kind === 'episode' ? 'up' : 'new') + '">' + esc(evLabel(e)) + '</span><b>' + esc(e.Name) + '</b>' +
+                    html += '<div class="sr-ev"><img class="sr-evimg" loading="lazy" alt="" src="' + esc(ApiClient.getUrl('Items/' + e.SeriesId + '/Images/Primary?maxHeight=102&quality=80')) + '" onerror="this.style.visibility=\'hidden\'"><span class="sr-chip ' + (e.Kind === 'episode' ? 'up' : 'new') + '">' + esc(evLabel(e)) + '</span><b>' + esc(e.Name) + '</b>' +
                         (e.Title ? '<span class="sr-small">\u00ab' + esc(e.Title) + '\u00bb</span>' : '') +
                         (e.Network ? '<span class="sr-small">' + esc(netLabel(e.Network, e.NetworkKind)) + '</span>' : '') + '</div>';
                 });
@@ -569,6 +717,7 @@
                     renderLibs();
                     calEvents = null;
                     if (tab === 'calendar') renderCalendar(true);
+                    if (tab === 'soon') renderSoon(true);
                 }).catch(function () {}).then(function () { Dashboard.hideLoadingMsg(); });
             }
 
@@ -576,12 +725,16 @@
             page.querySelectorAll('[data-card]').forEach(function (el) {
                 el.addEventListener('click', function () { view = view === el.getAttribute('data-card') ? 'followed' : el.getAttribute('data-card'); store('view', view); showTab('series'); render(); });
             });
-            function showTab(name) {
+            function showTab(name, quiet) {
                 tab = name;
                 page.querySelectorAll('[data-tab]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === name); });
                 page.querySelector('#srTabSeries').style.display = name === 'series' ? '' : 'none';
                 page.querySelector('#srTabCalendar').style.display = name === 'calendar' ? '' : 'none';
+                page.querySelector('#srTabSoon').style.display = name === 'soon' ? '' : 'none';
+                store('tab', name);
+                if (quiet) return;
                 if (name === 'calendar') renderCalendar();
+                if (name === 'soon') renderSoon();
             }
             page.querySelectorAll('[data-tab]').forEach(function (b) { b.addEventListener('click', function () { showTab(b.getAttribute('data-tab')); }); });
             page.querySelector('#srView').addEventListener('change', function () { view = this.value; store('view', view); render(); });
@@ -662,6 +815,8 @@
             page.addEventListener('pageshow', function () {
                 libsShown = false;
                 view = store('view') || 'followed';
+                soonFilter = store('soon') || 'all';
+                showTab(store('tab') || 'soon', true);
                 var hour = page.querySelector('#srHour');
                 if (!hour.options.length) { for (var h = 0; h < 24; h++) { var o = document.createElement('option'); o.value = String(h); o.textContent = String(h).padStart(2, '0') + ':00'; hour.appendChild(o); } }
                 ApiClient.getPluginConfiguration(pluginId).then(function (c) {

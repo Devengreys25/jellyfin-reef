@@ -73,6 +73,15 @@ public class SeriesReader
         return list;
     }
 
+    /// <summary>The plot Jellyfin has for a series.</summary>
+    /// <param name="seriesId">Series id.</param>
+    /// <returns>The plot, or empty.</returns>
+    public string Overview(string seriesId)
+    {
+        var text = Guid.TryParse(seriesId, out var id) && _library.GetItemById(id) is BaseItem item ? item.Overview ?? string.Empty : string.Empty;
+        return text.Length > 500 ? text[..500].TrimEnd() + "\u2026" : text;
+    }
+
     /// <summary>The ids Jellyfin knows for a series.</summary>
     /// <param name="seriesId">Series id.</param>
     /// <returns>TheTVDB and IMDb ids.</returns>

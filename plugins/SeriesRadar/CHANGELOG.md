@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.2
+
+- **Nuova pagina principale «🍿 Prossimamente»**, in stile Netflix: per ogni serie una grande immagine con la data a lato, cosa esce (nuova stagione o episodio), la trama, il servizio di streaming e quanti episodi seguono. In cima gli **appena usciti**, con l'avviso se non ce li hai ancora; in fondo le stagioni annunciate senza data. Filtri: Tutto, Nuove stagioni, Episodi, Quelli che non hai.
+  **New main page "🍿 Coming soon"**, Netflix style: for each series a large picture with the date beside it, what's coming (new season or episode), the plot, the streaming service and how many episodes follow. **Just out** on top, with a note if you don't have them yet; seasons announced without a date at the bottom. Filters: Everything, New seasons, Episodes, The ones you don't have.
+- Tre schede: **Prossimamente**, **Calendario** e **Le mie serie**. La pagina riapre l'ultima scheda usata.
+  Three tabs: **Coming soon**, **Calendar** and **My series**. The page reopens the last tab used.
+- **Le mie serie**: i contatori diventano filtri compatti, e ogni serie ha una barra con quanti episodi hai.
+  **My series**: the counters become compact filters, and each series has a bar showing how many episodes you have.
+- Il calendario in elenco mostra le locandine.
+  The calendar list shows the posters.
+
 ## 1.0.1
 
 - Nuova immagine del plugin: un calendario delle uscite con gli episodi che hai, quelli mancanti, i nuovi e quelli in arrivo.

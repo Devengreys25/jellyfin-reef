@@ -380,7 +380,7 @@ public class SeriesRadarController : ControllerBase
         return reader.ReadToEnd();
     }
 
-    private static object View(SeriesRecord s, bool grid)
+    private object View(SeriesRecord s, bool grid)
     {
         Analysis? a = null;
         if (!string.IsNullOrEmpty(s.Analysis))
@@ -410,6 +410,7 @@ public class SeriesRadarController : ControllerBase
         {
             s.SeriesId,
             s.Name,
+            Overview = _reader.Overview(s.SeriesId),
             s.Path,
             s.Library,
             s.LibraryId,
