@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.4
+
+- Corretta davvero la pagina vuota nelle impostazioni di Jellyfin: un tag chiuso di troppo lasciava lo script fuori dalla pagina, e Jellyfin non lo eseguiva. Ora un controllo automatico blocca la compilazione se succede di nuovo.
+  Really fixed the empty page in Jellyfin's settings: one closing tag too many left the script outside the page, and Jellyfin didn't run it. An automatic check now stops the build if it happens again.
+
 ## 1.0.3
 
 - Corretta la pagina vuota nelle impostazioni di Jellyfin: se Jellyfin teneva in memoria la versione precedente della pagina, i testi e i dati finivano nella copia vecchia. Ora, se qualcosa va storto, l'errore compare accanto ad «Aggiorna ora».

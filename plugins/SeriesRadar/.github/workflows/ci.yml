@@ -13,5 +13,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+      - name: Check the settings page
+        run: python3 scripts/check_page.py Jellyfin.Plugin.SeriesRadar/Configuration/configPage.html
       - name: Build
         run: dotnet build Jellyfin.Plugin.SeriesRadar/Jellyfin.Plugin.SeriesRadar.csproj -c Release
