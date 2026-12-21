@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.12
+
+- **Correggere tutto in un colpo**, in tre modi: per **categoria** («Correggi automaticamente…», con «Tutti / Nessuno»), sui **problemi selezionati** (nuove caselle su ogni problema e «Seleziona tutti i mostrati») o su **tutti i problemi trovati** senza filtri. Il pulsante dice quanti problemi correggerà.
+  **Fix everything at once**, three ways: by **category** ("Fix automatically…", with "All / None"), on the **selected problems** (new tick boxes on each problem and "Select all shown") or on **every problem found** with no filters. The button says how many problems it will fix.
+- Con una selezione puoi anche metterli tutti nei **da fare** o **ignorarli**.
+  With a selection you can also put them all on the **to-do list** or **ignore** them.
+- **Riepilogo finale per categoria**: risolti, non risolti, a mano ed errori per ogni tipo di problema, con i totali; il dettaglio di ogni file (prima gli errori); «Metti nei da fare quelli non risolti» ed «Esporta il riepilogo (CSV)».
+  **Final summary by category**: fixed, not fixed, by hand and errors for each kind of problem, with totals; each file's detail (errors first); "Put the unfixed ones on the to-do list" and "Export the summary (CSV)".
+
 ## 1.0.11
 
 - Filtro «Libreria»: solo i nomi, senza il numero tra parentesi; e trova i problemi anche per nome della libreria.

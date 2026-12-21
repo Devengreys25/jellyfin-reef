@@ -105,6 +105,22 @@
         #HealthCheckConfigPage .hc-lock { font-size: 13px; margin-top: 8px; padding: 6px 10px; border-radius: 6px; background: rgba(255,255,255,.07); }
         #HealthCheckConfigPage .hc-x { background: none; border: 0; color: inherit; font-size: 20px; line-height: 1; padding: 6px 10px; cursor: pointer; opacity: .8; }
         #HealthCheckConfigPage .hc-x:hover { opacity: 1; }
+        #HealthCheckConfigPage .hc-selbar { position: sticky; top: 0; z-index: 6; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; padding: 8px 10px; margin-top: 10px; border-radius: 8px; background: #1c2330; font-size: 14px; }
+        #HealthCheckConfigPage .hc-selbar label { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
+        #HealthCheckConfigPage .hc-selbar .hc-selacts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+        #HealthCheckConfigPage .hc-selbar button, #HealthCheckConfigPage .hc-sumacts button { padding: 5px 12px; border-radius: 6px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.07); color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+        #HealthCheckConfigPage .hc-selbar button.main { background: #00a4dc; border-color: #00a4dc; color: #fff; }
+        #HealthCheckConfigPage input.hc-sel, #HealthCheckConfigPage .hc-selbar input { width: 17px; height: 17px; accent-color: #00a4dc; vertical-align: -3px; margin: 0 8px 0 0; cursor: pointer; }
+        #HealthCheckConfigPage .hc-scope { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 12px; font-size: 14px; }
+        #HealthCheckConfigPage .hc-scope label { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+        #HealthCheckConfigPage .hc-kindtools { font-size: 13px; margin: 4px 0 6px; }
+        #HealthCheckConfigPage .hc-kindtools a { cursor: pointer; }
+        #HealthCheckConfigPage .hc-sum { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0; }
+        #HealthCheckConfigPage .hc-sum th, #HealthCheckConfigPage .hc-sum td { padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,.08); text-align: left; }
+        #HealthCheckConfigPage .hc-sum td.n { text-align: center; font-variant-numeric: tabular-nums; }
+        #HealthCheckConfigPage .hc-sum tfoot td { font-weight: 700; border-top: 2px solid rgba(255,255,255,.2); }
+        #HealthCheckConfigPage .hc-sumacts { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+        #HealthCheckConfigPage details.hc-det summary { cursor: pointer; margin: 8px 0; font-size: 14px; }
         #HealthCheckConfigPage .hc-empty { padding: 24px 8px; opacity: .7; }
     </style>
     <div data-role="content">
@@ -227,6 +243,16 @@
                 <button is="emby-button" type="button" class="raised" id="hcExport"><span data-hc="exportCsv"></span></button>
                 <button is="emby-button" type="button" class="raised" id="hcFixMany"><span data-hc="fixMany"></span></button>
                 <button is="emby-button" type="button" class="raised" id="hcTodoMany"><span data-hc="todoMany"></span></button>
+            </div>
+            <div class="hc-selbar" id="hcSelBar">
+                <label><input type="checkbox" id="hcSelAll"><span id="hcSelAllText"></span></label>
+                <div class="hc-selacts" id="hcSelActs" style="display:none">
+                    <b id="hcSelCount"></b>
+                    <button type="button" class="main" id="hcSelFix"></button>
+                    <button type="button" id="hcSelTodo"></button>
+                    <button type="button" id="hcSelIgnore"></button>
+                    <button type="button" id="hcSelClear"></button>
+                </div>
             </div>
             <div class="hc-table-wrap">
                 <table class="hc">
@@ -503,7 +529,7 @@
                     oneProbe: 'Tempo per ffprobe:', probeSettings: 'come nelle impostazioni', probeNoLimit: 'senza limite (fino a 6 ore)', oneNone: 'Nessun titolo trovato.',
                     fixMany: 'Correggi automaticamente\u2026', fix: 'Correggi', diag: 'Diagnostica',
                     fixTitle: 'Correggi: {kind}', fixManyTitle: 'Correggi automaticamente', fixGo: 'Correggi e ricontrolla',
-                    fixManyHelp: 'Prova a correggere i problemi mostrati nella lista (con i filtri attuali, esclusi gli ignorati), uno alla volta, e ricontrolla ogni file. Scegli quali tipi:',
+                    fixManyHelp: 'Correggo i problemi uno alla volta e ricontrollo ogni file. Scegli quali e di che tipo:',
                     fixManyNone: 'Nella lista non ci sono problemi correggibili.',
                     fixRewrite: 'Permetti di riscrivere i file video (ricostruzione del contenitore)',
                     fixRewriteHelp: 'Copia audio e video senza ricodificare in un file nuovo, lo controlla e poi sostituisce l\u2019originale. Serve spazio libero quanto il file. {backup}',
@@ -569,6 +595,13 @@
                     waitFix: 'Ci sono correzioni in corso: aspetta che finiscano (o fermale) prima di avviare un controllo.',
                     waitDeep: 'C\u2019\u00e8 un controllo profondo in corso: due decodifiche complete insieme rallenterebbero tutto. Usa il controllo veloce del file o aspetta la fine.',
                     e_scan_running: 'C\u2019\u00e8 un controllo in corso: riprova quando ha finito.', close: 'Chiudi',
+                    selAll: 'Seleziona tutti i mostrati ({n})', selCount: '{n} selezionati', selFix: 'Correggi i selezionati', selTodo: '\ud83d\udccc Da fare', selIgnore: 'Ignora', selClear: 'Deseleziona',
+                    selNoneFixable: 'Tra i selezionati non ci sono problemi correggibili.', selIgnored: 'Ignorati {n} problemi.',
+                    fixSelTitle: 'Correggi i selezionati', fixSelHelp: 'Correggo i problemi selezionati, uno alla volta, e ricontrollo ogni file. Togli la spunta ai tipi che vuoi lasciare:',
+                    scopeShown: 'I problemi mostrati, con i filtri attuali ({n})', scopeAll: 'Tutti i problemi trovati, senza filtri ({n})', kindsAll: 'Tutti', kindsNone: 'Nessuno', fixCountGo: 'Correggi {n} problemi',
+                    sumTitle: 'Riepilogo', sumKind: 'Problema', sumFixed: 'Risolti', sumNot: 'Non risolti', sumManual: 'A mano', sumErr: 'Errori', sumTotal: 'Totale', sumDetails: 'Dettaglio di ogni file ({n})',
+                    sumTodo: '\ud83d\udccc Metti nei da fare quelli non risolti', sumCsv: 'Esporta il riepilogo (CSV)', sumTodoDone: 'Aggiunti {n} problemi ai da fare.', sumTodoNone: 'Non ci sono problemi da aggiungere.',
+                    sumCsvHead: 'Esito;Problema;Titolo;Dettagli', sumAll: 'Tutto risolto: {n} problemi corretti. \ud83c\udf89',
                     resetBtn: 'Ricomincia da zero', resetTitle: 'Ricominciare i controlli da zero?',
                     resetText: 'Cancella tutti i risultati, i conteggi, lo storico delle esecuzioni e la memoria dei file gi\u00e0 controllati: il controllo veloce rilegger\u00e0 ogni file con ffprobe e quello profondo ridecodificher\u00e0 tutto da capo. I tuoi file non vengono toccati.',
                     resetKeep: 'Mantieni i problemi ignorati e quelli nei da fare (se ritrovati restano come li avevi lasciati)',
@@ -651,7 +684,7 @@
                     oneProbe: 'Time for ffprobe:', probeSettings: 'as in the settings', probeNoLimit: 'no limit (up to 6 hours)', oneNone: 'No title found.',
                     fixMany: 'Fix automatically\u2026', fix: 'Fix', diag: 'Diagnose',
                     fixTitle: 'Fix: {kind}', fixManyTitle: 'Fix automatically', fixGo: 'Fix and check again',
-                    fixManyHelp: 'Tries to fix the problems shown in the list (current filters, ignored ones left out), one at a time, and checks each file again. Choose which kinds:',
+                    fixManyHelp: 'I fix the problems one at a time and check each file again. Choose which ones and of what kind:',
                     fixManyNone: 'There are no fixable problems in the list.',
                     fixRewrite: 'Allow rewriting video files (rebuilding the container)',
                     fixRewriteHelp: 'Copies audio and video without re-encoding into a new file, checks it and then replaces the original. Needs as much free space as the file. {backup}',
@@ -717,6 +750,13 @@
                     waitFix: 'Fixes are running: wait for them to end (or stop them) before starting a scan.',
                     waitDeep: 'A deep scan is running: two full decodes at once would slow everything down. Use the quick check of the file or wait for the end.',
                     e_scan_running: 'A scan is running: try again when it has finished.', close: 'Close',
+                    selAll: 'Select all shown ({n})', selCount: '{n} selected', selFix: 'Fix selected', selTodo: '\ud83d\udccc To do', selIgnore: 'Ignore', selClear: 'Clear selection',
+                    selNoneFixable: 'There are no fixable problems among the selected ones.', selIgnored: 'Ignored {n} problems.',
+                    fixSelTitle: 'Fix selected', fixSelHelp: 'I fix the selected problems one at a time and check each file again. Untick the kinds you want to leave:',
+                    scopeShown: 'The problems shown, with the current filters ({n})', scopeAll: 'Every problem found, no filters ({n})', kindsAll: 'All', kindsNone: 'None', fixCountGo: 'Fix {n} problems',
+                    sumTitle: 'Summary', sumKind: 'Problem', sumFixed: 'Fixed', sumNot: 'Not fixed', sumManual: 'By hand', sumErr: 'Errors', sumTotal: 'Total', sumDetails: 'Detail of each file ({n})',
+                    sumTodo: '\ud83d\udccc Put the unfixed ones on the to-do list', sumCsv: 'Export the summary (CSV)', sumTodoDone: 'Added {n} problems to the to-do list.', sumTodoNone: 'No problems to add.',
+                    sumCsvHead: 'Outcome,Problem,Title,Details', sumAll: 'All fixed: {n} problems corrected. \ud83c\udf89',
                     resetBtn: 'Start over', resetTitle: 'Start the checks over from zero?',
                     resetText: 'Clears every result, count, run history and the memory of files already checked: the quick scan will read every file again with ffprobe and the deep scan will decode everything again. Your files aren\u2019t touched.',
                     resetKeep: 'Keep ignored problems and those on the to-do list (if found again they stay as you left them)',
@@ -956,6 +996,21 @@
                     '<a href="#" class="button-link" data-note="' + esc(i.Id) + '">' + esc(i.Todo ? t('todoEdit') : t('todoAdd')) + '</a> \u00b7 ' +
                     '<a href="#" class="button-link" data-ignore="' + esc(i.Id) + '" data-to="' + (!i.Ignored) + '">' + esc(i.Ignored ? t('restore') : t('ignore')) + '</a>';
             }
+            var selected = {};
+            function selBox(i) { return i.Ignored ? '' : '<input type="checkbox" class="hc-sel" data-sel="' + esc(i.Id) + '"' + (selected[i.Id] ? ' checked' : '') + ' aria-label="' + esc(t('k_' + i.Kind)) + '">'; }
+            function selIds() { var have = {}; issues.forEach(function (i) { have[i.Id] = 1; }); return Object.keys(selected).filter(function (k) { return selected[k] && have[k]; }).map(Number); }
+            function renderSel() {
+                var shown = visibleIssues().filter(function (i) { return !i.Ignored; }), ids = selIds();
+                var all = shown.length > 0 && shown.every(function (i) { return selected[i.Id]; });
+                page.querySelector('#hcSelAll').checked = all;
+                page.querySelector('#hcSelAllText').textContent = t('selAll', { n: shown.length });
+                page.querySelector('#hcSelActs').style.display = ids.length ? '' : 'none';
+                page.querySelector('#hcSelCount').textContent = t('selCount', { n: ids.length });
+                page.querySelector('#hcSelFix').textContent = t('selFix');
+                page.querySelector('#hcSelTodo').textContent = t('selTodo');
+                page.querySelector('#hcSelIgnore').textContent = t('selIgnore');
+                page.querySelector('#hcSelClear').textContent = t('selClear');
+            }
             function pin(i) { return i.Todo ? '<span class="hc-pin" title="' + esc(t('todoSince', { date: when(i.TodoAt) })) + '">\ud83d\udccc</span>' : ''; }
             function noteHtml(i) { return i.Todo && i.Note ? '<div class="hc-note-text">' + esc(i.Note) + '</div>' : ''; }
             function openLink(i) {
@@ -1003,7 +1058,7 @@
                         return '<tr class="' + (allIgnored ? 'ignored' : '') + '">' +
                             '<td><span class="hc-sev ' + esc(first.Severity) + '">' + esc(t('s_' + first.Severity)) + '</span></td>' +
                             '<td colspan="1">' + g.map(function (i) {
-                                return '<div class="hc-prob"' + (i.Ignored ? ' style="opacity:.5"' : '') + '><span class="hc-dot ' + esc(i.Severity) + '" title="' + esc(t('s_' + i.Severity)) + '"></span>' +
+                                return '<div class="hc-prob"' + (i.Ignored ? ' style="opacity:.5"' : '') + '>' + selBox(i) + '<span class="hc-dot ' + esc(i.Severity) + '" title="' + esc(t('s_' + i.Severity)) + '"></span>' +
                                     pin(i) + esc(t('k_' + i.Kind)) + (i.Mode === 'deep' ? ' <span class="hc-small">(deep)</span>' : '') + noteHtml(i) +
                                     '<div class="hc-links">' + problemLinks(i) + '</div></div>';
                             }).join('') + '</td>' +
@@ -1017,7 +1072,7 @@
                     body.innerHTML = slice.map(function (i) {
                         var open = openLink(i);
                         return '<tr class="' + (i.Ignored ? 'ignored' : '') + '">' +
-                            '<td><span class="hc-sev ' + esc(i.Severity) + '">' + esc(t('s_' + i.Severity)) + '</span></td>' +
+                            '<td style="white-space:nowrap">' + selBox(i) + '<span class="hc-sev ' + esc(i.Severity) + '">' + esc(t('s_' + i.Severity)) + '</span></td>' +
                             '<td>' + pin(i) + esc(t('k_' + i.Kind)) + (i.Mode === 'deep' ? ' <span class="hc-small">(deep)</span>' : '') + noteHtml(i) + '</td>' +
                             '<td>' + esc(i.Name) + '<div class="hc-path">' + esc(i.Path) + '</div></td>' +
                             '<td>' + esc(i.Library) + '</td>' +
@@ -1032,6 +1087,7 @@
                 page.querySelector('#hcPage').textContent = t('pageOf', { p: pageNo + 1, n: pages });
                 page.querySelector('#hcPrev').disabled = pageNo === 0;
                 page.querySelector('#hcNext').disabled = pageNo >= pages - 1;
+                renderSel();
             }
             function exportCsv() {
                 var rows = visibleIssues();
@@ -1308,51 +1364,79 @@
             function fixableIds(list, kinds) {
                 return list.filter(function (i) { return !i.Ignored && !NOFIX[i.Kind] && (!kinds || kinds[i.Kind]); }).map(function (i) { return i.Id; });
             }
-            function openFix(ids) {
+            var fixMode = 'one', fixScope = 'shown';
+            function fixSource() {
+                if (fixMode === 'sel') { var ids = selIds(); return issues.filter(function (i) { return ids.indexOf(i.Id) >= 0; }); }
+                return fixScope === 'all' ? issues : visibleIssues();
+            }
+            function kindsOf(list) {
+                var k = {};
+                list.forEach(function (i) { if (!i.Ignored && !NOFIX[i.Kind]) k[i.Kind] = (k[i.Kind] || 0) + 1; });
+                return k;
+            }
+            function chosenKinds() {
+                var chosen = {};
+                page.querySelectorAll('[data-fixkind]').forEach(function (c) { if (c.checked) chosen[c.getAttribute('data-fixkind')] = true; });
+                return chosen;
+            }
+            function updateFixGo() {
+                var n = fixMode === 'one' ? fixIds.length : fixableIds(fixSource(), chosenKinds()).length;
+                var go = page.querySelector('#hcFixGo');
+                go.disabled = !n;
+                go.querySelector('span').textContent = fixMode === 'one' ? t('fixGo') : t('fixCountGo', { n: n });
+                var kinds = Object.keys(fixMode === 'one' ? kindsOf(issues.filter(function (i) { return fixIds.indexOf(i.Id) >= 0; })) : chosenKinds());
+                page.querySelector('#hcFixRewriteBox').style.display = kinds.some(function (k) { return NEEDS_REWRITE[k] || MAY_REWRITE[k]; }) ? '' : 'none';
+                page.querySelector('#hcFixProbeBox').style.display = kinds.indexOf('probe_timeout') >= 0 ? '' : 'none';
+            }
+            function renderFixKinds() {
+                var kindsHere = kindsOf(fixSource()), body = page.querySelector('#hcFixBody'), prev = page.querySelector('[data-fixkind]') ? chosenKinds() : null;
+                var html = '<p class="hc-small">' + esc(fixMode === 'sel' ? t('fixSelHelp') : t('fixManyHelp')) + '</p>';
+                if (fixMode === 'many') {
+                    html += '<div class="hc-scope"><label><input type="radio" name="hcScope" value="shown"' + (fixScope === 'shown' ? ' checked' : '') + '>' + esc(t('scopeShown', { n: fixableIds(visibleIssues()).length })) + '</label>' +
+                        '<label><input type="radio" name="hcScope" value="all"' + (fixScope === 'all' ? ' checked' : '') + '>' + esc(t('scopeAll', { n: fixableIds(issues).length })) + '</label></div>';
+                }
+                var kinds = KINDS.filter(function (k) { return kindsHere[k]; });
+                html += kinds.length
+                    ? '<div class="hc-kindtools"><a data-kinds="all">' + esc(t('kindsAll')) + '</a> \u00b7 <a data-kinds="none">' + esc(t('kindsNone')) + '</a></div><div class="hc-kinds">' + kinds.map(function (k) {
+                        var on = prev ? !!prev[k] : (fixMode === 'sel' || !NEEDS_REWRITE[k]);
+                        return '<label><input type="checkbox" data-fixkind="' + k + '"' + (on ? ' checked' : '') + '><span class="hc-dot ' + kindSeverity(k) + '"></span><span><b>' + esc(t('k_' + k)) + '</b> (' + kindsHere[k] + ')<div class="hc-small">' + esc(t('fx_' + k)) + '</div></span></label>';
+                    }).join('') + '</div>'
+                    : '<div class="hc-note">' + esc(fixMode === 'sel' ? t('selNoneFixable') : t('fixManyNone')) + '</div>';
+                body.innerHTML = html;
+                if (prev === null) page.querySelector('#hcFixRewrite').checked = fixMode === 'sel' && kinds.some(function (k) { return NEEDS_REWRITE[k]; });
+                updateFixGo();
+            }
+            function openFix(ids, fromSelection) {
                 if (scanMode) { Dashboard.alert(t('waitScan')); return; }
                 if (fixRunning) { Dashboard.alert(t('jobBusy')); return; }
-                fixMany = !ids;
-                var body = page.querySelector('#hcFixBody'), kindsHere = {};
-                var list = fixMany ? visibleIssues() : issues.filter(function (i) { return ids.indexOf(i.Id) >= 0; });
-                list.forEach(function (i) { if (!i.Ignored && !NOFIX[i.Kind]) kindsHere[i.Kind] = (kindsHere[i.Kind] || 0) + 1; });
-                var kinds = Object.keys(kindsHere);
-                if (fixMany) {
-                    page.querySelector('#hcFixTitle').textContent = t('fixManyTitle');
-                    page.querySelector('#hcFixItem').textContent = '';
-                    body.innerHTML = kinds.length
-                        ? '<p class="hc-small">' + esc(t('fixManyHelp')) + '</p><div class="hc-kinds">' + KINDS.filter(function (k) { return kindsHere[k]; }).map(function (k) {
-                            return '<label><input type="checkbox" data-fixkind="' + k + '"' + (NEEDS_REWRITE[k] ? '' : ' checked') + '><span class="hc-dot ' + kindSeverity(k) + '"></span><span><b>' + esc(t('k_' + k)) + '</b> (' + kindsHere[k] + ')<div class="hc-small">' + esc(t('fx_' + k)) + '</div></span></label>';
-                        }).join('') + '</div>'
-                        : '<div class="hc-note">' + esc(t('fixManyNone')) + '</div>';
-                    fixIds = [];
-                } else {
-                    var it = list[0];
+                fixMode = fromSelection ? 'sel' : (ids ? 'one' : 'many');
+                fixMany = fixMode !== 'one';
+                page.querySelector('#hcFixBody').innerHTML = '';
+                page.querySelector('#hcFixRewriteHelp').textContent = t('fixRewriteHelp', { backup: config && config.FixKeepBackup === false ? t('backupOff') : t('backupOn') });
+                if (fixMode === 'one') {
+                    var it = issues.filter(function (i) { return ids.indexOf(i.Id) >= 0; })[0];
                     page.querySelector('#hcFixTitle').textContent = t('fixTitle', { kind: it ? t('k_' + it.Kind) : '' });
                     page.querySelector('#hcFixItem').textContent = it ? it.Name : '';
-                    body.innerHTML = '<div class="hc-note">' + esc(it ? t('fx_' + it.Kind) : t('fx_none')) + '</div>';
+                    page.querySelector('#hcFixBody').innerHTML = '<div class="hc-note">' + esc(it ? t('fx_' + it.Kind) : t('fx_none')) + '</div>';
                     fixIds = ids;
+                    page.querySelector('#hcFixRewrite').checked = !!(it && NEEDS_REWRITE[it.Kind]);
+                    updateFixGo();
+                } else {
+                    fixIds = [];
+                    page.querySelector('#hcFixTitle').textContent = fixMode === 'sel' ? t('fixSelTitle') : t('fixManyTitle');
+                    page.querySelector('#hcFixItem').textContent = '';
+                    renderFixKinds();
                 }
-                var rewriteUseful = kinds.some(function (k) { return NEEDS_REWRITE[k] || MAY_REWRITE[k]; });
-                page.querySelector('#hcFixRewriteBox').style.display = rewriteUseful ? '' : 'none';
-                page.querySelector('#hcFixRewrite').checked = !fixMany && kinds.some(function (k) { return NEEDS_REWRITE[k]; });
-                page.querySelector('#hcFixRewriteHelp').textContent = t('fixRewriteHelp', { backup: config && config.FixKeepBackup === false ? t('backupOff') : t('backupOn') });
-                page.querySelector('#hcFixProbeBox').style.display = kindsHere.probe_timeout ? '' : 'none';
-                page.querySelector('#hcFixGo').disabled = !kinds.length;
                 page.querySelector('#hcFixAsk').classList.add('on');
             }
             function runFix() {
-                var ids = fixIds;
-                if (fixMany) {
-                    var chosen = {};
-                    page.querySelectorAll('[data-fixkind]').forEach(function (c) { if (c.checked) chosen[c.getAttribute('data-fixkind')] = true; });
-                    ids = fixableIds(visibleIssues(), chosen);
-                }
+                var ids = fixMode === 'one' ? fixIds : fixableIds(fixSource(), chosenKinds());
                 page.querySelector('#hcFixAsk').classList.remove('on');
                 if (!ids.length) return;
                 ApiClient.ajax({
                     type: 'POST', url: ApiClient.getUrl('HealthCheck/Fix'), contentType: 'application/json',
                     data: JSON.stringify({ Ids: ids, Rewrite: page.querySelector('#hcFixRewrite').checked, ProbeMinutes: Number(page.querySelector('#hcFixProbe').value) })
-                }).then(function () { watchJob(true); }, function (err) { Dashboard.alert(err && err.status === 423 ? t('waitScan') : t('jobBusy')); });
+                }).then(function () { if (fixMode === 'sel') { selected = {}; } watchJob(true); }, function (err) { Dashboard.alert(err && err.status === 423 ? t('waitScan') : t('jobBusy')); });
             }
             function watchJob(fresh) {
                 if (fresh) { closedJob = null; store('closedJob', ''); }
@@ -1407,14 +1491,39 @@
                 if (j.Kind === 'check') {
                     out.innerHTML = j.Report ? reportHtml(j.Report) : '';
                 } else {
-                    var c = { fixed: 0, not: 0, manual: 0, err: 0 };
-                    (j.Results || []).forEach(function (o) {
-                        if (o.Status === 'fixed') c.fixed++; else if (o.Status === 'not_fixed' || o.Status === 'pending') c.not++; else if (o.Status === 'failed') c.err++; else c.manual++;
-                    });
-                    out.innerHTML = (j.Results || []).length ? '<p class="hc-small">' + esc(t('sumFix', c)) + '</p><div class="hc-results"><table>' + j.Results.slice().reverse().map(function (o) {
-                        return '<tr><td><span class="hc-st ' + esc(o.Status) + '">' + esc(t('st_' + o.Status)) + '</span></td><td>' + esc(o.Name) + '<div class="hc-small">' + esc(t('k_' + o.Kind)) + '</div></td><td class="hc-small">' + esc(outcomeText(o)) + '</td></tr>';
-                    }).join('') + '</table></div>' : '';
+                    out.innerHTML = summaryHtml(j);
+                    lastResults = j.Results || [];
                 }
+            }
+            var lastResults = [];
+            function bucket(o) { return o.Status === 'fixed' ? 'fixed' : (o.Status === 'not_fixed' || o.Status === 'pending') ? 'not' : o.Status === 'failed' ? 'err' : 'manual'; }
+            function summaryHtml(j) {
+                var res = j.Results || [];
+                if (!res.length) return '';
+                var by = {}, tot = { fixed: 0, not: 0, manual: 0, err: 0 };
+                res.forEach(function (o) {
+                    var b = by[o.Kind] = by[o.Kind] || { fixed: 0, not: 0, manual: 0, err: 0 };
+                    b[bucket(o)]++; tot[bucket(o)]++;
+                });
+                var html = '';
+                if (!j.Running && tot.fixed === res.length) html += '<div class="hc-note">' + esc(t('sumAll', { n: res.length })) + '</div>';
+                html += '<table class="hc-sum"><thead><tr><th>' + esc(t('sumKind')) + '</th><th>' + esc(t('sumFixed')) + '</th><th>' + esc(t('sumNot')) + '</th><th>' + esc(t('sumManual')) + '</th><th>' + esc(t('sumErr')) + '</th></tr></thead><tbody>' +
+                    KINDS.filter(function (k) { return by[k]; }).map(function (k) {
+                        var b = by[k];
+                        return '<tr><td><span class="hc-dot ' + kindSeverity(k) + '"></span>' + esc(t('k_' + k)) + '</td><td class="n">' + (b.fixed || '\u2014') + '</td><td class="n">' + (b.not || '\u2014') + '</td><td class="n">' + (b.manual || '\u2014') + '</td><td class="n">' + (b.err || '\u2014') + '</td></tr>';
+                    }).join('') +
+                    '</tbody><tfoot><tr><td>' + esc(t('sumTotal')) + '</td><td class="n">' + tot.fixed + '</td><td class="n">' + tot.not + '</td><td class="n">' + tot.manual + '</td><td class="n">' + tot.err + '</td></tr></tfoot></table>';
+                if (!j.Running && res.length > tot.fixed) {
+                    html += '<div class="hc-sumacts"><button type="button" data-sum="todo">' + esc(t('sumTodo')) + '</button><button type="button" data-sum="csv">' + esc(t('sumCsv')) + '</button></div>';
+                } else if (!j.Running) {
+                    html += '<div class="hc-sumacts"><button type="button" data-sum="csv">' + esc(t('sumCsv')) + '</button></div>';
+                }
+                var order = { err: 0, not: 1, manual: 2, fixed: 3 };
+                html += '<details class="hc-det"' + (res.length <= 8 ? ' open' : '') + '><summary>' + esc(t('sumDetails', { n: res.length })) + '</summary><div class="hc-results"><table>' +
+                    res.slice().sort(function (a, b) { return order[bucket(a)] - order[bucket(b)]; }).map(function (o) {
+                        return '<tr><td><span class="hc-st ' + esc(o.Status) + '">' + esc(t('st_' + o.Status)) + '</span></td><td>' + esc(o.Name) + '<div class="hc-small">' + esc(t('k_' + o.Kind)) + '</div></td><td class="hc-small">' + esc(outcomeText(o)) + '</td></tr>';
+                    }).join('') + '</table></div></details>';
+                return html;
             }
             function reportHtml(r) {
                 var rows = [[t('rpFile'), r.Path], [t('rpLibrary'), r.Library]];
@@ -1554,6 +1663,67 @@
             page.querySelector('#hcFixCancel').addEventListener('click', function () { page.querySelector('#hcFixAsk').classList.remove('on'); });
             page.querySelector('#hcFixAsk').addEventListener('click', function (e) { if (e.target.id === 'hcFixAsk') page.querySelector('#hcFixAsk').classList.remove('on'); });
             page.querySelector('#hcFixGo').addEventListener('click', runFix);
+            page.querySelector('#hcFixBody').addEventListener('click', function (e) {
+                var k = e.target.closest('[data-kinds]');
+                if (!k) return;
+                var on = k.getAttribute('data-kinds') === 'all';
+                page.querySelectorAll('[data-fixkind]').forEach(function (c) { c.checked = on; });
+                updateFixGo();
+            });
+            page.querySelector('#hcFixBody').addEventListener('change', function (e) {
+                if (e.target.name === 'hcScope') { fixScope = e.target.value; renderFixKinds(); return; }
+                if (e.target.hasAttribute && e.target.hasAttribute('data-fixkind')) updateFixGo();
+            });
+            page.querySelector('#hcSelAll').addEventListener('change', function () {
+                var on = this.checked;
+                visibleIssues().forEach(function (i) { if (!i.Ignored) { if (on) selected[i.Id] = true; else delete selected[i.Id]; } });
+                renderRows();
+            });
+            page.querySelector('#hcSelClear').addEventListener('click', function () { selected = {}; renderRows(); });
+            page.querySelector('#hcSelFix').addEventListener('click', function () {
+                if (!fixableIds(issues.filter(function (i) { return selected[i.Id]; })).length) { Dashboard.alert(t('selNoneFixable')); return; }
+                openFix(selIds(), true);
+            });
+            page.querySelector('#hcSelTodo').addEventListener('click', function () {
+                var ids = selIds();
+                if (ids.length) saveTodo(ids, true, null).then(function (n) { Dashboard.alert(t('todoAdded', { n: n || ids.length })); });
+            });
+            page.querySelector('#hcSelIgnore').addEventListener('click', function () {
+                var ids = selIds();
+                Promise.all(ids.map(function (id) { return api('Issues/' + id + '/Ignore?ignored=true', 'POST'); })).then(function () {
+                    selected = {};
+                    Dashboard.alert(t('selIgnored', { n: ids.length }));
+                    loadIssues(); loadSummary();
+                });
+            });
+            page.querySelector('#hcRows').addEventListener('change', function (e) {
+                var id = e.target.getAttribute && e.target.getAttribute('data-sel');
+                if (!id) return;
+                if (e.target.checked) selected[id] = true; else delete selected[id];
+                renderSel();
+            });
+            page.querySelector('#hcJobOut').addEventListener('click', function (e) {
+                var b = e.target.closest('[data-sum]');
+                if (!b) return;
+                if (b.getAttribute('data-sum') === 'todo') {
+                    var have = {}; issues.forEach(function (i) { have[i.Id] = i; });
+                    var ids = lastResults.filter(function (o) { return o.Status !== 'fixed' && have[o.IssueId] && !have[o.IssueId].Todo; }).map(function (o) { return o.IssueId; });
+                    if (!ids.length) { Dashboard.alert(t('sumTodoNone')); return; }
+                    saveTodo(ids, true, null).then(function (n) { Dashboard.alert(t('sumTodoDone', { n: n || ids.length })); });
+                } else {
+                    var sep = lang() === 'it' ? ';' : ',';
+                    var cell = function (v) { v = String(v === null || v === undefined ? '' : v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+                    var lines = [t('sumCsvHead').split(sep).map(cell).join(sep)].concat(lastResults.map(function (o) {
+                        return [t('st_' + o.Status), t('k_' + o.Kind), o.Name, outcomeText(o)].map(cell).join(sep);
+                    }));
+                    var blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+                    var a = document.createElement('a'), d = new Date();
+                    a.href = URL.createObjectURL(blob);
+                    a.download = 'healthcheck-correzioni-' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + '.csv';
+                    document.body.appendChild(a); a.click();
+                    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+                }
+            });
             page.querySelector('#hcFixBody').addEventListener('change', function (e) {
                 var k = e.target.getAttribute && e.target.getAttribute('data-fixkind');
                 if (k && NEEDS_REWRITE[k] && e.target.checked) page.querySelector('#hcFixRewrite').checked = true;
