@@ -261,7 +261,8 @@
     <script type="text/javascript">
         (function () {
             var pluginId = 'b92bdf52-86ab-4bb3-9098-7d99cfebb808';
-            var page = document.querySelector('#SeriesRadarPage');
+            // Jellyfin can keep an older copy of this page in memory: always work on the copy this script belongs to.
+            var page = (document.currentScript && document.currentScript.closest && document.currentScript.closest('#SeriesRadarPage')) || (function () { var all = document.querySelectorAll('#SeriesRadarPage'); return all[all.length - 1]; })();
             var config = null, summary = null, series = [], open = {}, view = 'followed', tab = 'soon', soonFilter = 'all', poll = null;
             var T = {
                 it: {
@@ -812,7 +813,14 @@
             function set(id, v) { var el = page.querySelector('#' + id); if (el.type === 'checkbox') el.checked = !!v; else el.value = v === null || v === undefined ? '' : v; }
             function num(id, d) { var n = parseInt(page.querySelector('#' + id).value, 10); return isNaN(n) ? d : n; }
 
+            function showError(e) {
+                var st = page.querySelector('#srStatus');
+                if (st) st.textContent = 'Series Radar: ' + ((e && (e.message || e.statusText || e.status)) || e);
+                try { Dashboard.hideLoadingMsg(); } catch (x) { /* ignore */ }
+            }
             page.addEventListener('pageshow', function () {
+              try {
+                translate();
                 libsShown = false;
                 view = store('view') || 'followed';
                 soonFilter = store('soon') || 'all';
@@ -835,7 +843,8 @@
                     translate();
                     renderUsers();
                     return loadAll();
-                });
+                }).catch(showError);
+              } catch (e) { showError(e); }
             });
 
             page.querySelector('#SeriesRadarForm').addEventListener('submit', function (e) {

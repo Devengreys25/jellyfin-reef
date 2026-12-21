@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.3
+
+- Corretta la pagina vuota nelle impostazioni di Jellyfin: se Jellyfin teneva in memoria la versione precedente della pagina, i testi e i dati finivano nella copia vecchia. Ora, se qualcosa va storto, l'errore compare accanto ad «Aggiorna ora».
+  Fixed the empty page in Jellyfin's settings: when Jellyfin kept the previous version of the page in memory, texts and data went into the old copy. Now, if something goes wrong, the error shows next to "Update now".
+
 ## 1.0.2
 
 - **Nuova pagina principale «🍿 Prossimamente»**, in stile Netflix: per ogni serie una grande immagine con la data a lato, cosa esce (nuova stagione o episodio), la trama, il servizio di streaming e quanti episodi seguono. In cima gli **appena usciti**, con l'avviso se non ce li hai ancora; in fondo le stagioni annunciate senza data. Filtri: Tutto, Nuove stagioni, Episodi, Quelli che non hai.
