@@ -411,6 +411,92 @@ public sealed class DossierBuilder
         return list;
     }
 
+    /// <summary>
+    /// The language a film or series was shot in, from Wikidata ("original language of film or TV show"), found by
+    /// its IMDb or TMDB id. No account or key; null when Wikidata doesn't know or can't be reached.
+    /// </summary>
+    /// <param name="item">Film or episode.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>ISO 639-1 code, or null.</returns>
+    public async Task<string?> OriginalLanguageAsync(BaseItem item, CancellationToken ct)
+    {
+        var owner = item is Episode ep && ep.Series is { } series ? series : item;
+        var ids = owner.ProviderIds ?? new Dictionary<string, string>();
+        var queries = new List<string>();
+        if (ids.TryGetValue("Imdb", out var imdb) && Regex.IsMatch(imdb ?? string.Empty, "^tt[0-9]+$"))
+        {
+            queries.Add("haswbstatement:P345=" + imdb);
+        }
+
+        if (ids.TryGetValue("Tmdb", out var tmdb) && Regex.IsMatch(tmdb ?? string.Empty, "^[0-9]+$"))
+        {
+            queries.Add("haswbstatement:" + (owner is Series ? "P4983=" : "P4947=") + tmdb);
+        }
+
+        try
+        {
+            foreach (var q in queries)
+            {
+                using var found = await GetJsonAsync("https://www.wikidata.org/w/api.php?action=query&format=json&list=search&srlimit=1&srsearch=" + Uri.EscapeDataString(q), ct).ConfigureAwait(false);
+                var hits = found.RootElement.GetProperty("query").GetProperty("search");
+                if (hits.GetArrayLength() == 0)
+                {
+                    continue;
+                }
+
+                var qid = hits[0].GetProperty("title").GetString();
+                var langId = (await ClaimsAsync(qid, "P364", ct).ConfigureAwait(false)).FirstOrDefault();
+                if (langId is null)
+                {
+                    continue;
+                }
+
+                var code = (await ClaimsAsync(langId, "P218", ct).ConfigureAwait(false)).FirstOrDefault();
+                if (!string.IsNullOrEmpty(code))
+                {
+                    return code;
+                }
+            }
+        }
+        catch (Exception e) when (e is HttpRequestException or JsonException or KeyNotFoundException or InvalidOperationException or TaskCanceledException)
+        {
+            _logger.LogDebug("Scribe: original language not found on Wikidata: {Message}", e.Message);
+        }
+
+        return null;
+    }
+
+    private async Task<List<string>> ClaimsAsync(string? entity, string property, CancellationToken ct)
+    {
+        var list = new List<string>();
+        if (string.IsNullOrEmpty(entity) || !Regex.IsMatch(entity, "^Q[0-9]+$"))
+        {
+            return list;
+        }
+
+        using var doc = await GetJsonAsync("https://www.wikidata.org/wiki/Special:EntityData/" + entity + ".json", ct).ConfigureAwait(false);
+        if (!doc.RootElement.GetProperty("entities").TryGetProperty(entity, out var e) || !e.TryGetProperty("claims", out var claims) || !claims.TryGetProperty(property, out var values))
+        {
+            return list;
+        }
+
+        foreach (var v in values.EnumerateArray())
+        {
+            if (!v.TryGetProperty("mainsnak", out var snak) || !snak.TryGetProperty("datavalue", out var dv) || !dv.TryGetProperty("value", out var value))
+            {
+                continue;
+            }
+
+            var text = value.ValueKind == JsonValueKind.String ? value.GetString() : value.ValueKind == JsonValueKind.Object && value.TryGetProperty("id", out var id) ? id.GetString() : null;
+            if (!string.IsNullOrEmpty(text))
+            {
+                list.Add(text);
+            }
+        }
+
+        return list;
+    }
+
     private async Task<JsonDocument> GetJsonAsync(string url, CancellationToken ct)
     {
         using var client = _http.CreateClient("Scribe");

@@ -29,12 +29,12 @@ public sealed record LanguageCheckResult(List<Word> Words, List<ForeignStretch> 
 /// </summary>
 public static class LanguageCheck
 {
-    private const double UnsureBelow = 0.45;
+    private const double UnsureBelow = 0.5;
 
     // Heard again, a stretch counts as recovered only if Whisper is fairly sure: on real speech it was 0.8-0.9,
     // on reversed speech (like an invented language) it made up an English-sounding line at 0.6.
     private const double RecoveredFrom = 0.7;
-    private const int MostChecks = 150;
+    private const int MostChecks = 200;
 
     /// <summary>Checks the words of a film.</summary>
     /// <param name="engine">whisper.cpp, to detect and listen again.</param>
@@ -79,26 +79,45 @@ public static class LanguageCheck
                 // A stuck engine must not hold the whole job: each question gets a few minutes at most.
                 using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
                 limit.CancelAfter(TimeSpan.FromMinutes(4));
+                // What was written: real words of the right language, only heard with little confidence? Then this is
+                // a second listen to do better, never a reason to take the words out.
+                var origText = string.Join(' ', inBlock.Select(w => w.Text));
+                var origLang = TextLanguage.Detect(origText, written);
+                var origP = inBlock.Count > 0 ? inBlock.Average(w => w.P) : 0;
+                var onlyUnsure = inBlock.Count > 0 && (origLang.Length == 0 || origLang == written) && !TextLanguage.LooksForeign(origText, written);
                 try
                 {
                     var (heard, p) = await engine.DetectLanguageAsync(slice, limit.Token).ConfigureAwait(false);
-                    log?.Invoke($"{from:0.0}-{to:0.0}: heard {heard} p={p:0.00}");
+                    log?.Invoke($"{from:0.0}-{to:0.0}: heard {heard} p={p:0.00}" + (onlyUnsure ? $" (unsure words, p={origP:0.00})" : string.Empty));
                     if (heard == spoken && p >= 0.5)
                     {
-                        // The film's own language, written wrong: hear it again on its own.
+                        // The film's own language: hear it again on its own, with the most careful settings.
                         var again = await engine.ListenFreshAsync(slice, spoken, written != spoken, limit.Token).ConfigureAwait(false);
                         var fresh = again.Words.Select(w => w with { Start = w.Start + offset, End = w.End + offset }).ToList();
-                        var lang = TextLanguage.Detect(string.Join(' ', fresh.Select(w => w.Text)), written);
-                        log?.Invoke($"   again: p={(fresh.Count > 0 ? fresh.Average(w => w.P) : 0):0.00} [{lang}] " + string.Join(' ', fresh.Select(w => w.Text)));
                         var freshText = string.Join(' ', fresh.Select(w => w.Text));
-                        if (fresh.Count > 0 && fresh.Average(w => w.P) >= RecoveredFrom && (lang.Length == 0 || lang == written) && !TextLanguage.LooksForeign(freshText, written))
+                        var lang = TextLanguage.Detect(freshText, written);
+                        var freshP = fresh.Count > 0 ? fresh.Average(w => w.P) : 0;
+                        log?.Invoke($"   again: p={freshP:0.00} [{lang}] " + freshText);
+                        var freshOk = fresh.Count > 0 && (lang.Length == 0 || lang == written) && !TextLanguage.LooksForeign(freshText, written);
+                        if (freshOk && (freshP >= RecoveredFrom || (onlyUnsure && freshP > origP + 0.05)))
                         {
-                            Replace(keep, from, to, fresh);
+                            Replace(keep, from, to, Segmenter.Clean(fresh));
                             recovered++;
                             continue;
                         }
 
+                        if (onlyUnsure)
+                        {
+                            // Not better the second time: what was written stays.
+                            continue;
+                        }
+
                         heard = string.Empty;
+                    }
+                    else if (onlyUnsure && p < 0.8)
+                    {
+                        // Readable words of the right language and no clear other language: left as they are.
+                        continue;
                     }
 
                     if (mark)

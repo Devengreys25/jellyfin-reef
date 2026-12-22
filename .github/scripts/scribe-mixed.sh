@@ -26,3 +26,12 @@ ffmpeg -y -loglevel error -f lavfi -t 60 -i "sine=f=220:r=16000,volume=0.25" -f 
   -filter_complex "amix=inputs=3,tremolo=f=2:d=0.6" $f music.wav
 ffmpeg -y -loglevel error -i a.wav -i music.wav -i a.wav -filter_complex "concat=n=3:v=0:a=1" $f gap.wav
 echo "gap.wav: english 0-11, music 11-71, english 71-82"
+# A film mix: the line in the centre speaker, loud music in the others (5.1), and a stereo mix of the same.
+ffmpeg -y -loglevel error -f lavfi -t 11 -i "sine=f=196:r=48000,volume=0.6" -f lavfi -t 11 -i "sine=f=293:r=48000,volume=0.6" -f lavfi -t 11 -i "anoisesrc=c=pink:r=48000:a=0.25" \
+  -filter_complex "[0][1][2]amix=inputs=3:normalize=0,tremolo=f=3:d=0.5" -ac 1 -ar 48000 loud.wav
+ffmpeg -y -loglevel error -i a.wav -ar 48000 voice48.wav
+ffmpeg -y -loglevel error -i loud.wav -i loud.wav -i voice48.wav -f lavfi -t 11 -i "anullsrc=r=48000:cl=mono" -i loud.wav -i loud.wav \
+  -filter_complex "[0][1][2][3][4][5]join=inputs=6:channel_layout=5.1:map=0.0-FL|1.0-FR|2.0-FC|3.0-LFE|4.0-BL|5.0-BR" -c:a pcm_s16le surround.wav
+ffmpeg -y -loglevel error -i voice48.wav -i loud.wav -f lavfi -t 11 -i "sine=f=440:r=48000,volume=0.5" \
+  -filter_complex "[0][1]amix=inputs=2:normalize=0[l];[0][2]amix=inputs=2:normalize=0[r];[l][r]join=inputs=2:channel_layout=stereo" -c:a pcm_s16le stereo.wav
+echo "surround.wav: the line in the centre, loud music around; stereo.wav: the line in both sides, different music on each"

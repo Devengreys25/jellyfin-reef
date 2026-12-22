@@ -59,6 +59,12 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets the audio languages to prefer, in order (ISO 639-1); empty: the default audio track.</summary>
     public string[] AudioPreference { get; set; } = Array.Empty<string>();
 
+    /// <summary>Gets or sets a value indicating whether to listen to the dialogue alone (the centre of a 5.1 mix, the voices of a stereo one).</summary>
+    public bool DialogueFocus { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether to listen to the original-language track when there is one and a translator is set.</summary>
+    public bool PreferOriginal { get; set; }
+
     /// <summary>Gets or sets a value indicating whether a subtitle is created even when one in that language exists.</summary>
     public bool EvenIfPresent { get; set; }
 

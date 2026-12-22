@@ -71,6 +71,46 @@ var named = string.Join(' ', GlossaryFixer.Fix(said, terms, out _).Select(w => w
 Console.WriteLine("names: " + named);
 var namesOk = named == "Muad'Dib guida i Fremen , Feyd-Rautha Harkonnen è una Bene Gesserit? fate qui . Un uomo";
 
-ok = ok && gapOk && loopOk && nonsenseOk && namesOk;
+// Dialogue only: the line heard from a 5.1 mix with loud music around it, and from a stereo mix.
+static void Ffmpeg(params string[] a)
+{
+    var psi = new System.Diagnostics.ProcessStartInfo("ffmpeg") { RedirectStandardError = true, UseShellExecute = false };
+    foreach (var x in new[] { "-y", "-loglevel", "error" }.Concat(a))
+    {
+        psi.ArgumentList.Add(x);
+    }
+
+    using var p = System.Diagnostics.Process.Start(psi)!;
+    var err = p.StandardError.ReadToEnd();
+    p.WaitForExit();
+    if (p.ExitCode != 0)
+    {
+        throw new InvalidOperationException("ffmpeg: " + err);
+    }
+}
+
+var focusOk = true;
+foreach (var (file, channels) in new[] { ("surround.wav", 6), ("stereo.wav", 2) })
+{
+    var src = Path.Combine(dir, file);
+    var mix = Path.Combine(work, "mix-" + file);
+    var focused = Path.Combine(work, "focus-" + file);
+    Ffmpeg("-i", src, "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", mix);
+    Ffmpeg("-i", src, "-af", AudioFocus.Filter(channels)!, "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", focused);
+    var silent = AudioFocus.AlmostSilent(WavAudio.Energy(focused, WavAudio.Read(focused)));
+    var heardMix = await engine.TranscribeAsync(mix, "en", string.Empty, false, null, CancellationToken.None);
+    var heardFocus = await engine.TranscribeAsync(focused, "en", string.Empty, false, null, CancellationToken.None);
+    string Say(Transcript t) => string.Join(' ', t.Words.Select(w => w.Text)) + $"  (p={(t.Words.Count > 0 ? t.Words.Average(w => w.P) : 0):0.00})";
+    Console.WriteLine($"=== {file}\n  whole mix:     {Say(heardMix)}\n  dialogue only: {Say(heardFocus)}");
+    var got = string.Join(' ', heardFocus.Words.Select(w => w.Text)).ToLowerInvariant();
+    var okHere = !silent && got.Contains("ask not what your country", StringComparison.Ordinal) && got.Contains("for your country", StringComparison.Ordinal);
+    Console.WriteLine($"  dialogue heard clearly: {okHere}");
+    focusOk &= okHere;
+}
+
+// The voice settings are accepted by this whisper.cpp (an unknown option would have failed the listens above).
+Console.WriteLine("voice detection options: " + string.Join(' ', WhisperCppEngine.VadOptions));
+
+ok = ok && gapOk && loopOk && nonsenseOk && namesOk && focusOk;
 Console.WriteLine(ok ? "PROBE OK" : "PROBE FAILED");
 return ok ? 0 : 1;

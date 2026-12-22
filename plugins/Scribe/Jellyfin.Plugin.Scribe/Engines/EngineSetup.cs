@@ -23,6 +23,9 @@ public sealed class EngineSetup
     /// <summary>The model used to translate into English while listening (large-v3-turbo can't translate).</summary>
     public const string TranslateModel = "medium-q5_0";
 
+    /// <summary>The careful model: used for the whole film at the accurate speed, and for second listens.</summary>
+    public const string AccurateModel = "large-v3-q5_0";
+
     /// <summary>The whisper.cpp version Scribe downloads.</summary>
     public const string WhisperVersion = "1.9.5";
 
@@ -182,6 +185,19 @@ public sealed class EngineSetup
                 catch (Exception e) when (e is HttpRequestException or IOException)
                 {
                     _logger.LogWarning("Scribe: model for English not downloaded ({Message})", e.Message);
+                }
+            }
+
+            // The accurate speed listens with large-v3 (about 1 GB), slower than turbo but with fewer mistakes outside English.
+            if (c.Engine is "bundled" or "local" && c.Speed == "accurate" && (c.Model ?? string.Empty).Contains("turbo", StringComparison.Ordinal) && !File.Exists(ModelFile(AccurateModel)))
+            {
+                try
+                {
+                    await FetchAsync(Models + "ggml-" + AccurateModel + ".bin", ModelFile(AccurateModel), "model " + AccurateModel + " (accurate)", ct).ConfigureAwait(false);
+                }
+                catch (Exception e) when (e is HttpRequestException or IOException)
+                {
+                    _logger.LogWarning("Scribe: accurate model not downloaded ({Message}); using {Model}", e.Message, c.Model);
                 }
             }
 

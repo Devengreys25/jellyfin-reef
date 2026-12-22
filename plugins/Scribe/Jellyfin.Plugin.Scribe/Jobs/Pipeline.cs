@@ -113,7 +113,8 @@ public sealed class Pipeline
                 var (_, _, binPath, modelPath) = Ready(c);
                 var gpu = device.StartsWith("gpu", StringComparison.Ordinal) && c.Engine == "bundled" && File.Exists(_setup.VulkanBinary);
                 var translateModel = _setup.ModelFile(EngineSetup.TranslateModel);
-                return new WhisperCppEngine(gpu ? _setup.VulkanBinary : binPath, modelPath, _setup.VadModel, c.Threads, c.Speed, gpu ? device : "cpu", File.Exists(translateModel) ? translateModel : null);
+                var accurateModel = _setup.ModelFile(EngineSetup.AccurateModel);
+                return new WhisperCppEngine(gpu ? _setup.VulkanBinary : binPath, modelPath, _setup.VadModel, c.Threads, c.Speed, gpu ? device : "cpu", File.Exists(translateModel) ? translateModel : null, File.Exists(accurateModel) ? accurateModel : null);
         }
     }
 
@@ -174,7 +175,9 @@ public sealed class Pipeline
         }
 
         CleanOldWork();
-        var audio = PickAudio(item, c);
+        var translatorSet = TranslatorFactory.Create(_http, c) is not null;
+        var original = c.PreferOriginal && translatorSet && HasSeveralAudioLanguages(item) ? await _dossiers.OriginalLanguageAsync(item, ct).ConfigureAwait(false) : null;
+        var audio = PickAudio(item, c, original);
         var audioLang = Languages.Find(audio?.Language)?.Code;
         var work = Path.Combine(_setup.Temp, item.Id.ToString("N"));
         Directory.CreateDirectory(work);
@@ -456,7 +459,7 @@ public sealed class Pipeline
     /// <param name="Resumed">How much was already heard before an earlier stop, 0 to 1.</param>
     /// <param name="Skipped">Seconds of intro and credits not listened to.</param>
     /// <param name="Engine">The engine that finished the work (the processor if the graphics card failed).</param>
-    private sealed record Heard(string Lang, List<Word> Words, double Seconds, double Resumed, double Skipped, ISpeechEngine Engine);
+    private sealed record Heard(string Lang, List<Word> Words, double Seconds, double Resumed, double Skipped, ISpeechEngine Engine, string AudioPath);
 
     private async Task<Heard> ListenAsync(BaseItem item, MediaStream? audio, PluginConfiguration c, ISpeechEngine engine, string? lang, string prompt, bool toEnglish, string work, double from, double span, IProgress<JobProgress> progress, CancellationToken ct)
     {
@@ -465,17 +468,45 @@ public sealed class Pipeline
 
         // Everything heard is kept in a folder named after what was asked: other audio, engine, model or piece length starts afresh.
         var info = new FileInfo(item.Path!);
-        var what = string.Join('|', info.Length, info.LastWriteTimeUtc.Ticks, audio?.Index ?? -1, c.Engine, c.Model, c.EngineUrl, c.EngineModel, toEnglish, pieceSeconds, c.SkipIntros);
+        var what = string.Join('|', info.Length, info.LastWriteTimeUtc.Ticks, audio?.Index ?? -1, c.Engine, c.Model, c.EngineUrl, c.EngineModel, toEnglish, pieceSeconds, c.SkipIntros, c.DialogueFocus, c.Speed);
         var dir = Path.Combine(work, (toEnglish ? "en-" : "src-") + Hash(what));
         Directory.CreateDirectory(dir);
 
         // 1. The audio of the whole film, once (16 kHz mono: about 115 MB an hour). Kept if the job stops,
         //    so going on later doesn't read a big video file again.
-        var full = Path.Combine(work, "audio.wav");
+        //    With "dialogue only", the centre speaker of a 5.1 mix (or the voices pulled out of a stereo one): far less
+        //    music and noise under the words. If ffmpeg can't do that for this track, the whole mix as before.
+        var focus = c.DialogueFocus ? AudioFocus.Filter(audio?.Channels) : null;
+        var full = Path.Combine(work, "audio-" + Hash((audio?.Index ?? -1) + "|" + focus) + ".wav");
         if (!File.Exists(full))
         {
             progress.Report(new JobProgress("reading_audio", string.Empty, from));
-            await FfmpegAsync(["-i", item.Path!, "-map", audio is null ? "0:a:0" : "0:" + audio.Index.ToString(CultureInfo.InvariantCulture), "-vn", "-sn", "-dn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", "-f", "wav", full + ".part"], ct).ConfigureAwait(false);
+            var map = audio is null ? "0:a:0" : "0:" + audio.Index.ToString(CultureInfo.InvariantCulture);
+            var tail = new[] { "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", "-f", "wav", full + ".part" };
+            if (focus is not null)
+            {
+                try
+                {
+                    await FfmpegAsync(new[] { "-i", item.Path!, "-map", map, "-vn", "-sn", "-dn", "-af", focus }.Concat(tail).ToArray(), ct).ConfigureAwait(false);
+                    var test = WavAudio.Read(full + ".part");
+                    if (AudioFocus.AlmostSilent(WavAudio.Energy(full + ".part", test)))
+                    {
+                        _logger.LogInformation("Scribe: almost nothing in the dialogue channel of {Name}; listening to the whole mix", item.Name);
+                        focus = null;
+                    }
+                }
+                catch (InvalidOperationException e)
+                {
+                    _logger.LogInformation("Scribe: dialogue-only audio not possible for {Name} ({Message}); listening to the whole mix", item.Name, e.Message);
+                    focus = null;
+                }
+            }
+
+            if (focus is null)
+            {
+                await FfmpegAsync(new[] { "-i", item.Path!, "-map", map, "-vn", "-sn", "-dn" }.Concat(tail).ToArray(), ct).ConfigureAwait(false);
+            }
+
             File.Move(full + ".part", full, true);
         }
 
@@ -622,7 +653,7 @@ public sealed class Pipeline
         }
 
         var words = heard.SelectMany(h => h ?? new List<Word>()).ToList();
-        return new Heard(detected ?? string.Empty, Segmenter.Clean(words), wav.Seconds, resumed, skipped, engine);
+        return new Heard(detected ?? string.Empty, Segmenter.Clean(words), wav.Seconds, resumed, skipped, engine, full);
     }
 
     /// <summary>
@@ -632,7 +663,7 @@ public sealed class Pipeline
     /// </summary>
     private async Task<(List<Word> Words, List<ForeignStretch> Foreign)> CheckLanguagesAsync(Heard heard, string spoken, string written, PluginConfiguration c, string work, HistoryEntry? entry, IProgress<JobProgress> progress, CancellationToken ct)
     {
-        var full = Path.Combine(work, "audio.wav");
+        var full = heard.AudioPath;
         if (heard.Engine is not WhisperCppEngine whisper || !File.Exists(full) || string.IsNullOrEmpty(spoken))
         {
             return (heard.Words, new List<ForeignStretch>());
@@ -862,10 +893,12 @@ public sealed class Pipeline
                 }
 
                 // The audio of a stopped job is worth keeping a few days, not more: it is large.
-                var audio = Path.Combine(d, "audio.wav");
-                if (File.Exists(audio) && File.GetLastWriteTimeUtc(audio) < DateTime.UtcNow.AddDays(-3))
+                foreach (var audio in Directory.GetFiles(d, "audio*.wav"))
                 {
-                    File.Delete(audio);
+                    if (File.GetLastWriteTimeUtc(audio) < DateTime.UtcNow.AddDays(-3))
+                    {
+                        File.Delete(audio);
+                    }
                 }
             }
         }
@@ -881,10 +914,16 @@ public sealed class Pipeline
 
     private static string Hash(string text) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..12].ToLowerInvariant();
 
-    private static MediaStream? PickAudio(BaseItem item, PluginConfiguration c)
+    private static bool HasSeveralAudioLanguages(BaseItem item)
+        => (item.GetMediaStreams() ?? new List<MediaStream>()).Where(s => s.Type == MediaStreamType.Audio && !s.IsExternal).Select(s => Languages.Find(s.Language)?.Code).OfType<string>().Distinct().Count() > 1;
+
+    private static MediaStream? PickAudio(BaseItem item, PluginConfiguration c, string? original)
     {
         var audio = (item.GetMediaStreams() ?? new List<MediaStream>()).Where(s => s.Type == MediaStreamType.Audio && !s.IsExternal).ToList();
-        foreach (var pref in c.AudioPreference ?? Array.Empty<string>())
+
+        // The original-language track first, when asked (and a translator will turn it into the chosen languages).
+        var prefs = (original is null ? Array.Empty<string>() : new[] { original }).Concat(c.AudioPreference ?? Array.Empty<string>());
+        foreach (var pref in prefs)
         {
             var hit = audio.FirstOrDefault(s => Languages.Find(s.Language)?.Code == pref && !(s.Title ?? string.Empty).Contains("comment", StringComparison.OrdinalIgnoreCase));
             if (hit is not null)

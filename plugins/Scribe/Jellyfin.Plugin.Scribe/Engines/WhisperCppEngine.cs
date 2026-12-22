@@ -21,6 +21,7 @@ public sealed class WhisperCppEngine : ISpeechEngine
     private readonly bool _gpu;
     private readonly string _speed;
     private readonly string? _translateModel;
+    private readonly string? _accurateModel;
 
     /// <summary>Initializes a new instance of the <see cref="WhisperCppEngine"/> class.</summary>
     /// <param name="binary">Path of whisper-cli.</param>
@@ -30,7 +31,8 @@ public sealed class WhisperCppEngine : ISpeechEngine
     /// <param name="speed">fast, balanced or accurate.</param>
     /// <param name="device">"cpu", or "gpu:&lt;name&gt;" when this binary runs on a graphics card.</param>
     /// <param name="translateModel">A model that can translate into English (turbo can't), if downloaded.</param>
-    public WhisperCppEngine(string binary, string model, string? vadModel, int threads, string speed, string device, string? translateModel = null)
+    /// <param name="accurateModel">large-v3, if downloaded: used for the whole film at the accurate speed, and for second listens.</param>
+    public WhisperCppEngine(string binary, string model, string? vadModel, int threads, string speed, string device, string? translateModel = null, string? accurateModel = null)
     {
         _binary = binary;
         _model = model;
@@ -39,6 +41,7 @@ public sealed class WhisperCppEngine : ISpeechEngine
         _speed = speed ?? "balanced";
         _beam = Beam(speed);
         _translateModel = translateModel;
+        _accurateModel = accurateModel;
         Device = device;
         _gpu = device.StartsWith("gpu", StringComparison.Ordinal);
     }
@@ -49,7 +52,7 @@ public sealed class WhisperCppEngine : ISpeechEngine
     /// <summary>The same engine with another number of threads.</summary>
     /// <param name="threads">Threads.</param>
     /// <returns>The engine.</returns>
-    public WhisperCppEngine WithThreads(int threads) => new(_binary, _model, _vadModel, Math.Max(1, threads), _speed, Device, _translateModel);
+    public WhisperCppEngine WithThreads(int threads) => new(_binary, _model, _vadModel, Math.Max(1, threads), _speed, Device, _translateModel, _accurateModel);
 
     /// <summary>
     /// How hard Whisper tries again on a sentence it isn't sure of (music, noise). It can repeat a sentence up to five
@@ -64,6 +67,9 @@ public sealed class WhisperCppEngine : ISpeechEngine
         "accurate" => ["-mc", "128"],
         _ => ["-tpi", "0.4", "-mc", "64"],
     };
+
+    /// <summary>Gets the voice detection settings: threshold 0.45 (whisper.cpp: 0.5), 250 ms kept around speech (30).</summary>
+    public static string[] VadOptions { get; } = ["-vt", "0.45", "-vp", "250"];
 
     /// <inheritdoc />
     public string AudioFormat => "wav";
@@ -144,10 +150,18 @@ public sealed class WhisperCppEngine : ISpeechEngine
     private async Task<Transcript> ListenAsync(string audioPath, string? language, string prompt, bool toEnglish, bool fresh, IProgress<double>? progress, CancellationToken ct)
     {
         var outBase = Path.Combine(Path.GetDirectoryName(audioPath)!, Path.GetFileNameWithoutExtension(audioPath) + ".whisper");
-        var beam = _beam.ToString(CultureInfo.InvariantCulture);
+        // A second listen of a short stretch always gets the most careful search: it costs little there.
+        var beam = (fresh ? 5 : _beam).ToString(CultureInfo.InvariantCulture);
+
+        // large-v3 (not turbo) makes fewer mistakes outside English: the accurate speed uses it for the whole film,
+        // and every speed for second listens, when it is downloaded.
+        var model = _accurateModel is not null && (fresh || _speed == "accurate") ? _accurateModel : _model;
 
         // large-v3-turbo was trained without translation: for English use a model that can, when it is there.
-        var model = toEnglish && _model.Contains("turbo", StringComparison.OrdinalIgnoreCase) && _translateModel is not null ? _translateModel : _model;
+        if (toEnglish && model.Contains("turbo", StringComparison.OrdinalIgnoreCase) && _translateModel is not null)
+        {
+            model = _translateModel;
+        }
 
         // -ojf: full JSON, with how sure Whisper is of every token (used to find stretches in other languages).
         var args = new List<string> { "-m", model, "-f", audioPath, "-l", string.IsNullOrEmpty(language) ? "auto" : language, "-t", _threads.ToString(CultureInfo.InvariantCulture), "-ojf", "-of", outBase, "-ml", "1", "-sow", "-np", "-pp", "-bs", beam, "-bo", beam };
@@ -174,6 +188,10 @@ public sealed class WhisperCppEngine : ISpeechEngine
             args.Add("--vad");
             args.Add("-vm");
             args.Add(_vadModel);
+
+            // Speech under music is quieter: hear it from a little lower, and keep a quarter of a second around
+            // every stretch of voice, so the first and last words aren't clipped.
+            args.AddRange(VadOptions);
         }
 
         var (code, log, json) = await RunAsync(args, progress, outBase + ".json", ct).ConfigureAwait(false);

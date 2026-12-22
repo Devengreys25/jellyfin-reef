@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.7
+
+- **Solo i dialoghi.** Nell'audio 5.1 e 7.1 Scribe ascolta solo la cassa centrale, dove stanno le voci; nello stereo isola le voci da musica ed effetti. Whisper sbaglia molto meno nelle scene d'azione e con musica forte, e inventa meno. Se in centro non c'è niente, ascolta tutto il mix come prima. Si può spegnere (Lingue → Audio da ascoltare).
+  **Dialogue only.** In 5.1 and 7.1 audio Scribe listens to the centre speaker, where the voices are; in stereo it pulls the voices out of music and effects. Far fewer mistakes in action scenes and over loud music. If the centre is empty it listens to the whole mix. Can be turned off.
+- **Seconda passata sui punti incerti.** Le frasi che Whisper ha capito con poca sicurezza vengono riascoltate da sole, con la ricerca più accurata, e resta la versione più sicura. Una frase capita male non viene più scambiata per un'altra lingua e tolta.
+  **Second listen on unsure spots.** Lines Whisper wasn't sure of are heard again on their own with the most careful search, and the surer version is kept. A misheard line is no longer taken for another language and removed.
+- **«Precisa» usa large-v3.** Con la velocità Precisa Scribe scarica large-v3 (circa 1 GB) e lo usa per tutto il film: circa il doppio del tempo, meno errori nelle lingue diverse dall'inglese. Una volta scaricato, lo usa a ogni velocità per la seconda passata.
+  **"Accurate" uses large-v3.** At the accurate speed Scribe downloads large-v3 (about 1 GB) and uses it for the whole film; once there, every speed uses it for second listens.
+- **Audio originale (facoltativo).** Con «Ascolta l'audio originale quando c'è», se un film doppiato ha anche la traccia originale (la lingua è presa da Wikidata) e c'è un traduttore, Scribe ascolta l'originale e traduce.
+  **Original audio (optional).** With "Listen to the original audio when there is one", a dubbed film's original track (language from Wikidata) is listened to and translated, when a translator is set.
+- Il rilevatore di voce non taglia più l'inizio e la fine delle frasi e sente meglio le voci sotto la musica.
+  Voice detection no longer clips the start and end of lines, and hears voices under music better.
+
 ## 1.0.6
 
 - Nella finestra Sottotitoli, se scegli solo lingue che ci sono già e premi «Crea», Scribe ora le rifà invece di non fare niente. Prima il lavoro finiva subito con «non mancava niente» e restava il file vecchio.
