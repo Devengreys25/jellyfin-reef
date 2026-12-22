@@ -96,7 +96,17 @@ foreach (var (file, channels) in new[] { ("surround.wav", 6), ("stereo.wav", 2) 
     var mix = Path.Combine(work, "mix-" + file);
     var focused = Path.Combine(work, "focus-" + file);
     Ffmpeg("-i", src, "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", mix);
-    Ffmpeg("-i", src, "-af", AudioFocus.Filter(channels)!, "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", focused);
+    try
+    {
+        Ffmpeg("-i", src, "-af", AudioFocus.Filter(channels)!, "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", focused);
+    }
+    catch (InvalidOperationException e) when (e.Message.Contains("No such filter", StringComparison.Ordinal))
+    {
+        // Older ffmpeg (Jellyfin's own has it): Scribe falls back to the whole mix there.
+        Console.WriteLine($"=== {file}: this ffmpeg has no such filter, Scribe would listen to the whole mix");
+        continue;
+    }
+
     var silent = AudioFocus.AlmostSilent(WavAudio.Energy(focused, WavAudio.Read(focused)));
     var heardMix = await engine.TranscribeAsync(mix, "en", string.Empty, false, null, CancellationToken.None);
     var heardFocus = await engine.TranscribeAsync(focused, "en", string.Empty, false, null, CancellationToken.None);
@@ -107,9 +117,6 @@ foreach (var (file, channels) in new[] { ("surround.wav", 6), ("stereo.wav", 2) 
     Console.WriteLine($"  dialogue heard clearly: {okHere}");
     focusOk &= okHere;
 }
-
-// The voice settings are accepted by this whisper.cpp (an unknown option would have failed the listens above).
-Console.WriteLine("voice detection options: " + string.Join(' ', WhisperCppEngine.VadOptions));
 
 ok = ok && gapOk && loopOk && nonsenseOk && namesOk && focusOk;
 Console.WriteLine(ok ? "PROBE OK" : "PROBE FAILED");

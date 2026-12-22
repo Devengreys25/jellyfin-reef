@@ -68,9 +68,6 @@ public sealed class WhisperCppEngine : ISpeechEngine
         _ => ["-tpi", "0.4", "-mc", "64"],
     };
 
-    /// <summary>Gets the voice detection settings: threshold 0.45 (whisper.cpp: 0.5), 250 ms kept around speech (30).</summary>
-    public static string[] VadOptions { get; } = ["-vt", "0.45", "-vp", "250"];
-
     /// <inheritdoc />
     public string AudioFormat => "wav";
 
@@ -189,9 +186,6 @@ public sealed class WhisperCppEngine : ISpeechEngine
             args.Add("-vm");
             args.Add(_vadModel);
 
-            // Speech under music is quieter: hear it from a little lower, and keep a quarter of a second around
-            // every stretch of voice, so the first and last words aren't clipped.
-            args.AddRange(VadOptions);
         }
 
         var (code, log, json) = await RunAsync(args, progress, outBase + ".json", ct).ConfigureAwait(false);

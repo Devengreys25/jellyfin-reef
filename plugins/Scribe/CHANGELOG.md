@@ -10,8 +10,6 @@
   **"Accurate" uses large-v3.** At the accurate speed Scribe downloads large-v3 (about 1 GB) and uses it for the whole film; once there, every speed uses it for second listens.
 - **Audio originale (facoltativo).** Con «Ascolta l'audio originale quando c'è», se un film doppiato ha anche la traccia originale (la lingua è presa da Wikidata) e c'è un traduttore, Scribe ascolta l'originale e traduce.
   **Original audio (optional).** With "Listen to the original audio when there is one", a dubbed film's original track (language from Wikidata) is listened to and translated, when a translator is set.
-- Il rilevatore di voce non taglia più l'inizio e la fine delle frasi e sente meglio le voci sotto la musica.
-  Voice detection no longer clips the start and end of lines, and hears voices under music better.
 
 ## 1.0.6
 
