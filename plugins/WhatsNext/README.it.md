@@ -7,7 +7,7 @@
 What's Next manda per email a ogni utente del tuo server Jellyfin una breve lista di **titoli già nella tua libreria
 che non ha ancora visto**, scelti in base a cosa ha guardato di recente.
 
-- **Consigli personali**: titoli simili a quelli visti da ciascun utente, dello stesso regista o con gli stessi attori.
+- **Consigli personali intelligenti**: i gusti di ogni utente vengono ricavati da tutto quello che ha visto (contano di più le visioni recenti, quelle ripetute e i preferiti; i titoli segnati «non mi piace» contano contro) e confrontati con ogni titolo non visto per genere, parole chiave, regista, sceneggiatori, attori, studio e decennio. Conta anche cosa hanno visto gli utenti del tuo server con gusti simili, e la lista resta varia. Resta disponibile il modo *Classico* (titoli simili, stesso regista o attori delle ultime visioni).
   Ogni consiglio dice perché è stato scelto ("Simile a «Arrival»", "Stesso regista di «Dune»: Denis Villeneuve"…).
 - **Solo titoli non visti**: una serie conta come vista appena se ne è visto un episodio, quindi le serie lasciate a metà non vengono riproposte.
 - **Le librerie le scegli tu**: indichi da quali librerie prendere i consigli (per esempio solo *Film* e *Serie TV*).

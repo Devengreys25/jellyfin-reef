@@ -7,7 +7,7 @@
 What's Next emails each user of your Jellyfin server a short list of **titles already in your library that they
 haven't watched yet**, picked from what they watched recently.
 
-- **Personal picks**: titles similar to what each user watched, by the same director, or with the same actors.
+- **Smart personal picks**: each user's taste is built from everything they watched (recent views, rewatches and favourites count more; titles marked "don't like" count against) and matched with every unwatched title by genre, keywords, director, writers, actors, studio and decade. It also uses what viewers with similar taste on your server watched, and keeps the list varied. The *Classic* way (similar titles, same director or actors of the latest views) is still available.
   Each pick says why it was chosen ("Similar to *Arrival*", "Same director as *Dune*: Denis Villeneuve"…).
 - **Only unwatched titles**: a series counts as watched as soon as one episode is, so half-watched shows are not suggested again.
 - **Your libraries, your choice**: pick which libraries the recommendations come from (for example only *Movies* and *TV shows*).
