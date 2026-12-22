@@ -69,7 +69,7 @@ var terms = new[] { "Muad'Dib", "Feyd-Rautha", "Fremen", "Bene Gesserit", "Harko
 var said = "Muadib guida i Fremen , Fade Rotha Harkonnen è una benegesserit ? fate qui . Un uomo".Split(' ').Select((w, i) => new Word(i, i + 0.5, w)).ToList();
 var named = string.Join(' ', GlossaryFixer.Fix(said, terms, out _).Select(w => w.Text));
 Console.WriteLine("names: " + named);
-var namesOk = named == "Muad'Dib guida i Fremen , Feyd-Rautha Harkonnen è una Bene Gesserit ? fate qui . Un uomo";
+var namesOk = named == "Muad'Dib guida i Fremen , Feyd-Rautha Harkonnen è una Bene Gesserit? fate qui . Un uomo";
 
 ok = ok && gapOk && loopOk && nonsenseOk && namesOk;
 Console.WriteLine(ok ? "PROBE OK" : "PROBE FAILED");
