@@ -6,11 +6,13 @@ using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.Data.Enums;
 using Jellyfin.Database.Implementations.Entities;
+using Jellyfin.Database.Implementations.Enums;
 using MediaBrowser.Controller.Dto;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.Movies;
 using MediaBrowser.Controller.Entities.TV;
 using MediaBrowser.Model.Entities;
+using Microsoft.Extensions.Logging;
 
 namespace Jellyfin.Plugin.WhatsNext.Newsletter;
 
@@ -443,7 +445,7 @@ public partial class NewsletterService
             return;
         }
 
-        foreach (var other in _users.Users.Where(u => !u.Id.Equals(user.Id)))
+        foreach (var other in _users.GetUsers().Where(u => !u.Id.Equals(user.Id)))
         {
             try
             {
