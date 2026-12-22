@@ -315,6 +315,15 @@ public sealed class Pipeline
             }
         };
         p.Start();
+        try
+        {
+            p.PriorityClass = ProcessPriorityClass.BelowNormal;
+        }
+        catch (Exception)
+        {
+            // Not allowed on some systems: keep the normal priority.
+        }
+
         p.BeginErrorReadLine();
         p.BeginOutputReadLine();
         await p.WaitForExitAsync(ct).ConfigureAwait(false);

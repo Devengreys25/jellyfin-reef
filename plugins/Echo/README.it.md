@@ -1,0 +1,49 @@
+# Echo per Jellyfin
+
+*[Read in English](README.md)* · **[Guida con le immagini](https://devengreys25.github.io/jellyfin-reef/echo/)** · fa parte di [Reef](https://github.com/Devengreys25/jellyfin-reef)
+
+Echo crea i sottotitoli che mancano a film ed episodi **ascoltando l'audio con Whisper**, e li scrive **come i
+sottotitolatori professionisti**. Poi li traduce nelle **lingue europee** che scegli e dà loro lo **stile** che vuoi nel
+lettore.
+
+- **Conosce il film prima di ascoltarlo.** Cerca trama e nomi dei personaggi (Jellyfin, TVmaze, Wikipedia nella lingua
+  dell'audio, TMDB se vuoi) e costruisce un **glossario**, così i nomi vengono scritti giusti. Per i film doppiati trova
+  i nomi del doppiaggio. Ogni glossario si può modificare.
+- **Scritti come quelli professionali.** Al massimo due righe da 42 caratteri, una velocità di lettura sostenibile
+  (17 caratteri al secondo), almeno 5/6 di secondo a schermo, risposte brevi unite («Sì. Andiamo.»), a capo dopo le
+  virgole o prima delle congiunzioni, mai dopo un articolo, mai dentro un nome.
+- **Toglie quello che i motori inventano** su silenzi e musica («Sottotitoli creati dalla comunità Amara.org», la stessa
+  frase ripetuta).
+- **Traduce per scene**, mantenendo i nomi e il tu o il Lei, con un modello linguistico (Ollama, LM Studio, OpenAI), DeepL
+  o LibreTranslate. Senza traduttore, l'inglese può arrivare da Whisper stesso.
+- **Qualunque server.** whisper.cpp scaricato da Echo (Linux x64/ARM, anche in Docker, e Windows: niente da installare),
+  il tuo whisper.cpp, un Whisper ASR Webservice in Docker (processore o scheda video) o qualsiasi server compatibile
+  OpenAI (Speaches, LocalAI, Groq, OpenAI).
+- **Qualunque dispositivo.** I file SRT funzionano ovunque. Lo stile (Netflix, Cinema, Grande, Alto contrasto o il tuo)
+  si applica nel lettore web, nelle app desktop e in Jellyfin Media Player; i file ASS lo portano alle app che lo supportano.
+- **Lavora di notte.** Trova i titoli senza sottotitoli e li prepara negli orari che scegli; quelli che chiedi tu partono
+  subito. Ogni lavoro mostra quanto ci ha messo e quanti nomi ha corretto.
+
+Pagina delle impostazioni in italiano e inglese. Jellyfin 12.
+
+## Installazione
+
+Echo è nel catalogo di Reef: aggiungi
+`https://raw.githubusercontent.com/Devengreys25/jellyfin-reef/main/manifest.json` in **Pannello di controllo → Plugin →
+Repository**, installa **Echo** dal Catalogo e riavvia Jellyfin. Poi apri **Pannello di controllo → Echo → Motore** e
+premi **Installa** (o scegli un server), spunta le lingue e prova con **Crea i sottotitoli** su un titolo.
+
+## Quanto ci mette
+
+Whisper è pesante. Senza scheda video un film di 2 ore richiede circa 1–3 ore con *large-v3-turbo* su un processore
+moderno; *small* è parecchio più veloce ma sbaglia di più. Con una scheda NVIDIA (tramite Whisper ASR Webservice o
+Speaches) bastano pochi minuti. Per questo il lavoro automatico gira di notte, pochi titoli alla volta.
+
+## Privacy
+
+Con whisper.cpp sul tuo server o un server di trascrizione in casa, l'audio non esce mai dalla tua rete. Echo manda a
+TVmaze, Wikipedia e TMDB solo titoli e anni per trovare i nomi. Con un servizio online o con DeepL/OpenAI, l'audio o il
+testo vanno a quel servizio.
+
+Crediti: [whisper.cpp](https://github.com/ggml-org/whisper.cpp) e i modelli Whisper di OpenAI (MIT); dati di
+[TVmaze](https://www.tvmaze.com) e Wikipedia (CC BY-SA). Licenza: MIT.

@@ -2,7 +2,7 @@
 
 *[Leggi in italiano](README.it.md)* · **[Website with guides](https://devengreys25.github.io/jellyfin-reef/)**
 
-Jellyfin is a jellyfish, and Reef is where it lives with its friends: four plugins for **Jellyfin 12**, from one address.
+Jellyfin is a jellyfish, and Reef is where it lives with its friends: five plugins for **Jellyfin 12**, from one address.
 
 | Plugin | What it does | Guide |
 |---|---|---|
@@ -10,6 +10,7 @@ Jellyfin is a jellyfish, and Reef is where it lives with its friends: four plugi
 | **[What's Next](plugins/WhatsNext)** | An email (or Telegram, Discord, ntfy) with what to watch next from your own library, chosen from each user's taste. | [Guide](https://devengreys25.github.io/jellyfin-reef/whatsnext/) |
 | **[Series Radar](plugins/SeriesRadar)** | What you're missing, what just came out and which seasons are coming, Netflix-style, with a calendar and Sonarr / Jellyseerr requests. | [Guide](https://devengreys25.github.io/jellyfin-reef/seriesradar/) |
 | **[Health Check](plugins/HealthCheck)** | Finds broken, incomplete and badly tagged files, duplicates and missing episodes, and fixes what it can. | [Guide](https://devengreys25.github.io/jellyfin-reef/healthcheck/) |
+| **[Echo](plugins/Echo)** | Makes missing subtitles by listening to the audio, writes them like professional ones, finds the names by itself and translates into European languages. | [Guide](https://devengreys25.github.io/jellyfin-reef/echo/) |
 
 ## Install
 

@@ -81,6 +81,15 @@ public sealed class WhisperCppEngine : ISpeechEngine
         };
         p.OutputDataReceived += (_, _) => { };
         p.Start();
+        try
+        {
+            p.PriorityClass = ProcessPriorityClass.BelowNormal;
+        }
+        catch (Exception)
+        {
+            // Not allowed on some systems: keep the normal priority.
+        }
+
         p.BeginErrorReadLine();
         p.BeginOutputReadLine();
         try
