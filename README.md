@@ -1,4 +1,4 @@
-# 🪸 Reef · Plugins for Jellyfin
+# Reef · Plugins for Jellyfin
 
 *[Leggi in italiano](README.it.md)* · **[Website with guides](https://devengreys25.github.io/jellyfin-reef/)**
 

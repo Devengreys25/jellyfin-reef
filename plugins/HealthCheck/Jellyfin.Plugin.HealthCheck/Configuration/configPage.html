@@ -98,7 +98,7 @@
         #HealthCheckConfigPage .hc-todo-card { cursor: pointer; }
         #HealthCheckConfigPage .hc-todo-card b { color: #c9a7ff; }
         #HealthCheckConfigPage .hc-todo-card.on { outline: 2px solid #c9a7ff; }
-        #HealthCheckConfigPage .hc-pin { color: #c9a7ff; margin-right: 4px; }
+        #HealthCheckConfigPage .hc-pin { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 4px; background: rgba(201,167,255,.18); color: #c9a7ff; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; vertical-align: 1px; }
         #HealthCheckConfigPage .hc-note-text { font-style: italic; color: #d9c6ff; font-size: 13px; margin-top: 3px; white-space: pre-wrap; }
         #HealthCheckConfigPage .hc-dialog textarea { width: 100%; min-height: 110px; box-sizing: border-box; padding: 8px; border-radius: 6px; background: #303030; color: inherit; border: 1px solid rgba(255,255,255,.15); font: inherit; }
         #HealthCheckConfigPage.hc-scanning [data-fix], #HealthCheckConfigPage.hc-fixing [data-fix] { opacity: .4; }
@@ -565,7 +565,7 @@
                     oc_probe_still: 'ffprobe ancora troppo lento: prova con pi\u00f9 tempo o controlla il disco.', oc_deep_still: 'Ancora non finito in tempo.', oc_duration_still: 'La durata \u00e8 ancora diversa: forse il file \u00e8 incompleto.',
                     oc_lang_partial: 'Alcune tracce restano senza lingua: usa \u00abScegli la lingua\u00bb.', oc_still_there: 'Il problema c\u2019\u00e8 ancora.',
                     rpFile: 'File', rpLibrary: 'Libreria', rpSize: 'Dimensione', rpContainer: 'Contenitore', rpLength: 'Durata (file / metadati)', rpBitrate: 'Bitrate', rpModified: 'Modificato',
-                    rpTracks: 'Tracce', rpProblems: 'Problemi', rpNoProblems: 'Nessun problema trovato. \u2705', rpMissing: 'Il file non esiste.', rpProbeErr: 'Errore di ffprobe', rpDeepOk: 'Controllo completo: nessun errore di decodifica.', rpDeepTimeout: 'Controllo completo non finito in tempo.',
+                    rpTracks: 'Tracce', rpProblems: 'Problemi', rpNoProblems: 'Nessun problema trovato.', rpMissing: 'Il file non esiste.', rpProbeErr: 'Errore di ffprobe', rpDeepOk: 'Controllo completo: nessun errore di decodifica.', rpDeepTimeout: 'Controllo completo non finito in tempo.',
                     rpType: 'Tipo', rpCodec: 'Codec', rpLang: 'Lingua', rpInfo: 'Dettagli', ty_video: 'Video', ty_audio: 'Audio', ty_subtitle: 'Sottotitoli', ty_other: 'Altro', none: '\u2014',
                     secAuto: 'Correzione automatica (dopo il controllo veloce programmato)',
                     autoHelp: 'Dopo ogni controllo veloce prova da solo a correggere i tipi spuntati, poi ricontrolla i file. Fa solo correzioni sicure: non riscrive mai i file video (quelle si avviano a mano con \u00abCorreggi\u00bb).',
@@ -595,17 +595,17 @@
                     waitFix: 'Ci sono correzioni in corso: aspetta che finiscano (o fermale) prima di avviare un controllo.',
                     waitDeep: 'C\u2019\u00e8 un controllo profondo in corso: due decodifiche complete insieme rallenterebbero tutto. Usa il controllo veloce del file o aspetta la fine.',
                     e_scan_running: 'C\u2019\u00e8 un controllo in corso: riprova quando ha finito.', close: 'Chiudi',
-                    selAll: 'Seleziona tutti i mostrati ({n})', selCount: '{n} selezionati', selFix: 'Correggi i selezionati', selTodo: '\ud83d\udccc Da fare', selIgnore: 'Ignora', selClear: 'Deseleziona',
+                    selAll: 'Seleziona tutti i mostrati ({n})', selCount: '{n} selezionati', selFix: 'Correggi i selezionati', selTodo: 'Da fare', selIgnore: 'Ignora', selClear: 'Deseleziona',
                     selNoneFixable: 'Tra i selezionati non ci sono problemi correggibili.', selIgnored: 'Ignorati {n} problemi.',
                     fixSelTitle: 'Correggi i selezionati', fixSelHelp: 'Correggo i problemi selezionati, uno alla volta, e ricontrollo ogni file. Togli la spunta ai tipi che vuoi lasciare:',
                     scopeShown: 'I problemi mostrati, con i filtri attuali ({n})', scopeAll: 'Tutti i problemi trovati, senza filtri ({n})', kindsAll: 'Tutti', kindsNone: 'Nessuno', fixCountGo: 'Correggi {n} problemi',
                     sumTitle: 'Riepilogo', sumKind: 'Problema', sumFixed: 'Risolti', sumNot: 'Non risolti', sumManual: 'A mano', sumErr: 'Errori', sumTotal: 'Totale', sumDetails: 'Dettaglio di ogni file ({n})',
-                    sumTodo: '\ud83d\udccc Metti nei da fare quelli non risolti', sumCsv: 'Esporta il riepilogo (CSV)', sumTodoDone: 'Aggiunti {n} problemi ai da fare.', sumTodoNone: 'Non ci sono problemi da aggiungere.',
-                    sumCsvHead: 'Esito;Problema;Titolo;Dettagli', sumAll: 'Tutto risolto: {n} problemi corretti. \ud83c\udf89',
+                    sumTodo: 'Metti nei da fare quelli non risolti', sumCsv: 'Esporta il riepilogo (CSV)', sumTodoDone: 'Aggiunti {n} problemi ai da fare.', sumTodoNone: 'Non ci sono problemi da aggiungere.',
+                    sumCsvHead: 'Esito;Problema;Titolo;Dettagli', sumAll: 'Tutto risolto: {n} problemi corretti.',
                     resetBtn: 'Ricomincia da zero', resetTitle: 'Ricominciare i controlli da zero?',
                     resetText: 'Cancella tutti i risultati, i conteggi, lo storico delle esecuzioni e la memoria dei file gi\u00e0 controllati: il controllo veloce rilegger\u00e0 ogni file con ffprobe e quello profondo ridecodificher\u00e0 tutto da capo. I tuoi file non vengono toccati.',
                     resetKeep: 'Mantieni i problemi ignorati e quelli nei da fare (se ritrovati restano come li avevi lasciati)',
-                    todos: 'da fare', onlyTodo: 'Solo i da fare', todoMany: '\ud83d\udccc Metti i mostrati nei da fare', todoAdd: '\ud83d\udccc Da fare', todoEdit: 'Nota',
+                    todos: 'da fare', onlyTodo: 'Solo i da fare', todoMany: 'Metti i mostrati nei da fare', todoAdd: 'Da fare', todoEdit: 'Nota',
                     todoTitle: 'Da fare', todoHelp: 'Resta nella lista finch\u00e9 non lo risolvi o non lo togli: anche dopo i controlli dei giorni successivi. Puoi scriverti una nota (cosa fare, dove trovare il file giusto\u2026).',
                     todoSave: 'Salva', todoRemove: 'Togli dai da fare', todoAdded: 'Aggiunti {n} problemi ai da fare.', todoNone: 'Nessun problema da aggiungere con questi filtri.', todoSince: 'nei da fare dal {date}', resetStart: 'Avvia subito il controllo veloce',
                     resetGo: 'Azzera', resetDone: 'Azzerato.', resetBusy: 'C\u2019\u00e8 un controllo in corso: fermalo prima di azzerare.',
@@ -646,7 +646,7 @@
                     showIgnored: 'Mostra anche gli ignorati',
                     colSeverity: 'Gravit\u00e0', colProblem: 'Problema', colTitle: 'Titolo', colLibrary: 'Libreria', colDetail: 'Dettagli', colSeen: 'Visto',
                     ignore: 'Ignora', restore: 'Ripristina', open: 'Apri',
-                    empty: 'Nessun problema con questi filtri. \ud83c\udf89', count: '{n} problemi mostrati',
+                    empty: 'Nessun problema con questi filtri.', count: '{n} problemi mostrati',
                     s_error: 'Errore', s_warning: 'Avviso', s_info: 'Da sistemare',
                     k_file_missing: 'File mancante', k_empty_file: 'File vuoto', k_unreadable: 'Illeggibile (ffprobe)',
                     k_no_audio: 'Nessuna traccia audio', k_no_language: 'Tracce senza lingua', k_duration_mismatch: 'Durata diversa dai metadati',
@@ -720,7 +720,7 @@
                     oc_probe_still: 'ffprobe still too slow: try more time or check the disk.', oc_deep_still: 'Still didn\u2019t finish in time.', oc_duration_still: 'The length still differs: the file may be incomplete.',
                     oc_lang_partial: 'Some tracks still have no language: use "Choose language".', oc_still_there: 'The problem is still there.',
                     rpFile: 'File', rpLibrary: 'Library', rpSize: 'Size', rpContainer: 'Container', rpLength: 'Length (file / metadata)', rpBitrate: 'Bit rate', rpModified: 'Modified',
-                    rpTracks: 'Tracks', rpProblems: 'Problems', rpNoProblems: 'No problems found. \u2705', rpMissing: 'The file doesn\u2019t exist.', rpProbeErr: 'ffprobe error', rpDeepOk: 'Full check: no decoding errors.', rpDeepTimeout: 'Full check didn\u2019t finish in time.',
+                    rpTracks: 'Tracks', rpProblems: 'Problems', rpNoProblems: 'No problems found.', rpMissing: 'The file doesn\u2019t exist.', rpProbeErr: 'ffprobe error', rpDeepOk: 'Full check: no decoding errors.', rpDeepTimeout: 'Full check didn\u2019t finish in time.',
                     rpType: 'Type', rpCodec: 'Codec', rpLang: 'Language', rpInfo: 'Details', ty_video: 'Video', ty_audio: 'Audio', ty_subtitle: 'Subtitles', ty_other: 'Other', none: '\u2014',
                     secAuto: 'Automatic fixes (after the scheduled quick scan)',
                     autoHelp: 'After each quick scan it tries to fix the ticked kinds by itself, then checks the files again. Safe fixes only: it never rewrites video files (start those by hand with "Fix").',
@@ -750,17 +750,17 @@
                     waitFix: 'Fixes are running: wait for them to end (or stop them) before starting a scan.',
                     waitDeep: 'A deep scan is running: two full decodes at once would slow everything down. Use the quick check of the file or wait for the end.',
                     e_scan_running: 'A scan is running: try again when it has finished.', close: 'Close',
-                    selAll: 'Select all shown ({n})', selCount: '{n} selected', selFix: 'Fix selected', selTodo: '\ud83d\udccc To do', selIgnore: 'Ignore', selClear: 'Clear selection',
+                    selAll: 'Select all shown ({n})', selCount: '{n} selected', selFix: 'Fix selected', selTodo: 'To do', selIgnore: 'Ignore', selClear: 'Clear selection',
                     selNoneFixable: 'There are no fixable problems among the selected ones.', selIgnored: 'Ignored {n} problems.',
                     fixSelTitle: 'Fix selected', fixSelHelp: 'I fix the selected problems one at a time and check each file again. Untick the kinds you want to leave:',
                     scopeShown: 'The problems shown, with the current filters ({n})', scopeAll: 'Every problem found, no filters ({n})', kindsAll: 'All', kindsNone: 'None', fixCountGo: 'Fix {n} problems',
                     sumTitle: 'Summary', sumKind: 'Problem', sumFixed: 'Fixed', sumNot: 'Not fixed', sumManual: 'By hand', sumErr: 'Errors', sumTotal: 'Total', sumDetails: 'Detail of each file ({n})',
-                    sumTodo: '\ud83d\udccc Put the unfixed ones on the to-do list', sumCsv: 'Export the summary (CSV)', sumTodoDone: 'Added {n} problems to the to-do list.', sumTodoNone: 'No problems to add.',
-                    sumCsvHead: 'Outcome,Problem,Title,Details', sumAll: 'All fixed: {n} problems corrected. \ud83c\udf89',
+                    sumTodo: 'Put the unfixed ones on the to-do list', sumCsv: 'Export the summary (CSV)', sumTodoDone: 'Added {n} problems to the to-do list.', sumTodoNone: 'No problems to add.',
+                    sumCsvHead: 'Outcome,Problem,Title,Details', sumAll: 'All fixed: {n} problems corrected.',
                     resetBtn: 'Start over', resetTitle: 'Start the checks over from zero?',
                     resetText: 'Clears every result, count, run history and the memory of files already checked: the quick scan will read every file again with ffprobe and the deep scan will decode everything again. Your files aren\u2019t touched.',
                     resetKeep: 'Keep ignored problems and those on the to-do list (if found again they stay as you left them)',
-                    todos: 'to do', onlyTodo: 'Only to-dos', todoMany: '\ud83d\udccc Put the shown ones on the to-do list', todoAdd: '\ud83d\udccc To do', todoEdit: 'Note',
+                    todos: 'to do', onlyTodo: 'Only to-dos', todoMany: 'Put the shown ones on the to-do list', todoAdd: 'To do', todoEdit: 'Note',
                     todoTitle: 'To do', todoHelp: 'It stays on the list until you fix it or take it off, also through the following days\u2019 scans. You can write yourself a note (what to do, where the right file is\u2026).',
                     todoSave: 'Save', todoRemove: 'Take off the to-do list', todoAdded: 'Added {n} problems to the to-do list.', todoNone: 'No problems to add with these filters.', todoSince: 'to do since {date}', resetStart: 'Start the quick scan right away',
                     resetGo: 'Reset', resetDone: 'Reset done.', resetBusy: 'A scan is running: stop it before resetting.',
@@ -801,7 +801,7 @@
                     showIgnored: 'Show ignored ones too',
                     colSeverity: 'Severity', colProblem: 'Problem', colTitle: 'Title', colLibrary: 'Library', colDetail: 'Details', colSeen: 'Seen',
                     ignore: 'Ignore', restore: 'Restore', open: 'Open',
-                    empty: 'No problems with these filters. \ud83c\udf89', count: '{n} problems shown',
+                    empty: 'No problems with these filters.', count: '{n} problems shown',
                     s_error: 'Error', s_warning: 'Warning', s_info: 'Tidy up',
                     k_file_missing: 'File missing', k_empty_file: 'Empty file', k_unreadable: 'Unreadable (ffprobe)',
                     k_no_audio: 'No audio track', k_no_language: 'Tracks without language', k_duration_mismatch: 'Length differs from metadata',
@@ -1011,7 +1011,7 @@
                 page.querySelector('#hcSelIgnore').textContent = t('selIgnore');
                 page.querySelector('#hcSelClear').textContent = t('selClear');
             }
-            function pin(i) { return i.Todo ? '<span class="hc-pin" title="' + esc(t('todoSince', { date: when(i.TodoAt) })) + '">\ud83d\udccc</span>' : ''; }
+            function pin(i) { return i.Todo ? '<span class="hc-pin" title="' + esc(t('todoSince', { date: when(i.TodoAt) })) + '">' + esc(t('todos')) + '</span>' : ''; }
             function noteHtml(i) { return i.Todo && i.Note ? '<div class="hc-note-text">' + esc(i.Note) + '</div>' : ''; }
             function openLink(i) {
                 return i.ItemId && i.ItemId !== '00000000-0000-0000-0000-000000000000'

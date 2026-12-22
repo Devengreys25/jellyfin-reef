@@ -11,7 +11,7 @@ Tells you which **series in your Jellyfin libraries are incomplete**, which **ne
 - **Updates by itself** every day, week or month (or only by hand); ended series are checked again less often. TVmaze is asked slowly, as its rules require.
 - **Who can use it:** administrators, plus the profiles they enable (side-menu entry with the File Transformation plugin).
 - **Request what you're missing:** connect Sonarr or Jellyseerr / Overseerr in the settings and a "Request" link appears next to missing episodes: Sonarr searches for them at once, Jellyseerr gets a request for the seasons.
-- **Open it without the settings:** with the [File Transformation](https://github.com/IAmParadox27/jellyfin-plugin-file-transformation) plugin, a 📅 button in Jellyfin's top bar (next to search) and a "Series Radar" entry in the side menu open the radar over the page, in both the classic and the new Jellyfin layout. You can also bookmark `http://YOUR-SERVER:8096/SeriesRadar/Page`. Without that plugin, add a link to Jellyfin's `web/config.json`: `"menuLinks": [{ "name": "Series Radar", "icon": "event", "url": "/SeriesRadar/Page" }]`.
+- **Open it without the settings:** with the [File Transformation](https://github.com/IAmParadox27/jellyfin-plugin-file-transformation) plugin, a button in Jellyfin's top bar (next to search) and a "Series Radar" entry in the side menu open the radar over the page, in both the classic and the new Jellyfin layout. You can also bookmark `http://YOUR-SERVER:8096/SeriesRadar/Page`. Without that plugin, add a link to Jellyfin's `web/config.json`: `"menuLinks": [{ "name": "Series Radar", "icon": "event", "url": "/SeriesRadar/Page" }]`.
 - **Italian and English.**
 
 ## Install
