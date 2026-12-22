@@ -16,6 +16,10 @@ them the **look** you want in the player.
   line).
 - **Translates scene by scene**, keeping names and the formal/informal register, with a language model (Ollama, LM Studio,
   OpenAI), DeepL or LibreTranslate. Without a translator, English can come from Whisper itself.
+- **Fast where it can be.** If a film already has subtitles in the spoken language, Echo translates those instead of
+  listening (seconds instead of hours). Otherwise it reads the audio once, cuts it in pauses, skips silence and music,
+  and uses an NVIDIA, AMD or Intel graphics card by itself (Vulkan) when there is one. A film stopped at the end of the
+  night goes on the next night from where it was.
 - **Any server.** whisper.cpp downloaded by Echo (Linux x64/ARM, Docker included, and Windows: nothing to install), your
   own whisper.cpp, a Whisper ASR Webservice in Docker (CPU or graphics card), or any OpenAI-compatible speech server
   (Speaches, LocalAI, Groq, OpenAI).
@@ -35,9 +39,9 @@ Repositories**, install **Echo** from the Catalog and restart Jellyfin. Then ope
 
 ## How long it takes
 
-Whisper is heavy. Without a graphics card a 2-hour film takes roughly 1–3 hours with *large-v3-turbo* on a modern
-processor; *small* is several times faster but makes more mistakes. With a NVIDIA card (through the Whisper ASR
-Webservice or Speaches) it takes minutes. That is why automatic work runs at night, a few titles at a time.
+For a 2-hour film with *large-v3-turbo*: under a minute when subtitles in the spoken language are already there (Echo
+only translates them), a few minutes on a graphics card, about 40–90 minutes on a recent processor at *Fast* speed and
+1–2 hours at *Balanced*. That is why automatic work runs at night, and resumes where it stopped.
 
 ## Privacy
 

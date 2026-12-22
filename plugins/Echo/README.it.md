@@ -16,6 +16,10 @@ lettore.
   frase ripetuta).
 - **Traduce per scene**, mantenendo i nomi e il tu o il Lei, con un modello linguistico (Ollama, LM Studio, OpenAI), DeepL
   o LibreTranslate. Senza traduttore, l'inglese può arrivare da Whisper stesso.
+- **Veloce dove si può.** Se un film ha già sottotitoli nella lingua parlata, Echo traduce quelli invece di ascoltare
+  (secondi invece di ore). Altrimenti legge l'audio una volta sola, lo taglia nelle pause, salta silenzi e musica e usa
+  da solo una scheda video NVIDIA, AMD o Intel (Vulkan) se c'è. Un film fermato a fine notte riprende la notte dopo da
+  dove era rimasto.
 - **Qualunque server.** whisper.cpp scaricato da Echo (Linux x64/ARM, anche in Docker, e Windows: niente da installare),
   il tuo whisper.cpp, un Whisper ASR Webservice in Docker (processore o scheda video) o qualsiasi server compatibile
   OpenAI (Speaches, LocalAI, Groq, OpenAI).
@@ -35,9 +39,9 @@ premi **Installa** (o scegli un server), spunta le lingue e prova con **Crea i s
 
 ## Quanto ci mette
 
-Whisper è pesante. Senza scheda video un film di 2 ore richiede circa 1–3 ore con *large-v3-turbo* su un processore
-moderno; *small* è parecchio più veloce ma sbaglia di più. Con una scheda NVIDIA (tramite Whisper ASR Webservice o
-Speaches) bastano pochi minuti. Per questo il lavoro automatico gira di notte, pochi titoli alla volta.
+Per un film di 2 ore con *large-v3-turbo*: meno di un minuto se ci sono già sottotitoli nella lingua parlata (Echo li
+traduce e basta), pochi minuti con una scheda video, circa 40–90 minuti con un processore recente in velocità *Veloce* e
+1–2 ore in *Equilibrata*. Per questo il lavoro automatico gira di notte, e riprende da dove si era fermato.
 
 ## Privacy
 

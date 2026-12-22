@@ -136,7 +136,7 @@ footer a{color:#e6efed}
       <li>Jellyfin 12.x</li>
       <li class="l-en">Free, MIT</li><li class="l-it">Gratis, MIT</li>
       <li class="l-en">37 European languages</li><li class="l-it">37 lingue europee</li>
-      <li class="l-en">No graphics card needed</li><li class="l-it">Nessuna scheda video necessaria</li>
+      <li class="l-en">Graphics card used if present</li><li class="l-it">Usa la scheda video se c'è</li>
       <li class="l-en">Audio stays at home</li><li class="l-it">L'audio resta in casa</li>
     </ul>
   </div>
@@ -158,9 +158,10 @@ footer a{color:#e6efed}
     <div><b>Professional rules</b><p>Two lines of 42 characters, 17 characters a second, short replies joined, never a line ending on "the".</p></div>
     <div><b>No invented lines</b><p>Removes "Subtitles by Amara.org", "Thanks for watching" and loops on silence and music.</p></div>
     <div><b>Scene by scene translation</b><p>A language model, DeepL or LibreTranslate, with names and formal or informal register kept.</p></div>
-    <div><b>Any server</b><p>Linux x64 and ARM, Docker, Windows; your own Whisper server or an online one if you prefer.</p></div>
+    <div><b>Any server</b><p>Linux x64 and ARM, Docker, Windows. Uses an NVIDIA, AMD or Intel graphics card by itself when there is one.</p></div>
+    <div><b>Doesn't listen twice</b><p>If the film already has subtitles in the spoken language, it translates those: seconds instead of hours.</p></div>
     <div><b>Any device</b><p>Standard SRT files next to the video, plus the Netflix look in the web player and ASS for apps that use it.</p></div>
-    <div><b>At night</b><p>Finds titles without subtitles and works in the hours you choose. Your requests start at once.</p></div>
+    <div><b>At night, and resumes</b><p>Works in the hours you choose; a film stopped at dawn goes on the next night from where it was.</p></div>
     <div><b>Your glossary</b><p>See where each name came from, add or remove names, and make the subtitles again.</p></div>
   </div>
   <div class="grid l-it">
@@ -168,9 +169,10 @@ footer a{color:#e6efed}
     <div><b>Regole professionali</b><p>Due righe da 42 caratteri, 17 caratteri al secondo, risposte brevi unite, mai una riga che finisce con «il».</p></div>
     <div><b>Niente battute inventate</b><p>Toglie «Sottotitoli a cura di Amara.org», «Grazie per la visione» e le ripetizioni su silenzi e musica.</p></div>
     <div><b>Traduzione per scene</b><p>Un modello linguistico, DeepL o LibreTranslate, mantenendo nomi e il tu o il Lei.</p></div>
-    <div><b>Qualunque server</b><p>Linux x64 e ARM, Docker, Windows; il tuo server Whisper o uno online, se preferisci.</p></div>
+    <div><b>Qualunque server</b><p>Linux x64 e ARM, Docker, Windows. Usa da solo una scheda video NVIDIA, AMD o Intel, se c'è.</p></div>
+    <div><b>Non ascolta due volte</b><p>Se il film ha già sottotitoli nella lingua parlata, traduce quelli: secondi invece di ore.</p></div>
     <div><b>Qualunque dispositivo</b><p>File SRT normali accanto al video, più lo stile Netflix nel lettore web e gli ASS per le app che li usano.</p></div>
-    <div><b>Di notte</b><p>Trova i titoli senza sottotitoli e lavora negli orari che scegli. Le tue richieste partono subito.</p></div>
+    <div><b>Di notte, e riprende</b><p>Lavora negli orari che scegli; un film fermato all'alba riprende la notte dopo da dove era rimasto.</p></div>
     <div><b>Il tuo glossario</b><p>Vedi da dove arriva ogni nome, aggiungi o togli nomi e rifai i sottotitoli.</p></div>
   </div>
 </div></section>
@@ -223,8 +225,24 @@ footer a{color:#e6efed}
       </tbody>
     </table></div>
   </div>
-  <p class="note l-en">Without a graphics card, a 2-hour film takes about 1–3 hours with <em>large-v3-turbo</em>. <em>small</em> is much faster but makes more mistakes. That's why automatic work runs at night.</p>
-  <p class="note l-it">Senza scheda video, un film di 2 ore richiede circa 1–3 ore con <em>large-v3-turbo</em>. <em>small</em> è molto più veloce ma sbaglia di più. Per questo il lavoro automatico gira di notte.</p>
+  <h3 class="l-en">How fast</h3><h3 class="l-it">Quanto è veloce</h3>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th class="l-en">Situation</th><th class="l-it">Situazione</th><th class="l-en">A 2-hour film</th><th class="l-it">Un film di 2 ore</th></tr></thead>
+    <tbody class="l-en">
+      <tr><td>Subtitles in the spoken language already there</td><td>Under a minute: Echo only translates them</td></tr>
+      <tr><td>Graphics card (Vulkan: NVIDIA, AMD, Intel Arc)</td><td>A few minutes</td></tr>
+      <tr><td>Processor, <em>Fast</em> speed</td><td>About 40–90 minutes</td></tr>
+      <tr><td>Processor, <em>Balanced</em> speed</td><td>About 1–2 hours</td></tr>
+    </tbody>
+    <tbody class="l-it">
+      <tr><td>Sottotitoli nella lingua parlata già presenti</td><td>Meno di un minuto: Echo li traduce e basta</td></tr>
+      <tr><td>Scheda video (Vulkan: NVIDIA, AMD, Intel Arc)</td><td>Pochi minuti</td></tr>
+      <tr><td>Processore, velocità <em>Veloce</em></td><td>Circa 40–90 minuti</td></tr>
+      <tr><td>Processore, velocità <em>Equilibrata</em></td><td>Circa 1–2 ore</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note l-en">Times with <em>large-v3-turbo</em> on a recent machine; they depend a lot on the hardware. Echo reads the audio once, cuts it in pauses, skips silence and music, and keeps every piece it has heard: a job stopped at the end of the night goes on from there.</p>
+  <p class="note l-it">Tempi con <em>large-v3-turbo</em> su un computer recente; dipendono molto dall'hardware. Echo legge l'audio una volta sola, lo taglia nelle pause, salta silenzi e musica e tiene ogni pezzo già ascoltato: un lavoro fermato a fine notte riprende da lì.</p>
 </div></section>
 
 <section class="band alt" id="names"><div class="wrap">
@@ -318,6 +336,7 @@ footer a{color:#e6efed}
     <details><summary>The subtitles don't show up in Jellyfin</summary><p>Echo writes the files next to the video and asks Jellyfin to refresh the title. If the folder is read-only (Docker <code>:ro</code>, NAS permissions), Echo can't write them: give Jellyfin write access to the media folder.</p></details>
     <details><summary>A name is still wrong</summary><p>Open <strong>Glossary</strong> on the title, add the right name, save and press <strong>Redo every language</strong>.</p></details>
     <details><summary>The look doesn't change in the player</summary><p>Install File Transformation, restart Jellyfin and reload the page with Ctrl+Shift+R. On TV and phone apps the look comes from the app's own settings.</p></details>
+    <details><summary>The graphics card isn't found</summary><p>Echo uses Vulkan, which comes with the normal graphics drivers. In Docker, pass the card as for hardware transcoding (<code>/dev/dri</code> for AMD and Intel; for NVIDIA the NVIDIA Container Toolkit with <code>NVIDIA_DRIVER_CAPABILITIES=all</code>), then press <strong>Test the engine</strong>: it checks again and says which card it uses. Old cards without Vulkan 1.2 run on the processor.</p></details>
     <details><summary>Does it slow down the server?</summary><p>Whisper uses half the processors by default and runs at low priority. Lower the number in <strong>Engine</strong> if streams stutter while it works.</p></details>
   </div>
   <div class="l-it">
@@ -325,6 +344,7 @@ footer a{color:#e6efed}
     <details><summary>I sottotitoli non compaiono in Jellyfin</summary><p>Echo scrive i file accanto al video e chiede a Jellyfin di aggiornare il titolo. Se la cartella è in sola lettura (Docker <code>:ro</code>, permessi del NAS), Echo non può scriverli: dai a Jellyfin il permesso di scrittura sulla cartella dei video.</p></details>
     <details><summary>Un nome è ancora sbagliato</summary><p>Apri <strong>Glossario</strong> sul titolo, aggiungi il nome giusto, salva e premi <strong>Rifai tutte le lingue</strong>.</p></details>
     <details><summary>Lo stile non cambia nel lettore</summary><p>Installa File Transformation, riavvia Jellyfin e ricarica la pagina con Ctrl+Shift+R. Sulle app per TV e telefono lo stile si sceglie nelle impostazioni dell'app.</p></details>
+    <details><summary>La scheda video non viene trovata</summary><p>Echo usa Vulkan, che arriva con i normali driver della scheda. In Docker passa la scheda come per la transcodifica hardware (<code>/dev/dri</code> per AMD e Intel; per NVIDIA il NVIDIA Container Toolkit con <code>NVIDIA_DRIVER_CAPABILITIES=all</code>), poi premi <strong>Prova il motore</strong>: ricontrolla e dice quale scheda usa. Le schede vecchie senza Vulkan 1.2 vanno col processore.</p></details>
     <details><summary>Rallenta il server?</summary><p>Whisper usa metà dei processori e gira a bassa priorità. Abbassa il numero in <strong>Motore</strong> se i video scattano mentre lavora.</p></details>
   </div>
 </div></section>
