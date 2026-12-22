@@ -121,6 +121,7 @@ footer a{color:#e6efed}
     <a href="#engine"><span class="l-en">Engine</span><span class="l-it">Motore</span></a>
     <a href="#pc"><span class="l-en">Your PC</span><span class="l-it">Il tuo PC</span></a>
     <a href="#names"><span class="l-en">Names</span><span class="l-it">Nomi</span></a>
+    <a href="#precision"><span class="l-en">Accuracy</span><span class="l-it">Precisione</span></a>
     <a href="#languages"><span class="l-en">Languages</span><span class="l-it">Lingue</span></a>
     <a href="#rules"><span class="l-en">Rules</span><span class="l-it">Regole</span></a>
     <a href="#look"><span class="l-en">Look</span><span class="l-it">Stile</span></a>
@@ -243,16 +244,18 @@ footer a{color:#e6efed}
       <tr><td>Graphics card (Vulkan: NVIDIA, AMD, Intel Arc)</td><td>A few minutes</td></tr>
       <tr><td>Processor, <em>Fast</em> speed</td><td>About 40–90 minutes</td></tr>
       <tr><td>Processor, <em>Balanced</em> speed</td><td>About 1–2 hours</td></tr>
+      <tr><td><em>Accurate</em> speed (large-v3)</td><td>About twice the times above</td></tr>
     </tbody>
     <tbody class="l-it">
       <tr><td>Sottotitoli nella lingua parlata già presenti</td><td>Meno di un minuto: Scribe li traduce e basta</td></tr>
       <tr><td>Scheda video (Vulkan: NVIDIA, AMD, Intel Arc)</td><td>Pochi minuti</td></tr>
       <tr><td>Processore, velocità <em>Veloce</em></td><td>Circa 40–90 minuti</td></tr>
       <tr><td>Processore, velocità <em>Equilibrata</em></td><td>Circa 1–2 ore</td></tr>
+      <tr><td>Velocità <em>Precisa</em> (large-v3)</td><td>Circa il doppio dei tempi qui sopra</td></tr>
     </tbody>
   </table></div>
   <p class="note l-en">Times with <em>large-v3-turbo</em> on a recent machine; they depend a lot on the hardware. Scribe reads the audio once, cuts it in pauses, skips silence and music, skips the intro and credits Jellyfin knows about, and keeps every piece it has heard: a job stopped, or cut short by a restart of Jellyfin, goes on from there.</p>
-  <p class="note l-it">Tempi con <em>large-v3-turbo</em> su un computer recente; dipendono molto dall'hardware. Scribe legge l'audio una volta sola, lo taglia nelle pause, salta silenzi e musica salta sigle e titoli di coda che Jellyfin conosce, e tiene ogni pezzo già ascoltato: un lavoro fermato, o interrotto da un riavvio di Jellyfin, riprende da lì.</p>
+  <p class="note l-it">Tempi con <em>large-v3-turbo</em> su un computer recente; dipendono molto dall'hardware. Scribe legge l'audio una volta sola, lo taglia nelle pause, salta silenzi e musica, salta sigle e titoli di coda che Jellyfin conosce, e tiene ogni pezzo già ascoltato: un lavoro fermato, o interrotto da un riavvio di Jellyfin, riprende da lì.</p>
 </div></section>
 
 <section class="band alt" id="pc"><div class="wrap">
@@ -302,6 +305,32 @@ footer a{color:#e6efed}
       <p class="l-it">Whisper sente <code>Dennerys</code>, <code>Grande inverno</code>. Con il glossario Scribe scrive <code>Daenerys</code>, <code>Grande Inverno</code>, e non va mai a capo tra le due parole di un nome.</p>
     </div>
   </div>
+</div></section>
+
+<section class="band" id="precision"><div class="wrap">
+  <h2 class="l-en">Listening more carefully</h2>
+  <h2 class="l-it">Un ascolto più attento</h2>
+  <p class="l-en">With nothing to set up, Scribe does a few things a plain transcription doesn't, to make fewer mistakes on real films, with music, effects and dubbing.</p>
+  <p class="l-it">Senza niente da configurare, Scribe fa alcune cose che una semplice trascrizione non fa, per sbagliare meno sui film veri, con musica, effetti e doppiaggio.</p>
+  <div class="grid l-en">
+    <div><b>The dialogue only</b><p>In 5.1 and 7.1 audio it listens to the centre speaker, where the voices are; in stereo it pulls the voices out of the music. If the centre is empty, it listens to the whole mix. Setting: Languages → <em>Listen to the dialogue only</em>.</p></div>
+    <div><b>A second listen where unsure</b><p>Lines Whisper wasn't sure of are heard again on their own with the most careful search, and the surer version is kept. A misheard line is never taken for another language and removed.</p></div>
+    <div><b>One wrong letter, fixed</b><p>A word Whisper wasn't sure of, that no dialogue uses, becomes the common word one letter away ("vileno" → "veleno"), using a list of the words in film and TV subtitles, downloaded once per language. Names, capitals and word endings are never touched.</p></div>
+    <div><b>Accurate means large-v3</b><p>At the <em>Accurate</em> speed Scribe also downloads large-v3 (about 1 GB): about twice the time, fewer mistakes outside English. Once there, every speed uses it for the second listens.</p></div>
+    <div><b>Subtitles that leave on time</b><p>When Whisper stretches a word over music or silence, Scribe gives it back its normal length: no line stays on screen for minutes, none flashes by, none overlaps the next.</p></div>
+    <div><b>Languages it doesn't know</b><p>A scene in a language Whisper doesn't know (Dune's Chakobsa) comes out as invented words: Scribe recognises them and writes "[in another language]" instead.</p></div>
+  </div>
+  <div class="grid l-it">
+    <div><b>Solo i dialoghi</b><p>Nell'audio 5.1 e 7.1 ascolta la cassa centrale, dove stanno le voci; nello stereo isola le voci dalla musica. Se in centro non c'è niente, ascolta tutto il mix. Impostazione: Lingue → <em>Ascolta solo i dialoghi</em>.</p></div>
+    <div><b>Una seconda passata dove è incerto</b><p>Le frasi di cui Whisper non era sicuro vengono riascoltate da sole con la ricerca più accurata, e resta la versione più sicura. Una frase capita male non viene mai scambiata per un'altra lingua e tolta.</p></div>
+    <div><b>Una lettera sbagliata, corretta</b><p>Una parola di cui Whisper non era sicuro, che nessun dialogo usa, diventa la parola comune a una lettera di distanza («vileno» → «veleno»), con un elenco delle parole dei sottotitoli di film e serie scaricato una volta per lingua. Nomi, maiuscole e finali di parola non vengono mai toccati.</p></div>
+    <div><b>Precisa vuol dire large-v3</b><p>Con la velocità <em>Precisa</em> Scribe scarica anche large-v3 (circa 1 GB): circa il doppio del tempo, meno errori nelle lingue diverse dall'inglese. Una volta scaricato, lo usa a ogni velocità per le seconde passate.</p></div>
+    <div><b>Sottotitoli che se ne vanno in tempo</b><p>Quando Whisper allunga una parola sopra musica o silenzio, Scribe le ridà la sua durata normale: nessuna frase resta a schermo per minuti, nessuna passa in un lampo, nessuna si sovrappone alla successiva.</p></div>
+    <div><b>Lingue che non conosce</b><p>Una scena in una lingua che Whisper non conosce (il chakobsa di Dune) esce come parole inventate: Scribe le riconosce e scrive «[in un'altra lingua]» al loro posto.</p></div>
+  </div>
+  <h3 class="l-en">Dubbed films</h3><h3 class="l-it">Film doppiati</h3>
+  <p class="l-en">By default Scribe listens to the default audio track, so subtitles of a dubbed film follow the dub. If the film also has its original track and a translator is set, <em>Listen to the original audio when there is one</em> (Languages tab) makes Scribe listen to the original, whose language it finds on Wikidata, and translate: Whisper understands most originals better than a dub, but the subtitles then follow the original lines.</p>
+  <p class="l-it">Di serie Scribe ascolta la traccia audio predefinita, quindi i sottotitoli di un film doppiato seguono il doppiaggio. Se il film ha anche la traccia originale e c'è un traduttore impostato, <em>Ascolta l'audio originale quando c'è</em> (scheda Lingue) fa ascoltare l'originale, di cui Scribe trova la lingua su Wikidata, e tradurre: Whisper capisce quasi sempre l'originale meglio del doppiaggio, ma i sottotitoli seguono le battute originali.</p>
 </div></section>
 
 <section class="band alt" id="languages"><div class="wrap">

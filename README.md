@@ -36,6 +36,16 @@ Every plugin works on its own. Two of them, installed together with What's Next,
 - **Series Radar → What's Next:** the email gets a "Your series" section, with new episodes and coming seasons of the series each user watches.
 - **Popcorn Match → What's Next:** each user's swipes become taste for the picks (a like as a title enjoyed, a no as one not wanted). Guests' swipes are never kept.
 
+## Support
+
+Reef supports **Jellyfin 12.x** and the **latest version** of each plugin: update from the Catalog before reporting.
+
+- **Something doesn't work**: open an [issue](https://github.com/Devengreys25/jellyfin-reef/issues/new/choose) with the form (plugin, version, log lines).
+- **A question or an idea**: [Discussions](https://github.com/Devengreys25/jellyfin-reef/discussions).
+- **A security problem**: privately, as [SECURITY.md](SECURITY.md) says.
+
+Reef is a personal project: answers usually come within a week.
+
 ## For developers
 
 - `plugins/<Name>/`: each plugin, with its own README, CHANGELOG and project.
@@ -44,7 +54,7 @@ Every plugin works on its own. Two of them, installed together with What's Next,
 - `scripts/release.py` and `scripts/check_page.py`: packaging, catalog and settings-page checks.
 - `docs/`: the website (GitHub Pages, `main` branch, `/docs` folder).
 
-How to publish a version: [RELEASING.md](RELEASING.md). How to help: [CONTRIBUTING.md](CONTRIBUTING.md). Security: [SECURITY.md](SECURITY.md).
+How to publish a version: [RELEASING.md](RELEASING.md). How to help: [CONTRIBUTING.md](CONTRIBUTING.md). Security: [SECURITY.md](SECURITY.md). Third-party work: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## Licence
 

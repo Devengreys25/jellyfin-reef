@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Questions and ideas / Domande e idee
+    url: https://github.com/Devengreys25/jellyfin-reef/discussions
+    about: Ask or propose there; issues are for problems. / Chiedi o proponi lì; le segnalazioni sono per i problemi.
   - name: Guides and common problems / Guide e problemi comuni
     url: https://devengreys25.github.io/jellyfin-reef/
     about: Install steps, every setting and the usual fixes. / Installazione, ogni impostazione e le soluzioni più comuni.
