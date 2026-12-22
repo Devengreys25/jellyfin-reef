@@ -60,12 +60,33 @@ nav.navs a:hover{background:#ffffff12;color:#fff}
 .btn.ghost{background:#ffffff10;color:#fff;border:1px solid #ffffff26}
 .facts{display:flex;flex-wrap:wrap;gap:8px 20px;padding:0;margin:0;list-style:none;color:var(--muted);font-size:15px}
 .facts li::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--hot);margin-right:8px;vertical-align:2px}
-.tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;max-width:520px;justify-self:end;width:100%}
-.tile{grid-column:span 2;display:flex;flex-direction:column;align-items:center;gap:10px;text-decoration:none;color:var(--c);font-weight:700;font-size:15px;text-align:center}
-.tile:nth-child(4){grid-column:2/span 2}
-.tile img{width:100%;aspect-ratio:1;border-radius:22%;background:var(--bg2);box-shadow:0 18px 40px #0007,0 0 0 1px #ffffff10;transition:transform .2s}
-.tile:hover img{transform:translateY(-4px) rotate(-2deg)}
-@media(max-width:860px){.hero .wrap{grid-template-columns:1fr}.tiles{justify-self:start;max-width:440px}}
+.reefbox{justify-self:end;width:100%;max-width:640px;margin-block:-20px -40px}
+.reef{width:100%;height:auto;display:block;overflow:visible}
+.reef text{font:700 13px "DM Sans",system-ui,sans-serif}
+.reef .home{cursor:pointer}
+.reef .home>g{transition:transform .25s}
+.reef .home:hover>g,.reef .home:focus-visible>g{filter:brightness(1.12)}
+.reef .home:focus-visible{outline:none}
+.reef .home:focus-visible rect:nth-of-type(2){stroke:#f2b84b;stroke-opacity:1;stroke-width:4}
+.reef .jelly{animation:jelly 7s ease-in-out infinite}
+.reef .tent{transform-box:fill-box;transform-origin:50% 0;animation:sway 3.2s ease-in-out infinite}
+.reef .tent.t1{animation-delay:-1s}.reef .tent.t2{animation-delay:-2s}
+.reef .weed{transform-box:fill-box;transform-origin:50% 100%;animation:sway 5s ease-in-out infinite}
+.reef .weed.w1{animation-delay:-2.5s}
+.reef .cur{animation:cur 2.4s linear infinite}
+@keyframes cur{to{stroke-dashoffset:-22}}
+.reef .bub{animation:bub 6s linear infinite}
+.reef .fish{transform-box:fill-box;transform-origin:center}
+.reef .fish.f1{animation:swim1 16s ease-in-out infinite}
+.reef .fish.f2{animation:swim2 21s ease-in-out infinite}
+.reef .home.h0{animation:bob 6s ease-in-out infinite}.reef .home.h1{animation:bob 6s ease-in-out -1.2s infinite}.reef .home.h2{animation:bob 6s ease-in-out -2.4s infinite}.reef .home.h3{animation:bob 6s ease-in-out -3.6s infinite}.reef .home.h4{animation:bob 6s ease-in-out -4.8s infinite}
+@keyframes jelly{0%,100%{transform:translateY(0)}50%{transform:translateY(16px)}}
+@keyframes sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes bub{0%{transform:translateY(0);opacity:0}10%{opacity:1}100%{transform:translateY(-440px);opacity:0}}
+@keyframes swim1{0%,100%{transform:translate(0,0) scaleX(-1)}45%{transform:translate(380px,30px) scaleX(-1)}50%{transform:translate(380px,30px) scaleX(1)}95%{transform:translate(0,0) scaleX(1)}}
+@keyframes swim2{0%,100%{transform:translate(0,0)}50%{transform:translate(-300px,-40px)}}
+@media(max-width:860px){.hero .wrap{grid-template-columns:1fr}.reefbox{justify-self:center;margin:0}}
 
 .plugins{background:var(--bg2)}
 .list{display:grid;gap:18px;margin-top:32px}
@@ -121,7 +142,7 @@ footer a{color:#e6ebf2}
   <nav class="navs" aria-label="Sections">
     <a href="#plugins">Plugin</a>
     <a href="#install"><span class="l-en">Install</span><span class="l-it">Installa</span></a>
-    <a href="#together"><span class="l-en">Together</span><span class="l-it">Insieme</span></a>
+    <a href="#together"><span class="l-en">Ecosystem</span><span class="l-it">Ecosistema</span></a>
     <a href="#faq"><span class="l-en">Questions</span><span class="l-it">Domande</span></a>
   </nav>
   <div class="lang" role="group" aria-label="Language">
@@ -146,13 +167,152 @@ footer a{color:#e6ebf2}
       <li class="l-en">Everything stays on your server</li><li class="l-it">Tutto resta sul tuo server</li>
     </ul>
   </div>
-  <nav class="tiles" aria-label="Plugins">
-    <a class="tile" href="#p-hc" style="--c:var(--hc)"><img src="healthcheck/img/logo.png" alt="">Health Check</a>
-    <a class="tile" href="#p-sr" style="--c:var(--sr)"><img src="seriesradar/img/logo.png" alt="">Series Radar</a>
-    <a class="tile" href="#p-wn" style="--c:var(--wn)"><img src="whatsnext/img/logo.png" alt="">What’s Next</a>
-    <a class="tile" href="#p-pm" style="--c:var(--pm)"><img src="popcorn-match/img/logo.png" alt="">Popcorn Match</a>
-    <a class="tile" href="#p-sc" style="--c:var(--sc)"><img src="scribe/img/logo.png" alt="">Scribe</a>
-  </nav>
+  <div class="reefbox">
+<svg class="reef" viewBox="0 0 640 600" role="group" aria-labelledby="reefT">
+<title id="reefT">A coral reef: Jellyfin floats above, and the five plugins live on its corals.</title>
+<defs>
+<radialGradient id="rg-water" cx="50%" cy="18%" r="80%"><stop offset="0" stop-color="#1f3046"/><stop offset=".6" stop-color="#151d29"/><stop offset="1" stop-color="#111419"/></radialGradient>
+<linearGradient id="rg-ray" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe0ff" stop-opacity=".09"/><stop offset="1" stop-color="#cfe0ff" stop-opacity="0"/></linearGradient>
+<radialGradient id="rg-fade" cx="50%" cy="55%" r="55%"><stop offset=".6" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient><mask id="rg-soft"><rect width="640" height="600" fill="url(#rg-fade)"/></mask><clipPath id="rg-tile"><rect width="88" height="88" rx="20"/></clipPath>
+</defs>
+<g mask="url(#rg-soft)">
+<rect width="640" height="600" fill="url(#rg-water)"/>
+<path class="ray" d="M170 0 L220 0 L310 460 L190 460Z" fill="url(#rg-ray)"/>
+<path class="ray" d="M300 0 L380 0 L470 460 L320 460Z" fill="url(#rg-ray)"/>
+<path class="ray" d="M440 0 L480 0 L570 460 L460 460Z" fill="url(#rg-ray)"/>
+<path class="ray" d="M520 0 L580 0 L670 460 L540 460Z" fill="url(#rg-ray)"/>
+</g>
+<g class="jelly"><g transform="translate(320 52)">
+<path class="tent t0" d="M-26 44 q8 22 0 44 q-8 22 0 44 q6 16 0 30" fill="none" stroke="#c9b7ff" stroke-opacity=".75" stroke-width="5" stroke-linecap="round"/>
+<path class="tent t1" d="M-12 44 q-8 22 0 44 q8 22 0 44 q-6 16 0 30" fill="none" stroke="#c9b7ff" stroke-opacity=".75" stroke-width="5" stroke-linecap="round"/>
+<path class="tent t2" d="M2 44 q8 22 0 44 q-8 22 0 44 q6 16 0 30" fill="none" stroke="#c9b7ff" stroke-opacity=".75" stroke-width="5" stroke-linecap="round"/>
+<path class="tent t0" d="M16 44 q-8 22 0 44 q8 22 0 44 q-6 16 0 30" fill="none" stroke="#c9b7ff" stroke-opacity=".75" stroke-width="5" stroke-linecap="round"/>
+<path class="tent t1" d="M28 44 q8 22 0 44 q-8 22 0 44 q6 16 0 30" fill="none" stroke="#c9b7ff" stroke-opacity=".75" stroke-width="5" stroke-linecap="round"/>
+<path d="M-46 44 C-46 -14 46 -14 46 44 C36 38 28 50 18 44 C8 38 -2 50 -12 44 C-22 38 -32 50 -46 44Z" fill="#b39af5"/>
+<path d="M-30 20 C-28 0 -14 -8 0 -8" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="7" stroke-linecap="round"/>
+<circle cx="-12" cy="22" r="4" fill="#2b2f3a"/><circle cx="12" cy="22" r="4" fill="#2b2f3a"/><path d="M-6 31 q6 5 12 0" fill="none" stroke="#2b2f3a" stroke-width="3" stroke-linecap="round"/>
+</g></g>
+<circle class="bub" cx="120" cy="508" r="5" fill="none" stroke="#cfe0ff" stroke-opacity=".5" stroke-width="2" style="animation-delay:-0s"/>
+<circle class="bub" cx="210" cy="508" r="3.5" fill="none" stroke="#cfe0ff" stroke-opacity=".5" stroke-width="2" style="animation-delay:-2.2s"/>
+<circle class="bub" cx="405" cy="508" r="4.5" fill="none" stroke="#cfe0ff" stroke-opacity=".5" stroke-width="2" style="animation-delay:-1.1s"/>
+<circle class="bub" cx="470" cy="508" r="3" fill="none" stroke="#cfe0ff" stroke-opacity=".5" stroke-width="2" style="animation-delay:-3.4s"/>
+<circle class="bub" cx="560" cy="508" r="5" fill="none" stroke="#cfe0ff" stroke-opacity=".5" stroke-width="2" style="animation-delay:-0.6s"/>
+<circle class="bub" cx="300" cy="508" r="3" fill="none" stroke="#cfe0ff" stroke-opacity=".5" stroke-width="2" style="animation-delay:-4.1s"/>
+<circle class="bub" cx="60" cy="508" r="3.5" fill="none" stroke="#cfe0ff" stroke-opacity=".5" stroke-width="2" style="animation-delay:-2.9s"/>
+<g class="fish f1"><g transform="translate(80 150) scale(0.9)"><path d="M0 0 C10 -14 34 -14 44 0 C34 14 10 14 0 0Z" fill="#f2b84b"/><path d="M42 0 L58 -10 L56 0 L58 10Z" fill="#f2b84b"/><circle cx="12" cy="-2" r="2.6" fill="#111419"/></g></g>
+<g class="fish f2"><g transform="translate(520 190) scale(0.75)"><path d="M0 0 C10 -14 34 -14 44 0 C34 14 10 14 0 0Z" fill="#7fa6ee"/><path d="M42 0 L58 -10 L56 0 L58 10Z" fill="#7fa6ee"/><circle cx="12" cy="-2" r="2.6" fill="#111419"/></g></g>
+<path class="cur" d="M320 150 C320 260 72 210 72 304" fill="none" stroke="#d9a679" stroke-opacity=".45" stroke-width="2.5" stroke-dasharray="2 9" stroke-linecap="round"/>
+<path class="cur" d="M320 150 C320 210 196 160 196 254" fill="none" stroke="#7fa6ee" stroke-opacity=".45" stroke-width="2.5" stroke-dasharray="2 9" stroke-linecap="round"/>
+<path class="cur" d="M320 150 C320 272 320 222 320 316" fill="none" stroke="#b39af5" stroke-opacity=".45" stroke-width="2.5" stroke-dasharray="2 9" stroke-linecap="round"/>
+<path class="cur" d="M320 150 C320 206 444 156 444 250" fill="none" stroke="#f08a84" stroke-opacity=".45" stroke-width="2.5" stroke-dasharray="2 9" stroke-linecap="round"/>
+<path class="cur" d="M320 150 C320 256 568 206 568 300" fill="none" stroke="#f0a25c" stroke-opacity=".45" stroke-width="2.5" stroke-dasharray="2 9" stroke-linecap="round"/>
+<path d="M72 528 C68 468 76 474 72 434" fill="none" stroke="#d9a679" stroke-width="18" stroke-linecap="round"/>
+<path d="M72 478 C52 468 12 448 12 374" fill="none" stroke="#d9a679" stroke-width="12" stroke-linecap="round"/>
+<circle cx="12" cy="372" r="8.5" fill="#d9a679"/>
+<path d="M72 448 C92 438 130 418 130 344" fill="none" stroke="#d9a679" stroke-width="12" stroke-linecap="round"/>
+<circle cx="130" cy="342" r="8.5" fill="#d9a679"/>
+<path d="M72 388 C52 378 32 358 32 484" fill="none" stroke="#d9a679" stroke-width="12" stroke-linecap="round"/>
+<circle cx="32" cy="482" r="8.5" fill="#d9a679"/>
+<path d="M72 498 C92 488 116 468 116 464" fill="none" stroke="#d9a679" stroke-width="12" stroke-linecap="round"/>
+<circle cx="116" cy="462" r="8.5" fill="#d9a679"/>
+<path d="M196 528 Q173 460 83 392" fill="none" stroke="#7fa6ee" stroke-opacity=".85" stroke-width="6" stroke-linecap="round"/>
+<circle cx="83" cy="392" r="6" fill="#7fa6ee"/>
+<path d="M196 528 Q175 438 90 348" fill="none" stroke="#7fa6ee" stroke-opacity=".85" stroke-width="6" stroke-linecap="round"/>
+<circle cx="90" cy="348" r="6" fill="#7fa6ee"/>
+<path d="M196 528 Q178 416 106 305" fill="none" stroke="#7fa6ee" stroke-opacity=".85" stroke-width="6" stroke-linecap="round"/>
+<circle cx="106" cy="305" r="6" fill="#7fa6ee"/>
+<path d="M196 528 Q186 429 145 329" fill="none" stroke="#7fa6ee" stroke-opacity=".85" stroke-width="6" stroke-linecap="round"/>
+<circle cx="145" cy="329" r="6" fill="#7fa6ee"/>
+<path d="M196 528 Q190 412 167 297" fill="none" stroke="#7fa6ee" stroke-opacity=".85" stroke-width="6" stroke-linecap="round"/>
+<circle cx="167" cy="297" r="6" fill="#7fa6ee"/>
+<path d="M196 528 Q196 399 196 270" fill="none" stroke="#7fa6ee" stroke-opacity=".85" stroke-width="6" stroke-linecap="round"/>
+<circle cx="196" cy="270" r="6" fill="#7fa6ee"/>
+<path d="M196 528 Q201 424 222 320" fill="none" stroke="#7fa6ee" stroke-opacity=".85" stroke-width="6" stroke-linecap="round"/>
+<circle cx="222" cy="320" r="6" fill="#7fa6ee"/>
+<path d="M196 528 Q207 418 252 307" fill="none" stroke="#7fa6ee" stroke-opacity=".85" stroke-width="6" stroke-linecap="round"/>
+<circle cx="252" cy="307" r="6" fill="#7fa6ee"/>
+<path d="M196 528 Q214 416 286 305" fill="none" stroke="#7fa6ee" stroke-opacity=".85" stroke-width="6" stroke-linecap="round"/>
+<circle cx="286" cy="305" r="6" fill="#7fa6ee"/>
+<path d="M196 528 Q215 447 291 366" fill="none" stroke="#7fa6ee" stroke-opacity=".85" stroke-width="6" stroke-linecap="round"/>
+<circle cx="291" cy="366" r="6" fill="#7fa6ee"/>
+<path d="M196 528 Q221 453 322 377" fill="none" stroke="#7fa6ee" stroke-opacity=".85" stroke-width="6" stroke-linecap="round"/>
+<circle cx="322" cy="377" r="6" fill="#7fa6ee"/>
+<path d="M196 528 L196 468" stroke="#7fa6ee" stroke-width="14" stroke-linecap="round"/>
+<path class="weed w0" d="M264 528 q-16 -46 0 -93 q16 -46 0 -93" fill="none" stroke="#b39af5" stroke-opacity="0.62" stroke-width="12" stroke-linecap="round"/>
+<path class="weed w1" d="M284 528 q-16 -59 0 -118 q16 -59 0 -118" fill="none" stroke="#b39af5" stroke-opacity="0.74" stroke-width="14" stroke-linecap="round"/>
+<path class="weed w0" d="M358 528 q-16 -62 0 -123 q16 -62 0 -123" fill="none" stroke="#b39af5" stroke-opacity="0.62" stroke-width="14" stroke-linecap="round"/>
+<path class="weed w1" d="M378 528 q-16 -44 0 -88 q16 -44 0 -88" fill="none" stroke="#b39af5" stroke-opacity="0.74" stroke-width="12" stroke-linecap="round"/>
+<path class="weed w0" d="M320 528 q-16 -34 0 -68 q16 -34 0 -68" fill="none" stroke="#b39af5" stroke-opacity="0.62" stroke-width="14" stroke-linecap="round"/>
+<circle cx="410" cy="494" r="40" fill="#f08a84" fill-opacity="0.85"/>
+<path d="M388 502 q11 -12 22 0 t22 0" fill="none" stroke="#111419" stroke-opacity=".22" stroke-width="5" stroke-linecap="round"/>
+<circle cx="480" cy="490" r="42" fill="#f08a84" fill-opacity="0.9"/>
+<path d="M457 498 q11 -13 23 0 t23 0" fill="none" stroke="#111419" stroke-opacity=".22" stroke-width="5" stroke-linecap="round"/>
+<circle cx="444" cy="432" r="46" fill="#f08a84" fill-opacity="0.95"/>
+<path d="M419 441 q12 -14 25 0 t25 0" fill="none" stroke="#111419" stroke-opacity=".22" stroke-width="5" stroke-linecap="round"/>
+<circle cx="444" cy="404" r="44" fill="#f08a84" fill-opacity="1"/>
+<path d="M420 413 q12 -13 24 0 t24 0" fill="none" stroke="#111419" stroke-opacity=".22" stroke-width="5" stroke-linecap="round"/>
+<circle cx="404" cy="434" r="26" fill="#f08a84" fill-opacity="0.95"/>
+<path d="M390 439 q7 -8 14 0 t14 0" fill="none" stroke="#111419" stroke-opacity=".22" stroke-width="5" stroke-linecap="round"/>
+<circle cx="486" cy="426" r="28" fill="#f08a84" fill-opacity="0.95"/>
+<path d="M471 432 q8 -8 15 0 t15 0" fill="none" stroke="#111419" stroke-opacity=".22" stroke-width="5" stroke-linecap="round"/>
+<rect x="509" y="356" width="22" height="178" rx="11" fill="#f0a25c" fill-opacity="0.95"/>
+<ellipse cx="520" cy="363" rx="7" ry="4" fill="#111419" fill-opacity=".35"/>
+<rect x="531" y="306" width="22" height="228" rx="11" fill="#f0a25c" fill-opacity="0.8"/>
+<ellipse cx="542" cy="313" rx="7" ry="4" fill="#111419" fill-opacity=".35"/>
+<rect x="557" y="410" width="22" height="124" rx="11" fill="#f0a25c" fill-opacity="0.95"/>
+<ellipse cx="568" cy="417" rx="7" ry="4" fill="#111419" fill-opacity=".35"/>
+<rect x="583" y="326" width="22" height="208" rx="11" fill="#f0a25c" fill-opacity="0.8"/>
+<ellipse cx="594" cy="333" rx="7" ry="4" fill="#111419" fill-opacity=".35"/>
+<rect x="605" y="376" width="22" height="158" rx="11" fill="#f0a25c" fill-opacity="0.95"/>
+<ellipse cx="616" cy="383" rx="7" ry="4" fill="#111419" fill-opacity=".35"/>
+<g mask="url(#rg-soft)">
+<path d="M0 530 C80 514 150 538 230 526 S390 516 460 528 S590 518 640 526 L640 600 L0 600Z" fill="#1b2029"/>
+<ellipse cx="40" cy="546" rx="14.4" ry="9" fill="#262c37"/>
+<ellipse cx="150" cy="546" rx="9.600000000000001" ry="6" fill="#262c37"/>
+<ellipse cx="262" cy="546" rx="17.6" ry="11" fill="#262c37"/>
+<ellipse cx="380" cy="546" rx="11.200000000000001" ry="7" fill="#262c37"/>
+<ellipse cx="500" cy="546" rx="16.0" ry="10" fill="#262c37"/>
+<ellipse cx="610" cy="546" rx="9.600000000000001" ry="6" fill="#262c37"/>
+</g>
+<polygon points="258.0,527.0 261.4,535.3 270.4,536.0 263.6,541.8 265.6,550.5 258.0,545.9 250.4,550.5 252.4,541.8 245.6,536.0 254.6,535.3" fill="#f2b84b" stroke="#f2b84b" stroke-width="4" stroke-linejoin="round"/>
+<polygon points="506.0,535.0 508.4,540.7 514.6,541.2 509.9,545.3 511.3,551.3 506.0,548.0 500.7,551.3 502.1,545.3 497.4,541.2 503.6,540.7" fill="#f08a84" stroke="#f08a84" stroke-width="4" stroke-linejoin="round"/>
+<a class="home h0" href="#p-hc" aria-label="Health Check"><g transform="translate(28 300)">
+<rect x="4" y="8" width="88" height="88" rx="20" fill="#000" fill-opacity=".35"/>
+<g clip-path="url(#rg-tile)"><rect width="88" height="88" fill="#161a21"/><image href="healthcheck/img/logo.png" width="88" height="88"/></g>
+<rect width="88" height="88" rx="20" fill="none" stroke="#d9a679" stroke-opacity=".55" stroke-width="2"/>
+<rect x="-12" y="96" width="111" height="24" rx="12" fill="#111419" fill-opacity=".9"/>
+<text x="44" y="113" text-anchor="middle" fill="#d9a679">Health Check</text>
+</g></a>
+<a class="home h1" href="#p-sr" aria-label="Series Radar"><g transform="translate(152 250)">
+<rect x="4" y="8" width="88" height="88" rx="20" fill="#000" fill-opacity=".35"/>
+<g clip-path="url(#rg-tile)"><rect width="88" height="88" fill="#161a21"/><image href="seriesradar/img/logo.png" width="88" height="88"/></g>
+<rect width="88" height="88" rx="20" fill="none" stroke="#7fa6ee" stroke-opacity=".55" stroke-width="2"/>
+<rect x="-12" y="96" width="111" height="24" rx="12" fill="#111419" fill-opacity=".9"/>
+<text x="44" y="113" text-anchor="middle" fill="#7fa6ee">Series Radar</text>
+</g></a>
+<a class="home h2" href="#p-wn" aria-label="What’s Next"><g transform="translate(276 312)">
+<rect x="4" y="8" width="88" height="88" rx="20" fill="#000" fill-opacity=".35"/>
+<g clip-path="url(#rg-tile)"><rect width="88" height="88" fill="#161a21"/><image href="whatsnext/img/logo.png" width="88" height="88"/></g>
+<rect width="88" height="88" rx="20" fill="none" stroke="#b39af5" stroke-opacity=".55" stroke-width="2"/>
+<rect x="-8" y="96" width="104" height="24" rx="12" fill="#111419" fill-opacity=".9"/>
+<text x="44" y="113" text-anchor="middle" fill="#b39af5">What’s Next</text>
+</g></a>
+<a class="home h3" href="#p-pm" aria-label="Popcorn Match"><g transform="translate(400 246)">
+<rect x="4" y="8" width="88" height="88" rx="20" fill="#000" fill-opacity=".35"/>
+<g clip-path="url(#rg-tile)"><rect width="88" height="88" fill="#161a21"/><image href="popcorn-match/img/logo.png" width="88" height="88"/></g>
+<rect width="88" height="88" rx="20" fill="none" stroke="#f08a84" stroke-opacity=".55" stroke-width="2"/>
+<rect x="-15" y="96" width="119" height="24" rx="12" fill="#111419" fill-opacity=".9"/>
+<text x="44" y="113" text-anchor="middle" fill="#f08a84">Popcorn Match</text>
+</g></a>
+<a class="home h4" href="#p-sc" aria-label="Scribe"><g transform="translate(524 296)">
+<rect x="4" y="8" width="88" height="88" rx="20" fill="#000" fill-opacity=".35"/>
+<g clip-path="url(#rg-tile)"><rect width="88" height="88" fill="#161a21"/><image href="scribe/img/logo.png" width="88" height="88"/></g>
+<rect width="88" height="88" rx="20" fill="none" stroke="#f0a25c" stroke-opacity=".55" stroke-width="2"/>
+<rect x="11" y="96" width="66" height="24" rx="12" fill="#111419" fill-opacity=".9"/>
+<text x="44" y="113" text-anchor="middle" fill="#f0a25c">Scribe</text>
+</g></a>
+</svg>
+  </div>
 </div></section>
 
 <section class="band plugins" id="plugins"><div class="wrap">
@@ -256,9 +416,9 @@ footer a{color:#e6ebf2}
 </div></section>
 
 <section class="band" id="together" style="padding-top:0"><div class="wrap">
-  <h2 class="l-en">Better together</h2><h2 class="l-it">Meglio insieme</h2>
-  <p class="l-en" style="color:var(--muted)">Installed together, they pass each other what they know.</p>
-  <p class="l-it" style="color:var(--muted)">Installati insieme, si passano quello che sanno.</p>
+  <h2 class="l-en">One ecosystem</h2><h2 class="l-it">Un ecosistema</h2>
+  <p class="l-en" style="color:var(--muted)">On a reef everyone does their own job and helps the others. Installed together, the plugins pass each other what they know.</p>
+  <p class="l-it" style="color:var(--muted)">In una barriera corallina ognuno fa il suo e aiuta gli altri. Installati insieme, i plugin si passano quello che sanno.</p>
   <div class="flow">
     <div>
       <div class="pair"><img src="seriesradar/img/logo.png" alt="Series Radar"><i>→</i><img src="whatsnext/img/logo.png" alt="What’s Next"></div>
