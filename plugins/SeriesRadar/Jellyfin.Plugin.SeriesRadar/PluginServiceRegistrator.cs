@@ -16,6 +16,8 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<TvMazeClient>();
         serviceCollection.AddSingleton<SeriesReader>();
         serviceCollection.AddSingleton<RadarService>();
+        serviceCollection.AddSingleton<RequestService>();
+        serviceCollection.AddHostedService<BridgeService>();
         serviceCollection.AddHostedService<Web.ScriptInjectionService>();
         serviceCollection.AddHostedService<Tasks.ScheduleService>();
     }

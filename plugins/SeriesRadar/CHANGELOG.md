@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.6
+
+- **⬇ Richiedi**: collega **Sonarr** o **Jellyseerr / Overseerr** (Impostazioni → Richieste degli episodi mancanti, con «Prova il collegamento») e accanto a quello che ti manca compare «Richiedi»: in «Le mie serie» per tutti i mancanti, nel dettaglio per ogni stagione, in Prossimamente per gli episodi appena usciti. Sonarr cerca subito gli episodi; Jellyseerr riceve la richiesta delle stagioni. Di base possono richiedere solo gli amministratori.
+  **⬇ Request**: connect **Sonarr** or **Jellyseerr / Overseerr** (Settings → Requests for missing episodes, with "Test the connection") and "Request" shows next to what you're missing: in "My series" for all missing ones, in the details for each season, in Coming soon for episodes just out. Sonarr searches for the episodes at once; Jellyseerr gets a request for the seasons. By default only administrators can request.
+- What's Next può leggere le uscite di Series Radar e metterle nella sua email («Le tue serie»).
+  What's Next can read Series Radar's releases and put them in its email ("Your series").
+
 ## 1.0.5
 
 - **Pulsante 📅 nella barra in alto** di Jellyfin, accanto alla ricerca: apre Prossimamente, Calendario e Le mie serie sopra la pagina, senza passare dalle impostazioni. La voce «Series Radar» compare anche nel menu laterale del nuovo aspetto di Jellyfin, non solo in quello classico.

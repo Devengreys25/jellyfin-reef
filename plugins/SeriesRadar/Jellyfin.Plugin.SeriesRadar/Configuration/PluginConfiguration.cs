@@ -45,6 +45,24 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets the secret in the calendar subscription address (.ics).</summary>
     public string IcsToken { get; set; } = string.Empty;
 
+    /// <summary>Gets or sets where missing episodes are requested: none, sonarr or jellyseerr.</summary>
+    public string RequestTarget { get; set; } = "none";
+
+    /// <summary>Gets or sets the Sonarr address, e.g. http://192.168.1.10:8989.</summary>
+    public string SonarrUrl { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the Sonarr API key (Settings → General).</summary>
+    public string SonarrApiKey { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the Jellyseerr address, e.g. http://192.168.1.10:5055.</summary>
+    public string JellyseerrUrl { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the Jellyseerr API key (Settings → General).</summary>
+    public string JellyseerrApiKey { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets a value indicating whether profiles that aren't administrators may request too.</summary>
+    public bool RequestsForAll { get; set; }
+
     /// <summary>Gets or sets the profiles (user ids) that may use Series Radar besides administrators.</summary>
     public string[] AllowedUserIds { get; set; } = Array.Empty<string>();
 }

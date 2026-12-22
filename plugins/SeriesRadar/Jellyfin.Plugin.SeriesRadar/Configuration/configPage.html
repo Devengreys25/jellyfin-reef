@@ -103,6 +103,7 @@
         @media (max-width: 700px) { #SeriesRadarPage .sr-cell { min-height: 54px; } #SeriesRadarPage .sr-e { font-size: 0; height: 6px; padding: 0; margin-top: 2px; border-left-width: 0; } #SeriesRadarPage .sr-e.have { background: #3fae6a; } #SeriesRadarPage .sr-e.new { background: #f0a630; } #SeriesRadarPage .sr-e.missing { background: #e0524f; } #SeriesRadarPage .sr-e.future { background: #6ea9ff; } }
         #SeriesRadarPage .sr-libs .checkboxContainer { margin-bottom: .6em; }
         #SeriesRadarPage .sr-credit { margin-top: 28px; font-size: 12.5px; opacity: .7; }
+        #SeriesRadarPage .sr-req { margin: 0 8px 0 4px; padding: 1px 9px; font-size: 12px; vertical-align: middle; }
         #SeriesRadarPage .sr-mini { display: inline-block; padding: 4px 12px; border-radius: 6px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.06); color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
     </style>
     <div data-role="content">
@@ -242,6 +243,32 @@
                 </div>
                 
 
+                <h4 data-sr="secReq"></h4>
+                <div class="fieldDescription" data-sr="reqHelp"></div>
+                <div class="selectContainer">
+                    <label class="selectLabel" for="srReqTarget" data-sr="reqTarget"></label>
+                    <select is="emby-select" id="srReqTarget">
+                        <option value="none" data-sr="reqNone"></option>
+                        <option value="sonarr">Sonarr</option>
+                        <option value="jellyseerr">Jellyseerr / Overseerr</option>
+                    </select>
+                </div>
+                <div id="srReqFields">
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="srReqUrl" data-sr="reqUrl"></label>
+                        <input is="emby-input" type="url" id="srReqUrl" placeholder="http://192.168.1.10:8989">
+                    </div>
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="srReqKey" data-sr="reqKey"></label>
+                        <input is="emby-input" type="password" id="srReqKey" autocomplete="off">
+                        <div class="fieldDescription" data-sr="reqKeyHelp"></div>
+                    </div>
+                    <div style="margin:4px 0 14px"><button type="button" class="sr-mini" id="srReqTest" data-sr="reqTest"></button> <span class="sr-small" id="srReqTestOut"></span></div>
+                    <div class="checkboxContainer">
+                        <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="srReqAll"><span data-sr="reqAll"></span></label>
+                    </div>
+                </div>
+
                 <h4 data-sr="secUsers"></h4>
                 <div class="fieldDescription" data-sr="usersHelp"></div>
                 <div class="sr-libs" id="srUsers"></div>
@@ -259,7 +286,7 @@
             var pluginId = 'b92bdf52-86ab-4bb3-9098-7d99cfebb808';
             // Jellyfin can keep an older copy of this page in memory: always work on the copy this script belongs to.
             var page = (document.currentScript && document.currentScript.closest && document.currentScript.closest('#SeriesRadarPage')) || (function () { var all = document.querySelectorAll('#SeriesRadarPage'); return all[all.length - 1]; })();
-            var config = null, summary = null, series = [], open = {}, view = 'followed', tab = 'soon', soonFilter = 'all', poll = null;
+            var reqTarget = 'none', config = null, summary = null, series = [], open = {}, view = 'followed', tab = 'soon', soonFilter = 'all', poll = null;
             var T = {
                 it: {
                     intro: 'Le serie delle tue librerie confrontate con TVmaze: cosa ti manca, cosa \u00e8 appena uscito e cosa sta per arrivare.',
@@ -289,6 +316,10 @@
                     secUpdate: 'Aggiornamento', freq: 'Parte da solo', fDaily: 'Ogni giorno', fWeekly: 'Ogni settimana (domenica)', fMonthly: 'Ogni mese (la prima domenica)', fNever: 'Mai (solo a mano)', hour: 'Alle ore',
                     endedDays: 'Ricontrolla le serie concluse ogni (giorni)', newDays: 'Un episodio \u00e8 \u00abnuovo\u00bb per (giorni)', calDays: 'Il calendario mostra i prossimi (giorni)',
                     hideEnded: 'Nascondi le serie concluse che hai complete', specials: 'Conta anche gli speciali (stagione 0)',
+                    secReq: 'Richieste degli episodi mancanti', reqHelp: 'Con Sonarr o Jellyseerr collegati compare \u00abRichiedi\u00bb accanto agli episodi che ti mancano: un clic e partono la ricerca o la richiesta.', reqTarget: 'Dove mandare le richieste', reqNone: 'Nessuno (pulsante nascosto)',
+                    reqUrl: 'Indirizzo', reqKey: 'Chiave API', reqKeyHelp: 'Sonarr: Impostazioni \u2192 Generali \u2192 Sicurezza. Jellyseerr: Impostazioni \u2192 Generali \u2192 Chiave API.', reqTest: 'Prova il collegamento', reqTesting: 'Provo\u2026', reqTestOk: '\u2713 Collegato: {d}', reqTestKo: '\u2717 Non riesco a collegarmi: {d}',
+                    reqAll: 'Anche i profili che non sono amministratori possono richiedere', reqBtn: '\u2b07 Richiedi i mancanti', reqSeason: '\u2b07 Richiedi', reqWait: 'Richiedo\u2026',
+                    reqSentSonarr: '\u2713 Richiesti a Sonarr: {n} episodi', reqSentSeerr: '\u2713 Richieste a Jellyseerr: {n} stagioni', req_none_missing: 'Non manca niente da richiedere', req_not_in_sonarr: 'La serie non \u00e8 in Sonarr: aggiungila l\u00ec', req_no_tvdb: 'In Jellyfin manca l\u2019id TheTVDB della serie', req_no_tmdb: 'In Jellyfin manca l\u2019id TMDB della serie', req_not_set: 'Richieste non impostate', req_error: 'Errore: {d}',
                     secUsers: 'Chi pu\u00f2 usare Series Radar', usersHelp: 'Gli amministratori sempre. Spunta gli altri profili: trovano Series Radar nel menu laterale (serve il plugin File Transformation). Le impostazioni restano agli amministratori.', usersNone: 'Non ci sono altri profili.',
                     today: 'Oggi', calMonthView: 'Mese', calListView: 'Elenco', lgHave: 'ce l\u2019hai', lgNew: 'nuovo', lgMissing: 'manca', lgFuture: 'in arrivo', calNoDate: 'Stagioni annunciate senza data',
                     icsTitle: '\ud83d\udcc6 Nel calendario del telefono', icsHelp: 'Aggiungi questo indirizzo al calendario di iPhone, Android, Google o Outlook: le uscite si aggiornano da sole. Chi ha l\u2019indirizzo vede le serie che segui, quindi non condividerlo.',
@@ -324,6 +355,10 @@
                     secUpdate: 'Update', freq: 'Runs by itself', fDaily: 'Every day', fWeekly: 'Every week (Sunday)', fMonthly: 'Every month (first Sunday)', fNever: 'Never (only by hand)', hour: 'At',
                     endedDays: 'Check ended series again every (days)', newDays: 'An episode is "new" for (days)', calDays: 'The calendar shows the next (days)',
                     hideEnded: 'Hide ended series you have complete', specials: 'Count specials too (season 0)',
+                    secReq: 'Requests for missing episodes', reqHelp: 'With Sonarr or Jellyseerr connected, "Request" shows next to the episodes you\u2019re missing: one click and the search or the request starts.', reqTarget: 'Where requests go', reqNone: 'Nowhere (button hidden)',
+                    reqUrl: 'Address', reqKey: 'API key', reqKeyHelp: 'Sonarr: Settings \u2192 General \u2192 Security. Jellyseerr: Settings \u2192 General \u2192 API Key.', reqTest: 'Test the connection', reqTesting: 'Testing\u2026', reqTestOk: '\u2713 Connected: {d}', reqTestKo: '\u2717 Can\u2019t connect: {d}',
+                    reqAll: 'Profiles that aren\u2019t administrators can request too', reqBtn: '\u2b07 Request the missing ones', reqSeason: '\u2b07 Request', reqWait: 'Requesting\u2026',
+                    reqSentSonarr: '\u2713 Requested from Sonarr: {n} episodes', reqSentSeerr: '\u2713 Requested from Jellyseerr: {n} seasons', req_none_missing: 'Nothing missing to request', req_not_in_sonarr: 'The series isn\u2019t in Sonarr: add it there', req_no_tvdb: 'Jellyfin has no TheTVDB id for the series', req_no_tmdb: 'Jellyfin has no TMDB id for the series', req_not_set: 'Requests aren\u2019t set up', req_error: 'Error: {d}',
                     secUsers: 'Who can use Series Radar', usersHelp: 'Administrators always. Tick other profiles: they find Series Radar in the side menu (needs the File Transformation plugin). Settings stay with administrators.', usersNone: 'There are no other profiles.',
                     today: 'Today', calMonthView: 'Month', calListView: 'List', lgHave: 'you have it', lgNew: 'new', lgMissing: 'missing', lgFuture: 'coming', calNoDate: 'Seasons announced without a date',
                     icsTitle: '\ud83d\udcc6 In your phone\u2019s calendar', icsHelp: 'Add this address to the iPhone, Android, Google or Outlook calendar: releases update by themselves. Anyone with the address sees the series you follow, so don\u2019t share it.',
@@ -427,7 +462,8 @@
                 if (!s.Grid || !s.Grid.length) return '';
                 return '<div class="sr-legend"><span class="have">' + esc(t('legendHave')) + '</span><span class="missing">' + esc(t('legendMissing')) + '</span><span class="new">' + esc(t('legendNew')) + '</span><span class="future">' + esc(t('legendFuture')) + '</span></div>' +
                     s.Grid.map(function (g) {
-                        return '<div class="sr-season"><b>S' + String(g.N).padStart(2, '0') + '</b><div class="sr-eps">' + g.Eps.map(function (e) {
+                        var miss = reqTarget !== 'none' && g.Eps.some(function (e) { return e.S === 'missing' || e.S === 'new'; });
+                        return '<div class="sr-season"><b>S' + String(g.N).padStart(2, '0') + '</b>' + (miss ? '<button type="button" class="sr-mini sr-req" data-req="' + esc(s.SeriesId) + '" data-season="' + g.N + '">' + esc(t('reqSeason')) + '</button>' : '') + '<div class="sr-eps">' + g.Eps.map(function (e) {
                             return '<span class="sr-ep ' + esc(e.S) + '" title="' + esc(ep(g.N, e.E) + (e.T ? ' \u00ab' + e.T + '\u00bb' : '') + (e.D ? ' \u00b7 ' + day(e.D, true) : '')) + '">' + e.E + '</span>';
                         }).join('') + '</div></div>';
                     }).join('');
@@ -474,7 +510,8 @@
                     '<div class="sr-main"><div class="sr-title">' + esc(s.Name) + '</div><div class="sr-small" title="' + esc(s.Network ? t('netHint') : '') + '">' + esc(meta) + '</div>' +
                     '<div class="sr-chips">' + chips(s) + '</div>' + progHtml(s) +
                     '<div class="sr-links">' + followBtn + ' \u00b7 <a data-open="' + esc(s.SeriesId) + '">' + esc(open[s.SeriesId] ? t('hide') : t('details')) + '</a>' +
-                    (s.TvmazeId && !isIgnored(s) ? ' \u00b7 <a data-upd="' + esc(s.SeriesId) + '">' + esc(t('update')) + '</a>' : '') + '</div>' +
+                    (s.TvmazeId && !isIgnored(s) ? ' \u00b7 <a data-upd="' + esc(s.SeriesId) + '">' + esc(t('update')) + '</a>' : '') +
+                    (reqTarget !== 'none' && s.MissingCount > 0 ? ' \u00b7 <a data-req="' + esc(s.SeriesId) + '">' + esc(t('reqBtn')) + '</a>' : '') + '</div>' +
                     detailHtml(s) + '</div></div>';
             }
             function visible() {
@@ -532,7 +569,8 @@
                     badge = missing ? '<span class="sr-badge">' + esc(t('bNew')) + '</span>' : '<span class="sr-badge have">' + esc(t('bHave')) + '</span>';
                     when = it.list.length > 1 ? t('soonOutN', { n: it.list.length, date: longDay(d) }) : t('soonOut', { date: longDay(d) });
                     what = ep(e.Season, e.Episode) + (e.Title ? ' \u00b7 \u00ab' + e.Title + '\u00bb' : '');
-                    extra = missing ? '<span class="sr-ko">' + esc(it.list.length > 1 ? t('soonMissingN', { n: missing }) : t('soonMissing')) + '</span>' : '<span class="sr-ok">' + esc(t('soonHave')) + '</span>';
+                    extra = missing ? '<span class="sr-ko">' + esc(it.list.length > 1 ? t('soonMissingN', { n: missing }) : t('soonMissing')) + '</span>' +
+                        (reqTarget !== 'none' ? '<span>\u00b7</span><a data-req="' + esc(e.SeriesId) + '" data-season="' + e.Season + '">' + esc(t('reqSeason')) + '</a>' : '') : '<span class="sr-ok">' + esc(t('soonHave')) + '</span>';
                 } else if (isSeasonEv(e)) {
                     badge = '<span class="sr-badge">' + esc(t('bSeason')) + '</span>';
                     when = d ? t('soonFrom', { date: longDay(d) }) : t('soonTba');
@@ -705,8 +743,9 @@
             }
             function loadAll() {
                 Dashboard.showLoadingMsg();
-                return Promise.all([api('Series'), status()]).then(function (r) {
+                return Promise.all([api('Series'), status(), api('Me').catch(function () { return null; })]).then(function (r) {
                     series = r[0] || [];
+                    reqTarget = (r[2] && r[2].RequestTarget) || 'none';
                     fillLibFilter();
                     render();
                     renderLibs();
@@ -715,6 +754,48 @@
                     if (tab === 'soon') renderSoon(true);
                 }).catch(function () {}).then(function () { Dashboard.hideLoadingMsg(); });
             }
+
+            // ---- requests to Sonarr / Jellyseerr
+            page.addEventListener('click', function (e) {
+                var a = e.target.closest('[data-req]');
+                if (!a || a.getAttribute('data-busy')) return;
+                e.preventDefault();
+                var body = {};
+                if (a.getAttribute('data-season')) body.Season = parseInt(a.getAttribute('data-season'), 10);
+                a.setAttribute('data-busy', '1');
+                var was = a.textContent;
+                a.textContent = t('reqWait');
+                api('Series/' + a.getAttribute('data-req') + '/Request', 'POST', body).then(function (r) {
+                    var msg = r && r.Ok ? t(reqTarget === 'sonarr' ? 'reqSentSonarr' : 'reqSentSeerr', { n: r.Count }) : t('req_' + ((r && r.Code) || 'error'), { d: (r && r.Detail) || '' });
+                    var span = document.createElement('span');
+                    span.className = r && r.Ok ? 'sr-ok' : 'sr-ko';
+                    span.style.fontSize = '13px';
+                    span.textContent = msg;
+                    a.replaceWith(span);
+                }, function () {
+                    a.textContent = was; a.removeAttribute('data-busy');
+                    Dashboard.alert(t('req_error', { d: '' }));
+                });
+            });
+            function reqFields() {
+                var v = page.querySelector('#srReqTarget').value;
+                page.querySelector('#srReqFields').style.display = v === 'none' ? 'none' : '';
+                var url = page.querySelector('#srReqUrl'), key = page.querySelector('#srReqKey');
+                if (!config) return;
+                url.value = v === 'sonarr' ? (config.SonarrUrl || '') : v === 'jellyseerr' ? (config.JellyseerrUrl || '') : '';
+                key.value = v === 'sonarr' ? (config.SonarrApiKey || '') : v === 'jellyseerr' ? (config.JellyseerrApiKey || '') : '';
+                url.placeholder = v === 'jellyseerr' ? 'http://192.168.1.10:5055' : 'http://192.168.1.10:8989';
+                page.querySelector('#srReqTestOut').textContent = '';
+            }
+            page.querySelector('#srReqTarget').addEventListener('change', reqFields);
+            page.querySelector('#srReqTest').addEventListener('click', function () {
+                var out = page.querySelector('#srReqTestOut');
+                out.className = 'sr-small'; out.textContent = t('reqTesting');
+                api('Request/Test', 'POST', { Target: page.querySelector('#srReqTarget').value, Url: page.querySelector('#srReqUrl').value, Key: page.querySelector('#srReqKey').value }).then(function (r) {
+                    out.className = r && r.Ok ? 'sr-ok' : 'sr-ko';
+                    out.textContent = r && r.Ok ? t('reqTestOk', { d: r.Detail || '' }) : t('reqTestKo', { d: (r && r.Detail) || '' });
+                }, function () { out.className = 'sr-ko'; out.textContent = t('reqTestKo', { d: '' }); });
+            });
 
             // ---- events
             page.querySelectorAll('[data-card]').forEach(function (el) {
@@ -832,6 +913,9 @@
                     set('srCalDays', c.CalendarDays || 60);
                     set('srHideEnded', c.HideEndedComplete !== false);
                     set('srSpecials', !!c.IncludeSpecials);
+                    set('srReqTarget', c.RequestTarget || 'none');
+                    set('srReqAll', !!c.RequestsForAll);
+                    reqFields();
                     if (window.SR_STANDALONE) page.querySelector('#SeriesRadarForm').style.display = 'none';
                     translate();
                     renderUsers();
@@ -853,6 +937,10 @@
                     c.CalendarDays = Math.max(7, Math.min(730, num('srCalDays', 60)));
                     c.HideEndedComplete = page.querySelector('#srHideEnded').checked;
                     c.IncludeSpecials = page.querySelector('#srSpecials').checked;
+                    c.RequestTarget = page.querySelector('#srReqTarget').value;
+                    c.RequestsForAll = page.querySelector('#srReqAll').checked;
+                    if (c.RequestTarget === 'sonarr') { c.SonarrUrl = page.querySelector('#srReqUrl').value.trim(); c.SonarrApiKey = page.querySelector('#srReqKey').value.trim(); }
+                    if (c.RequestTarget === 'jellyseerr') { c.JellyseerrUrl = page.querySelector('#srReqUrl').value.trim(); c.JellyseerrApiKey = page.querySelector('#srReqKey').value.trim(); }
                     c.ExcludedLibraries = [].slice.call(page.querySelectorAll('[data-lib]')).filter(function (x) { return !x.checked; }).map(function (x) { return x.getAttribute('data-lib'); });
                     if (page.querySelector('#srUsers [data-user]') || page.querySelector('#srUsers .sr-small')) {
                         c.AllowedUserIds = [].slice.call(page.querySelectorAll('[data-user]')).filter(function (x) { return x.checked; }).map(function (x) { return x.getAttribute('data-user'); });

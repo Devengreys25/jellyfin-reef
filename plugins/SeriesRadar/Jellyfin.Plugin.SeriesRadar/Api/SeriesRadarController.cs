@@ -23,14 +23,17 @@ public class SeriesRadarController : ControllerBase
     private readonly RadarService _radar;
     private readonly SeriesReader _reader;
     private readonly ITaskManager _tasks;
+    private readonly RequestService _requests;
 
     /// <summary>Initializes a new instance of the <see cref="SeriesRadarController"/> class.</summary>
     /// <param name="store">Database.</param>
     /// <param name="radar">The radar.</param>
     /// <param name="reader">Library reader.</param>
     /// <param name="tasks">Scheduled tasks.</param>
-    public SeriesRadarController(RadarStore store, RadarService radar, SeriesReader reader, ITaskManager tasks)
+    /// <param name="requests">Requests to Sonarr or Jellyseerr.</param>
+    public SeriesRadarController(RadarStore store, RadarService radar, SeriesReader reader, ITaskManager tasks, RequestService requests)
     {
+        _requests = requests;
         _store = store;
         _radar = radar;
         _reader = reader;
@@ -156,55 +159,7 @@ public class SeriesRadarController : ControllerBase
         return Content(sb.ToString(), "text/calendar; charset=utf-8");
     }
 
-    private sealed record CalEvent(DateTime? Date, string SeriesId, string Name, int Season, int Episode, string Title, string Kind, string State, string Network, string NetworkKind);
-
-    private List<CalEvent> Events(int days, int past)
-    {
-        var config = Plugin.Instance?.Configuration ?? new Configuration.PluginConfiguration();
-        var now = DateTime.UtcNow;
-        var until = now.AddDays(days > 0 ? Math.Min(days, 730) : Math.Max(7, config.CalendarDays));
-        var from = now.AddDays(-Math.Clamp(past, 0, 400));
-        var events = new List<CalEvent>();
-        foreach (var s in _store.All().Where(x => x.Follow != 0 && RadarService.Followed(x) && !string.IsNullOrEmpty(x.Analysis)))
-        {
-            Analysis? a;
-            try
-            {
-                a = JsonSerializer.Deserialize<Analysis>(s.Analysis);
-            }
-            catch (JsonException)
-            {
-                continue;
-            }
-
-            if (a is null)
-            {
-                continue;
-            }
-
-            var kindNet = a.Show?.NetworkKind ?? string.Empty;
-            foreach (var season in a.Grid)
-            {
-                foreach (var e in season.Eps.Where(e => e.D is not null && e.D <= until && e.D >= from && (!s.SeasonsOnly || e.E == 1)))
-                {
-                    if (e.D > now && e.S != "future" && e.S != "have")
-                    {
-                        continue;
-                    }
-
-                    events.Add(new CalEvent(e.D, s.SeriesId, s.Name, season.N, e.E, e.T, e.E == 1 ? "premiere" : "episode", e.S, s.Network, kindNet));
-                }
-            }
-
-            // A new season announced but further away (or without a date yet).
-            if (a.UpcomingSeason is int n && (a.UpcomingPremiere is null || a.UpcomingPremiere > until))
-            {
-                events.Add(new CalEvent(a.UpcomingPremiere, s.SeriesId, s.Name, n, 0, string.Empty, "season", "future", s.Network, kindNet));
-            }
-        }
-
-        return events.OrderBy(e => e.Date ?? DateTime.MaxValue).ToList();
-    }
+    private List<CalEvent> Events(int days, int past) => RadarEvents.Build(_store, days, past);
 
     /// <summary>Totals, last update and libraries.</summary>
     /// <returns>The summary.</returns>
@@ -317,7 +272,60 @@ public class SeriesRadarController : ControllerBase
     public ActionResult<object> Me()
     {
         RadarAccessAttribute.Who(HttpContext, out var admin, out var allowed);
-        return new { Allowed = allowed, Admin = admin, Language = Plugin.Instance?.Configuration.Language ?? "auto" };
+        var target = RequestService.Target;
+        var canRequest = allowed && target != "none" && (admin || (Plugin.Instance?.Configuration.RequestsForAll ?? false));
+        return new { Allowed = allowed, Admin = admin, Language = Plugin.Instance?.Configuration.Language ?? "auto", RequestTarget = canRequest ? target : "none" };
+    }
+
+    /// <summary>Body of a request for missing episodes.</summary>
+    public sealed class RequestBody
+    {
+        /// <summary>Gets or sets the season (null: every season).</summary>
+        public int? Season { get; set; }
+
+        /// <summary>Gets or sets the episode (null: every missing one of the season).</summary>
+        public int? Episode { get; set; }
+    }
+
+    /// <summary>Asks Sonarr or Jellyseerr for the missing episodes of a series.</summary>
+    /// <param name="id">Series id.</param>
+    /// <param name="body">What to request.</param>
+    /// <returns>The outcome.</returns>
+    [HttpPost("Series/{id}/Request")]
+    public async Task<ActionResult<object>> RequestMissing([FromRoute] string id, [FromBody] RequestBody? body)
+    {
+        RadarAccessAttribute.Who(HttpContext, out var admin, out _);
+        if (!admin && !(Plugin.Instance?.Configuration.RequestsForAll ?? false))
+        {
+            return Forbid();
+        }
+
+        return await _requests.RequestAsync(id, body?.Season, body?.Episode, HttpContext.RequestAborted).ConfigureAwait(false);
+    }
+
+    /// <summary>Body of a connection test.</summary>
+    public sealed class TestBody
+    {
+        /// <summary>Gets or sets sonarr or jellyseerr.</summary>
+        public string Target { get; set; } = string.Empty;
+
+        /// <summary>Gets or sets the address.</summary>
+        public string Url { get; set; } = string.Empty;
+
+        /// <summary>Gets or sets the API key (empty: the saved one).</summary>
+        public string Key { get; set; } = string.Empty;
+    }
+
+    /// <summary>Checks the Sonarr or Jellyseerr address and key.</summary>
+    /// <param name="body">What to check.</param>
+    /// <returns>The outcome.</returns>
+    [HttpPost("Request/Test")]
+    [RadarAdmin]
+    public async Task<ActionResult<object>> RequestTest([FromBody] TestBody body)
+    {
+        var c = Plugin.Instance?.Configuration ?? new Configuration.PluginConfiguration();
+        var key = string.IsNullOrWhiteSpace(body.Key) ? (body.Target == "sonarr" ? c.SonarrApiKey : c.JellyseerrApiKey) : body.Key;
+        return await _requests.TestAsync(body.Target, body.Url, key, HttpContext.RequestAborted).ConfigureAwait(false);
     }
 
     /// <summary>The settings the page needs, for profiles that can't read the plugin settings.</summary>

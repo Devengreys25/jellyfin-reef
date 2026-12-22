@@ -87,15 +87,23 @@ public class SeriesReader
     /// <returns>TheTVDB and IMDb ids.</returns>
     public (string? Tvdb, string? Imdb) Ids(string seriesId)
     {
+        var all = AllIds(seriesId);
+        all.TryGetValue("Tvdb", out var tvdb);
+        all.TryGetValue("Imdb", out var imdb);
+        return (tvdb, imdb);
+    }
+
+    /// <summary>Every provider id Jellyfin knows for a series (Tvdb, Imdb, Tmdb…).</summary>
+    /// <param name="seriesId">Series id.</param>
+    /// <returns>The ids.</returns>
+    public Dictionary<string, string> AllIds(string seriesId)
+    {
         if (!Guid.TryParse(seriesId, out var id) || _library.GetItemById(id) is not BaseItem item)
         {
-            return (null, null);
+            return new Dictionary<string, string>();
         }
 
-        var ids = item.ProviderIds ?? new Dictionary<string, string>();
-        ids.TryGetValue("Tvdb", out var tvdb);
-        ids.TryGetValue("Imdb", out var imdb);
-        return (tvdb, imdb);
+        return new Dictionary<string, string>(item.ProviderIds ?? new Dictionary<string, string>(), StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>The episodes you have of a series, as (season, episode).</summary>
