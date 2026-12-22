@@ -6,6 +6,8 @@
   In the Subtitles dialog, choosing only languages that are already there and pressing "Make" now makes them again instead of doing nothing.
 - Se l'ultimo lavoro non ha fatto niente perché le lingue c'erano già, la finestra lo dice e indica il pulsante «Rifai anche quelle presenti».
   When the last job did nothing because the languages were already there, the dialog says so and points to "Redo those present too".
+- Rifare una lingua sostituisce sempre i sottotitoli di Scribe di prima, anche se erano nell'altra cartella (quella del film o quella dei metadati di Jellyfin, per esempio dopo aver sistemato i permessi) o in un formato non più scelto. Jellyfin non mostra più due tracce della stessa lingua.
+  Remaking a language always replaces Scribe's previous subtitles, even when they were in the other folder (the film's or Jellyfin's metadata folder) or in a format no longer chosen: Jellyfin no longer lists two tracks of the same language.
 - Lo storico dei lavori indica con quale versione di Scribe è stato fatto ogni lavoro: si vede subito se un aggiornamento era già attivo.
   The job history shows which Scribe version did each job.
 

@@ -902,20 +902,33 @@ public sealed class Pipeline
         var basePath = Path.Combine(dir, name + "." + lang + ".scribe");
 
         // Subtitles made when Scribe was called Echo: replaced by the new ones, not left beside them.
-        foreach (var ext in new[] { ".srt", ".ass" })
+        // Also Scribe's own older copies that the new ones would sit beside: in the other folder (film folder or
+        // Jellyfin's metadata folder, when the film's folder became writable or stopped being) or in a format no
+        // longer chosen. Otherwise Jellyfin would list two tracks of the same language.
+        var folders = new[] { Path.GetDirectoryName(item.Path!)!, item.GetInternalMetadataPath() };
+        var making = c.Format switch { "ass" => new[] { ".ass" }, "both" => new[] { ".srt", ".ass" }, _ => new[] { ".srt" } };
+        foreach (var folder in folders)
         {
-            try
+            foreach (var ext in new[] { ".srt", ".ass" })
             {
-                var old = Path.Combine(Path.GetDirectoryName(item.Path!)!, name + "." + lang + ".echo" + ext);
-                if (File.Exists(old))
+                foreach (var old in new[] { name + "." + lang + ".echo" + ext, name + "." + lang + ".scribe" + ext })
                 {
-                    File.Delete(old);
+                    var path = Path.Combine(folder, old);
+                    var isNew = string.Equals(Path.GetFullPath(path), Path.GetFullPath(basePath + ext), StringComparison.Ordinal) && making.Contains(ext);
+                    try
+                    {
+                        if (!isNew && File.Exists(path))
+                        {
+                            File.Delete(path);
+                        }
+                    }
+                    catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                    {
+                    }
                 }
             }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-            }
         }
+
         if (c.Format is "srt" or "both")
         {
             File.WriteAllText(basePath + ".srt", SubtitleWriter.Srt(cues), new UTF8Encoding(false));
