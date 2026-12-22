@@ -1,13 +1,16 @@
 # Changelog
 
-## 1.0.2
+## 1.0.3
 
-- Echo ora si chiama Scribe. Si aggiorna come al solito dal Catalogo: impostazioni, cronologia, glossari, richieste in coda e motore scaricato restano. I sottotitoli già fatti (`.echo.srt`) vengono sostituiti dai nuovi (`.scribe.srt`) quando rifai quel titolo.
-  Echo is now called Scribe. Update from the Catalog as usual: settings, history, glossaries, waiting requests and the downloaded engine stay. Subtitles already made (`.echo.srt`) are replaced by the new ones (`.scribe.srt`) when you redo that title.
 - Se Jellyfin non può scrivere nella cartella del film, i sottotitoli vanno nella sua cartella dei metadati (dove Jellyfin li trova lo stesso) invece di far fallire il lavoro, e lo si scopre subito, non dopo l'ascolto. Se un lavoro fallisce, quello che è già stato ascoltato resta: chiedendo di nuovo riprende da lì. I sottotitoli nuovi compaiono subito nel lettore.
   If Jellyfin can't write in the film's folder, subtitles go in its metadata folder (where Jellyfin finds them too) instead of the job failing, and that is found out at once, not after listening. If a job fails, what was already heard is kept: asking again goes on from there. New subtitles show in the player at once.
 - Quando un lavoro finisce, al posto di «Nessun lavoro in corso» compare com'è andato; quando non c'è niente di nuovo il riquadro sparisce.
   When a job ends, how it went shows instead of "Nothing running"; when there is nothing new the box goes away.
+
+## 1.0.2
+
+- Echo ora si chiama Scribe. Si aggiorna come al solito dal Catalogo: impostazioni, cronologia, glossari, richieste in coda e motore scaricato restano. I sottotitoli già fatti (`.echo.srt`) vengono sostituiti dai nuovi (`.scribe.srt`) quando rifai quel titolo.
+  Echo is now called Scribe. Update from the Catalog as usual: settings, history, glossaries, waiting requests and the downloaded engine stay. Subtitles already made (`.echo.srt`) are replaced by the new ones (`.scribe.srt`) when you redo that title.
 
 ## 1.0.1
 
