@@ -324,6 +324,10 @@
                             </select>
                             <div class="fieldDescription" data-ec="formatHelp"></div>
                         </div>
+                        <div class="checkboxContainer checkboxContainer-withDescription" style="margin-top:12px">
+                            <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="ecNoPeriod"><span data-ec="noPeriod"></span></label>
+                            <div class="fieldDescription checkboxFieldDescription" data-ec="noPeriodHelp"></div>
+                        </div>
                     </div>
                     <div class="ec-card">
                         <h3 data-ec="foreignTitle"></h3>
@@ -546,7 +550,7 @@
                     rAdult: 'Adulti (42 / 17)', rKids: 'Bambini (37 / 13)', rSlow: 'Lettura lenta (38 / 14)',
                     maxChars: 'Caratteri per riga', maxCps: 'Caratteri al secondo (velocit\u00e0 di lettura)', maxDur: 'Durata massima (secondi)',
                     rulesFixed: 'Sempre: almeno 5/6 di secondo a schermo, 2 fotogrammi tra una battuta e l\u2019altra, frasi brevi unite, nomi mai spezzati, mai una riga che finisce con un articolo.',
-                    formatTitle: 'Formato del file', fmtSrt: 'SRT: funziona su tutti i dispositivi (consigliato)', fmtAss: 'ASS: con lo stile dentro il file', fmtBoth: 'Entrambi (due tracce)',
+                    formatTitle: 'Formato del file', fmtSrt: 'SRT: funziona su tutti i dispositivi (consigliato)', fmtAss: 'ASS: con lo stile dentro il file', fmtBoth: 'Entrambi (due tracce)', noPeriod: 'Senza punto a fine riga', noPeriodHelp: 'Toglie il punto alla fine di ogni riga, come in molti sottotitoli: l\u2019andare a capo dice gi\u00e0 che la frase \u00e8 finita. Punti interrogativi, esclamativi e puntini restano.',
                     formatHelp: 'Con ASS lo stile si vede anche sulle app che lo supportano, ma alcune TV fanno \u00abstampare\u00bb i sottotitoli nel video al server.',
                     lookTitle: 'Stile a video', lookHelp: 'Come appaiono i sottotitoli nel lettore. L\u2019anteprima usa l\u2019immagine di un tuo titolo.',
                     pNetflix: 'Netflix', pNetflixD: 'Bianco, contorno sottile, nessun riquadro', pCinema: 'Cinema', pCinemaD: 'Pi\u00f9 grande, contorno deciso', pLarge: 'Grande', pLargeD: 'Su riquadro, leggibile dal divano', pContrast: 'Alto contrasto', pContrastD: 'Giallo su nero', pCustom: 'Personalizzato', pCustomD: 'Scegli tu ogni dettaglio', pOff: 'Spento', pOffD: 'Lo stile di Jellyfin',
@@ -623,7 +627,7 @@
                     rAdult: 'Adults (42 / 17)', rKids: 'Children (37 / 13)', rSlow: 'Slow reading (38 / 14)',
                     maxChars: 'Characters per line', maxCps: 'Characters per second (reading speed)', maxDur: 'Longest time on screen (seconds)',
                     rulesFixed: 'Always: at least 5/6 of a second on screen, 2 frames between subtitles, short sentences joined, names never split, never a line ending with an article.',
-                    formatTitle: 'File format', fmtSrt: 'SRT: plays on every device (recommended)', fmtAss: 'ASS: with the look inside the file', fmtBoth: 'Both (two tracks)',
+                    formatTitle: 'File format', fmtSrt: 'SRT: plays on every device (recommended)', fmtAss: 'ASS: with the look inside the file', fmtBoth: 'Both (two tracks)', noPeriod: 'No full stop at the end of lines', noPeriodHelp: 'Leaves out the full stop at the end of each line, as many subtitles do: the line break already says the sentence ended. Question marks, exclamation marks and dots stay.',
                     formatHelp: 'With ASS the look shows in apps that support it too, but some TVs make the server burn subtitles into the video.',
                     lookTitle: 'On-screen look', lookHelp: 'How subtitles look in the player. The preview uses the picture of one of your titles.',
                     pNetflix: 'Netflix', pNetflixD: 'White, thin outline, no box', pCinema: 'Cinema', pCinemaD: 'Larger, strong outline', pLarge: 'Large', pLargeD: 'On a box, readable from the sofa', pContrast: 'High contrast', pContrastD: 'Yellow on black', pCustom: 'Custom', pCustomD: 'Choose every detail', pOff: 'Off', pOffD: 'Jellyfin\u2019s own look',
@@ -1069,7 +1073,7 @@
                     set('ecEvenIfPresent', c.EvenIfPresent); set('ecEnglishFromEngine', c.EnglishFromEngine !== false);
                     set('ecTranslator', c.Translator || 'none'); set('ecTrUrl', c.TranslatorUrl); set('ecTrKey', c.TranslatorKey); set('ecTrModel', c.TranslatorModel); set('ecFormality', c.Formality || 'auto');
                     set('ecTvMaze', c.UseTvMaze !== false); set('ecWiki', c.UseWikipedia !== false); set('ecTmdb', c.TmdbKey);
-                    set('ecChars', c.MaxCharsPerLine || 42); set('ecCps', c.MaxCps || 17); set('ecMaxDur', c.MaxDuration || 7); set('ecFormat', c.Format || 'srt');
+                    set('ecChars', c.MaxCharsPerLine || 42); set('ecCps', c.MaxCps || 17); set('ecMaxDur', c.MaxDuration || 7); set('ecFormat', c.Format || 'srt'); set('ecNoPeriod', c.DropFinalPeriod !== false);
                     set('ecStyleWeb', c.StyleWeb !== false);
                     set('ecShowButton', c.ShowButton !== false); set('ecYield', c.YieldToPlayback !== false); set('ecSkipIntros', c.SkipIntros !== false);
                     setStyle(c.Style || {});
@@ -1094,7 +1098,7 @@
                     c.TranslatorModel = page.querySelector('#ecTrModel').value.trim(); c.Formality = page.querySelector('#ecFormality').value;
                     c.UseTvMaze = page.querySelector('#ecTvMaze').checked; c.UseWikipedia = page.querySelector('#ecWiki').checked; c.TmdbKey = page.querySelector('#ecTmdb').value.trim();
                     c.MaxCharsPerLine = Math.round(Math.min(60, Math.max(20, num('ecChars', 42)))); c.MaxCps = Math.min(30, Math.max(8, num('ecCps', 17))); c.MaxDuration = Math.min(12, Math.max(3, num('ecMaxDur', 7)));
-                    c.Format = page.querySelector('#ecFormat').value;
+                    c.Format = page.querySelector('#ecFormat').value; c.DropFinalPeriod = page.querySelector('#ecNoPeriod').checked;
                     c.StylePreset = preset; c.Style = currentStyle(); c.StyleWeb = page.querySelector('#ecStyleWeb').checked;
                     c.ShowButton = page.querySelector('#ecShowButton').checked; c.YieldToPlayback = page.querySelector('#ecYield').checked; c.SkipIntros = page.querySelector('#ecSkipIntros').checked;
                     if (page.querySelector('[data-user]')) c.AllowedUsers = [].slice.call(page.querySelectorAll('[data-user]')).filter(function (x) { return x.checked; }).map(function (x) { return x.getAttribute('data-user'); });

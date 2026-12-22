@@ -983,6 +983,11 @@ public sealed class Pipeline
             }
         }
 
+        if (c.DropFinalPeriod)
+        {
+            cues = FinalPeriod.Drop(cues);
+        }
+
         if (c.Format is "srt" or "both")
         {
             File.WriteAllText(basePath + ".srt", SubtitleWriter.Srt(cues), new UTF8Encoding(false));

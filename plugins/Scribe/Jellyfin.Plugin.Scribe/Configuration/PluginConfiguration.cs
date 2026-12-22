@@ -102,6 +102,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets the output: srt (every device), ass (with the look, where supported) or both.</summary>
     public string Format { get; set; } = "srt";
 
+    /// <summary>Gets or sets a value indicating whether to leave out the full stop at the end of each line.</summary>
+    public bool DropFinalPeriod { get; set; } = true;
+
     // ---- names and plot
 
     /// <summary>Gets or sets a value indicating whether TVmaze is searched for characters (series).</summary>

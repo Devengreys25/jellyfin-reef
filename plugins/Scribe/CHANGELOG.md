@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.9
+
+- Niente punto alla fine delle righe, come in molti sottotitoli: l'andare a capo dice già che la frase è finita. Punti interrogativi, esclamativi e puntini restano. Si può rimettere (Sottotitoli → Senza punto a fine riga).
+  No full stop at the end of lines, as many subtitles do; question marks, exclamation marks and dots stay. Can be turned back on.
+- What's Next e tutto Reef ora hanno la licenza MIT.
+  Reef, What's Next included, is now under the MIT licence.
+
 ## 1.0.8
 
 - **Parole con una lettera sbagliata corrette da sole.** Quando Whisper non è sicuro di una parola che nessun dialogo usa, Scribe la sostituisce con la parola comune a una lettera di distanza: «vileno» diventa «veleno», «losingata» «lusingata», «sfruttirli» «sfruttarli». Usa un elenco delle parole dei sottotitoli di film e serie (OpenSubtitles, tramite FrequencyWords, CC BY-SA 4.0), scaricato una volta per lingua: niente account, niente servizi. Non tocca mai nomi, parole con la maiuscola, finali di parola né le parole di cui Whisper è sicuro.
