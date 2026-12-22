@@ -119,11 +119,11 @@
         "timestamp": "2026-12-22T12:39:58Z"
       }
     ],
-    "name": "Echo",
-    "description": "Echo crea i sottotitoli che chiedi ascoltando l'audio con Whisper (sul server o su un servizio a scelta), cerca trama e nomi dei personaggi per scriverli giusti, divide le battute con le regole dei sottotitolatori professionisti, li traduce nelle lingue europee e dà loro uno stile configurabile nel lettore web. Echo creates the subtitles you ask for by listening to the audio with Whisper (on the server or on a service you choose), looks up the plot and character names to spell them right, cuts lines by professional subtitling rules, translates them into European languages and gives them a configurable look in the web player. Italian and English.",
+    "name": "Scribe",
+    "description": "Scribe crea i sottotitoli che chiedi ascoltando l'audio con Whisper (sul server o su un servizio a scelta), cerca trama e nomi dei personaggi per scriverli giusti, divide le battute con le regole dei sottotitolatori professionisti, li traduce nelle lingue europee e dà loro uno stile configurabile nel lettore web. Scribe creates the subtitles you ask for by listening to the audio with Whisper (on the server or on a service you choose), looks up the plot and character names to spell them right, cuts lines by professional subtitling rules, translates them into European languages and gives them a configurable look in the web player. Italian and English.",
     "overview": "Sottotitoli automatici con Whisper, scritti come quelli professionali / Automatic subtitles with Whisper, written like professional ones",
     "owner": "Devengreys25",
     "category": "General",
-    "imageUrl": "https://raw.githubusercontent.com/Devengreys25/jellyfin-reef/main/plugins/Echo/assets/thumb.png"
+    "imageUrl": "https://raw.githubusercontent.com/Devengreys25/jellyfin-reef/main/plugins/Scribe/assets/thumb.png"
   }
 ]

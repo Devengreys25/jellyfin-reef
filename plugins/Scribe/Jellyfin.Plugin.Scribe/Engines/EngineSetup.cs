@@ -1,0 +1,453 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Formats.Tar;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Text.RegularExpressions;
+using System.Net.Http;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Threading.Tasks;
+using Jellyfin.Plugin.Scribe.Configuration;
+using Jellyfin.Plugin.Scribe.Text;
+using MediaBrowser.Common.Configuration;
+using Microsoft.Extensions.Logging;
+
+namespace Jellyfin.Plugin.Scribe.Engines;
+
+/// <summary>Where Scribe keeps its files, and the download of whisper.cpp and its models.</summary>
+public sealed class EngineSetup
+{
+    /// <summary>The model used to translate into English while listening (large-v3-turbo can't translate).</summary>
+    public const string TranslateModel = "medium-q5_0";
+
+    /// <summary>The whisper.cpp version Scribe downloads.</summary>
+    public const string WhisperVersion = "1.9.5";
+
+    private const string ReefReleases = "https://github.com/Devengreys25/jellyfin-reef/releases/download/engine-whispercpp-" + WhisperVersion + "/";
+    private const string Models = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/";
+    private const string VadUrl = "https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin";
+
+    private readonly IHttpClientFactory _http;
+    private readonly ILogger<EngineSetup> _logger;
+    private readonly object _lock = new();
+    private readonly SemaphoreSlim _probeLock = new(1, 1);
+    private Task? _download;
+    private string? _probeKey;
+    private string? _probeDevice;
+
+    /// <summary>Initializes a new instance of the <see cref="EngineSetup"/> class.</summary>
+    /// <param name="paths">Application paths.</param>
+    /// <param name="http">HTTP clients.</param>
+    /// <param name="logger">Logger.</param>
+    public EngineSetup(IApplicationPaths paths, IHttpClientFactory http, ILogger<EngineSetup> logger)
+    {
+        _http = http;
+        _logger = logger;
+        Root = Path.Combine(paths.DataPath, "scribe");
+        Temp = Path.Combine(paths.CachePath, "scribe");
+
+        // Scribe was called Echo: bring along its engine, models, history and glossaries, and unfinished work.
+        foreach (var (old, now) in new[] { (Path.Combine(paths.DataPath, "echo"), Root), (Path.Combine(paths.CachePath, "echo"), Temp) })
+        {
+            try
+            {
+                if (Directory.Exists(old) && !Directory.Exists(now))
+                {
+                    Directory.Move(old, now);
+                }
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                logger.LogWarning("Scribe: could not move {Old} to {New}: {Message}", old, now, e.Message);
+            }
+        }
+
+        Directory.CreateDirectory(Path.Combine(Root, "engine"));
+        Directory.CreateDirectory(Path.Combine(Root, "models"));
+        Directory.CreateDirectory(Temp);
+    }
+
+    /// <summary>Gets Scribe's data folder.</summary>
+    public string Root { get; }
+
+    /// <summary>Gets Scribe's folder for temporary audio.</summary>
+    public string Temp { get; }
+
+    /// <summary>Gets what is being downloaded, if anything.</summary>
+    public string? Downloading { get; private set; }
+
+    /// <summary>Gets the download progress, 0 to 1.</summary>
+    public double Progress { get; private set; }
+
+    /// <summary>Gets the last download error.</summary>
+    public string? Error { get; private set; }
+
+    /// <summary>Gets the path of the bundled whisper-cli.</summary>
+    public string BundledBinary => Path.Combine(Root, "engine", RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "whisper-cli.exe" : "whisper-cli");
+
+    /// <summary>Gets the path of the bundled whisper-cli built with Vulkan, for graphics cards.</summary>
+    public string VulkanBinary => Path.Combine(Root, "engine-vulkan", RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "whisper-cli.exe" : "whisper-cli");
+
+    /// <summary>Gets the graphics card found by the last check: its name, empty if none was usable, null if not checked yet.</summary>
+    public string? GpuName { get; private set; }
+
+    /// <summary>Gets why the graphics card can't be used, from the last check.</summary>
+    public string? GpuNote { get; private set; }
+
+    /// <summary>Gets the Vulkan build for this system, if there is one.</summary>
+    public static string? VulkanPlatform => Platform is "linux-x64" or "windows-x64" ? Platform + "-vulkan" : null;
+
+    /// <summary>Gets the path of the voice detection model.</summary>
+    public string VadModel => Path.Combine(Root, "models", "ggml-silero-v5.1.2.bin");
+
+    /// <summary>The path of a downloaded model.</summary>
+    /// <param name="model">Model name, e.g. large-v3-turbo-q5_0.</param>
+    /// <returns>The path.</returns>
+    public string ModelFile(string model) => Path.Combine(Root, "models", "ggml-" + Clean(model) + ".bin");
+
+    /// <summary>Gets a value indicating whether this system can use the bundled engine.</summary>
+    public static string? Platform =>
+        RuntimeInformation.IsOSPlatform(OSPlatform.Linux) && RuntimeInformation.OSArchitecture == Architecture.X64 ? "linux-x64"
+        : RuntimeInformation.IsOSPlatform(OSPlatform.Linux) && RuntimeInformation.OSArchitecture == Architecture.Arm64 ? "linux-arm64"
+        : RuntimeInformation.IsOSPlatform(OSPlatform.Windows) && RuntimeInformation.OSArchitecture == Architecture.X64 ? "windows-x64"
+        : null;
+
+    /// <summary>What is ready for the configured engine.</summary>
+    /// <param name="c">Settings.</param>
+    /// <returns>Binary and model state.</returns>
+    public (bool Binary, bool Model, string BinaryPath, string ModelPath) State(PluginConfiguration c)
+    {
+        var bin = c.Engine == "local" ? c.WhisperPath : BundledBinary;
+        var model = c.Engine == "local" && !string.IsNullOrWhiteSpace(c.ModelPath) ? c.ModelPath : ModelFile(c.Model);
+        return (!string.IsNullOrWhiteSpace(bin) && File.Exists(bin), File.Exists(model), bin, model);
+    }
+
+    /// <summary>Starts downloading what is missing (engine, model, voice detection) in the background.</summary>
+    /// <param name="c">Settings.</param>
+    /// <returns>False if a download is already running.</returns>
+    public bool StartDownload(PluginConfiguration c)
+    {
+        lock (_lock)
+        {
+            if (_download is { IsCompleted: false })
+            {
+                return false;
+            }
+
+            Error = null;
+            _download = Task.Run(() => DownloadAsync(c, CancellationToken.None));
+            return true;
+        }
+    }
+
+    private async Task DownloadAsync(PluginConfiguration c, CancellationToken ct)
+    {
+        try
+        {
+            if (c.Engine == "bundled" && !File.Exists(BundledBinary))
+            {
+                var platform = Platform ?? throw new InvalidOperationException("No ready-made whisper.cpp for this system: install whisper.cpp yourself (\"already installed\") or use a speech server.");
+                await InstallAsync(platform, BundledBinary, "whisper.cpp " + WhisperVersion, ct).ConfigureAwait(false);
+            }
+
+            if (c.Engine == "bundled" && c.Gpu != "off" && VulkanPlatform is { } vulkan && !File.Exists(VulkanBinary))
+            {
+                try
+                {
+                    await InstallAsync(vulkan, VulkanBinary, "whisper.cpp " + WhisperVersion + " (graphics card)", ct).ConfigureAwait(false);
+                    ForgetGpu();
+                }
+                catch (Exception e) when (e is HttpRequestException or IOException or InvalidOperationException or InvalidDataException or UnauthorizedAccessException)
+                {
+                    GpuNote = e.Message;
+                    _logger.LogWarning("Scribe: graphics card build not downloaded ({Message}); using the processor", e.Message);
+                }
+            }
+
+            if (c.Engine is "bundled" or "local" && !(c.Engine == "local" && !string.IsNullOrWhiteSpace(c.ModelPath)) && !File.Exists(ModelFile(c.Model)))
+            {
+                await FetchAsync(Models + "ggml-" + Clean(c.Model) + ".bin", ModelFile(c.Model), "model " + c.Model, ct).ConfigureAwait(false);
+            }
+
+            // English straight from Whisper with no translator: the turbo model can't translate, so fetch one that can.
+            if (c.Engine is "bundled" or "local" && c.EnglishFromEngine && c.Translator == "none" && (c.Model ?? string.Empty).Contains("turbo", StringComparison.Ordinal) && !File.Exists(ModelFile(TranslateModel)))
+            {
+                try
+                {
+                    await FetchAsync(Models + "ggml-" + TranslateModel + ".bin", ModelFile(TranslateModel), "model " + TranslateModel + " (English)", ct).ConfigureAwait(false);
+                }
+                catch (Exception e) when (e is HttpRequestException or IOException)
+                {
+                    _logger.LogWarning("Scribe: model for English not downloaded ({Message})", e.Message);
+                }
+            }
+
+            if (c.Engine is "bundled" or "local" && !File.Exists(VadModel))
+            {
+                try
+                {
+                    await FetchAsync(VadUrl, VadModel, "voice detection", ct).ConfigureAwait(false);
+                }
+                catch (Exception e) when (e is HttpRequestException or IOException)
+                {
+                    _logger.LogWarning("Scribe: voice detection model not downloaded ({Message}); working without it", e.Message);
+                }
+            }
+        }
+        catch (Exception e) when (e is HttpRequestException or IOException or InvalidOperationException or InvalidDataException or UnauthorizedAccessException or TaskCanceledException)
+        {
+            Error = e.Message;
+            _logger.LogError("Scribe: download failed: {Message}", e.Message);
+        }
+        finally
+        {
+            Downloading = null;
+            Progress = 0;
+        }
+    }
+
+    /// <summary>Forgets the last graphics card check, so the next job checks again.</summary>
+    public void ForgetGpu()
+    {
+        _probeKey = null;
+        _probeDevice = null;
+        GpuName = null;
+        GpuNote = null;
+    }
+
+    /// <summary>
+    /// What the bundled engine will run on: "gpu:&lt;name&gt;" when the Vulkan build finds a real graphics card
+    /// and listens correctly on it, otherwise "cpu". Checked once (a few seconds), then remembered.
+    /// </summary>
+    /// <param name="c">Settings.</param>
+    /// <param name="modelPath">The model to try.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>The device.</returns>
+    public async Task<string> DeviceAsync(PluginConfiguration c, string modelPath, CancellationToken ct)
+    {
+        if (c.Engine != "bundled" || c.Gpu == "off" || !File.Exists(VulkanBinary) || !File.Exists(modelPath))
+        {
+            return "cpu";
+        }
+
+        var key = File.GetLastWriteTimeUtc(VulkanBinary).Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture) + "|" + modelPath;
+        if (_probeKey == key && _probeDevice is not null)
+        {
+            return _probeDevice;
+        }
+
+        await _probeLock.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            if (_probeKey == key && _probeDevice is not null)
+            {
+                return _probeDevice;
+            }
+
+            var (name, note) = await ProbeAsync(modelPath, ct).ConfigureAwait(false);
+            GpuName = name ?? string.Empty;
+            GpuNote = note;
+            _probeDevice = string.IsNullOrEmpty(name) ? "cpu" : "gpu:" + name;
+            _probeKey = key;
+            _logger.LogInformation("Scribe: speech engine runs on {Device}{Note}", _probeDevice, note is null ? string.Empty : " (" + note + ")");
+            return _probeDevice;
+        }
+        finally
+        {
+            _probeLock.Release();
+        }
+    }
+
+    /// <summary>Marks the graphics card as not usable after it failed during a job.</summary>
+    /// <param name="why">The error.</param>
+    public void GpuFailed(string why)
+    {
+        _probeDevice = "cpu";
+        GpuName = string.Empty;
+        GpuNote = why;
+    }
+
+    /// <summary>Finds the graphics card whisper.cpp's Vulkan build uses, from its log.</summary>
+    /// <param name="log">What whisper-cli wrote while loading.</param>
+    /// <returns>The card's name, or null if it uses none (or only a software one).</returns>
+    public static string? GpuFromLog(string log)
+    {
+        if (log.Contains("no GPU found", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        var names = Regex.Matches(log, @"ggml_vulkan: \d+ = (.+?)(?: \(| \|)").Select(m => m.Groups[1].Value.Trim()).ToList();
+        var used = Regex.IsMatch(log, @"Vulkan\d", RegexOptions.None) || log.Contains("using Vulkan", StringComparison.OrdinalIgnoreCase);
+        var real = names.Where(n => !Regex.IsMatch(n, "llvmpipe|lavapipe|swiftshader|basic render", RegexOptions.IgnoreCase)).ToList();
+        if (!used || (names.Count > 0 && real.Count == 0))
+        {
+            return null;
+        }
+
+        return real.FirstOrDefault() ?? "Vulkan";
+    }
+
+    private async Task<(string? Name, string? Note)> ProbeAsync(string modelPath, CancellationToken ct)
+    {
+        var dir = Path.Combine(Temp, "probe");
+        Directory.CreateDirectory(dir);
+        var wav = Path.Combine(dir, "probe.wav");
+        WavAudio.WriteTest(wav, 2, 0);
+        var psi = new ProcessStartInfo(VulkanBinary)
+        {
+            RedirectStandardError = true,
+            RedirectStandardOutput = true,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            WorkingDirectory = Path.GetDirectoryName(VulkanBinary) ?? string.Empty,
+        };
+        foreach (var a in new[] { "-m", modelPath, "-f", wav, "-l", "en", "-t", "2", "-bs", "1", "-bo", "1", "-oj", "-of", Path.Combine(dir, "probe") })
+        {
+            psi.ArgumentList.Add(a);
+        }
+
+        var log = new List<string>();
+        try
+        {
+            using var p = new Process { StartInfo = psi };
+            p.ErrorDataReceived += (_, e) =>
+            {
+                if (e.Data is not null)
+                {
+                    lock (log)
+                    {
+                        if (log.Count < 400)
+                        {
+                            log.Add(e.Data);
+                        }
+                    }
+                }
+            };
+            p.OutputDataReceived += (_, _) => { };
+            p.Start();
+            p.BeginErrorReadLine();
+            p.BeginOutputReadLine();
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            cts.CancelAfter(TimeSpan.FromMinutes(3));
+            try
+            {
+                await p.WaitForExitAsync(cts.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+            {
+                try
+                {
+                    p.Kill(true);
+                }
+                catch (InvalidOperationException)
+                {
+                }
+
+                return (null, "the graphics card did not answer in time");
+            }
+
+            string text;
+            lock (log)
+            {
+                text = string.Join('\n', log);
+            }
+
+            if (p.ExitCode != 0)
+            {
+                // Typically: no Vulkan driver (libvulkan / vulkan-1.dll) on this system.
+                return (null, "Vulkan not available (" + p.ExitCode + "): " + string.Join(' ', log.TakeLast(2)).Trim());
+            }
+
+            var name = GpuFromLog(text);
+            return (name, name is null ? "no graphics card found" : null);
+        }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException or IOException)
+        {
+            return (null, e.Message);
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(dir, true);
+            }
+            catch (IOException)
+            {
+            }
+        }
+    }
+
+    private async Task InstallAsync(string platform, string binary, string what, CancellationToken ct)
+    {
+        var folder = Path.GetDirectoryName(binary)!;
+        Directory.CreateDirectory(folder);
+        var ext = platform.StartsWith("windows", StringComparison.Ordinal) ? ".zip" : ".tar.gz";
+        var archive = Path.Combine(Temp, "engine-" + platform + ext);
+        await FetchAsync(ReefReleases + "whisper-cli-" + platform + ext, archive, what, ct).ConfigureAwait(false);
+        Unpack(archive, folder);
+        File.Delete(archive);
+        if (!File.Exists(binary))
+        {
+            var found = Directory.GetFiles(folder, Path.GetFileName(binary), SearchOption.AllDirectories).FirstOrDefault()
+                ?? throw new InvalidOperationException("whisper-cli not found in the download.");
+
+            // Windows zips keep the program and its DLLs in a folder: bring them up next to each other.
+            foreach (var f in Directory.GetFiles(Path.GetDirectoryName(found)!))
+            {
+                File.Move(f, Path.Combine(folder, Path.GetFileName(f)), true);
+            }
+        }
+
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(binary, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
+        }
+    }
+
+    private async Task FetchAsync(string url, string target, string what, CancellationToken ct)
+    {
+        Downloading = what;
+        Progress = 0;
+        _logger.LogInformation("Scribe: downloading {What} from {Url}", what, url);
+        using var client = _http.CreateClient("Scribe");
+        client.Timeout = TimeSpan.FromHours(2);
+        using var res = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+        res.EnsureSuccessStatusCode();
+        var total = res.Content.Headers.ContentLength ?? 0;
+        var part = target + ".part";
+        await using (var src = await res.Content.ReadAsStreamAsync(ct).ConfigureAwait(false))
+        await using (var dst = File.Create(part))
+        {
+            var buffer = new byte[1 << 16];
+            long done = 0;
+            int n;
+            while ((n = await src.ReadAsync(buffer, ct).ConfigureAwait(false)) > 0)
+            {
+                await dst.WriteAsync(buffer.AsMemory(0, n), ct).ConfigureAwait(false);
+                done += n;
+                Progress = total > 0 ? (double)done / total : 0;
+            }
+        }
+
+        File.Move(part, target, true);
+    }
+
+    private static void Unpack(string archive, string folder)
+    {
+        if (archive.EndsWith(".zip", StringComparison.Ordinal))
+        {
+            ZipFile.ExtractToDirectory(archive, folder, true);
+            return;
+        }
+
+        using var file = File.OpenRead(archive);
+        using var gz = new GZipStream(file, CompressionMode.Decompress);
+        TarFile.ExtractToDirectory(gz, folder, true);
+    }
+
+    private static string Clean(string model) => new string((model ?? "base").Where(ch => char.IsLetterOrDigit(ch) || ch is '-' or '_' or '.').ToArray());
+}

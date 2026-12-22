@@ -1,0 +1,197 @@
+// Scribe in Jellyfin's web client (browser, desktop apps, Jellyfin Media Player):
+// 1. gives subtitles the look chosen in Scribe's settings;
+// 2. adds a "Subtitles" button to film, episode, season and series pages, to ask Scribe for subtitles in the
+//    languages you pick, and to follow the work. Scribe never works by itself: only when someone asks.
+(function () {
+  'use strict';
+  if (window.__scribeLook) return;
+  window.__scribeLook = true;
+
+  var script = document.currentScript;
+  var root = (function () {
+    try { return new URL(script.src, location.href).pathname.replace(/\/Scribe\/client\.js.*$/, ''); } catch (e) { return ''; }
+  })();
+
+  // ---- 1. the look
+  function loadLook() {
+    var old = document.getElementById('scribeLook');
+    var link = document.createElement('link');
+    link.id = 'scribeLook';
+    link.rel = 'stylesheet';
+    link.href = root + '/Scribe/Style.css?t=' + Date.now();
+    link.onload = function () { if (old && old !== link) old.remove(); };
+    document.head.appendChild(link);
+  }
+  loadLook();
+  document.addEventListener('playing', function (e) {
+    if (e.target && e.target.tagName === 'VIDEO') loadLook();
+  }, true);
+
+  // ---- 2. the button
+  var it = /^it/i.test(document.documentElement.lang || navigator.language || '');
+  var T = it ? {
+    button: 'Sottotitoli', title: 'Sottotitoli con Scribe', has: 'Ci sono gi\u00e0: {l}', hasNone: 'Non ci sono ancora sottotitoli.', episodes: '{n} episodi: Scribe li fa uno dopo l\u2019altro.',
+    pick: 'Lingue da creare', more: 'Aggiungi una lingua\u2026', go: 'Crea', redo: 'Rifai anche quelle presenti', close: 'Chiudi', none: 'Scegli almeno una lingua.',
+    notReady: 'Scribe non \u00e8 ancora pronto: un amministratore deve installare il motore nelle impostazioni di Scribe.', noTr: 'Senza traduttore Scribe crea solo la lingua parlata nel film (e l\u2019inglese).',
+    left: 'mancano circa {t}', queued: 'In coda: {n} titoli prima di questo.', queuedNow: 'In coda, parte subito.', queuedEp: '{n} episodi in coda.', working: 'Al lavoro: {s} \u00b7 {p}%', stop: 'Ferma',
+    lastOk: 'Ultimo lavoro: fatto ({l}).', lastKo: 'Ultimo lavoro non riuscito: {m}', sent: 'Richiesta inviata.',
+    st: { starting: 'preparo', dossier: 'cerco trama e nomi', reading_subtitles: 'leggo i sottotitoli esistenti', reading_audio: 'leggo l\u2019audio', checking_languages: 'controllo le altre lingue', listening: 'ascolto ({d})', english: 'inglese ({d})', writing: 'scrivo', translating: 'traduco', done: 'fatto' }
+  } : {
+    button: 'Subtitles', title: 'Subtitles with Scribe', has: 'Already there: {l}', hasNone: 'No subtitles yet.', episodes: '{n} episodes: Scribe does them one after another.',
+    pick: 'Languages to make', more: 'Add a language\u2026', go: 'Make', redo: 'Redo those present too', close: 'Close', none: 'Choose at least one language.',
+    notReady: 'Scribe isn\u2019t ready yet: an administrator has to install the engine in Scribe\u2019s settings.', noTr: 'Without a translator Scribe makes only the language spoken in the film (and English).',
+    left: 'about {t} left', queued: 'Queued: {n} titles before this one.', queuedNow: 'Queued, starting now.', queuedEp: '{n} episodes queued.', working: 'Working: {s} \u00b7 {p}%', stop: 'Stop',
+    lastOk: 'Last job: done ({l}).', lastKo: 'Last job failed: {m}', sent: 'Request sent.',
+    st: { starting: 'getting ready', dossier: 'looking up plot and names', reading_subtitles: 'reading existing subtitles', reading_audio: 'reading the audio', checking_languages: 'checking other languages', listening: 'listening ({d})', english: 'English ({d})', writing: 'writing', translating: 'translating', done: 'done' }
+  };
+  function dur(sec) {
+    var m = Math.round(sec / 60);
+    return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60 ? (m % 60) + ' min' : '');
+  }
+  function remaining(started, fraction) {
+    if (!started || !fraction || fraction < 0.08 || fraction >= 1) return null;
+    var spent = (Date.now() - new Date(started).getTime()) / 1000;
+    if (spent < 60) return null;
+    return Math.max(60, spent * (1 - fraction) / fraction);
+  }
+  function f(s, v) { Object.keys(v || {}).forEach(function (k) { s = s.split('{' + k + '}').join(v[k]); }); return s; }
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function client() { return window.ApiClient; }
+  function api(path, method, body) {
+    var c = client();
+    if (!c) return Promise.reject(new Error('no client'));
+    var o = { url: c.getUrl('Scribe/' + path), type: method || 'GET', dataType: method === 'POST' && !body ? null : 'json' };
+    if (body) { o.data = JSON.stringify(body); o.contentType = 'application/json'; }
+    return c.ajax(o);
+  }
+
+  var languages = null;
+  function langName(code) {
+    var l = (languages || []).filter(function (x) { return x.Code === code; })[0];
+    return l ? (it ? l.NameIt : l.NameEn) : code;
+  }
+
+  var css = document.createElement('style');
+  css.textContent =
+    '.scribeDlg{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6)}' +
+    '.scribeDlg .box{background:#202020;color:#eee;border-radius:12px;padding:20px 22px;width:min(520px,92vw);max-height:86vh;overflow:auto;box-shadow:0 20px 60px #000a;font-size:15px}' +
+    '.scribeDlg h3{margin:0 0 6px;font-size:20px}.scribeDlg .small{opacity:.75;font-size:13px;margin:4px 0}' +
+    '.scribeDlg .langs{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0}.scribeDlg .langs label{white-space:nowrap;cursor:pointer}' +
+    '.scribeDlg select{background:#2c2c2c;color:#eee;border:1px solid #444;border-radius:6px;padding:6px 8px;max-width:100%}' +
+    '.scribeDlg .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}' +
+    '.scribeDlg button{border:0;border-radius:6px;padding:8px 14px;cursor:pointer;background:#333;color:#eee;font:inherit}.scribeDlg button.main{background:#00a4dc;color:#fff}' +
+    '.scribeDlg .bar{height:6px;background:#333;border-radius:3px;overflow:hidden;margin:6px 0}.scribeDlg .bar i{display:block;height:100%;background:#00a4dc}' +
+    '.scribeDlg .ko{color:#ff9a9d}.scribeDlg .ok{color:#8fe0ad}';
+  document.head.appendChild(css);
+
+  var dlgTimer = null;
+  function openDialog(id) {
+    var dlg = document.createElement('div');
+    dlg.className = 'scribeDlg';
+    dlg.innerHTML = '<div class="box" role="dialog" aria-modal="true"><h3>' + esc(T.title) + '</h3><div class="body small">\u2026</div></div>';
+    document.body.appendChild(dlg);
+    function close() { clearInterval(dlgTimer); dlg.remove(); }
+    dlg.addEventListener('click', function (e) { if (e.target === dlg) close(); });
+    var langsReady = languages ? Promise.resolve(languages) : api('Languages').then(function (l) { languages = l || []; return languages; });
+    Promise.all([langsReady, api('Item/' + id)]).then(function (r) {
+      var s = r[1];
+      var defaults = s.Defaults || [];
+      var chips = function (codes) { return codes.map(function (c) { return '<label><input type="checkbox" data-pl="' + esc(c) + '" checked> ' + esc(langName(c)) + '</label>'; }).join(''); };
+      var others = languages.filter(function (l) { return defaults.indexOf(l.Code) < 0; });
+      var box = dlg.querySelector('.box');
+      box.innerHTML = '<h3>' + esc(T.title) + '</h3><div class="small"><b>' + esc(s.Name) + '</b></div>' +
+        '<div class="small">' + esc(s.Episodes ? f(T.episodes, { n: s.Episodes }) : (s.Have && s.Have.length ? f(T.has, { l: s.Have.map(langName).join(', ') }) : T.hasNone)) + '</div>' +
+        (s.Ready ? '' : '<div class="small ko">' + esc(T.notReady) + '</div>') +
+        (s.Translator ? '' : '<div class="small">' + esc(T.noTr) + '</div>') +
+        '<div class="state"></div>' +
+        '<div class="small" style="margin-top:10px">' + esc(T.pick) + '</div><div class="langs">' + chips(defaults) + '</div>' +
+        '<select class="more"><option value="">' + esc(T.more) + '</option>' + others.map(function (l) { return '<option value="' + esc(l.Code) + '">' + esc(langName(l.Code)) + '</option>'; }).join('') + '</select>' +
+        '<div class="row"><button type="button" class="main" data-a="go"' + (s.Ready ? '' : ' disabled') + '>' + esc(T.go) + '</button><button type="button" data-a="redo"' + (s.Ready ? '' : ' disabled') + '>' + esc(T.redo) + '</button><span style="flex:1"></span><button type="button" data-a="close">' + esc(T.close) + '</button></div>';
+      box.querySelector('.more').addEventListener('change', function () {
+        if (!this.value) return;
+        box.querySelector('.langs').insertAdjacentHTML('beforeend', chips([this.value]));
+        this.querySelector('option[value="' + this.value + '"]').remove();
+        this.value = '';
+      });
+      function showState(st) {
+        var el = box.querySelector('.state');
+        var html = '';
+        if (st.Working) {
+          var p = Math.round((st.Working.Fraction || 0) * 100);
+          var stage = f(T.st[st.Working.Stage] || st.Working.Stage || '', { d: st.Working.Detail || '' });
+          var left = remaining(st.Working.Started, st.Working.Fraction);
+          html += '<div class="small">' + esc(f(T.working, { s: stage, p: p }) + (left ? ' \u00b7 ' + f(T.left, { t: dur(left).trim() }) : '')) + '</div><div class="bar"><i style="width:' + p + '%"></i></div>' +
+            (st.CanStop ? '<button type="button" data-a="stop">' + esc(T.stop) + '</button>' : '');
+        }
+        if (st.Queued > 0) html += '<div class="small">' + esc(st.Episodes ? f(T.queuedEp, { n: st.Queued }) : (st.Ahead > 0 ? f(T.queued, { n: st.Ahead }) : T.queuedNow)) + '</div>';
+        if (!st.Working && !st.Queued && st.Last) {
+          html += st.Last.Ok ? '<div class="small ok">' + esc(f(T.lastOk, { l: (st.Last.Languages || []).map(langName).join(', ') })) + '</div>'
+            : '<div class="small ko">' + esc(f(T.lastKo, { m: st.Last.Message || '' })) + '</div>';
+        }
+        el.innerHTML = html;
+      }
+      showState(s);
+      clearInterval(dlgTimer);
+      dlgTimer = setInterval(function () {
+        if (!document.body.contains(dlg)) { clearInterval(dlgTimer); return; }
+        api('Item/' + id).then(showState, function () { /* ignore */ });
+      }, 3000);
+      box.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-a]');
+        if (!b) return;
+        var a = b.getAttribute('data-a');
+        if (a === 'close') { close(); return; }
+        if (a === 'stop') { api('Stop', 'POST').then(function () { return api('Item/' + id); }).then(showState); return; }
+        var langs = [].slice.call(box.querySelectorAll('[data-pl]')).filter(function (x) { return x.checked; }).map(function (x) { return x.getAttribute('data-pl'); });
+        if (!langs.length) { alert(T.none); return; }
+        b.disabled = true;
+        api('Queue', 'POST', { ItemId: id, Force: a === 'redo', Languages: langs }).then(function () {
+          b.disabled = false;
+          return api('Item/' + id);
+        }).then(showState, function () { b.disabled = false; });
+      });
+    }, function () {
+      dlg.querySelector('.body').textContent = '\u2014';
+      setTimeout(close, 1200);
+    });
+  }
+
+  // Which item the visible details page shows (#/details?id=…).
+  function currentItemId() {
+    var h = location.hash || '';
+    if (h.indexOf('details') < 0) return null;
+    var m = /[?&]id=([0-9a-fA-F-]{32,36})/.exec(h);
+    return m ? m[1].replace(/-/g, '') : null;
+  }
+
+  var known = {};
+  function place() {
+    var id = currentItemId();
+    if (!id) return;
+    var pageEl = document.querySelector('.page:not(.hide) .mainDetailButtons') || document.querySelector('#itemDetailPage:not(.hide) .mainDetailButtons') || document.querySelector('.mainDetailButtons');
+    if (!pageEl || pageEl.querySelector('.scribeBtn[data-id="' + id + '"]')) return;
+    var stale = pageEl.querySelector('.scribeBtn');
+    if (stale) stale.remove();
+    var check = known[id] || (known[id] = api('Item/' + id).then(function (s) {
+      return s && s.Button && /^(Movie|Episode|Season|Series)$/.test(s.Kind || '');
+    }, function () { return false; }));
+    check.then(function (ok) {
+      if (!ok || currentItemId() !== id || pageEl.querySelector('.scribeBtn[data-id="' + id + '"]')) return;
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'button-flat detailButton emby-button scribeBtn';
+      b.setAttribute('data-id', id);
+      b.title = T.button;
+      b.innerHTML = '<div class="detailButton-content"><span class="material-icons detailButton-icon subtitles" aria-hidden="true"></span></div>';
+      b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); openDialog(id); });
+      pageEl.appendChild(b);
+    });
+  }
+
+  var pending = null;
+  function soon() { clearTimeout(pending); pending = setTimeout(place, 300); }
+  window.addEventListener('hashchange', soon);
+  document.addEventListener('viewshow', soon);
+  new MutationObserver(soon).observe(document.body, { childList: true, subtree: true });
+  soon();
+})();

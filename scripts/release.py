@@ -25,8 +25,9 @@ def plugins():
 
 
 def plugin(slug):
+    # A plugin keeps its old names as aliases (Scribe was "echo"), so old release tags still work.
     for p in plugins():
-        if p["slug"] == slug:
+        if p["slug"] == slug or slug in p.get("aliases", []):
             return p
     sys.exit(f"Unknown plugin '{slug}'. Known: " + ", ".join(p["slug"] for p in plugins()))
 
@@ -66,8 +67,7 @@ def cmd_tag(tag):
     m = re.fullmatch(r"([a-z0-9-]+?)-v(\d+(?:\.\d+){1,3})", tag)
     if not m:
         sys.exit(f"The tag must look like seriesradar-v1.0.7 (got {tag}). Plugins: " + ", ".join(p["slug"] for p in plugins()))
-    plugin(m.group(1))
-    print(m.group(1), four(m.group(2)))
+    print(plugin(m.group(1))["slug"], four(m.group(2)))
 
 
 def cmd_package(slug, version, publish, out):

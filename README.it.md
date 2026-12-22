@@ -10,7 +10,7 @@ Jellyfin è una medusa, e Reef è la barriera corallina dove vive con i suoi ami
 | **[What's Next](plugins/WhatsNext)** | Un'email (o Telegram, Discord, ntfy) con cosa guardare dalla tua libreria, scelto in base ai gusti di ogni utente. | [Guida](https://devengreys25.github.io/jellyfin-reef/whatsnext/) |
 | **[Series Radar](plugins/SeriesRadar)** | Cosa ti manca, cosa è appena uscito e quali stagioni arrivano, in stile Netflix, con calendario e richieste a Sonarr / Jellyseerr. | [Guida](https://devengreys25.github.io/jellyfin-reef/seriesradar/) |
 | **[Health Check](plugins/HealthCheck)** | Trova i file rotti, incompleti o etichettati male, i duplicati e gli episodi mancanti, e corregge quello che può. | [Guida](https://devengreys25.github.io/jellyfin-reef/healthcheck/) |
-| **[Echo](plugins/Echo)** | Crea i sottotitoli che mancano ascoltando l'audio, li scrive come quelli professionali, trova da solo i nomi e li traduce nelle lingue europee. | [Guida](https://devengreys25.github.io/jellyfin-reef/echo/) |
+| **[Scribe](plugins/Scribe)** | Crea i sottotitoli che mancano ascoltando l'audio, li scrive come quelli professionali, trova da solo i nomi e li traduce nelle lingue europee. | [Guida](https://devengreys25.github.io/jellyfin-reef/scribe/) |
 
 ## Installazione
 

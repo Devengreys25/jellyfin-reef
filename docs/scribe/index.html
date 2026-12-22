@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scribe for Jellyfin</title>
+<meta name="description" content="Scribe for Jellyfin 12: makes the missing subtitles by listening to the audio with Whisper, writes them by professional subtitling rules, finds character names by itself and translates them into European languages. Install and usage guide.">
+<meta property="og:title" content="Scribe for Jellyfin">
+<meta property="og:description" content="Automatic subtitles for Jellyfin, written like professional ones, in European languages.">
+<meta property="og:image" content="https://devengreys25.github.io/jellyfin-reef/scribe/img/banner.png">
+<link rel="icon" href="img/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Figtree:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--night:#0b1418;--night2:#11201f;--paper:light-dark(#f8faf8,#0a1113);--card:light-dark(#ffffff,#121c1e);--ink:light-dark(#152022,#e9f1ef);--muted:light-dark(#53625f,#9fb2ae);--line:light-dark(#dfe7e4,#22302f);--accent:#2BA58E;--accent2:light-dark(#1d7f6c,#7fd1c1);--hot:#F2B84B;--err:#e5484d;--warn:#f0a63a;--info:#5ea7ff;--code:light-dark(#eef3f1,#18252a)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.08;margin:0 0 .5em}
+h2{font-size:clamp(32px,4.4vw,48px)}h3{font-size:24px;margin-top:1.4em}
+p{margin:0 0 1em;max-width:70ch}
+a{color:var(--accent2)}
+img{max-width:100%;display:block}
+code{font:15px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code);padding:.1em .35em;border-radius:5px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--code);padding:14px 16px;border-radius:10px}
+pre code{background:none;padding:0}
+.band{padding-block:clamp(40px,6vw,88px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+html[lang=it] .l-en,html[lang=en] .l-it{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+table{border-collapse:collapse;width:100%;margin:18px 0}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.scroll{overflow-x:auto}
+.sev{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
+.sev.e{background:#e5484d22;color:var(--err)}.sev.w{background:#f0a63a26;color:light-dark(#a8650b,var(--warn))}.sev.i{background:#5ea7ff22;color:light-dark(#1f66c2,var(--info))}
+@media(max-width:640px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0!important;padding:3px 0!important}}
+
+header.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--night) 92%,transparent);backdrop-filter:blur(8px);color:#fff;border-bottom:1px solid #ffffff1a}
+header.top .wrap{display:flex;align-items:center;gap:16px;padding:10px max(5vw,16px);max-width:none}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:700;white-space:nowrap}
+.brand img{width:34px;height:34px;border-radius:8px}
+nav.navs{display:flex;gap:4px;flex:1;overflow-x:auto;scrollbar-width:none}
+nav.navs a{flex:none;color:#d2dedb;text-decoration:none;padding:10px 10px;border-radius:8px;font-size:15px;white-space:nowrap}
+nav.navs a:hover{background:#ffffff14;color:#fff}
+.lang{display:flex;border:1px solid #ffffff33;border-radius:999px;overflow:hidden;flex:none}
+.lang button{background:none;border:0;color:#d2dedb;padding:8px 12px;min-height:40px;font-weight:600}
+.lang button[aria-pressed=true]{background:#fff;color:var(--night)}
+@media(max-width:760px){header.top .wrap{flex-wrap:wrap;row-gap:2px;padding-bottom:4px}.brand{flex:1}nav.navs{order:3;flex:0 0 100%;margin-inline:-10px}}
+
+.hero{background:radial-gradient(1200px 600px at 85% -10%,#2ba58e40,transparent),var(--night);color:#eef4f2}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(24px,5vw,64px);align-items:center}
+.hero h1{font-size:clamp(44px,7vw,82px);letter-spacing:-.01em;margin-bottom:.25em}
+.hero .lead{font-size:clamp(18px,2vw,22px);color:#cfdcd8;max-width:38ch}
+.hero .lead strong{color:#fff}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0 22px}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:12px;font-weight:700;text-decoration:none;border:0}
+.btn.main{background:var(--hot);color:#1a1206}
+.btn.ghost{background:#ffffff14;color:#fff;border:1px solid #ffffff2e}
+.facts{display:flex;flex-wrap:wrap;gap:8px 18px;padding:0;margin:0;list-style:none;color:#b2c4bf;font-size:15px}
+.facts li::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:2px}
+.shot{border-radius:14px;overflow:hidden;box-shadow:0 30px 60px #0008,0 0 0 1px #ffffff1c;background:#101010}
+.shot .bar{height:28px;background:#1c1c1c;display:flex;gap:7px;align-items:center;padding-left:12px}
+.shot .bar i{width:10px;height:10px;border-radius:50%;background:#3a3a3a}
+.hero .stack2{position:relative}
+.hero .phone{position:absolute;right:-12px;bottom:-40px;width:34%;border-radius:26px;padding:6px;background:#05080a;box-shadow:0 20px 50px #000a,inset 0 0 0 2px #2c3a3c}
+.hero .phone img{border-radius:21px}
+@media(max-width:900px){.hero .wrap{grid-template-columns:1fr}.hero .phone{display:none}}
+
+figure{margin:0}
+figcaption{color:var(--muted);font-size:15px;margin-top:10px;max-width:70ch}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px;margin-top:28px;align-items:start}
+.frame{border-radius:12px;overflow:hidden;border:1px solid var(--line);box-shadow:0 14px 30px #0002;background:#101010}
+.frame.tall{max-height:620px;overflow-y:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:2px;background:var(--line);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-top:28px}
+.grid div{background:var(--card);padding:22px 22px 18px}
+.grid b{display:block;font-size:18px;margin-bottom:4px}
+.grid p{color:var(--muted);margin:0;font-size:16px}
+.alt{background:var(--card)}
+.install{background:var(--night2);color:#eef4f2}
+.install p,.install li span{color:#cfdcd8}
+.steps{list-style:none;padding:0;margin:28px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px;counter-reset:s}
+.steps li{counter-increment:s;background:#ffffff0d;border:1px solid #ffffff1f;border-radius:18px;padding:24px}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--hot);color:#1a1206;font-weight:700;margin-bottom:12px}
+.steps b{color:#fff;font-size:19px;display:block;margin-bottom:6px}
+.copy{display:flex;gap:8px;align-items:stretch;margin:12px 0 4px;background:#060c0e;border-radius:10px;padding:6px 6px 6px 12px}
+.copy code{background:none;color:#e6efed;font-size:14px;padding:8px 0;flex:1}
+.copy button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:0 14px;min-height:44px;font-weight:600;flex:none}
+.install details{margin-top:22px;background:#ffffff0a;border-radius:14px;padding:14px 18px}
+.install summary{cursor:pointer;font-weight:600;color:#fff}
+.install code,.install pre{background:#060c0e;color:#e6efed}
+.note{border-left:4px solid var(--hot);background:color-mix(in srgb,var(--hot) 12%,transparent);padding:14px 18px;border-radius:8px;margin:20px 0;max-width:80ch}
+.faq details{border-bottom:1px solid var(--line);padding:14px 0}
+.faq summary{cursor:pointer;font-weight:700;font-size:18px}
+.faq details p,.faq details pre{margin-top:10px}
+footer{background:var(--night);color:#b2c4bf;font-size:15px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between;align-items:center}
+footer a{color:#e6efed}
+.prevs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px;margin-top:24px}
+.prevs figure .frame{aspect-ratio:16/9}
+.prevs img{width:100%;height:100%;object-fit:cover}
+</style>
+</head>
+<body>
+
+<header class="top"><div class="wrap">
+  <a class="brand" href="#top"><img src="img/logo.png" alt="">Scribe</a>
+  <nav class="navs" aria-label="Sections">
+    <a href="../">← Reef</a>
+    <a href="#install"><span class="l-en">Install</span><span class="l-it">Installa</span></a>
+    <a href="#engine"><span class="l-en">Engine</span><span class="l-it">Motore</span></a>
+    <a href="#pc"><span class="l-en">Your PC</span><span class="l-it">Il tuo PC</span></a>
+    <a href="#names"><span class="l-en">Names</span><span class="l-it">Nomi</span></a>
+    <a href="#languages"><span class="l-en">Languages</span><span class="l-it">Lingue</span></a>
+    <a href="#rules"><span class="l-en">Rules</span><span class="l-it">Regole</span></a>
+    <a href="#look"><span class="l-en">Look</span><span class="l-it">Stile</span></a>
+    <a href="#ask"><span class="l-en">Asking</span><span class="l-it">Chiedere</span></a>
+    <a href="#faq"><span class="l-en">Problems</span><span class="l-it">Problemi</span></a>
+  </nav>
+  <div class="lang" role="group" aria-label="Language">
+    <button id="b-en" type="button" aria-pressed="true">EN</button><button id="b-it" type="button" aria-pressed="false">IT</button>
+  </div>
+</div></header>
+
+<section class="hero band" id="top"><div class="wrap">
+  <div>
+    <h1>Scribe</h1>
+    <p class="lead l-en">A Jellyfin plugin that makes the subtitles your titles are missing by <strong>listening to the audio</strong>, writes them <strong>like professional subtitles</strong>, and translates them into the <strong>European languages</strong> you choose.</p>
+    <p class="lead l-it">Un plugin per Jellyfin che crea i sottotitoli che mancano <strong>ascoltando l'audio</strong>, li scrive <strong>come quelli professionali</strong> e li traduce nelle <strong>lingue europee</strong> che scegli.</p>
+    <div class="cta">
+      <a class="btn main" href="#install"><span class="l-en">Install in 2 minutes</span><span class="l-it">Installa in 2 minuti</span></a>
+      <a class="btn ghost" href="https://github.com/Devengreys25/jellyfin-reef/tree/main/plugins/Scribe">GitHub</a>
+    </div>
+    <ul class="facts">
+      <li>Jellyfin 12.x</li>
+      <li class="l-en">Free, MIT</li><li class="l-it">Gratis, MIT</li>
+      <li class="l-en">37 European languages</li><li class="l-it">37 lingue europee</li>
+      <li class="l-en">Graphics card used if present</li><li class="l-it">Usa la scheda video se c'è</li>
+      <li class="l-en">Audio stays at home</li><li class="l-it">L'audio resta in casa</li>
+    </ul>
+  </div>
+  <div class="stack2">
+    <div class="shot"><div class="bar"><i></i><i></i><i></i></div>
+      <img class="l-en" src="img/status-en.jpg" alt="The Scribe page: the title being worked on with its progress, a search to make subtitles for a title, the queue and the last jobs.">
+      <img class="l-it" src="img/status-it.jpg" alt="La pagina di Scribe: il titolo in lavorazione con l'avanzamento, la ricerca per creare i sottotitoli di un titolo, la coda e gli ultimi lavori.">
+    </div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2 class="l-en">Not just a transcript</h2>
+  <h2 class="l-it">Non solo una trascrizione</h2>
+  <p class="l-en">Whisper hears the words. Scribe does what a subtitler does with them: gets the names right, cuts the lines where you read them easily, keeps them on screen long enough, and drops what the engine invents.</p>
+  <p class="l-it">Whisper sente le parole. Scribe fa quello che fa un sottotitolatore: scrive giusti i nomi, va a capo dove si legge meglio, lascia le battute a schermo il tempo necessario e toglie quello che il motore si inventa.</p>
+  <div class="grid l-en">
+    <div><b>Knows the film first</b><p>Looks up the plot and the characters on Jellyfin, TVmaze, Wikipedia and TMDB, and fixes names Whisper misheard.</p></div>
+    <div><b>Professional rules</b><p>Two lines of 42 characters, 17 characters a second, short replies joined, never a line ending on "the".</p></div>
+    <div><b>No invented lines</b><p>Removes "Subtitles by Amara.org" and loops; marks scenes in other languages ("[in French]") and recovers dialogue Whisper wrote in the wrong language.</p></div>
+    <div><b>Scene by scene translation</b><p>A language model, DeepL or LibreTranslate, with names and formal or informal register kept.</p></div>
+    <div><b>Any server</b><p>Linux x64 and ARM, Docker, Windows. Uses an NVIDIA, AMD or Intel graphics card by itself when there is one.</p></div>
+    <div><b>Doesn't listen twice</b><p>If the film already has subtitles in the spoken language, it translates those: seconds instead of hours.</p></div>
+    <div><b>Any device</b><p>Standard SRT files next to the video, plus the Netflix look in the web player and ASS for apps that use it.</p></div>
+    <div><b>Only when you ask</b><p>Nothing runs on its own. Ask from Scribe's page or with the Subtitles button on a title, choosing the languages each time.</p></div>
+    <div><b>Your glossary</b><p>See where each name came from, add or remove names, and make the subtitles again.</p></div>
+  </div>
+  <div class="grid l-it">
+    <div><b>Conosce il film prima</b><p>Cerca trama e personaggi su Jellyfin, TVmaze, Wikipedia e TMDB, e corregge i nomi che Whisper ha capito male.</p></div>
+    <div><b>Regole professionali</b><p>Due righe da 42 caratteri, 17 caratteri al secondo, risposte brevi unite, mai una riga che finisce con «il».</p></div>
+    <div><b>Niente battute inventate</b><p>Toglie «Sottotitoli a cura di Amara.org» e le ripetizioni; segnala le scene in altre lingue («[in francese]») e recupera i dialoghi scritti da Whisper nella lingua sbagliata.</p></div>
+    <div><b>Traduzione per scene</b><p>Un modello linguistico, DeepL o LibreTranslate, mantenendo nomi e il tu o il Lei.</p></div>
+    <div><b>Qualunque server</b><p>Linux x64 e ARM, Docker, Windows. Usa da solo una scheda video NVIDIA, AMD o Intel, se c'è.</p></div>
+    <div><b>Non ascolta due volte</b><p>Se il film ha già sottotitoli nella lingua parlata, traduce quelli: secondi invece di ore.</p></div>
+    <div><b>Qualunque dispositivo</b><p>File SRT normali accanto al video, più lo stile Netflix nel lettore web e gli ASS per le app che li usano.</p></div>
+    <div><b>Solo quando chiedi</b><p>Niente parte da solo. Chiedi dalla pagina di Scribe o con il pulsante Sottotitoli di un titolo, scegliendo ogni volta le lingue.</p></div>
+    <div><b>Il tuo glossario</b><p>Vedi da dove arriva ogni nome, aggiungi o togli nomi e rifai i sottotitoli.</p></div>
+  </div>
+</div></section>
+
+<section class="band install" id="install"><div class="wrap">
+  <h2 class="l-en">Install from inside Jellyfin</h2>
+  <h2 class="l-it">Installalo da dentro Jellyfin</h2>
+  <p class="l-en">You need Jellyfin 12.x and an administrator account. The on-screen look and the Subtitles button on title pages use the <a href="https://github.com/IAmParadox27/jellyfin-plugin-file-transformation" style="color:#fff">File Transformation</a> plugin; without it you ask from Scribe's page and the subtitles work everywhere.</p>
+  <p class="l-it">Ti servono Jellyfin 12.x e un account amministratore. Lo stile a video e il pulsante Sottotitoli nella pagina dei titoli usano il plugin <a href="https://github.com/IAmParadox27/jellyfin-plugin-file-transformation" style="color:#fff">File Transformation</a>; senza, chiedi dalla pagina di Scribe e i sottotitoli funzionano ovunque.</p>
+  <ol class="steps">
+    <li>
+      <b class="l-en">Add the repository</b><b class="l-it">Aggiungi il repository</b>
+      <span class="l-en">Dashboard → Plugins → Repositories → <strong>+</strong>:</span>
+      <span class="l-it">Pannello di controllo → Plugin → Repository → <strong>+</strong>:</span>
+      <div class="copy"><code id="repo">https://raw.githubusercontent.com/Devengreys25/jellyfin-reef/main/manifest.json</code><button type="button" data-copy="repo"><span class="l-en">Copy</span><span class="l-it">Copia</span></button></div>
+    </li>
+    <li>
+      <b class="l-en">Install it</b><b class="l-it">Installalo</b>
+      <span class="l-en"><strong>Catalog → Scribe → Install</strong>, then restart Jellyfin.</span>
+      <span class="l-it"><strong>Catalogo → Scribe → Installa</strong>, poi riavvia Jellyfin.</span>
+    </li>
+    <li>
+      <b class="l-en">Get the engine and try it</b><b class="l-it">Prendi il motore e provalo</b>
+      <span class="l-en">Open <strong>Dashboard → Scribe → Engine</strong>, press <strong>Install</strong>, then open a film and press <strong>Subtitles</strong>, or <strong>Status</strong> → search a title → <strong>Make</strong>.</span>
+      <span class="l-it">Apri <strong>Pannello di controllo → Scribe → Motore</strong>, premi <strong>Installa</strong>, poi apri un film e premi <strong>Sottotitoli</strong>, oppure <strong>Stato</strong> → cerca un titolo → <strong>Crea</strong>.</span>
+    </li>
+  </ol>
+</div></section>
+
+<section class="band" id="engine"><div class="wrap">
+  <h2 class="l-en">Pick what listens</h2>
+  <h2 class="l-it">Scegli cosa ascolta</h2>
+  <p class="l-en">The default needs nothing: Scribe downloads whisper.cpp and the model into Jellyfin's data folder. If you already have a Whisper server, or a graphics card on another machine, point Scribe to it.</p>
+  <p class="l-it">La scelta predefinita non chiede nulla: Scribe scarica whisper.cpp e il modello nella cartella dati di Jellyfin. Se hai già un server Whisper, o una scheda video su un altro computer, indica quello.</p>
+  <div class="duo">
+    <figure><div class="frame"><img class="l-en" src="img/engine-en.jpg" alt="The Engine tab: whisper.cpp downloaded by Scribe, the model, the processors to use, the install state and the test button."><img class="l-it" src="img/engine-it.jpg" alt="La scheda Motore: whisper.cpp scaricato da Scribe, il modello, i processori da usare, lo stato dell'installazione e il pulsante di prova."></div></figure>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th class="l-en">Choice</th><th class="l-it">Scelta</th><th class="l-en">Good for</th><th class="l-it">Adatto a</th></tr></thead>
+      <tbody class="l-en">
+        <tr><td><b>whisper.cpp by Scribe</b></td><td>Linux x64/ARM (Docker too) and Windows, no graphics card. Nothing to install.</td></tr>
+        <tr><td><b>Your whisper.cpp</b></td><td>macOS, or a build with CUDA/Vulkan: give the paths to whisper-cli and the model.</td></tr>
+        <tr><td><b>Whisper ASR Webservice</b></td><td>A Docker container on any machine, with or without a NVIDIA card.</td></tr>
+        <tr><td><b>OpenAI-compatible</b></td><td>Speaches, LocalAI, or an online service (Groq, OpenAI) with a key.</td></tr>
+      </tbody>
+      <tbody class="l-it">
+        <tr><td><b>whisper.cpp di Scribe</b></td><td>Linux x64/ARM (anche Docker) e Windows, senza scheda video. Niente da installare.</td></tr>
+        <tr><td><b>Il tuo whisper.cpp</b></td><td>macOS, o una versione con CUDA/Vulkan: indica i percorsi di whisper-cli e del modello.</td></tr>
+        <tr><td><b>Whisper ASR Webservice</b></td><td>Un container Docker su qualsiasi computer, con o senza scheda NVIDIA.</td></tr>
+        <tr><td><b>Compatibile OpenAI</b></td><td>Speaches, LocalAI, o un servizio online (Groq, OpenAI) con una chiave.</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+  <h3 class="l-en">How fast</h3><h3 class="l-it">Quanto è veloce</h3>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th class="l-en">Situation</th><th class="l-it">Situazione</th><th class="l-en">A 2-hour film</th><th class="l-it">Un film di 2 ore</th></tr></thead>
+    <tbody class="l-en">
+      <tr><td>Subtitles in the spoken language already there</td><td>Under a minute: Scribe only translates them</td></tr>
+      <tr><td>Graphics card (Vulkan: NVIDIA, AMD, Intel Arc)</td><td>A few minutes</td></tr>
+      <tr><td>Processor, <em>Fast</em> speed</td><td>About 40–90 minutes</td></tr>
+      <tr><td>Processor, <em>Balanced</em> speed</td><td>About 1–2 hours</td></tr>
+    </tbody>
+    <tbody class="l-it">
+      <tr><td>Sottotitoli nella lingua parlata già presenti</td><td>Meno di un minuto: Scribe li traduce e basta</td></tr>
+      <tr><td>Scheda video (Vulkan: NVIDIA, AMD, Intel Arc)</td><td>Pochi minuti</td></tr>
+      <tr><td>Processore, velocità <em>Veloce</em></td><td>Circa 40–90 minuti</td></tr>
+      <tr><td>Processore, velocità <em>Equilibrata</em></td><td>Circa 1–2 ore</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note l-en">Times with <em>large-v3-turbo</em> on a recent machine; they depend a lot on the hardware. Scribe reads the audio once, cuts it in pauses, skips silence and music, skips the intro and credits Jellyfin knows about, and keeps every piece it has heard: a job stopped, or cut short by a restart of Jellyfin, goes on from there.</p>
+  <p class="note l-it">Tempi con <em>large-v3-turbo</em> su un computer recente; dipendono molto dall'hardware. Scribe legge l'audio una volta sola, lo taglia nelle pause, salta silenzi e musica salta sigle e titoli di coda che Jellyfin conosce, e tiene ogni pezzo già ascoltato: un lavoro fermato, o interrotto da un riavvio di Jellyfin, riprende da lì.</p>
+</div></section>
+
+<section class="band alt" id="pc"><div class="wrap">
+  <h2 class="l-en">The right settings for your computer</h2>
+  <h2 class="l-it">Le impostazioni giuste per il tuo computer</h2>
+  <p class="l-en">In <strong>Engine</strong>, press <strong>Analyse the server</strong>: Scribe looks at the processor, memory and graphics card of the machine Jellyfin runs on, suggests engine, model, speed and threads, explains why, and applies it all with one click.</p>
+  <p class="l-it">In <strong>Motore</strong> premi <strong>Analizza il server</strong>: Scribe guarda processore, memoria e scheda video del computer dove gira Jellyfin, propone motore, modello, velocità e processori, spiega perché, e applica tutto con un clic.</p>
+  <div class="duo">
+    <figure><div class="frame"><img class="l-en" src="img/advice-en.jpg" alt="Advice for a PC with an NVIDIA RTX 3060: great; engine downloaded by Scribe, large-v3-turbo, accurate speed, graphics card on, about 3 to 12 minutes for a 2-hour film."><img class="l-it" src="img/advice-it.jpg" alt="Consiglio per un PC con NVIDIA RTX 3060: ottimo; motore scaricato da Scribe, large-v3-turbo, velocità precisa, scheda video attiva, circa 3-12 minuti per un film di 2 ore."></div></figure>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th class="l-en">Computer</th><th class="l-it">Computer</th><th class="l-en">What Scribe suggests</th><th class="l-it">Cosa propone Scribe</th></tr></thead>
+      <tbody class="l-en">
+        <tr><td><b>PC with a graphics card</b><br>NVIDIA, AMD Radeon RX, Intel Arc</td><td>large-v3-turbo, <em>Accurate</em>, card on. Minutes per film.</td></tr>
+        <tr><td><b>Mini PC or laptop chip</b><br>Intel N100, UHD/Iris, Ryzen with Radeon graphics</td><td>large-v3-turbo, <em>Balanced</em>, built-in graphics on. 20–60 min.</td></tr>
+        <tr><td><b>8+ core processor, no card</b></td><td>large-v3-turbo, <em>Balanced</em>, 6–8 threads (two pieces at once from 16). 1–2 h.</td></tr>
+        <tr><td><b>4 core processor</b></td><td>large-v3-turbo, <em>Fast</em>. 1.5–3 h.</td></tr>
+        <tr><td><b>Raspberry Pi, small NAS</b></td><td>small, <em>Fast</em>; better a Whisper server on another PC. 2–4 h.</td></tr>
+        <tr><td><b>Mac</b></td><td>whisper.cpp from Homebrew (uses Apple graphics), "already installed".</td></tr>
+        <tr><td><b>Old processor without AVX2</b></td><td>A Whisper server on another computer.</td></tr>
+      </tbody>
+      <tbody class="l-it">
+        <tr><td><b>PC con scheda video</b><br>NVIDIA, AMD Radeon RX, Intel Arc</td><td>large-v3-turbo, <em>Precisa</em>, scheda attiva. Minuti per film.</td></tr>
+        <tr><td><b>Mini PC o portatile</b><br>Intel N100, UHD/Iris, Ryzen con grafica Radeon</td><td>large-v3-turbo, <em>Equilibrata</em>, grafica integrata attiva. 20–60 min.</td></tr>
+        <tr><td><b>Processore da 8+ core, senza scheda</b></td><td>large-v3-turbo, <em>Equilibrata</em>, 6–8 processori (due pezzi alla volta da 16). 1–2 h.</td></tr>
+        <tr><td><b>Processore da 4 core</b></td><td>large-v3-turbo, <em>Veloce</em>. 1,5–3 h.</td></tr>
+        <tr><td><b>Raspberry Pi, NAS piccolo</b></td><td>small, <em>Veloce</em>; meglio un server Whisper su un altro PC. 2–4 h.</td></tr>
+        <tr><td><b>Mac</b></td><td>whisper.cpp da Homebrew (usa la grafica Apple), «già installato».</td></tr>
+        <tr><td><b>Processore vecchio senza AVX2</b></td><td>Un server Whisper su un altro computer.</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+  <p class="note l-en">If you have a graphics card, press <strong>Install</strong> first and then analyse: Scribe can only see whether it can use the card once its engine is there.</p>
+  <p class="note l-it">Se hai una scheda video, premi prima <strong>Installa</strong> e poi analizza: Scribe può verificare se usa la scheda solo quando il suo motore è scaricato.</p>
+</div></section>
+
+<section class="band" id="names"><div class="wrap">
+  <h2 class="l-en">Names spelled right</h2>
+  <h2 class="l-it">Nomi scritti giusti</h2>
+  <p class="l-en">Before listening, Scribe reads the cast roles in Jellyfin, the episode on TVmaze and the plot on Wikipedia <em>in the language of the audio</em>, so a dubbed film gets the dubbed names. It gives Whisper the names as a hint and then corrects close misspellings, by spelling and by sound. Open <strong>Glossary</strong> on any title to see the sources, switch off a wrong name or add one.</p>
+  <p class="l-it">Prima di ascoltare, Scribe legge i ruoli del cast in Jellyfin, l'episodio su TVmaze e la trama su Wikipedia <em>nella lingua dell'audio</em>, così un film doppiato ha i nomi del doppiaggio. Passa i nomi a Whisper come suggerimento e poi corregge quelli scritti quasi giusti, per grafia e per suono. Apri <strong>Glossario</strong> su un titolo per vedere le fonti, spegnere un nome sbagliato o aggiungerne uno.</p>
+  <div class="duo">
+    <figure><div class="frame"><img class="l-en" src="img/gloss-en.jpg" alt="The glossary of a title: sources, the names found, one switched off, and a box to add names."><img class="l-it" src="img/gloss-it.jpg" alt="Il glossario di un titolo: fonti, nomi trovati, uno spento, e un campo per aggiungere nomi."></div>
+      <figcaption class="l-en">Names found by itself, with sources. TMDB is used only if you add a free key.</figcaption><figcaption class="l-it">Nomi trovati da solo, con le fonti. TMDB si usa solo se aggiungi una chiave gratuita.</figcaption></figure>
+    <div>
+      <h3 class="l-en">Example</h3><h3 class="l-it">Esempio</h3>
+      <p class="l-en">Whisper hears <code>Dennerys</code>, <code>Grande inverno</code>. With the glossary Scribe writes <code>Daenerys</code>, <code>Grande Inverno</code>, and never breaks the line between the two words of a name.</p>
+      <p class="l-it">Whisper sente <code>Dennerys</code>, <code>Grande inverno</code>. Con il glossario Scribe scrive <code>Daenerys</code>, <code>Grande Inverno</code>, e non va mai a capo tra le due parole di un nome.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band alt" id="languages"><div class="wrap">
+  <h2 class="l-en">European languages</h2>
+  <h2 class="l-it">Lingue europee</h2>
+  <p class="l-en">Tick the languages you want. Scribe first writes the language spoken in the film, then translates it into the others. With no translator set, English can still come straight from Whisper.</p>
+  <p class="l-it">Spunta le lingue che vuoi. Scribe scrive prima la lingua parlata nel film, poi la traduce nelle altre. Senza traduttore, l'inglese può comunque arrivare direttamente da Whisper.</p>
+  <div class="duo">
+    <figure><div class="frame tall"><img class="l-en" src="img/langs-en.jpg" alt="The Languages tab: the European languages to make, the audio track to prefer, the translator and the sources for names and plot."><img class="l-it" src="img/langs-it.jpg" alt="La scheda Lingue: le lingue europee da creare, la traccia audio da preferire, il traduttore e le fonti per nomi e trama."></div></figure>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th class="l-en">Translator</th><th class="l-it">Traduttore</th><th class="l-en">Notes</th><th class="l-it">Note</th></tr></thead>
+      <tbody class="l-en">
+        <tr><td><b>Language model</b></td><td>Best result. Ollama or LM Studio at home, or OpenAI. Translates scenes with the lines before, keeps names and register.</td></tr>
+        <tr><td><b>DeepL</b></td><td>Very good, free plan with 500,000 characters a month: about 10 films. Formal or informal.</td></tr>
+        <tr><td><b>LibreTranslate</b></td><td>Free and at home, simpler quality.</td></tr>
+      </tbody>
+      <tbody class="l-it">
+        <tr><td><b>Modello linguistico</b></td><td>Il risultato migliore. Ollama o LM Studio in casa, oppure OpenAI. Traduce per scene con le battute precedenti, mantiene nomi e registro.</td></tr>
+        <tr><td><b>DeepL</b></td><td>Molto buono, piano gratuito da 500.000 caratteri al mese: circa 10 film. Formale o informale.</td></tr>
+        <tr><td><b>LibreTranslate</b></td><td>Gratuito e in casa, qualità più semplice.</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</div></section>
+
+<section class="band" id="rules"><div class="wrap">
+  <h2 class="l-en">Written like professional subtitles</h2>
+  <h2 class="l-it">Scritti come quelli professionali</h2>
+  <p class="l-en">Scribe follows the rules streaming services give their subtitlers. Choose a preset or set them yourself; the files are written as SRT, ASS, or both.</p>
+  <p class="l-it">Scribe segue le regole che i servizi di streaming danno ai loro sottotitolatori. Scegli un modello o impostale tu; i file escono in SRT, ASS o entrambi.</p>
+  <div class="duo">
+    <figure><div class="frame"><img class="l-en" src="img/rules-en.jpg" alt="The Subtitles tab: rule presets, characters per line, reading speed, longest time on screen and file format."><img class="l-it" src="img/rules-it.jpg" alt="La scheda Sottotitoli: modelli di regole, caratteri per riga, velocità di lettura, tempo massimo a schermo e formato dei file."></div></figure>
+    <ul>
+      <li class="l-en">At most 2 lines of 42 characters.</li><li class="l-it">Al massimo 2 righe da 42 caratteri.</li>
+      <li class="l-en">17 characters a second; slower for children.</li><li class="l-it">17 caratteri al secondo; più lenti per i bambini.</li>
+      <li class="l-en">From 5/6 of a second to 7 seconds on screen.</li><li class="l-it">Da 5/6 di secondo a 7 secondi a schermo.</li>
+      <li class="l-en">Line breaks after punctuation or before a conjunction; never after an article or preposition, never inside a name.</li><li class="l-it">A capo dopo la punteggiatura o prima di una congiunzione; mai dopo un articolo o una preposizione, mai dentro un nome.</li>
+      <li class="l-en">Short gaps closed, so subtitles don't flicker.</li><li class="l-it">Pause brevi chiuse, così i sottotitoli non lampeggiano.</li>
+      <li class="l-en">Files named <code>Film.it.scribe.srt</code>: your own subtitles are never touched.</li><li class="l-it">File chiamati <code>Film.it.scribe.srt</code>: i tuoi sottotitoli non vengono mai toccati.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="band alt" id="look"><div class="wrap">
+  <h2 class="l-en">The look on screen</h2>
+  <h2 class="l-it">Lo stile a video</h2>
+  <p class="l-en">Pick a look and see it live on a picture from your library, with dual subtitles too. It applies to every subtitle in the web player, desktop apps and Jellyfin Media Player, not only Scribe's. On TV and phone apps, choose the style in the app's subtitle settings.</p>
+  <p class="l-it">Scegli uno stile e vedilo dal vivo su un'immagine della tua libreria, anche con i sottotitoli doppi. Vale per tutti i sottotitoli nel lettore web, nelle app desktop e in Jellyfin Media Player, non solo quelli di Scribe. Sulle app per TV e telefono, lo stile si sceglie nelle impostazioni dei sottotitoli dell'app.</p>
+  <div class="prevs">
+    <figure><div class="frame"><img class="l-en" src="img/prev-netflix-en.jpg" alt="Netflix look: white text with a thin outline."><img class="l-it" src="img/prev-netflix-it.jpg" alt="Stile Netflix: testo bianco con contorno sottile."></div><figcaption>Netflix</figcaption></figure>
+    <figure><div class="frame"><img class="l-en" src="img/prev-contrast-en.jpg" alt="High contrast look with dual subtitles: yellow text on black boxes, the second language above."><img class="l-it" src="img/prev-contrast-it.jpg" alt="Stile alto contrasto con sottotitoli doppi: testo giallo su riquadri neri, la seconda lingua sopra."></div><figcaption class="l-en">High contrast, dual subtitles</figcaption><figcaption class="l-it">Alto contrasto, sottotitoli doppi</figcaption></figure>
+    <figure><div class="frame"><img class="l-en" src="img/prev-custom-en.jpg" alt="A custom look with larger yellow text."><img class="l-it" src="img/prev-custom-it.jpg" alt="Uno stile personalizzato con testo giallo più grande."></div><figcaption class="l-en">Custom</figcaption><figcaption class="l-it">Personalizzato</figcaption></figure>
+  </div>
+</div></section>
+
+<section class="band" id="ask"><div class="wrap">
+  <h2 class="l-en">Only when you ask</h2>
+  <h2 class="l-it">Solo quando lo chiedi</h2>
+  <p class="l-en">Scribe never runs on a schedule: it makes subtitles only for the titles someone asks for, in the languages chosen with each request. Requests wait in line and are worked one at a time; a series or season adds its episodes in order.</p>
+  <p class="l-it">Scribe non lavora mai in automatico: crea sottotitoli solo per i titoli che qualcuno chiede, nelle lingue scelte a ogni richiesta. Le richieste aspettano in fila e vengono fatte una alla volta; una serie o una stagione aggiunge i suoi episodi in ordine.</p>
+  <div class="duo">
+    <figure><div class="frame"><img class="l-en" src="img/dialog-en.jpg" alt="The Subtitles window on a film page: subtitles already there, progress of the current work, the languages to make with a list to add more, Make and Redo buttons."><img class="l-it" src="img/dialog-it.jpg" alt="La finestra Sottotitoli nella pagina di un film: sottotitoli già presenti, avanzamento del lavoro, le lingue da creare con un elenco per aggiungerne, pulsanti Crea e Rifai."></div>
+      <figcaption class="l-en">From the title page: the <strong>Subtitles</strong> button, in the web player and desktop apps.</figcaption><figcaption class="l-it">Dalla pagina del titolo: il pulsante <strong>Sottotitoli</strong>, nel lettore web e nelle app desktop.</figcaption></figure>
+    <figure><div class="frame tall"><img class="l-en" src="img/status-en.jpg" alt="Scribe's Status tab: the current request with who asked and its languages, a search with the language choice for a film, the waiting requests and the latest jobs."><img class="l-it" src="img/status-it.jpg" alt="La scheda Stato di Scribe: la richiesta in corso con chi l'ha chiesta e le lingue, una ricerca con la scelta delle lingue per un film, le richieste in attesa e gli ultimi lavori."></div>
+      <figcaption class="l-en">From Scribe's page: search a title, tick the languages, <strong>Make</strong>.</figcaption><figcaption class="l-it">Dalla pagina di Scribe: cerca un titolo, spunta le lingue, <strong>Crea</strong>.</figcaption></figure>
+  </div>
+  <div class="duo">
+    <figure><div class="frame"><img class="l-en" src="img/requests-en.jpg" alt="The Requests tab: the Subtitles button on or off, the users who may ask besides administrators, leaving processors to people watching, skipping intros and credits."><img class="l-it" src="img/requests-it.jpg" alt="La scheda Richieste: il pulsante Sottotitoli acceso o spento, gli utenti che possono chiedere oltre agli amministratori, lasciare processori a chi guarda, saltare sigle e titoli di coda."></div></figure>
+    <div>
+      <h3 class="l-en">Who can ask</h3><h3 class="l-it">Chi può chiedere</h3>
+      <p class="l-en">Administrators always. In <strong>Requests</strong> you can let other users ask from the title page too; only administrators can stop a job or change settings.</p>
+      <p class="l-it">Gli amministratori sempre. In <strong>Richieste</strong> puoi far chiedere anche altri utenti dalla pagina del titolo; fermare un lavoro e cambiare le impostazioni resta agli amministratori.</p>
+      <h3 class="l-en">Stops and restarts</h3><h3 class="l-it">Stop e riavvii</h3>
+      <p class="l-en">Requests are saved: if Jellyfin restarts, Scribe goes on with them from the piece where it was. After <strong>Stop</strong>, asking again for the same title also goes on from there.</p>
+      <p class="l-it">Le richieste vengono salvate: se Jellyfin si riavvia, Scribe le riprende dal pezzo dove era. Dopo <strong>Ferma</strong>, chiedere di nuovo lo stesso titolo riprende anche lui da lì.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band alt faq" id="faq"><div class="wrap">
+  <h2 class="l-en">Problems</h2>
+  <h2 class="l-it">Problemi</h2>
+  <div class="l-en">
+    <details><summary>Install fails or the test says it can't start</summary><p>The ready-made engine is for Linux x64, Linux ARM64 and Windows x64. On macOS or other systems, install whisper.cpp yourself and choose <strong>Your whisper.cpp</strong>, or use a Whisper server. On very old processors without AVX2, or Linux older than Debian 12 / Ubuntu 22.04 (glibc 2.34), use a server too. The official Jellyfin Docker images are fine.</p></details>
+    <details><summary>The subtitles don't show up in Jellyfin</summary><p>Scribe writes the files next to the video and asks Jellyfin to refresh the title. If the folder is read-only (Docker <code>:ro</code>, NAS permissions), Scribe can't write them: give Jellyfin write access to the media folder.</p></details>
+    <details><summary>A name is still wrong</summary><p>Open <strong>Glossary</strong> on the title, add the right name, save and press <strong>Redo every language</strong>.</p></details>
+    <details><summary>The look doesn't change in the player</summary><p>Install File Transformation, restart Jellyfin and reload the page with Ctrl+Shift+R. On TV and phone apps the look comes from the app's own settings.</p></details>
+    <details><summary>The graphics card isn't found</summary><p>Scribe uses Vulkan, which comes with the normal graphics drivers. In Docker, pass the card as for hardware transcoding (<code>/dev/dri</code> for AMD and Intel; for NVIDIA the NVIDIA Container Toolkit with <code>NVIDIA_DRIVER_CAPABILITIES=all</code>), then press <strong>Test the engine</strong>: it checks again and says which card it uses. Old cards without Vulkan 1.2 run on the processor.</p></details>
+    <details><summary>Films with scenes in another language (Dune, for example)</summary><p>Whisper, told the film is in English, still writes a French scene in French, invents lines over a language it doesn't know, and sometimes goes on in that language over the English that follows. Scribe checks every stretch written in another language or heard with little confidence, and asks the audio which language it is: if it is the film's language, it hears it again and recovers the dialogue; if not, it writes "[in French]" or "[in another language]". Tested on real English, French and Alsatian speech. With whisper.cpp; you can switch the labels off in <strong>Subtitles</strong>.</p></details>
+    <details><summary>Does it slow down the server?</summary><p>Whisper runs at low priority and, while someone watches with transcoding, uses half the processors for the next piece. If streams still stutter, lower the processors in <strong>Engine</strong>.</p></details>
+    <details><summary>The Subtitles button doesn't show on title pages</summary><p>It needs the File Transformation plugin and <strong>Requests → Subtitles button</strong> on; for users who aren't administrators, tick them in <strong>Requests</strong>. Reload the page with Ctrl+Shift+R. TV and phone apps don't show it: ask from Scribe's page.</p></details>
+  </div>
+  <div class="l-it">
+    <details><summary>L'installazione non riesce o la prova dice che non parte</summary><p>Il motore pronto è per Linux x64, Linux ARM64 e Windows x64. Su macOS o altri sistemi, installa whisper.cpp e scegli <strong>Il tuo whisper.cpp</strong>, oppure usa un server Whisper. Sui processori molto vecchi senza AVX2, o con Linux più vecchi di Debian 12 / Ubuntu 22.04 (glibc 2.34), usa anche lì un server. Le immagini Docker ufficiali di Jellyfin vanno bene.</p></details>
+    <details><summary>I sottotitoli non compaiono in Jellyfin</summary><p>Scribe scrive i file accanto al video e chiede a Jellyfin di aggiornare il titolo. Se la cartella è in sola lettura (Docker <code>:ro</code>, permessi del NAS), Scribe non può scriverli: dai a Jellyfin il permesso di scrittura sulla cartella dei video.</p></details>
+    <details><summary>Un nome è ancora sbagliato</summary><p>Apri <strong>Glossario</strong> sul titolo, aggiungi il nome giusto, salva e premi <strong>Rifai tutte le lingue</strong>.</p></details>
+    <details><summary>Lo stile non cambia nel lettore</summary><p>Installa File Transformation, riavvia Jellyfin e ricarica la pagina con Ctrl+Shift+R. Sulle app per TV e telefono lo stile si sceglie nelle impostazioni dell'app.</p></details>
+    <details><summary>La scheda video non viene trovata</summary><p>Scribe usa Vulkan, che arriva con i normali driver della scheda. In Docker passa la scheda come per la transcodifica hardware (<code>/dev/dri</code> per AMD e Intel; per NVIDIA il NVIDIA Container Toolkit con <code>NVIDIA_DRIVER_CAPABILITIES=all</code>), poi premi <strong>Prova il motore</strong>: ricontrolla e dice quale scheda usa. Le schede vecchie senza Vulkan 1.2 vanno col processore.</p></details>
+    <details><summary>Film con scene in un'altra lingua (Dune, per esempio)</summary><p>Whisper, se gli dici che il film è in inglese, scrive comunque una scena francese in francese, inventa frasi su una lingua che non conosce e a volte continua in quella lingua anche sull'inglese che segue. Scribe controlla ogni tratto scritto in un'altra lingua o sentito con poca sicurezza e chiede all'audio quale lingua è: se è quella del film lo riascolta e recupera i dialoghi, altrimenti scrive «[in francese]» o «[in un'altra lingua]». Provato su parlato vero in inglese, francese e alsaziano. Con whisper.cpp; le etichette si spengono in <strong>Sottotitoli</strong>.</p></details>
+    <details><summary>Rallenta il server?</summary><p>Whisper gira a bassa priorità e, mentre qualcuno guarda con transcodifica, usa metà dei processori per il pezzo successivo. Se i video scattano ancora, abbassa i processori in <strong>Motore</strong>.</p></details>
+    <details><summary>Il pulsante Sottotitoli non compare nella pagina dei titoli</summary><p>Serve il plugin File Transformation e <strong>Richieste → Pulsante Sottotitoli</strong> acceso; per gli utenti non amministratori, spuntali in <strong>Richieste</strong>. Ricarica la pagina con Ctrl+Shift+R. Le app per TV e telefono non lo mostrano: chiedi dalla pagina di Scribe.</p></details>
+  </div>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  <span class="l-en">Scribe is free software under the <a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/plugins/Scribe/LICENSE">MIT license</a>. It uses whisper.cpp and OpenAI's Whisper models (MIT), TVmaze and Wikipedia data (CC BY-SA). Not affiliated with Jellyfin or Netflix. Titles in the pictures are examples.</span>
+  <span class="l-it">Scribe è software libero con licenza <a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/plugins/Scribe/LICENSE">MIT</a>. Usa whisper.cpp e i modelli Whisper di OpenAI (MIT), dati di TVmaze e Wikipedia (CC BY-SA). Non è affiliato a Jellyfin o Netflix. I titoli nelle immagini sono esempi.</span>
+  <span><a href="https://github.com/Devengreys25/jellyfin-reef/tree/main/plugins/Scribe">GitHub</a> · <a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/plugins/Scribe/CHANGELOG.md"><span class="l-en">What's new</span><span class="l-it">Novità</span></a></span>
+</div></footer>
+
+<script>
+{
+  const root = document.documentElement;
+  const setLang = l => {
+    root.lang = l;
+    document.getElementById('b-en').setAttribute('aria-pressed', l === 'en');
+    document.getElementById('b-it').setAttribute('aria-pressed', l === 'it');
+    try { localStorage.setItem('scribe-lang', l); } catch (e) {}
+  };
+  let saved = null;
+  try { saved = localStorage.getItem('scribe-lang'); } catch (e) {}
+  setLang(saved || ((navigator.language || 'en').toLowerCase().startsWith('it') ? 'it' : 'en'));
+  document.getElementById('b-en').addEventListener('click', () => setLang('en'));
+  document.getElementById('b-it').addEventListener('click', () => setLang('it'));
+  document.querySelectorAll('[data-copy]').forEach(btn => btn.addEventListener('click', async () => {
+    const was = btn.innerHTML, code = document.getElementById(btn.dataset.copy);
+    try { await navigator.clipboard.writeText(code.textContent); btn.textContent = root.lang === 'it' ? 'Copiato' : 'Copied'; }
+    catch (e) { const r = document.createRange(); r.selectNodeContents(code); const s = getSelection(); s.removeAllRanges(); s.addRange(r); btn.textContent = root.lang === 'it' ? 'Selezionato' : 'Selected'; }
+    setTimeout(() => { btn.innerHTML = was; }, 1800);
+  }));
+}
+</script>
+</body>
+</html>

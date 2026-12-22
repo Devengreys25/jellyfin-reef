@@ -1,0 +1,24 @@
+# Changelog
+
+## 1.0.2
+
+- Echo ora si chiama Scribe. Si aggiorna come al solito dal Catalogo: impostazioni, cronologia, glossari, richieste in coda e motore scaricato restano. I sottotitoli già fatti (`.echo.srt`) vengono sostituiti dai nuovi (`.scribe.srt`) quando rifai quel titolo.
+  Echo is now called Scribe. Update from the Catalog as usual: settings, history, glossaries, waiting requests and the downloaded engine stay. Subtitles already made (`.echo.srt`) are replaced by the new ones (`.scribe.srt`) when you redo that title.
+
+## 1.0.1
+
+- Le icone dell'interfaccia di Jellyfin non si vedono più come caratteri strani («î€·»): la pagina modificata dichiara di essere UTF-8 come prima cosa, così il browser non sbaglia codifica.
+  Jellyfin's interface icons no longer show as odd characters ("î€·"): the changed page declares UTF-8 first thing, so the browser doesn't guess the wrong encoding.
+
+## 1.0.0
+
+- Prima versione di Scribe: sottotitoli con Whisper, scritti con le regole dei sottotitolatori professionisti, glossario dei nomi cercato da solo (Jellyfin, TVmaze, Wikipedia, TMDB), traduzione nelle lingue europee (modello linguistico, DeepL, LibreTranslate), stili a video (Netflix, Cinema, Grande, Alto contrasto, personalizzato).
+  First Scribe release: subtitles with Whisper, written by professional subtitling rules, a glossary of names found by itself (Jellyfin, TVmaze, Wikipedia, TMDB), translation into European languages (language model, DeepL, LibreTranslate), on-screen looks (Netflix, Cinema, Large, High contrast, custom).
+- Solo su richiesta: niente lavoro pianificato. Si chiede dalla pagina di Scribe o con il pulsante Sottotitoli nella pagina del titolo, scegliendo ogni volta le lingue; si sceglie quali utenti possono chiedere. Le richieste sopravvivono ai riavvii.
+  Only on request: nothing runs on a schedule. Ask from Scribe's page or with the Subtitles button on the title page, choosing the languages each time; choose which users may ask. Requests survive restarts.
+- Veloce dove si può: traduce i sottotitoli già presenti nella lingua parlata invece di riascoltare, legge l'audio una volta e lo taglia nelle pause, salta sigle e titoli di coda noti, usa da solo la scheda video (Vulkan: NVIDIA, AMD, Intel), due pezzi alla volta sui processori grandi, inglese in un solo ascolto, riprende da dove si era fermato, lascia processori a chi guarda.
+  Fast where it can be: translates subtitles already present in the spoken language instead of listening again, reads the audio once and cuts it in pauses, skips known intros and credits, uses the graphics card by itself (Vulkan: NVIDIA, AMD, Intel), two pieces at once on big processors, English in a single pass, resumes where it stopped, leaves processors to people watching.
+- Consiglio per il tuo server: Scribe guarda processore, memoria e scheda video e propone le impostazioni, applicabili con un clic.
+  Advice for your server: Scribe looks at the processor, memory and graphics card and suggests the settings, applied with one click.
+- Scene in altre lingue: segnalate con «[in francese]» o «[in un'altra lingua]»; i dialoghi che Whisper scrive nella lingua sbagliata dopo una scena così vengono riascoltati e recuperati.
+  Scenes in other languages: marked "[in French]" or "[in another language]"; dialogue Whisper writes in the wrong language after such a scene is heard again and recovered.

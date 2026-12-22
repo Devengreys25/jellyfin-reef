@@ -1,7 +1,7 @@
 name: Engine test
 
-# Listens to a real recording with the published engine and exactly the options Echo passes for each speed,
-# so a change in Echo's whisper.cpp options is proven before it ships. No build: it uses the engine release.
+# Listens to a real recording with the published engine and exactly the options Scribe passes for each speed,
+# so a change in Scribe's whisper.cpp options is proven before it ships. No build: it uses the engine release.
 concurrency:
   group: engine-test
   cancel-in-progress: true
@@ -11,11 +11,11 @@ on:
     branches: [ main ]
     paths:
       - '.github/workflows/engine-test.yml'
-      - '.github/scripts/echo-mixed.sh'
-      - 'plugins/Echo/Jellyfin.Plugin.Echo/Engines/WhisperCppEngine.cs'
-      - 'plugins/Echo/Jellyfin.Plugin.Echo/Engines/LanguageCheck.cs'
-      - 'plugins/Echo/Jellyfin.Plugin.Echo/Text/**'
-      - 'plugins/Echo/tests/**'
+      - '.github/scripts/scribe-mixed.sh'
+      - 'plugins/Scribe/Jellyfin.Plugin.Scribe/Engines/WhisperCppEngine.cs'
+      - 'plugins/Scribe/Jellyfin.Plugin.Scribe/Engines/LanguageCheck.cs'
+      - 'plugins/Scribe/Jellyfin.Plugin.Scribe/Text/**'
+      - 'plugins/Scribe/tests/**'
   workflow_dispatch:
 
 jobs:
@@ -40,7 +40,7 @@ jobs:
           curl -sSfL -o tiny.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.bin
           curl -sSfL -o vad.bin https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin
           curl -sSfL -o jfk.wav https://raw.githubusercontent.com/ggml-org/whisper.cpp/master/samples/jfk.wav
-      - name: Every speed, like Echo
+      - name: Every speed, like Scribe
         shell: bash
         working-directory: e
         run: |
@@ -59,7 +59,7 @@ jobs:
           $B -m tiny.bin -f jfk.wav -l en -t 2 -oj -of out-tr -ml 1 -sow -np -tr -bs 3 -bo 3 -tpi 0.4 -mc 64 -ng 2> err-tr.txt || { cat err-tr.txt; exit 1; }
           grep -qi "country" out-tr.json
 
-  # Echo's own code (engine, language check, cutting, labels) on English with French, reversed speech and
+  # Scribe's own code (engine, language check, cutting, labels) on English with French, reversed speech and
   # Alsatian in between: the French scene must be marked and the English after it must come back as English.
   probe:
     runs-on: ubuntu-22.04
@@ -70,6 +70,6 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - name: Engine, model and mixed recording
-        run: .github/scripts/echo-mixed.sh
-      - name: Run Echo's listening code
-        run: dotnet run --project plugins/Echo/tests/EchoProbe -c Release -- "$PWD/e"
+        run: .github/scripts/scribe-mixed.sh
+      - name: Run Scribe's listening code
+        run: dotnet run --project plugins/Scribe/tests/ScribeProbe -c Release -- "$PWD/e"
