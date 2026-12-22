@@ -1,11 +1,12 @@
 name: Engine
 
-# Builds whisper.cpp (the speech engine Echo downloads) for Linux x64, Linux ARM64 and Windows x64,
-# and publishes it as the release "engine-whispercpp-<version>". Runs when engine/whispercpp.version changes.
+# Builds whisper.cpp (the speech engine Echo downloads) for Linux x64, Linux ARM64 and Windows x64, each also
+# with Vulkan for graphics cards (NVIDIA, AMD, Intel) where it makes sense, tests every build on real speech,
+# and publishes it as the release "engine-whispercpp-<version>". Runs when the version or this file changes.
 on:
   push:
     branches: [ main ]
-    paths: [ 'engine/whispercpp.version' ]
+    paths: [ 'engine/whispercpp.version', '.github/workflows/engine.yml' ]
   workflow_dispatch:
 
 permissions:
@@ -26,9 +27,25 @@ jobs:
           - os: windows-latest
             name: windows-x64
             flags: -DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+          - os: ubuntu-22.04
+            name: linux-x64-vulkan
+            vulkan: true
+            flags: -DGGML_VULKAN=ON -DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON
+          - os: windows-latest
+            name: windows-x64-vulkan
+            vulkan: true
+            flags: -DGGML_VULKAN=ON -DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      - name: Vulkan SDK
+        if: matrix.vulkan
+        uses: jakoch/install-vulkan-sdk-action@v1
+        with:
+          vulkan_version: latest
+          install_runtime: true
+          cache: true
+          stripdown: true
       - name: Version
         shell: bash
         run: echo "V=$(tr -d '[:space:]' < engine/whispercpp.version)" >> "$GITHUB_ENV"
@@ -41,7 +58,6 @@ jobs:
           cmake -S src -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF -DGGML_OPENMP=OFF \
             -DWHISPER_BUILD_TESTS=OFF -DWHISPER_SDL2=OFF -DCMAKE_EXE_LINKER_FLAGS="-static-libstdc++ -static-libgcc" ${{ matrix.flags }}
           cmake --build build --config Release -j 4 --target whisper-cli
-          ./build/bin/whisper-cli --help > /dev/null
           ldd build/bin/whisper-cli || true
           mkdir pkg && cp build/bin/whisper-cli pkg/ && cp src/LICENSE pkg/LICENSE-whisper.cpp
           tar -C pkg -czf whisper-cli-${{ matrix.name }}.tar.gz .
@@ -51,7 +67,6 @@ jobs:
         run: |
           cmake -S src -B build -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF -DGGML_OPENMP=OFF -DWHISPER_BUILD_TESTS=OFF -DWHISPER_SDL2=OFF ${{ matrix.flags }}
           cmake --build build --config Release -j 4 --target whisper-cli
-          ./build/bin/Release/whisper-cli.exe --help > /dev/null
           mkdir pkg && cp build/bin/Release/*.exe pkg/ && (cp build/bin/Release/*.dll pkg/ 2>/dev/null || true) && cp src/LICENSE pkg/LICENSE-whisper.cpp
           cd pkg && 7z a ../whisper-cli-${{ matrix.name }}.zip .
       - uses: actions/upload-artifact@v4
@@ -59,8 +74,55 @@ jobs:
           name: ${{ matrix.name }}
           path: whisper-cli-${{ matrix.name }}.*
 
-  release:
+  # Every build listens to a real recording with the options Echo uses, and must hear the words.
+  # The Vulkan builds run on Mesa's software Vulkan (Linux) to prove the graphics path works.
+  test:
     needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-22.04, name: linux-x64 }
+          - { os: ubuntu-22.04-arm, name: linux-arm64 }
+          - { os: windows-latest, name: windows-x64 }
+          - { os: ubuntu-22.04, name: linux-x64-vulkan }
+          - { os: windows-latest, name: windows-x64-vulkan }
+    # A Windows machine without a graphics driver may have no Vulkan at all: Echo then uses the processor build.
+    continue-on-error: ${{ matrix.name == 'windows-x64-vulkan' }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+      - name: Software Vulkan
+        if: matrix.name == 'linux-x64-vulkan'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq mesa-vulkan-drivers libvulkan1 vulkan-tools && vulkaninfo --summary | head -30
+      - name: Unpack, model and recording
+        shell: bash
+        run: |
+          mkdir e && cd e
+          if [[ "${{ matrix.name }}" == windows* ]]; then 7z x -bso0 ../whisper-cli-${{ matrix.name }}.zip; else tar xzf ../whisper-cli-${{ matrix.name }}.tar.gz; fi
+          curl -sSfL -o tiny.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.bin
+          curl -sSfL -o vad.bin https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin
+          curl -sSfL -o jfk.wav https://raw.githubusercontent.com/ggml-org/whisper.cpp/master/samples/jfk.wav
+          ls -la
+      - name: Listen like Echo does
+        shell: bash
+        working-directory: e
+        run: |
+          B=./whisper-cli; [[ "${{ matrix.name }}" == windows* ]] && B=./whisper-cli.exe
+          set +e
+          $B -m tiny.bin -f jfk.wav -l auto -t 2 -oj -of out -ml 1 -sow -np -pp -bs 2 -bo 2 --prompt "Kennedy, America" --vad -vm vad.bin 2> err.txt
+          code=$?
+          set -e
+          echo "exit $code"; echo "--- stderr"; cat err.txt; echo "--- json"; head -c 1500 out.json; echo
+          test $code -eq 0
+          grep -qi "country" out.json
+          echo "--- logs (device)"
+          $B -m tiny.bin -f jfk.wav -l en -t 2 -of logs 2>&1 | grep -iE "vulkan|gpu|backend|device|cpu" | head -20 || true
+
+  release:
+    needs: [ build, test ]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -78,6 +140,6 @@ jobs:
           target_commitish: ${{ github.sha }}
           make_latest: false
           body: |
-            whisper.cpp ${{ env.V }} (MIT) built for Echo: Linux x64 (AVX2), Linux ARM64, Windows x64. Echo downloads it by itself; nothing to do here.
+            whisper.cpp ${{ env.V }} (MIT) built for Echo: Linux x64 (AVX2), Linux ARM64, Windows x64, and Vulkan builds for graphics cards on Linux x64 and Windows x64. Echo downloads it by itself; nothing to do here.
           files: dist/*
           fail_on_unmatched_files: true
