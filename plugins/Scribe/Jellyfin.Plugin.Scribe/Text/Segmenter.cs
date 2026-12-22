@@ -210,9 +210,12 @@ public static class Segmenter
             var wanted = c.Start + needed + rules.MinGap;
             if (next.Start < wanted)
             {
-                var shift = Math.Min(wanted, next.End - rules.MinDuration);
+                // The second one moves later as a whole, as far as the one after it allows.
+                var room = i + 2 < cues.Count ? cues[i + 2].Start - rules.MinGap : double.MaxValue;
+                var shift = Math.Min(wanted, room - rules.MinDuration);
                 if (shift > next.Start)
                 {
+                    next.End = Math.Min(Math.Max(next.End, shift + Math.Max(rules.MinDuration, next.End - next.Start)), room);
                     next.Start = shift;
                 }
             }

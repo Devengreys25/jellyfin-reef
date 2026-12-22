@@ -66,9 +66,16 @@ public static class LanguageCheck
                 }
 
                 ct.ThrowIfCancellationRequested();
+
+                // Listen to at least as long as the words take to say, up to the next word heard: the times Whisper
+                // gives to invented text can be squeezed into a fraction of a second.
+                var inBlock = words.Where(w => w.Start >= from - 0.01 && w.Start <= to + 0.01).ToList();
+                var said = inBlock.Sum(w => WordTiming.Usual(w.Text)) * 0.8;
+                var nextWord = words.Where(w => w.Start > to + 0.01).Select(w => w.Start).DefaultIfEmpty(wav.Seconds).First();
+                var hearTo = to - from >= said ? to : Math.Max(to, Math.Min(from + said, nextWord - 0.05));
                 var offset = Math.Max(0, from - 0.3);
                 var slice = Path.Combine(work, "check.wav");
-                WavAudio.WriteSlice(audio, wav, offset, Math.Min(wav.Seconds, to + 0.3), slice);
+                WavAudio.WriteSlice(audio, wav, offset, Math.Min(wav.Seconds, hearTo + 0.3), slice);
                 // A stuck engine must not hold the whole job: each question gets a few minutes at most.
                 using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
                 limit.CancelAfter(TimeSpan.FromMinutes(4));
@@ -100,11 +107,11 @@ public static class LanguageCheck
                         var label = p >= 0.8 && heard != spoken ? heard : string.Empty;
                         if (foreign.Count > 0 && foreign[^1].Language == label && from - foreign[^1].End < 3)
                         {
-                            foreign[^1] = foreign[^1] with { End = to };
+                            foreign[^1] = foreign[^1] with { End = hearTo };
                         }
                         else
                         {
-                            foreign.Add(new ForeignStretch(from, to, label));
+                            foreign.Add(new ForeignStretch(from, hearTo, label));
                         }
                     }
                 }
@@ -239,7 +246,8 @@ public static class LanguageCheck
             }
         }
 
-        return merged.Where(s => s.End - s.Start >= 1.2).ToList();
+        // Whisper's times for invented text can be squeezed into a blink: a stretch with several words counts anyway.
+        return merged.Where(s => s.End - s.Start >= 1.2 || words.Count(w => w.Start >= s.Start - 0.01 && w.Start <= s.End + 0.01) >= 4).ToList();
     }
 
     private static List<List<Word>> Sentences(IReadOnlyList<Word> words)
