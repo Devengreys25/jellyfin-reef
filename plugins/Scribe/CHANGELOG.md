@@ -4,8 +4,6 @@
 
 - **Parole con una lettera sbagliata corrette da sole.** Quando Whisper non è sicuro di una parola che nessun dialogo usa, Scribe la sostituisce con la parola comune a una lettera di distanza: «vileno» diventa «veleno», «losingata» «lusingata», «sfruttirli» «sfruttarli». Usa un elenco delle parole dei sottotitoli di film e serie (OpenSubtitles, tramite FrequencyWords, CC BY-SA 4.0), scaricato una volta per lingua: niente account, niente servizi. Non tocca mai nomi, parole con la maiuscola, finali di parola né le parole di cui Whisper è sicuro.
   **Words with one wrong letter fixed by themselves**, using a list of the words of film and TV subtitles (OpenSubtitles via FrequencyWords, CC BY-SA 4.0), downloaded once per language. Names, capitalised words, word endings and words Whisper is sure of are never touched.
-- **Voci a volume uniforme.** Con «Ascolta solo i dialoghi», le battute dette piano vengono alzate e le urla abbassate prima di ascoltare; il fruscio tra una battuta e l'altra non viene alzato.
-  **Even voices.** With "Listen to the dialogue only", quiet lines are brought up and shouts down before listening; the hiss between lines isn't raised.
 
 ## 1.0.7
 
