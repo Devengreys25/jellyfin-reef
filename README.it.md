@@ -2,9 +2,11 @@
 
 ![Reef](docs/img/social.png)
 
+[![Jellyfin 12](https://img.shields.io/badge/Jellyfin-12.x-AA5CC3)](https://jellyfin.org) [![CI](https://github.com/Devengreys25/jellyfin-reef/actions/workflows/ci.yml/badge.svg)](https://github.com/Devengreys25/jellyfin-reef/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-00A4DC)](LICENSE) [![Website](https://img.shields.io/badge/guides-website-f2b84b)](https://devengreys25.github.io/jellyfin-reef/)
+
 *[Read in English](README.md)* · **[Sito con le guide](https://devengreys25.github.io/jellyfin-reef/)**
 
-Jellyfin è una medusa, e Reef è la barriera corallina dove vive con i suoi amici: cinque plugin per **Jellyfin 12**, da un solo indirizzo.
+**Un piccolo ecosistema per Jellyfin.** Jellyfin è una medusa, e Reef è la barriera corallina dove vive con i suoi amici: cinque plugin per **Jellyfin 12**, da un solo indirizzo.
 
 | Plugin | Cosa fa | Guida |
 |---|---|---|
@@ -27,11 +29,12 @@ Gli aggiornamenti poi compaiono in Jellyfin come quelli di qualsiasi altro plugi
 **Arrivi dagli indirizzi di prima?** Prima ogni plugin aveva il suo repository. Impostazioni e dati restano come
 sono. Aggiungi l'indirizzo qui sopra e togli i vecchi, così il Catalogo non mostra i plugin due volte.
 
-## Meglio insieme
+## Come collaborano
 
-- **Series Radar → What's Next:** «Le tue serie» nell'email, con nuovi episodi e stagioni in arrivo.
-- **Popcorn Match → What's Next:** gli swipe contano come gusti per i consigli.
-- **Series Radar → Sonarr / Jellyseerr:** un clic richiede gli episodi che ti mancano.
+Ogni plugin funziona da solo. Due di loro, installati insieme a What's Next, gli passano anche quello che sanno:
+
+- **Series Radar → What's Next:** l'email ha la sezione «Le tue serie», con nuovi episodi e stagioni in arrivo delle serie che ogni utente guarda.
+- **Popcorn Match → What's Next:** gli swipe di ogni utente diventano gusti per i consigli (un like come un titolo piaciuto, un no come uno che non vuoi). Gli swipe degli ospiti non vengono mai tenuti.
 
 ## Per sviluppatori
 
@@ -41,4 +44,9 @@ sono. Aggiungi l'indirizzo qui sopra e togli i vecchi, così il Catalogo non mos
 - `scripts/release.py` e `scripts/check_page.py`: pacchetti, catalogo e controllo delle pagine delle impostazioni.
 - `docs/`: il sito (GitHub Pages, ramo `main`, cartella `/docs`).
 
-Come pubblicare una versione: [RELEASING.md](RELEASING.md). Licenza: [MIT](LICENSE).
+Come pubblicare una versione: [RELEASING.md](RELEASING.md). Come aiutare: [CONTRIBUTING.md](CONTRIBUTING.md). Sicurezza: [SECURITY.md](SECURITY.md).
+
+## Licenza
+
+Reef è [MIT](LICENSE); What's Next è [GPL-3.0](plugins/WhatsNext/LICENSE). Non affiliato a Jellyfin.
+L'icona di Jellyfin nelle immagini è © Jellyfin contributors, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), presa da [jellyfin-ux](https://github.com/jellyfin/jellyfin-ux) e usata senza modifiche per indicare Jellyfin.

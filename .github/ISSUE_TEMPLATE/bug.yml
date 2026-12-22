@@ -1,0 +1,47 @@
+name: Something doesn't work / Qualcosa non funziona
+description: A plugin fails, shows an error or behaves oddly. / Un plugin si blocca, dà un errore o si comporta in modo strano.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for writing. Check the **Problems** section of the plugin's guide first: many answers are there.
+        Grazie della segnalazione. Prima guarda la sezione **Problemi** della guida del plugin: molte risposte sono lì.
+        https://devengreys25.github.io/jellyfin-reef/
+  - type: dropdown
+    id: plugin
+    attributes:
+      label: Plugin
+      options: [Health Check, Series Radar, What's Next, Popcorn Match, Scribe, "Catalog or install / Catalogo o installazione"]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Plugin version / Versione del plugin
+      description: Dashboard → Plugins / Pannello di controllo → Plugin
+      placeholder: "1.0.3"
+    validations:
+      required: true
+  - type: input
+    id: jellyfin
+    attributes:
+      label: Jellyfin version and how it runs / Versione di Jellyfin e come gira
+      placeholder: "12.0.1, Docker on Linux / 12.0.1, pacchetto Debian"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened / Cosa è successo
+      description: What you did, what you expected, what you got. Screenshots help. / Cosa hai fatto, cosa ti aspettavi, cosa è successo. Le schermate aiutano.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: |
+        The lines with the plugin's name from Jellyfin's log (Dashboard → Logs, or `journalctl -u jellyfin`). Remove passwords, keys and email addresses.
+        Le righe con il nome del plugin dal log di Jellyfin (Pannello di controllo → Log, oppure `journalctl -u jellyfin`). Togli password, chiavi e indirizzi email.
+      render: text

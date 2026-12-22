@@ -1,0 +1,18 @@
+name: An idea / Un'idea
+description: Something a plugin could do, or a new plugin for the reef. / Qualcosa che un plugin potrebbe fare, o un nuovo plugin per la barriera.
+labels: [idea]
+body:
+  - type: dropdown
+    id: plugin
+    attributes:
+      label: Plugin
+      options: [Health Check, Series Radar, What's Next, Popcorn Match, Scribe, "A new one / Uno nuovo", "The website / Il sito"]
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea / L'idea
+      description: What you would like and why it helps you. / Cosa vorresti e perché ti aiuta.
+    validations:
+      required: true

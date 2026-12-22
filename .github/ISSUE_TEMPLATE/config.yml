@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Guides and common problems / Guide e problemi comuni
+    url: https://devengreys25.github.io/jellyfin-reef/
+    about: Install steps, every setting and the usual fixes. / Installazione, ogni impostazione e le soluzioni più comuni.
+  - name: Security problem / Problema di sicurezza
+    url: https://github.com/Devengreys25/jellyfin-reef/security/advisories/new
+    about: Report it privately, not in a public issue. / Segnalalo in privato, non in una segnalazione pubblica.

@@ -2,9 +2,11 @@
 
 ![Reef](docs/img/social.png)
 
+[![Jellyfin 12](https://img.shields.io/badge/Jellyfin-12.x-AA5CC3)](https://jellyfin.org) [![CI](https://github.com/Devengreys25/jellyfin-reef/actions/workflows/ci.yml/badge.svg)](https://github.com/Devengreys25/jellyfin-reef/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-00A4DC)](LICENSE) [![Website](https://img.shields.io/badge/guides-website-f2b84b)](https://devengreys25.github.io/jellyfin-reef/)
+
 *[Leggi in italiano](README.it.md)* · **[Website with guides](https://devengreys25.github.io/jellyfin-reef/)**
 
-Jellyfin is a jellyfish, and Reef is where it lives with its friends: five plugins for **Jellyfin 12**, from one address.
+**A little ecosystem for Jellyfin.** Jellyfin is a jellyfish, and Reef is the coral reef where it lives with its friends: five plugins for **Jellyfin 12**, from one address.
 
 | Plugin | What it does | Guide |
 |---|---|---|
@@ -27,11 +29,12 @@ Updates then show up in Jellyfin like those of any other plugin.
 **Coming from the old addresses?** Each plugin used to have its own repository. Your settings and data stay as they
 are. Add the address above and remove the old ones, so the Catalog doesn't show the plugins twice.
 
-## Better together
+## Working together
 
-- **Series Radar → What's Next:** "Your series" in the email, with new episodes and coming seasons.
-- **Popcorn Match → What's Next:** swipes count as taste for the picks.
-- **Series Radar → Sonarr / Jellyseerr:** one click requests the episodes you're missing.
+Every plugin works on its own. Two of them, installed together with What's Next, also pass it what they know:
+
+- **Series Radar → What's Next:** the email gets a "Your series" section, with new episodes and coming seasons of the series each user watches.
+- **Popcorn Match → What's Next:** each user's swipes become taste for the picks (a like as a title enjoyed, a no as one not wanted). Guests' swipes are never kept.
 
 ## For developers
 
@@ -41,4 +44,9 @@ are. Add the address above and remove the old ones, so the Catalog doesn't show 
 - `scripts/release.py` and `scripts/check_page.py`: packaging, catalog and settings-page checks.
 - `docs/`: the website (GitHub Pages, `main` branch, `/docs` folder).
 
-How to publish a version: [RELEASING.md](RELEASING.md). Licence: [MIT](LICENSE).
+How to publish a version: [RELEASING.md](RELEASING.md). How to help: [CONTRIBUTING.md](CONTRIBUTING.md). Security: [SECURITY.md](SECURITY.md).
+
+## Licence
+
+Reef is [MIT](LICENSE); What's Next is [GPL-3.0](plugins/WhatsNext/LICENSE). Not affiliated with Jellyfin.
+The Jellyfin icon in the pictures is © Jellyfin contributors, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), from [jellyfin-ux](https://github.com/jellyfin/jellyfin-ux), used unchanged to stand for Jellyfin.

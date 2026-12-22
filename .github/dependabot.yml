@@ -1,0 +1,25 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: nuget
+    directories:
+      - /plugins/*/Jellyfin.Plugin.*
+      - /plugins/*/tests/*
+      - /plugins/*/tools/*
+    schedule:
+      interval: monthly
+    ignore:
+      # The Jellyfin packages follow the server version the plugins are built for; they change by hand.
+      - dependency-name: "Jellyfin.*"
+      # .NET packages follow the runtime Jellyfin ships with.
+      - dependency-name: "Microsoft.*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      nuget:
+        patterns: ["*"]

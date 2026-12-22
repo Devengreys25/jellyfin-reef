@@ -11,6 +11,7 @@
    | Series Radar | `seriesradar-v1.0.7` |
    | What's Next | `whatsnext-v2.6.1.0` |
    | Popcorn Match | `popcorn-match-v1.0.15` |
+   | Scribe | `scribe-v1.0.4` |
 
    Then press **Publish release**. / *Poi premi **Publish release**.*
 3. The **Release** workflow builds that plugin, attaches the zip to the release and adds the version to
