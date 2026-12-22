@@ -266,7 +266,7 @@ public sealed class Pipeline
                 entry.AudioSeconds = item.RunTimeTicks is long ticks && ticks > 0 ? ticks / 10_000_000.0 : source[^1].End;
             }
 
-            if (targets.Contains(audioLang))
+            if (audioLang is not null && targets.Contains(audioLang))
             {
                 Write(item, outDir, audioLang, source, c, dossier.Glossary.Title);
                 entry.Languages.Add(audioLang);
