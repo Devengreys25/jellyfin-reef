@@ -565,6 +565,12 @@ public sealed class Pipeline
                         // The last words of the piece before (when it is already heard) keep spelling and style.
                         var before = index > 0 ? heard[index - 1] : null;
                         var tail = before is null ? string.Empty : string.Join(' ', before.Skip(Math.Max(0, before.Count - 25)).Select(w => w.Text));
+
+                        // Text without punctuation or in invented words would teach the next piece the same bad habit.
+                        if (tail.IndexOfAny(['.', '?', '!']) < 0 || (!string.IsNullOrEmpty(detected) && TextLanguage.LooksForeign(tail, detected)))
+                        {
+                            tail = string.Empty;
+                        }
                         var perWorker = workers > 1 ? Math.Min(8, (Environment.ProcessorCount - 2) / 2) : 0;
                         var use = engine is WhisperCppEngine cpuEngine && !gpu
                             ? (Busy(c) ? cpuEngine.WithThreads(Math.Max(1, (perWorker > 0 ? perWorker : cpuEngine.Threads) / 2)) : perWorker > 0 ? cpuEngine.WithThreads(perWorker) : cpuEngine)

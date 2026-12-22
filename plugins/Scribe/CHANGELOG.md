@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.5
+
+- I nomi capiti male si correggono molto più spesso: anche senza apostrofi o trattini («Muadib» diventa «Muad'Dib», «benegesserit» «Bene Gesserit») e quando cambiano le vocali, come succede con il doppiaggio («Fade Rotha» diventa «Feyd-Rautha», «Garniallek» «Gurney Halleck»). Un nome non si mangia più le parole vicine («i Fremen» resta così).
+  Misheard names are fixed far more often: also without apostrophes or hyphens ("Muadib" becomes "Muad'Dib") and when the vowels change, as happens with dubbing ("Fade Rotha" becomes "Feyd-Rautha"). A name no longer swallows the words next to it.
+- Dopo una scena in un'altra lingua, il pezzo di film successivo non eredita più il modo sbagliato di scrivere (frasi senza punteggiatura, maiuscole a metà frase).
+  After a scene in another language, the next part of the film no longer inherits the wrong way of writing (sentences without punctuation, capitals mid-sentence).
+
 ## 1.0.4
 
 - I sottotitoli non restano più sullo schermo per minuti: quando Whisper allunga una parola sopra la musica o il silenzio (succedeva soprattutto nelle scene senza dialoghi), Scribe le ridà la sua durata normale, dal lato giusto. Niente più frasi spezzate in una parola lampo e il resto dopo, né sottotitoli che si sovrappongono.

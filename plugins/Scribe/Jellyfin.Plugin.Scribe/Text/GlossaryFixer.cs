@@ -22,7 +22,7 @@ public static class GlossaryFixer
             .Select(t => t.Trim())
             .Where(t => t.Length >= 4)
             .Distinct(StringComparer.OrdinalIgnoreCase)
-            .Select(t => (Term: t, Key: Hallucinations.Key(t), Parts: t.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length))
+            .Select(t => (Term: t, Key: Hallucinations.Key(t), Parts: Parts(t)))
             .Where(t => t.Key.Length >= 4 && t.Parts <= 3)
             .ToList();
         var outWords = new List<Word>();
@@ -45,10 +45,20 @@ public static class GlossaryFixer
                     continue;
                 }
 
+                // Never across the end of a sentence or a pause in it: "fate qui. Un" is not a name.
+                if (span.Take(n - 1).Any(x => x.Text.TrimEnd('"', '»', '”', ')').LastOrDefault() is '.' or '!' or '?' or '…' or ',' or ';' or ':'))
+                {
+                    continue;
+                }
+
                 var capital = span.Any(x => x.Text.TrimStart('"', '«', '“', '(', '¿', '¡').FirstOrDefault() is var c && char.IsUpper(c));
+                var heardParts = Parts(raw);
                 var best = list
-                    .Where(t => Math.Abs(t.Key.Length - key.Length) <= Math.Max(2, t.Key.Length / 4))
-                    .Select(t => (t.Term, t.Key, Score: Math.Max(Similarity(t.Key, key), Similarity(Sound(t.Key), Sound(key)) - 0.05)))
+                    // As many words as the term, or one fewer when two were heard as one ("benegesserit"): an extra
+                    // word around a name ("i Fremen", "Harkonnen è") is never part of it.
+                    .Where(t => heardParts <= t.Parts && heardParts >= t.Parts - 1)
+                    .Where(t => Math.Abs(t.Key.Replace(" ", string.Empty, StringComparison.Ordinal).Length - key.Replace(" ", string.Empty, StringComparison.Ordinal).Length) <= Math.Max(3, t.Key.Length / 3))
+                    .Select(t => (t.Term, t.Key, Score: Score(t.Key, key, char.IsUpper(span[0].Text.TrimStart('"', '«', '“', '(', '¿', '¡').FirstOrDefault()))))
                     .OrderByDescending(t => t.Score)
                     .FirstOrDefault();
                 if (best.Term is null || best.Key == key)
@@ -80,6 +90,55 @@ public static class GlossaryFixer
         }
 
         return outWords;
+    }
+
+    /// <summary>
+    /// How close a heard word is to a glossary term: as written, as it sounds, without the spaces and apostrophes
+    /// ("Muadib" and "Muad'Dib"), and, for names, by their consonants alone, since the vowels are what a dub or an
+    /// accent changes most ("Fade Rotha" and "Feyd-Rautha", "Femmering" and "Fenring").
+    /// </summary>
+    /// <param name="term">The term's key.</param>
+    /// <param name="heard">The heard key.</param>
+    /// <param name="capital">Whether the heard words start with a capital letter.</param>
+    /// <returns>The score, 0 to 1.</returns>
+    public static double Score(string term, string heard, bool capital)
+    {
+        var a = term.Replace(" ", string.Empty, StringComparison.Ordinal);
+        var b = heard.Replace(" ", string.Empty, StringComparison.Ordinal);
+        var score = Math.Max(Similarity(term, heard), Math.Max(Similarity(Sound(term), Sound(heard)) - 0.05, Similarity(Sound(a), Sound(b)) - 0.05));
+        if (capital)
+        {
+            var ca = Consonants(a);
+            var cb = Consonants(b);
+            if (ca.Length >= 4 && cb.Length >= 4)
+            {
+                score = Math.Max(score, Similarity(ca, cb) - 0.1);
+            }
+        }
+
+        return score;
+    }
+
+    private static int Parts(string text) => text.Split([' ', '-'], StringSplitOptions.RemoveEmptyEntries).Length;
+
+    private static string Consonants(string key)
+    {
+        var sb = new System.Text.StringBuilder();
+        foreach (var ch in Sound(key))
+        {
+            if ("aeiouyhw".Contains(ch, StringComparison.Ordinal) || !char.IsLetter(ch))
+            {
+                continue;
+            }
+
+            var c = ch is 'g' or 'k' or 'q' ? 'c' : ch is 'b' ? 'p' : ch is 'd' ? 't' : ch is 'v' ? 'f' : ch is 'z' ? 's' : ch;
+            if (sb.Length == 0 || sb[^1] != c)
+            {
+                sb.Append(c);
+            }
+        }
+
+        return sb.ToString();
     }
 
     /// <summary>1 for identical strings, 0 for completely different ones (Levenshtein).</summary>

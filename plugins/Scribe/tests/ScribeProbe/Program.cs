@@ -64,6 +64,13 @@ var loopOk = string.Join(' ', loop.Select(w => w.Text)) == "he asks why so late 
 var nonsenseOk = TextLanguage.LooksForeign("Zahal kaibe, rukala ikara dhikara maaika", "it") && !TextLanguage.LooksForeign("Tua strada porta alla guerra.", "it") && !TextLanguage.LooksForeign("Paul e Chani vanno avanti insieme", "it");
 Console.WriteLine($"loops removed: {loopOk}, invented words found: {nonsenseOk}");
 
-ok = ok && gapOk && loopOk && nonsenseOk;
+// Names: misheard ones fixed, the words around them left alone.
+var terms = new[] { "Muad'Dib", "Feyd-Rautha", "Fremen", "Bene Gesserit", "Harkonnen" };
+var said = "Muadib guida i Fremen , Fade Rotha Harkonnen è una benegesserit ? fate qui . Un uomo".Split(' ').Select((w, i) => new Word(i, i + 0.5, w)).ToList();
+var named = string.Join(' ', GlossaryFixer.Fix(said, terms, out _).Select(w => w.Text));
+Console.WriteLine("names: " + named);
+var namesOk = named == "Muad'Dib guida i Fremen , Feyd-Rautha Harkonnen è una Bene Gesserit ? fate qui . Un uomo";
+
+ok = ok && gapOk && loopOk && nonsenseOk && namesOk;
 Console.WriteLine(ok ? "PROBE OK" : "PROBE FAILED");
 return ok ? 0 : 1;
