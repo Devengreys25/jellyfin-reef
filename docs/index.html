@@ -169,12 +169,12 @@ footer a{color:#e6ebf2}
   </div>
   <div class="reefbox">
 <svg class="reef" viewBox="0 0 640 600" role="group" aria-labelledby="reefT">
-<title id="reefT">A coral reef: Jellyfin floats above, and the five plugins live on its corals.</title>
+<title id="reefT">A coral reef: Jellyfin shines above, and the five plugins live on its corals, linked to it.</title>
 <defs>
 <radialGradient id="rg-water" cx="50%" cy="18%" r="80%"><stop offset="0" stop-color="#1f3046"/><stop offset=".6" stop-color="#151d29"/><stop offset="1" stop-color="#111419"/></radialGradient>
 <linearGradient id="rg-ray" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe0ff" stop-opacity=".09"/><stop offset="1" stop-color="#cfe0ff" stop-opacity="0"/></linearGradient>
 <radialGradient id="rg-fade" cx="50%" cy="55%" r="55%"><stop offset=".6" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient><mask id="rg-soft"><rect width="640" height="600" fill="url(#rg-fade)"/></mask><clipPath id="rg-tile"><rect width="88" height="88" rx="20"/></clipPath>
-</defs>
+<linearGradient id="jf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#AA5CC3"/><stop offset="1" stop-color="#00A4DC"/></linearGradient></defs>
 <g mask="url(#rg-soft)">
 <rect width="640" height="600" fill="url(#rg-water)"/>
 <path class="ray" d="M170 0 L220 0 L310 460 L190 460Z" fill="url(#rg-ray)"/>
@@ -182,16 +182,7 @@ footer a{color:#e6ebf2}
 <path class="ray" d="M440 0 L480 0 L570 460 L460 460Z" fill="url(#rg-ray)"/>
 <path class="ray" d="M520 0 L580 0 L670 460 L540 460Z" fill="url(#rg-ray)"/>
 </g>
-<g class="jelly"><g transform="translate(320 52)">
-<path class="tent t0" d="M-26 44 q8 22 0 44 q-8 22 0 44 q6 16 0 30" fill="none" stroke="#c9b7ff" stroke-opacity=".75" stroke-width="5" stroke-linecap="round"/>
-<path class="tent t1" d="M-12 44 q-8 22 0 44 q8 22 0 44 q-6 16 0 30" fill="none" stroke="#c9b7ff" stroke-opacity=".75" stroke-width="5" stroke-linecap="round"/>
-<path class="tent t2" d="M2 44 q8 22 0 44 q-8 22 0 44 q6 16 0 30" fill="none" stroke="#c9b7ff" stroke-opacity=".75" stroke-width="5" stroke-linecap="round"/>
-<path class="tent t0" d="M16 44 q-8 22 0 44 q8 22 0 44 q-6 16 0 30" fill="none" stroke="#c9b7ff" stroke-opacity=".75" stroke-width="5" stroke-linecap="round"/>
-<path class="tent t1" d="M28 44 q8 22 0 44 q-8 22 0 44 q6 16 0 30" fill="none" stroke="#c9b7ff" stroke-opacity=".75" stroke-width="5" stroke-linecap="round"/>
-<path d="M-46 44 C-46 -14 46 -14 46 44 C36 38 28 50 18 44 C8 38 -2 50 -12 44 C-22 38 -32 50 -46 44Z" fill="#b39af5"/>
-<path d="M-30 20 C-28 0 -14 -8 0 -8" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="7" stroke-linecap="round"/>
-<circle cx="-12" cy="22" r="4" fill="#2b2f3a"/><circle cx="12" cy="22" r="4" fill="#2b2f3a"/><path d="M-6 31 q6 5 12 0" fill="none" stroke="#2b2f3a" stroke-width="3" stroke-linecap="round"/>
-</g></g>
+<g class="jelly"><circle cx="320" cy="104" r="96" fill="url(#jf)" fill-opacity=".16"/><circle cx="320" cy="104" r="60" fill="#161a21"/><circle cx="320" cy="104" r="60" fill="none" stroke="url(#jf)" stroke-width="3"/><image href="img/jellyfin.svg" x="282" y="64" width="76" height="76"><title>Jellyfin</title></image><rect x="280" y="172" width="80" height="24" rx="12" fill="#111419" fill-opacity=".9"/><text x="320" y="189" text-anchor="middle" fill="#b9a6ff">Jellyfin</text></g>
 <circle class="bub" cx="120" cy="508" r="5" fill="none" stroke="#cfe0ff" stroke-opacity=".5" stroke-width="2" style="animation-delay:-0s"/>
 <circle class="bub" cx="210" cy="508" r="3.5" fill="none" stroke="#cfe0ff" stroke-opacity=".5" stroke-width="2" style="animation-delay:-2.2s"/>
 <circle class="bub" cx="405" cy="508" r="4.5" fill="none" stroke="#cfe0ff" stroke-opacity=".5" stroke-width="2" style="animation-delay:-1.1s"/>
@@ -199,13 +190,11 @@ footer a{color:#e6ebf2}
 <circle class="bub" cx="560" cy="508" r="5" fill="none" stroke="#cfe0ff" stroke-opacity=".5" stroke-width="2" style="animation-delay:-0.6s"/>
 <circle class="bub" cx="300" cy="508" r="3" fill="none" stroke="#cfe0ff" stroke-opacity=".5" stroke-width="2" style="animation-delay:-4.1s"/>
 <circle class="bub" cx="60" cy="508" r="3.5" fill="none" stroke="#cfe0ff" stroke-opacity=".5" stroke-width="2" style="animation-delay:-2.9s"/>
-<g class="fish f1"><g transform="translate(80 150) scale(0.9)"><path d="M0 0 C10 -14 34 -14 44 0 C34 14 10 14 0 0Z" fill="#f2b84b"/><path d="M42 0 L58 -10 L56 0 L58 10Z" fill="#f2b84b"/><circle cx="12" cy="-2" r="2.6" fill="#111419"/></g></g>
-<g class="fish f2"><g transform="translate(520 190) scale(0.75)"><path d="M0 0 C10 -14 34 -14 44 0 C34 14 10 14 0 0Z" fill="#7fa6ee"/><path d="M42 0 L58 -10 L56 0 L58 10Z" fill="#7fa6ee"/><circle cx="12" cy="-2" r="2.6" fill="#111419"/></g></g>
-<path class="cur" d="M320 150 C320 260 72 210 72 304" fill="none" stroke="#d9a679" stroke-opacity=".45" stroke-width="2.5" stroke-dasharray="2 9" stroke-linecap="round"/>
-<path class="cur" d="M320 150 C320 210 196 160 196 254" fill="none" stroke="#7fa6ee" stroke-opacity=".45" stroke-width="2.5" stroke-dasharray="2 9" stroke-linecap="round"/>
-<path class="cur" d="M320 150 C320 272 320 222 320 316" fill="none" stroke="#b39af5" stroke-opacity=".45" stroke-width="2.5" stroke-dasharray="2 9" stroke-linecap="round"/>
-<path class="cur" d="M320 150 C320 206 444 156 444 250" fill="none" stroke="#f08a84" stroke-opacity=".45" stroke-width="2.5" stroke-dasharray="2 9" stroke-linecap="round"/>
-<path class="cur" d="M320 150 C320 256 568 206 568 300" fill="none" stroke="#f0a25c" stroke-opacity=".45" stroke-width="2.5" stroke-dasharray="2 9" stroke-linecap="round"/>
+<path class="cur" d="M320 200 C320 260 72 210 72 304" fill="none" stroke="#d9a679" stroke-opacity=".45" stroke-width="2.5" stroke-dasharray="2 9" stroke-linecap="round"/>
+<path class="cur" d="M320 200 C320 210 196 160 196 254" fill="none" stroke="#7fa6ee" stroke-opacity=".45" stroke-width="2.5" stroke-dasharray="2 9" stroke-linecap="round"/>
+<path class="cur" d="M320 200 C320 272 320 222 320 316" fill="none" stroke="#b39af5" stroke-opacity=".45" stroke-width="2.5" stroke-dasharray="2 9" stroke-linecap="round"/>
+<path class="cur" d="M320 200 C320 206 444 156 444 250" fill="none" stroke="#f08a84" stroke-opacity=".45" stroke-width="2.5" stroke-dasharray="2 9" stroke-linecap="round"/>
+<path class="cur" d="M320 200 C320 256 568 206 568 300" fill="none" stroke="#f0a25c" stroke-opacity=".45" stroke-width="2.5" stroke-dasharray="2 9" stroke-linecap="round"/>
 <path d="M72 528 C68 468 76 474 72 434" fill="none" stroke="#d9a679" stroke-width="18" stroke-linecap="round"/>
 <path d="M72 478 C52 468 12 448 12 374" fill="none" stroke="#d9a679" stroke-width="12" stroke-linecap="round"/>
 <circle cx="12" cy="372" r="8.5" fill="#d9a679"/>
@@ -455,8 +444,8 @@ footer a{color:#e6ebf2}
 </div></section>
 
 <footer class="band" style="padding-block:36px"><div class="wrap">
-  <span class="l-en">Free software (<a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/LICENSE">MIT</a>; What’s Next GPL-3.0). Not affiliated with Jellyfin.</span>
-  <span class="l-it">Software libero (<a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/LICENSE">MIT</a>; What’s Next GPL-3.0). Non affiliato a Jellyfin.</span>
+  <span class="l-en">Free software (<a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/LICENSE">MIT</a>; What’s Next GPL-3.0). Not affiliated with Jellyfin. Jellyfin icon © Jellyfin contributors, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</span>
+  <span class="l-it">Software libero (<a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/LICENSE">MIT</a>; What’s Next GPL-3.0). Non affiliato a Jellyfin. Icona di Jellyfin © Jellyfin contributors, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</span>
   <span><a href="https://github.com/Devengreys25/jellyfin-reef">GitHub</a> · <a href="https://github.com/Devengreys25/jellyfin-reef/releases"><span class="l-en">Releases</span><span class="l-it">Versioni</span></a></span>
 </div></footer>
 <script>
