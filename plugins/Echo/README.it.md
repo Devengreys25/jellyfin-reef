@@ -14,6 +14,9 @@ lettore.
   virgole o prima delle congiunzioni, mai dopo un articolo, mai dentro un nome.
 - **Toglie quello che i motori inventano** su silenzi e musica («Sottotitoli creati dalla comunità Amara.org», la stessa
   frase ripetuta).
+- **Scene in altre lingue.** Dove il film parla un'altra lingua (come il fremen in Dune) Echo scrive «[in francese]» o
+  «[in un'altra lingua]» invece di frasi inventate, e recupera i dialoghi che Whisper, dopo una scena così, ha scritto
+  nella lingua sbagliata.
 - **Traduce per scene**, mantenendo i nomi e il tu o il Lei, con un modello linguistico (Ollama, LM Studio, OpenAI), DeepL
   o LibreTranslate. Senza traduttore, l'inglese può arrivare da Whisper stesso.
 - **Veloce dove si può.** Se un film ha già sottotitoli nella lingua parlata, Echo traduce quelli invece di ascoltare

@@ -10,3 +10,5 @@
   Fast where it can be: translates subtitles already present in the spoken language instead of listening again, reads the audio once and cuts it in pauses, skips known intros and credits, uses the graphics card by itself (Vulkan: NVIDIA, AMD, Intel), two pieces at once on big processors, English in a single pass, resumes where it stopped, leaves processors to people watching.
 - Consiglio per il tuo server: Echo guarda processore, memoria e scheda video e propone le impostazioni, applicabili con un clic.
   Advice for your server: Echo looks at the processor, memory and graphics card and suggests the settings, applied with one click.
+- Scene in altre lingue: segnalate con «[in francese]» o «[in un'altra lingua]»; i dialoghi che Whisper scrive nella lingua sbagliata dopo una scena così vengono riascoltati e recuperati.
+  Scenes in other languages: marked "[in French]" or "[in another language]"; dialogue Whisper writes in the wrong language after such a scene is heard again and recovered.

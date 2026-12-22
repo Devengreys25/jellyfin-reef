@@ -14,6 +14,9 @@ them the **look** you want in the player.
   commas or before conjunctions, never after an article, never inside a name.
 - **Removes what speech engines invent** on silence and music ("Subtitles by the Amara.org community", loops of the same
   line).
+- **Scenes in other languages.** Where the film speaks another language (like Fremen in Dune) Echo writes "[in French]"
+  or "[in another language]" instead of invented lines, and recovers dialogue Whisper wrote in the wrong language
+  after such a scene.
 - **Translates scene by scene**, keeping names and the formal/informal register, with a language model (Ollama, LM Studio,
   OpenAI), DeepL or LibreTranslate. Without a translator, English can come from Whisper itself.
 - **Fast where it can be.** If a film already has subtitles in the spoken language, Echo translates those instead of
