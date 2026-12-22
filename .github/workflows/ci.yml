@@ -14,7 +14,7 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Catalog (manifest.json and plugins.json)
         run: python3 scripts/release.py check
       - name: Scribe downloads the whisper.cpp version that is built
@@ -32,8 +32,8 @@ jobs:
       matrix:
         plugin: [ healthcheck, seriesradar, whatsnext, popcorn-match, scribe ]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
       - name: Build
@@ -41,14 +41,14 @@ jobs:
           P=$(python3 -c "import json; p=[x for x in json.load(open('plugins.json')) if x['slug']=='${{ matrix.plugin }}'][0]; print(p['dir'] + '/' + p['project'])")
           dotnet publish "$P" -c Release -o out
           python3 scripts/release.py package ${{ matrix.plugin }} 0.0.0.0 out ${{ matrix.plugin }}-dev.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.plugin }}-dev
           path: ${{ matrix.plugin }}-dev.zip
       - name: Sample emails (What's Next)
         if: matrix.plugin == 'whatsnext'
         run: dotnet run --project plugins/WhatsNext/tools/EmailPreview -c Release -- email-samples
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: matrix.plugin == 'whatsnext'
         with:
           name: email-samples
