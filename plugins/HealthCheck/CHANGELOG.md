@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.13
+
+- Le icone dell'interfaccia di Jellyfin non si vedono più come caratteri strani («î€·»): la pagina modificata dichiara di essere UTF-8 come prima cosa, così il browser non sbaglia codifica.
+  Jellyfin's interface icons no longer show as odd characters ("î€·"): the changed page declares UTF-8 first thing, so the browser doesn't guess the wrong encoding.
+
 ## 1.0.12
 
 - Health Check ora sta nel repository [Reef](https://github.com/Devengreys25/jellyfin-reef), con gli altri plugin: un solo indirizzo in Jellyfin per tutti.

@@ -3,6 +3,7 @@ using System.Linq;
 using System.Reflection;
 using System.Runtime.Loader;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Hosting;
@@ -122,12 +123,37 @@ public static class IndexTransformer
         + (typeof(IndexTransformer).Assembly.GetName().Version?.ToString() ?? "1")
         + "\"></script>";
 
+    /// <summary>
+    /// Makes sure the page says it is UTF-8 as the very first thing in its head. When a page is served changed and
+    /// the browser can't tell its encoding, an Italian browser falls back to Windows-1252 and reads the web client's
+    /// scripts that way too: the icons (private-use characters) then show as "î€·".
+    /// </summary>
+    /// <param name="html">The page.</param>
+    /// <returns>The page with the declaration first in its head.</returns>
+    public static string EnsureUtf8(string html)
+    {
+        var head = Regex.Match(html, "<head(\\s[^>]*)?>", RegexOptions.IgnoreCase);
+        if (!head.Success)
+        {
+            return html;
+        }
+
+        var after = head.Index + head.Length;
+        var next = html.Substring(after, Math.Min(120, html.Length - after));
+        if (Regex.IsMatch(next, "^\\s*<meta\\s+charset=[\"']?utf-8", RegexOptions.IgnoreCase))
+        {
+            return html;
+        }
+
+        return html.Insert(after, "<meta charset=\"utf-8\">");
+    }
+
     /// <summary>Called by File Transformation for index.html.</summary>
     /// <param name="payload">The file.</param>
     /// <returns>The changed file.</returns>
     public static string Transform(TransformationPayload payload)
     {
-        var html = payload.Contents ?? string.Empty;
+        var html = EnsureUtf8(payload.Contents ?? string.Empty);
         if (Plugin.Instance?.Configuration.EnableInterface == false)
         {
             return html;

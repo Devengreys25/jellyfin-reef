@@ -2,6 +2,11 @@
 
 Tutte le modifiche rilevanti / All notable changes.
 
+## 1.0.16
+
+- Le icone dell'interfaccia di Jellyfin non si vedono più come caratteri strani («î€·»): la pagina modificata dichiara di essere UTF-8 come prima cosa, così il browser non sbaglia codifica.
+  Jellyfin's interface icons no longer show as odd characters ("î€·"): the changed page declares UTF-8 first thing, so the browser doesn't guess the wrong encoding.
+
 ## 1.0.15
 
 - I mi piace e i no di ogni utente restano anche dopo la sessione, e What's Next li usa per i suoi consigli. Gli ospiti non vengono ricordati. Si può spegnere nelle impostazioni.

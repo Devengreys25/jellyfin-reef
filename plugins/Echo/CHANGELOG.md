@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1
+
+- Le icone dell'interfaccia di Jellyfin non si vedono più come caratteri strani («î€·»): la pagina modificata dichiara di essere UTF-8 come prima cosa, così il browser non sbaglia codifica.
+  Jellyfin's interface icons no longer show as odd characters ("î€·"): the changed page declares UTF-8 first thing, so the browser doesn't guess the wrong encoding.
+
 ## 1.0.0
 
 - Prima versione di Echo: sottotitoli con Whisper, scritti con le regole dei sottotitolatori professionisti, glossario dei nomi cercato da solo (Jellyfin, TVmaze, Wikipedia, TMDB), traduzione nelle lingue europee (modello linguistico, DeepL, LibreTranslate), stili a video (Netflix, Cinema, Grande, Alto contrasto, personalizzato).
