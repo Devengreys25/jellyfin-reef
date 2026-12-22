@@ -1,0 +1,419 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Reflection;
+using System.Threading;
+using System.Threading.Tasks;
+using Jellyfin.Data.Enums;
+using Jellyfin.Database.Implementations.Enums;
+using Jellyfin.Plugin.Echo.Configuration;
+using Jellyfin.Plugin.Echo.Dossier;
+using Jellyfin.Plugin.Echo.Engines;
+using Jellyfin.Plugin.Echo.Jobs;
+using Jellyfin.Plugin.Echo.Text;
+using Jellyfin.Plugin.Echo.Translation;
+using MediaBrowser.Controller.Entities;
+using MediaBrowser.Controller.Library;
+using MediaBrowser.Controller.MediaEncoding;
+using MediaBrowser.Model.Entities;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Jellyfin.Plugin.Echo.Api;
+
+/// <summary>Marks an endpoint anyone may call.</summary>
+[AttributeUsage(AttributeTargets.Method)]
+public sealed class EchoOpenAttribute : Attribute
+{
+}
+
+/// <summary>Only administrators may use Echo's endpoints.</summary>
+[AttributeUsage(AttributeTargets.Class)]
+public sealed class EchoAdminAttribute : ActionFilterAttribute
+{
+    /// <inheritdoc />
+    public override void OnActionExecuting(ActionExecutingContext context)
+    {
+        if (context.ActionDescriptor.EndpointMetadata.OfType<EchoOpenAttribute>().Any())
+        {
+            return;
+        }
+
+        var value = context.HttpContext.User.FindFirst("Jellyfin-UserId")?.Value;
+        var user = Guid.TryParse(value, out var id) ? context.HttpContext.RequestServices.GetRequiredService<IUserManager>().GetUserById(id) : null;
+        if (user is null || !user.HasPermission(PermissionKind.IsAdministrator))
+        {
+            context.Result = new StatusCodeResult(403);
+        }
+    }
+}
+
+/// <summary>Echo's endpoints, for its settings page.</summary>
+[ApiController]
+[Route("Echo")]
+[Authorize]
+[EchoAdmin]
+public class EchoController : ControllerBase
+{
+    private readonly EchoWorker _worker;
+    private readonly EchoStore _store;
+    private readonly EngineSetup _setup;
+    private readonly Pipeline _pipeline;
+    private readonly DossierBuilder _dossiers;
+    private readonly ILibraryManager _library;
+    private readonly IMediaEncoder _encoder;
+    private readonly IHttpClientFactory _http;
+
+    /// <summary>Initializes a new instance of the <see cref="EchoController"/> class.</summary>
+    /// <param name="worker">Queue.</param>
+    /// <param name="store">History.</param>
+    /// <param name="setup">Engine files.</param>
+    /// <param name="pipeline">Pipeline.</param>
+    /// <param name="dossiers">Glossaries.</param>
+    /// <param name="library">Library.</param>
+    /// <param name="encoder">ffmpeg.</param>
+    /// <param name="http">HTTP clients.</param>
+    public EchoController(EchoWorker worker, EchoStore store, EngineSetup setup, Pipeline pipeline, DossierBuilder dossiers, ILibraryManager library, IMediaEncoder encoder, IHttpClientFactory http)
+    {
+        _worker = worker;
+        _store = store;
+        _setup = setup;
+        _pipeline = pipeline;
+        _dossiers = dossiers;
+        _library = library;
+        _encoder = encoder;
+        _http = http;
+    }
+
+    private static PluginConfiguration Config => Plugin.Instance?.Configuration ?? new PluginConfiguration();
+
+    /// <summary>The current job, the queue, the history and the engine.</summary>
+    /// <returns>Status.</returns>
+    [HttpGet("Status")]
+    public ActionResult<object> Status()
+    {
+        var c = Config;
+        var (bin, model, binPath, modelPath) = _setup.State(c);
+        var cur = _worker.Current;
+        var p = _worker.Progress;
+        return new
+        {
+            Current = cur is null ? null : new { ItemId = cur.ItemId.ToString("N"), cur.Name, cur.Manual, Stage = p?.Stage, Detail = p?.Detail, Fraction = p?.Fraction ?? 0, Started = _worker.StartedAt },
+            Queue = _worker.Queue().Select(q => new { ItemId = q.ItemId.ToString("N"), q.Name, q.Manual }).ToList(),
+            _worker.Waiting,
+            InHours = EchoWorker.InHours(c, DateTime.Now),
+            History = _store.History().Take(60),
+            Engine = new
+            {
+                c.Engine,
+                Binary = bin,
+                Model = model,
+                BinaryPath = binPath,
+                ModelPath = modelPath,
+                Vad = System.IO.File.Exists(_setup.VadModel),
+                EngineSetup.Platform,
+                Version = EngineSetup.WhisperVersion,
+                Downloading = _setup.Downloading,
+                DownloadProgress = _setup.Progress,
+                DownloadError = _setup.Error,
+                Ready = c.Engine is "asr" or "openai" ? !string.IsNullOrWhiteSpace(c.EngineUrl) : bin && model,
+            },
+            Translator = TranslatorFactory.Create(_http, c) is not null,
+        };
+    }
+
+    /// <summary>The European languages.</summary>
+    /// <returns>Code, names, whether DeepL supports it.</returns>
+    [HttpGet("Languages")]
+    public ActionResult<object> AllLanguages() => Text.Languages.All.Select(l => new { l.Code, l.NameEn, l.NameIt, l.Native, DeepL = !string.IsNullOrEmpty(l.DeepL) }).ToList();
+
+    /// <summary>Looks now for titles without subtitles.</summary>
+    /// <returns>How many were queued.</returns>
+    [HttpPost("Scan")]
+    public ActionResult<object> Scan() => new { Added = _worker.Scan() };
+
+    /// <summary>Body of a queue request.</summary>
+    public sealed class QueueBody
+    {
+        /// <summary>Gets or sets the item id (film, episode, season or series).</summary>
+        public string ItemId { get; set; } = string.Empty;
+
+        /// <summary>Gets or sets a value indicating whether every chosen language is made again.</summary>
+        public bool Force { get; set; }
+    }
+
+    /// <summary>Makes subtitles for a title now.</summary>
+    /// <param name="body">What to make.</param>
+    /// <returns>How many titles were queued.</returns>
+    [HttpPost("Queue")]
+    public ActionResult<object> Queue([FromBody] QueueBody body)
+    {
+        if (!Guid.TryParse(body.ItemId, out var id) || _library.GetItemById(id) is not { } item)
+        {
+            return NotFound();
+        }
+
+        return new { Added = _worker.Enqueue(item, true, body.Force) };
+    }
+
+    /// <summary>Removes a title from the queue.</summary>
+    /// <param name="body">Which.</param>
+    /// <returns>No content.</returns>
+    [HttpPost("Queue/Remove")]
+    public ActionResult Remove([FromBody] QueueBody body)
+    {
+        if (Guid.TryParse(body.ItemId, out var id))
+        {
+            _worker.Remove(id);
+        }
+
+        return NoContent();
+    }
+
+    /// <summary>Empties the automatic part of the queue.</summary>
+    /// <returns>No content.</returns>
+    [HttpPost("Queue/ClearAutomatic")]
+    public ActionResult ClearAutomatic()
+    {
+        _worker.ClearAutomatic();
+        return NoContent();
+    }
+
+    /// <summary>Stops the current job.</summary>
+    /// <returns>No content.</returns>
+    [HttpPost("Stop")]
+    public ActionResult Stop()
+    {
+        _worker.StopCurrent();
+        return NoContent();
+    }
+
+    /// <summary>Lets automatic work try again the titles that failed.</summary>
+    /// <returns>No content.</returns>
+    [HttpPost("Failures/Clear")]
+    public ActionResult ClearFailures()
+    {
+        _store.ClearFailures();
+        return NoContent();
+    }
+
+    /// <summary>Finds films, series and episodes by name.</summary>
+    /// <param name="q">Text.</param>
+    /// <returns>Up to 20 titles with their subtitle languages.</returns>
+    [HttpGet("Search")]
+    public ActionResult<object> Search([FromQuery] string q)
+    {
+        if (string.IsNullOrWhiteSpace(q) || q.Trim().Length < 2)
+        {
+            return new List<object>();
+        }
+
+        return _library.GetItemList(new InternalItemsQuery
+        {
+            SearchTerm = q.Trim(),
+            IncludeItemTypes = [BaseItemKind.Movie, BaseItemKind.Series, BaseItemKind.Episode],
+            Recursive = true,
+            IsVirtualItem = false,
+            Limit = 20,
+        }).Select(i => (object)new
+        {
+            ItemId = i.Id.ToString("N"),
+            Name = Pipeline.Title(i),
+            Type = i.GetBaseItemKind().ToString(),
+            Subtitles = (i.GetMediaStreams() ?? new List<MediaStream>()).Where(s => s.Type == MediaStreamType.Subtitle).Select(s => Text.Languages.Find(s.Language)?.Code ?? s.Language ?? "?").Distinct().ToList(),
+            Missing = i is Series ? new List<string>() : Pipeline.Missing(i, Config),
+        }).ToList();
+    }
+
+    /// <summary>Downloads whisper.cpp, the model and voice detection, as needed.</summary>
+    /// <returns>Accepted.</returns>
+    [HttpPost("Engine/Install")]
+    public ActionResult Install()
+    {
+        _setup.StartDownload(Config);
+        return Accepted();
+    }
+
+    /// <summary>Tries the speech engine on three seconds of sound.</summary>
+    /// <returns>Whether it worked, and how long it took.</returns>
+    [HttpPost("Engine/Test")]
+    public async Task<ActionResult<object>> TestEngine()
+    {
+        var watch = Stopwatch.StartNew();
+        try
+        {
+            var engine = _pipeline.Engine(Config);
+            var file = Path.Combine(_setup.Temp, "test." + engine.AudioFormat);
+            var psi = new ProcessStartInfo(_encoder.EncoderPath) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true };
+            foreach (var a in new[] { "-nostdin", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "sine=frequency=440:duration=3", "-ac", "1", "-ar", "16000" }
+                .Concat(engine.AudioFormat == "wav" ? new[] { "-c:a", "pcm_s16le" } : new[] { "-c:a", "libmp3lame", "-b:a", "48k" }).Concat(new[] { "-y", file }))
+            {
+                psi.ArgumentList.Add(a);
+            }
+
+            using (var p = Process.Start(psi)!)
+            {
+                await p.WaitForExitAsync(HttpContext.RequestAborted).ConfigureAwait(false);
+            }
+
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(HttpContext.RequestAborted);
+            cts.CancelAfter(TimeSpan.FromMinutes(5));
+            await engine.TranscribeAsync(file, "en", string.Empty, false, cts.Token).ConfigureAwait(false);
+            System.IO.File.Delete(file);
+            return new { Ok = true, Ms = watch.ElapsedMilliseconds };
+        }
+        catch (Exception e) when (e is InvalidOperationException or HttpRequestException or IOException or System.ComponentModel.Win32Exception or OperationCanceledException or System.Text.Json.JsonException or UnauthorizedAccessException)
+        {
+            return new { Ok = false, Ms = watch.ElapsedMilliseconds, e.Message };
+        }
+    }
+
+    /// <summary>Tries the translator on one line.</summary>
+    /// <returns>The translation, or the error.</returns>
+    [HttpPost("Translator/Test")]
+    public async Task<ActionResult<object>> TestTranslator()
+    {
+        var c = Config;
+        var t = TranslatorFactory.Create(_http, c);
+        if (t is null)
+        {
+            return new { Ok = false, Message = "not_set" };
+        }
+
+        var to = (c.Targets ?? Array.Empty<string>()).FirstOrDefault(x => x != "it") ?? "en";
+        try
+        {
+            var r = await t.TranslateAsync(new[] { "Ciao Daenerys, sei pronta a partire per Grande Inverno?" }, "it", to, new TranslationContext("Test", string.Empty, new[] { "Daenerys", "Grande Inverno" }), HttpContext.RequestAborted).ConfigureAwait(false);
+            return new { Ok = true, To = to, Text = r.FirstOrDefault() ?? string.Empty };
+        }
+        catch (Exception e) when (e is InvalidOperationException or HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or KeyNotFoundException)
+        {
+            return new { Ok = false, e.Message };
+        }
+    }
+
+    /// <summary>The glossary of a film or series (from any of its episodes).</summary>
+    /// <param name="itemId">Film, series or episode.</param>
+    /// <returns>The glossary.</returns>
+    [HttpGet("Glossary/{itemId}")]
+    public ActionResult<object> Glossary([FromRoute] string itemId)
+    {
+        if (!Guid.TryParse(itemId, out var id) || _library.GetItemById(id) is not { } item)
+        {
+            return NotFound();
+        }
+
+        var owner = DossierBuilder.Owner(item);
+        return _dossiers.Load(owner.Id.ToString("N")) ?? new Glossary { Key = owner.Id.ToString("N"), Title = owner.Name ?? string.Empty };
+    }
+
+    /// <summary>Body of a glossary change.</summary>
+    public sealed class GlossaryBody
+    {
+        /// <summary>Gets or sets the terms you add.</summary>
+        public List<string> Added { get; set; } = new();
+
+        /// <summary>Gets or sets the found terms you remove.</summary>
+        public List<string> Removed { get; set; } = new();
+    }
+
+    /// <summary>Saves your changes to a glossary.</summary>
+    /// <param name="itemId">Film, series or episode.</param>
+    /// <param name="body">Changes.</param>
+    /// <returns>The glossary.</returns>
+    [HttpPost("Glossary/{itemId}")]
+    public ActionResult<object> SaveGlossary([FromRoute] string itemId, [FromBody] GlossaryBody body)
+    {
+        if (!Guid.TryParse(itemId, out var id) || _library.GetItemById(id) is not { } item)
+        {
+            return NotFound();
+        }
+
+        var owner = DossierBuilder.Owner(item);
+        var g = _dossiers.Load(owner.Id.ToString("N")) ?? new Glossary { Key = owner.Id.ToString("N"), Title = owner.Name ?? string.Empty };
+        g.Added = body.Added.Select(x => x.Trim()).Where(x => x.Length > 1).Distinct(StringComparer.OrdinalIgnoreCase).Take(300).ToList();
+        g.Removed = body.Removed.Select(x => x.Trim()).Where(x => x.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        _dossiers.Save(g);
+        return g;
+    }
+
+    /// <summary>Searches the names and plot again.</summary>
+    /// <param name="itemId">Film, series or episode.</param>
+    /// <returns>The glossary.</returns>
+    [HttpPost("Glossary/{itemId}/Refresh")]
+    public async Task<ActionResult<object>> RefreshGlossary([FromRoute] string itemId)
+    {
+        if (!Guid.TryParse(itemId, out var id) || _library.GetItemById(id) is not { } item)
+        {
+            return NotFound();
+        }
+
+        var target = item is MediaBrowser.Controller.Entities.TV.Series s
+            ? _library.GetItemList(new InternalItemsQuery { AncestorIds = [s.Id], IncludeItemTypes = [BaseItemKind.Episode], Recursive = true, Limit = 1 }).FirstOrDefault() ?? item
+            : item;
+        var lang = (Config.AudioPreference ?? Array.Empty<string>()).FirstOrDefault() ?? (Config.Targets ?? Array.Empty<string>()).FirstOrDefault() ?? "en";
+        var d = await _dossiers.BuildAsync(target, lang, Config, true, HttpContext.RequestAborted).ConfigureAwait(false);
+        return d.Glossary;
+    }
+
+    /// <summary>Body of a look preview.</summary>
+    public sealed class StyleBody
+    {
+        /// <summary>Gets or sets the preset.</summary>
+        public string Preset { get; set; } = "netflix";
+
+        /// <summary>Gets or sets the custom look.</summary>
+        public SubtitleStyle Style { get; set; } = new();
+    }
+
+    /// <summary>The look of a preset, for the settings page.</summary>
+    /// <param name="preset">Preset name.</param>
+    /// <returns>The style, or the saved custom one.</returns>
+    [HttpGet("Style/{preset}")]
+    public ActionResult<object> Preset([FromRoute] string preset) => StylePresets.Get(preset) ?? Config.Style ?? new SubtitleStyle();
+
+    /// <summary>The CSS of a look, for the preview on the settings page.</summary>
+    /// <param name="body">The look.</param>
+    /// <returns>CSS.</returns>
+    [HttpPost("StylePreview")]
+    public ActionResult StylePreview([FromBody] StyleBody body)
+    {
+        var c = new PluginConfiguration { StylePreset = body.Preset == "off" ? "netflix" : body.Preset, Style = body.Style, StyleWeb = true };
+        return Content(StylePresets.Css(c), "text/css; charset=utf-8");
+    }
+
+    /// <summary>The CSS that gives subtitles their look in the web player.</summary>
+    /// <returns>CSS.</returns>
+    [HttpGet("Style.css")]
+    [AllowAnonymous]
+    [EchoOpen]
+    public ActionResult StyleCss()
+    {
+        Response.Headers["Cache-Control"] = "no-cache";
+        return Content(StylePresets.Css(Config), "text/css; charset=utf-8");
+    }
+
+    /// <summary>The script that loads the look in the web player.</summary>
+    /// <returns>JavaScript.</returns>
+    [HttpGet("client.js")]
+    [AllowAnonymous]
+    [EchoOpen]
+    public ActionResult ClientScript()
+    {
+        using var stream = typeof(Plugin).Assembly.GetManifestResourceStream(typeof(Plugin).Namespace + ".Web.client.js");
+        if (stream is null)
+        {
+            return NotFound();
+        }
+
+        using var reader = new StreamReader(stream);
+        Response.Headers["Cache-Control"] = "no-cache";
+        return Content(reader.ReadToEnd(), "application/javascript; charset=utf-8");
+    }
+}

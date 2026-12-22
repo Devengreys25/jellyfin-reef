@@ -1,0 +1,160 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Jellyfin.Plugin.Echo.Text;
+
+/// <summary>
+/// Fixes names the speech engine misspelled, using the glossary of the film or series:
+/// "Gran D'Inverno" becomes "Grande Inverno", "Dennerys" becomes "Daenerys".
+/// </summary>
+public static class GlossaryFixer
+{
+    /// <summary>Replaces near misses of glossary terms.</summary>
+    /// <param name="words">The words.</param>
+    /// <param name="terms">The glossary terms (names, places, invented words).</param>
+    /// <param name="fixes">How many words were fixed.</param>
+    /// <returns>The fixed words.</returns>
+    public static List<Word> Fix(IReadOnlyList<Word> words, IEnumerable<string> terms, out int fixes)
+    {
+        fixes = 0;
+        var list = terms
+            .Select(t => t.Trim())
+            .Where(t => t.Length >= 4)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(t => (Term: t, Key: Hallucinations.Key(t), Parts: t.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length))
+            .Where(t => t.Key.Length >= 4 && t.Parts <= 3)
+            .ToList();
+        var outWords = new List<Word>();
+        var i = 0;
+        while (i < words.Count)
+        {
+            var done = false;
+            foreach (var n in new[] { 3, 2, 1 })
+            {
+                if (i + n > words.Count)
+                {
+                    continue;
+                }
+
+                var span = words.Skip(i).Take(n).ToList();
+                var raw = string.Join(' ', span.Select(x => x.Text));
+                var key = Hallucinations.Key(raw);
+                if (key.Length < 4)
+                {
+                    continue;
+                }
+
+                var capital = span.Any(x => x.Text.TrimStart('"', '«', '“', '(', '¿', '¡').FirstOrDefault() is var c && char.IsUpper(c));
+                var best = list
+                    .Where(t => Math.Abs(t.Key.Length - key.Length) <= Math.Max(2, t.Key.Length / 4))
+                    .Select(t => (t.Term, t.Key, Score: Math.Max(Similarity(t.Key, key), Similarity(Sound(t.Key), Sound(key)) - 0.05)))
+                    .OrderByDescending(t => t.Score)
+                    .FirstOrDefault();
+                if (best.Term is null || best.Key == key)
+                {
+                    continue;
+                }
+
+                // A capitalised word may be a name; an ordinary word must be almost identical to change.
+                var needed = capital ? 0.8 : 0.92;
+                if (best.Score < needed)
+                {
+                    continue;
+                }
+
+                var tail = TrailingPunctuation(span[^1].Text);
+                var lead = LeadingPunctuation(span[0].Text);
+                outWords.Add(new Word(span[0].Start, span[^1].End, lead + best.Term + tail));
+                fixes++;
+                i += n;
+                done = true;
+                break;
+            }
+
+            if (!done)
+            {
+                outWords.Add(words[i]);
+                i++;
+            }
+        }
+
+        return outWords;
+    }
+
+    /// <summary>1 for identical strings, 0 for completely different ones (Levenshtein).</summary>
+    /// <param name="a">First.</param>
+    /// <param name="b">Second.</param>
+    /// <returns>The similarity.</returns>
+    public static double Similarity(string a, string b)
+    {
+        if (a.Length == 0 || b.Length == 0)
+        {
+            return 0;
+        }
+
+        var d = new int[b.Length + 1];
+        for (var j = 0; j <= b.Length; j++)
+        {
+            d[j] = j;
+        }
+
+        for (var i = 1; i <= a.Length; i++)
+        {
+            var prev = d[0];
+            d[0] = i;
+            for (var j = 1; j <= b.Length; j++)
+            {
+                var tmp = d[j];
+                d[j] = Math.Min(Math.Min(d[j] + 1, d[j - 1] + 1), prev + (a[i - 1] == b[j - 1] ? 0 : 1));
+                prev = tmp;
+            }
+        }
+
+        return 1.0 - ((double)d[b.Length] / Math.Max(a.Length, b.Length));
+    }
+
+    /// <summary>
+    /// A rough "sounds like" form, so names written the way they sound still match:
+    /// double letters, silent h, ae/oe, y/i, k/c, ph/f, w/v.
+    /// </summary>
+    /// <param name="key">A key from <see cref="Hallucinations.Key"/>.</param>
+    /// <returns>The sound form.</returns>
+    public static string Sound(string key)
+    {
+        var s = key.Replace("ph", "f", StringComparison.Ordinal).Replace("ae", "e", StringComparison.Ordinal).Replace("oe", "e", StringComparison.Ordinal)
+            .Replace('y', 'i').Replace('k', 'c').Replace('w', 'v').Replace("h", string.Empty, StringComparison.Ordinal).Replace("'", string.Empty, StringComparison.Ordinal);
+        var sb = new System.Text.StringBuilder();
+        foreach (var ch in s)
+        {
+            if (sb.Length == 0 || sb[^1] != ch)
+            {
+                sb.Append(ch);
+            }
+        }
+
+        return sb.ToString();
+    }
+
+    private static string TrailingPunctuation(string s)
+    {
+        var i = s.Length;
+        while (i > 0 && (char.IsPunctuation(s[i - 1]) && s[i - 1] != '\''))
+        {
+            i--;
+        }
+
+        return s[i..];
+    }
+
+    private static string LeadingPunctuation(string s)
+    {
+        var i = 0;
+        while (i < s.Length && s[i] is '"' or '«' or '“' or '(' or '¿' or '¡')
+        {
+            i++;
+        }
+
+        return s[..i];
+    }
+}

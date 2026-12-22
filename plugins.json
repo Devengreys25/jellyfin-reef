@@ -9,7 +9,9 @@
     "zip": "healthcheck",
     "image": "assets/thumb.png",
     "imageName": "thumb.png",
-    "pages": ["Jellyfin.Plugin.HealthCheck/Configuration/configPage.html"],
+    "pages": [
+      "Jellyfin.Plugin.HealthCheck/Configuration/configPage.html"
+    ],
     "category": "General",
     "overview": "Trova e corregge i file rotti o etichettati male / Finds and fixes broken or badly tagged media files",
     "description": "Health Check controlla i file delle librerie (illeggibili, senza audio, tracce senza lingua, durata sbagliata, sottotitoli rotti, corruzioni, duplicati, episodi e metadati mancanti, file da transcodificare) e corregge quello che può, ricontrollando il file. Lista da fare, filtri, CSV e webhook. Health Check checks your library files (unreadable, no audio, tracks without language, wrong length, broken subtitles, damage, duplicates, missing episodes and metadata, files that need transcoding) and fixes what it can, checking the file again. To-do list, filters, CSV and webhook. Italian and English."
@@ -24,7 +26,9 @@
     "zip": "seriesradar",
     "image": "assets/thumb.png",
     "imageName": "thumb.png",
-    "pages": ["Jellyfin.Plugin.SeriesRadar/Configuration/configPage.html"],
+    "pages": [
+      "Jellyfin.Plugin.SeriesRadar/Configuration/configPage.html"
+    ],
     "category": "General",
     "overview": "Serie incomplete, nuovi episodi e stagioni in arrivo / Incomplete series, new episodes and upcoming seasons",
     "description": "Series Radar riconosce da solo le serie delle tue librerie e, con i dati di TVmaze, ti dice cosa ti manca, cosa è appena uscito e quali stagioni arrivano, con una pagina Prossimamente in stile Netflix, un calendario (.ics) e richieste a Sonarr o Jellyseerr. Series Radar recognises the series in your libraries by itself and, with TVmaze data, tells you what you're missing, what just came out and which seasons are coming, with a Netflix-style Coming soon page, a calendar (.ics) and requests to Sonarr or Jellyseerr. Italian and English."
@@ -39,7 +43,9 @@
     "zip": "whats-next",
     "image": "images/whats-next.png",
     "imageName": "whats-next.png",
-    "pages": ["Jellyfin.Plugin.WhatsNext/Web/config.html"],
+    "pages": [
+      "Jellyfin.Plugin.WhatsNext/Web/config.html"
+    ],
     "category": "General",
     "overview": "Personal 'what to watch next' emails from your own library",
     "description": "Emails each user the titles in your own library they haven't watched yet, chosen from their taste (everything they watched, favourites, what similar viewers on your server watched), plus what's left halfway, themed picks, anniversaries and new episodes of their series from Series Radar. Weekly, twice a month or monthly; also Telegram, Discord and ntfy. Works only on your library: no external services. Italian and English."
@@ -54,9 +60,28 @@
     "zip": "popcorn-match",
     "image": "assets/thumb.png",
     "imageName": "thumb.png",
-    "pages": ["Jellyfin.Plugin.PopcornMatch/Configuration/configPage.html"],
+    "pages": [
+      "Jellyfin.Plugin.PopcornMatch/Configuration/configPage.html"
+    ],
     "category": "General",
     "overview": "Scegliete cosa guardare a colpi di swipe / Pick what to watch by swiping",
     "description": "Popcorn Match aggiunge a Jellyfin una schermata a swipe per scegliere cosa guardare, insieme (match, super mi piace, QR per entrare) o da soli. Popcorn Match adds a swipe screen to Jellyfin to pick what to watch, together (matches, super likes, join by QR) or alone. Italian and English. Richiede / Requires: File Transformation (https://github.com/IAmParadox27/jellyfin-plugin-file-transformation)."
+  },
+  {
+    "slug": "echo",
+    "name": "Echo",
+    "guid": "5f4a5630-6733-4461-b0be-19a821c2a6f8",
+    "dir": "plugins/Echo",
+    "project": "Jellyfin.Plugin.Echo/Jellyfin.Plugin.Echo.csproj",
+    "dll": "Jellyfin.Plugin.Echo.dll",
+    "zip": "echo",
+    "image": "assets/thumb.png",
+    "imageName": "thumb.png",
+    "pages": [
+      "Jellyfin.Plugin.Echo/Configuration/configPage.html"
+    ],
+    "category": "General",
+    "overview": "Sottotitoli automatici con Whisper, scritti come quelli professionali / Automatic subtitles with Whisper, written like professional ones",
+    "description": "Echo crea da solo i sottotitoli che mancano ascoltando l'audio con Whisper (sul server o su un servizio a scelta), cerca trama e nomi dei personaggi per scriverli giusti, divide le battute con le regole dei sottotitolatori professionisti, li traduce nelle lingue europee e dà loro uno stile configurabile nel lettore web. Echo creates missing subtitles by listening to the audio with Whisper (on the server or on a service you choose), looks up the plot and character names to spell them right, cuts lines by professional subtitling rules, translates them into European languages and gives them a configurable look in the web player. Italian and English."
   }
 ]
