@@ -1,0 +1,83 @@
+name: Engine
+
+# Builds whisper.cpp (the speech engine Echo downloads) for Linux x64, Linux ARM64 and Windows x64,
+# and publishes it as the release "engine-whispercpp-<version>". Runs when engine/whispercpp.version changes.
+on:
+  push:
+    branches: [ main ]
+    paths: [ 'engine/whispercpp.version' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            name: linux-x64
+            flags: -DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON
+          - os: ubuntu-22.04-arm
+            name: linux-arm64
+            flags: ""
+          - os: windows-latest
+            name: windows-x64
+            flags: -DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version
+        shell: bash
+        run: echo "V=$(tr -d '[:space:]' < engine/whispercpp.version)" >> "$GITHUB_ENV"
+      - name: Get whisper.cpp
+        shell: bash
+        run: git clone --depth 1 --branch "v$V" https://github.com/ggml-org/whisper.cpp src
+      - name: Build (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          cmake -S src -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF -DGGML_OPENMP=OFF \
+            -DWHISPER_BUILD_TESTS=OFF -DWHISPER_SDL2=OFF -DCMAKE_EXE_LINKER_FLAGS="-static-libstdc++ -static-libgcc" ${{ matrix.flags }}
+          cmake --build build --config Release -j 4 --target whisper-cli
+          ./build/bin/whisper-cli --help > /dev/null
+          ldd build/bin/whisper-cli || true
+          mkdir pkg && cp build/bin/whisper-cli pkg/ && cp src/LICENSE pkg/LICENSE-whisper.cpp
+          tar -C pkg -czf whisper-cli-${{ matrix.name }}.tar.gz .
+      - name: Build (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          cmake -S src -B build -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF -DGGML_OPENMP=OFF -DWHISPER_BUILD_TESTS=OFF -DWHISPER_SDL2=OFF ${{ matrix.flags }}
+          cmake --build build --config Release -j 4 --target whisper-cli
+          ./build/bin/Release/whisper-cli.exe --help > /dev/null
+          mkdir pkg && cp build/bin/Release/*.exe pkg/ && (cp build/bin/Release/*.dll pkg/ 2>/dev/null || true) && cp src/LICENSE pkg/LICENSE-whisper.cpp
+          cd pkg && 7z a ../whisper-cli-${{ matrix.name }}.zip .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: whisper-cli-${{ matrix.name }}.*
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version
+        run: echo "V=$(tr -d '[:space:]' < engine/whispercpp.version)" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish the engine
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: engine-whispercpp-${{ env.V }}
+          name: Echo engine — whisper.cpp ${{ env.V }}
+          target_commitish: ${{ github.sha }}
+          make_latest: false
+          body: |
+            whisper.cpp ${{ env.V }} (MIT) built for Echo: Linux x64 (AVX2), Linux ARM64, Windows x64. Echo downloads it by itself; nothing to do here.
+          files: dist/*
+          fail_on_unmatched_files: true

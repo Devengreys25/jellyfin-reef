@@ -17,7 +17,7 @@ namespace Jellyfin.Plugin.Echo.Engines;
 public sealed class EngineSetup
 {
     /// <summary>The whisper.cpp version Echo downloads.</summary>
-    public const string WhisperVersion = "1.9.3";
+    public const string WhisperVersion = "1.9.5";
 
     private const string ReefReleases = "https://github.com/Devengreys25/jellyfin-reef/releases/download/engine-whispercpp-" + WhisperVersion + "/";
     private const string Models = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/";
@@ -112,9 +112,7 @@ public sealed class EngineSetup
             {
                 var platform = Platform ?? throw new InvalidOperationException("No ready-made whisper.cpp for this system: install whisper.cpp yourself (\"already installed\") or use a speech server.");
                 var archive = Path.Combine(Temp, "engine-" + platform + (platform.StartsWith("windows", StringComparison.Ordinal) ? ".zip" : ".tar.gz"));
-                var url = platform == "windows-x64"
-                    ? "https://github.com/ggml-org/whisper.cpp/releases/download/v" + WhisperVersion + "/whisper-bin-x64.zip"
-                    : ReefReleases + "whisper-cli-" + platform + ".tar.gz";
+                var url = ReefReleases + "whisper-cli-" + platform + (platform.StartsWith("windows", StringComparison.Ordinal) ? ".zip" : ".tar.gz");
                 await FetchAsync(url, archive, "whisper.cpp " + WhisperVersion, ct).ConfigureAwait(false);
                 Unpack(archive, Path.Combine(Root, "engine"));
                 File.Delete(archive);
