@@ -159,7 +159,7 @@ public sealed class Pipeline
     public async Task<HistoryEntry> RunAsync(BaseItem item, PluginConfiguration c, bool force, IReadOnlyCollection<string>? languages, IProgress<JobProgress> progress, CancellationToken ct)
     {
         var watch = Stopwatch.StartNew();
-        var entry = new HistoryEntry { ItemId = item.Id.ToString("N"), Name = Title(item), At = DateTime.UtcNow };
+        var entry = new HistoryEntry { ItemId = item.Id.ToString("N"), Name = Title(item), At = DateTime.UtcNow, Version = typeof(Pipeline).Assembly.GetName().Version?.ToString(3) ?? string.Empty };
         var targets = force ? Wanted(c, languages) : Missing(item, c, languages);
         if (targets.Count == 0)
         {

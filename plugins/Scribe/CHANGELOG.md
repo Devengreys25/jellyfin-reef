@@ -6,6 +6,8 @@
   In the Subtitles dialog, choosing only languages that are already there and pressing "Make" now makes them again instead of doing nothing.
 - Se l'ultimo lavoro non ha fatto niente perché le lingue c'erano già, la finestra lo dice e indica il pulsante «Rifai anche quelle presenti».
   When the last job did nothing because the languages were already there, the dialog says so and points to "Redo those present too".
+- Lo storico dei lavori indica con quale versione di Scribe è stato fatto ogni lavoro: si vede subito se un aggiornamento era già attivo.
+  The job history shows which Scribe version did each job.
 
 ## 1.0.5
 
