@@ -1,0 +1,317 @@
+<div id="watchPicksPage" data-role="page" class="page type-interior pluginConfigurationPage"
+    data-require="emby-input,emby-button,emby-checkbox,emby-select" data-controller="__plugin/whatsnextjs">
+    <div data-role="content">
+        <div class="content-primary">
+            <h1>What's Next</h1>
+            <p data-i18n="intro">Emails each user the titles in your library they haven't seen yet, picked from what they
+                watched: similar titles, same director, same actors.</p>
+
+            <form id="watchPicksForm">
+                <h2 data-i18n="whenTitle">When to send it</h2>
+                <div class="selectContainer">
+                    <select is="emby-select" id="Frequency" label="How often" data-i18n-label="frequency">
+                        <option value="Weekly" data-i18n="weekly">Every week (about 4 times a month)</option>
+                        <option value="TwiceMonthly" data-i18n="twiceMonthly">Twice a month (1st and 3rd chosen day of the month)</option>
+                        <option value="Monthly" data-i18n="monthly">Once a month (1st chosen day of the month)</option>
+                    </select>
+                </div>
+                <div class="selectContainer">
+                    <select is="emby-select" id="SendDay" label="Day" data-i18n-label="day"></select>
+                </div>
+                <div class="selectContainer">
+                    <select is="emby-select" id="SendHour" label="Time" data-i18n-label="time"></select>
+                </div>
+                <div id="wpNextSend" class="fieldDescription" style="margin:-.5em 0 .3em;font-weight:600;"></div>
+                <div id="wpStatus" class="fieldDescription" style="margin:0 0 1.5em;"></div>
+
+                <h2 data-i18n="recipientsTitle">Recipients</h2>
+                <div class="fieldDescription" style="margin-bottom:1em;" data-i18n="recipientsHelp">Tick the users who should get
+                    the email and write their address. "Preview" and "Send test" save the settings first; a test send does not
+                    count towards the titles already recommended.</div>
+                <div id="wpRecipients"></div>
+
+                <h2 style="margin-top:2em;" data-i18n="librariesTitle">Libraries to pick titles from</h2>
+                <div class="fieldDescription" style="margin-bottom:.8em;" data-i18n="librariesHelp">Tick the libraries the
+                    recommendations come from. With none ticked, all of them are used. What was watched counts in every
+                    library either way.</div>
+                <div id="wpLibraries"></div>
+
+                <h2 style="margin-top:2em;" data-i18n="contentTitle">Content</h2>
+                <div class="selectContainer">
+                    <select is="emby-select" id="EmailLanguage" label="Email language" data-i18n-label="emailLanguage">
+                        <option value="en">English</option>
+                        <option value="it">Italiano</option>
+                    </select>
+                </div>
+                <div class="selectContainer">
+                    <select is="emby-select" id="Engine" label="How to choose the titles" data-i18n-label="engine">
+                        <option value="Smart" data-i18n="engineSmart">Smart: from everything you watched</option>
+                        <option value="Classic" data-i18n="engineClassic">Classic: similar to the latest views</option>
+                    </select>
+                    <div class="fieldDescription" data-i18n="engineHelp">Smart builds each user's taste from everything they watched (recent views, rewatches and favourites count more; titles marked "don't like" and films dropped early count against), matches it with every unwatched title by genre, keywords, director, writers, actors, studio and decade, adds what viewers with similar taste on this server watched, and keeps the list varied.</div>
+                </div>
+                <div class="inputContainer">
+                    <input is="emby-input" type="number" id="Recommendations" min="1" max="20" label="How many titles to recommend" data-i18n-label="recommendations" />
+                </div>
+                <div class="inputContainer">
+                    <input is="emby-input" type="number" id="AvoidRepeatWeeks" min="0" max="52" label="Weeks before a title can be recommended again" data-i18n-label="avoidRepeat" />
+                </div>
+                <div class="checkboxContainer">
+                    <label><input is="emby-checkbox" type="checkbox" id="OnePerSaga" /><span data-i18n="onePerSaga">At most one film per saga in each email</span></label>
+                    <div class="fieldDescription" data-i18n="onePerSagaHelp">E.g. "Paddington" but not also "Paddington 2". For a saga not started yet, the first film is the one suggested.</div>
+                </div>
+                <div class="checkboxContainer">
+                    <label><input is="emby-checkbox" type="checkbox" id="SkipKnownSagas" /><span data-i18n="skipSagas">Don't recommend sequels or other films of a saga already started</span></label>
+                    <div class="fieldDescription" data-i18n="skipSagasHelp">If a user has seen a film of a saga (e.g. one "Harry Potter"), the other films of that saga are left out: they already know them. Sagas come from the TMDB metadata.</div>
+                </div>
+                <div class="checkboxContainer">
+                    <label><input is="emby-checkbox" type="checkbox" id="AutoHistory" /><span data-i18n="autoHistory">Cover everything watched since the previous email</span></label>
+                    <div class="fieldDescription" data-i18n="autoHistoryHelp">Recommended: a weekly email covers the last week, a monthly one the last month.</div>
+                </div>
+                <div class="inputContainer" id="wpDaysBackBox">
+                    <input is="emby-input" type="number" id="DaysBack" min="1" max="62" label="Days of history to consider" data-i18n-label="daysBack" />
+                </div>
+                <div class="inputContainer">
+                    <input is="emby-input" type="text" id="PublicUrl" label="Public address of Jellyfin (optional)" data-i18n-label="publicUrl" />
+                    <div class="fieldDescription" data-i18n="publicUrlHelp">E.g. https://jellyfin.example.com — adds an "Open in Jellyfin" button to each title.</div>
+                </div>
+                <div class="checkboxContainer">
+                    <label><input is="emby-checkbox" type="checkbox" id="UpdatePlaylist" /><span data-i18n="playlist">Put the picks in a playlist for each user</span></label>
+                    <div class="fieldDescription" data-i18n="playlistHelp">At every send the playlist is filled with the titles just recommended, so they are ready in the Jellyfin apps. A series goes in as its first unwatched episode.</div>
+                </div>
+                <div class="inputContainer" id="wpPlaylistBox" style="padding-left:2.2em;">
+                    <input is="emby-input" type="text" id="PlaylistName" label="Playlist name (empty = a name in the email language)" data-i18n-label="playlistName" />
+                </div>
+
+                <h2 style="margin-top:2em;" data-i18n="sectionsTitle">Email sections</h2>
+
+                <div class="checkboxContainer">
+                    <label><input is="emby-checkbox" type="checkbox" id="ContinueWatching" /><span data-i18n="continue">To finish: films and series left halfway</span></label>
+                    <div class="fieldDescription" data-i18n="continueHelp">Films started and not finished, and series with a next episode to watch.</div>
+                </div>
+                <div id="wpContinueBox" style="padding-left:2.2em;">
+                    <div class="inputContainer">
+                        <input is="emby-input" type="number" id="ContinueCount" min="1" max="12" label="How many titles" data-i18n-label="continueCount" />
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="number" id="ContinueIdleDays" min="0" max="365" label="Days without watching before a title counts as left halfway" data-i18n-label="continueIdle" />
+                        <div class="fieldDescription" data-i18n="continueIdleHelp">So what someone is watching right now doesn't show up.</div>
+                    </div>
+                </div>
+
+                <div class="checkboxContainer">
+                    <label><input is="emby-checkbox" type="checkbox" id="RadarSection" /><span data-i18n="radar">Your series: new episodes and coming seasons, from Series Radar</span></label>
+                    <div class="fieldDescription"><span data-i18n="radarHelp">New episodes of the series each user watches (ready to watch, or not in your library yet) and the next episode or season coming, with the streaming service.</span> <b id="wpRadarState"></b></div>
+                </div>
+                <div id="wpRadarBox" style="padding-left:2.2em;">
+                    <div class="checkboxContainer">
+                        <label><input is="emby-checkbox" type="checkbox" id="RadarOnlyWatched" /><span data-i18n="radarOnlyWatched">Only the series the user watches (or marked as favourite)</span></label>
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="number" id="RadarCount" min="1" max="20" label="How many series at most" data-i18n-label="radarCount" />
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="number" id="RadarDays" min="1" max="180" label="Days ahead for what's coming" data-i18n-label="radarDays" />
+                    </div>
+                </div>
+
+                <div class="selectContainer">
+                    <select is="emby-select" id="Stats" label="Summary in numbers" data-i18n-label="stats">
+                        <option value="Monthly" data-i18n="statsMonthly">Once a month (in the first email of the month, for the month before)</option>
+                        <option value="EveryEmail" data-i18n="statsEvery">In every email, for its period</option>
+                        <option value="Off" data-i18n="statsOff">Never</option>
+                    </select>
+                    <div class="fieldDescription" data-i18n="statsHelp">Films, episodes and hours watched, favourite genres and most watched series.</div>
+                </div>
+                <div class="checkboxContainer">
+                    <label><input is="emby-checkbox" type="checkbox" id="YearInReview" /><span data-i18n="yearInReview">Year in review in the first email of January</span></label>
+                </div>
+
+                <div class="checkboxContainer">
+                    <label><input is="emby-checkbox" type="checkbox" id="Anniversaries" /><span data-i18n="anniversaries">Anniversaries: films that turn 10, 20, 25, 30… years before the next email</span></label>
+                </div>
+                <div id="wpAnniversaryBox" style="padding-left:2.2em;">
+                    <div class="inputContainer">
+                        <input is="emby-input" type="number" id="AnniversaryCount" min="1" max="10" label="How many films" data-i18n-label="anniversaryCount" />
+                    </div>
+                </div>
+
+                <h2 style="margin-top:2em;" data-i18n="occasionsTitle">Occasions</h2>
+                <div class="checkboxContainer">
+                    <label><input is="emby-checkbox" type="checkbox" id="SeasonalPicks" /><span data-i18n="seasonal">Themed picks for holidays and film days</span></label>
+                    <div class="fieldDescription" data-i18n="seasonalHelp">When an occasion comes before the next email, up to 3 titles for it are added: Christmas, Halloween, Valentine's Day, Star Wars Day (4 May), Back to the Future Day (21 October) and other film days. Titles are found by their TMDB keywords and sagas.</div>
+                </div>
+                <div id="wpOccasionsBox">
+                    <div class="fieldDescription" style="margin:.5em 0;" data-i18n="builtInHelp">Built-in occasions (untick the ones you don't want):</div>
+                    <div id="wpOccasions"></div>
+
+                    <h3 style="margin-top:1.5em;" data-i18n="customTitle">Your occasions</h3>
+                    <div class="fieldDescription" style="margin-bottom:.8em;" data-i18n="customHelp">Add your own: a name, the days, and where the titles come from (one of your collections, a genre or a TMDB keyword). They come before the built-in ones.</div>
+                    <div id="wpCustom"></div>
+                    <button is="emby-button" type="button" class="raised" id="wpAddCustom"><span data-i18n="addCustom">Add an occasion</span></button>
+                </div>
+
+                <h2 style="margin-top:2em;" data-i18n="lookTitle">Look of the email</h2>
+                <div class="fieldDescription" style="margin-bottom:1em;" data-i18n="lookHelp">Use "Preview" next to a recipient to see the result. Order, sections and details also apply to Telegram, Discord and ntfy.</div>
+
+                <div class="selectContainer">
+                    <select is="emby-select" id="Style" label="Style" data-i18n-label="style">
+                        <option value="Cards" data-i18n="styleCards">Cards with a large poster</option>
+                        <option value="List" data-i18n="styleList">Compact list</option>
+                    </select>
+                </div>
+                <div class="selectContainer">
+                    <select is="emby-select" id="Theme" label="Colours" data-i18n-label="theme">
+                        <option value="Auto" data-i18n="themeAuto">Automatic (dark when the phone is in dark mode)</option>
+                        <option value="Light" data-i18n="themeLight">Light</option>
+                        <option value="Dark" data-i18n="themeDark">Dark</option>
+                    </select>
+                </div>
+                <div class="inputContainer" style="display:flex;align-items:center;gap:1em;">
+                    <input type="color" id="AccentColor" style="width:3em;height:2.2em;border:0;background:none;padding:0;" />
+                    <span data-i18n="accent">Main colour (header, buttons, labels)</span>
+                </div>
+                <div class="selectContainer">
+                    <select is="emby-select" id="Images" label="Posters" data-i18n-label="images">
+                        <option value="Auto" data-i18n="imagesAuto">Automatic: from the server if the public address is set, otherwise attached</option>
+                        <option value="Linked" data-i18n="imagesLinked">From the server (no attachments; needs the public address)</option>
+                        <option value="Attached" data-i18n="imagesAttached">Attached to the email</option>
+                        <option value="None" data-i18n="imagesNone">No posters</option>
+                    </select>
+                </div>
+
+                <h3 data-i18n="headerTitle">Top of the email</h3>
+                <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="ShowKicker" /><span data-i18n="showKicker">Small line above the title</span></label></div>
+                <div class="inputContainer" id="wpKickerBox" style="padding-left:2.2em;">
+                    <input is="emby-input" type="text" id="CustomKicker" label="Its text (empty = &quot;Your Jellyfin picks&quot;)" data-i18n-label="customKicker" />
+                </div>
+                <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="ShowRange" /><span data-i18n="showRange">Dates under the title</span></label></div>
+                <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="HeaderCentered" /><span data-i18n="headerCentered">Centred text</span></label></div>
+                <div class="selectContainer">
+                    <select is="emby-select" id="HeaderBackground" label="Background" data-i18n-label="headerBackground">
+                        <option value="Accent" data-i18n="bgAccent">Shade of the main colour</option>
+                        <option value="Solid" data-i18n="bgSolid">One colour</option>
+                        <option value="Gradient" data-i18n="bgGradient">Shade between two colours</option>
+                        <option value="Backdrop" data-i18n="bgBackdrop">Background picture of the first title recommended (changes every email)</option>
+                        <option value="Image" data-i18n="bgImage">A picture from a web address</option>
+                    </select>
+                </div>
+                <div class="inputContainer" id="wpHeaderColours" style="display:flex;align-items:center;gap:1em;">
+                    <input type="color" id="HeaderColor1" style="width:3em;height:2.2em;border:0;background:none;padding:0;" />
+                    <input type="color" id="HeaderColor2" class="wpSecondColour" style="width:3em;height:2.2em;border:0;background:none;padding:0;" />
+                    <span data-i18n="headerColours">Background colours</span>
+                </div>
+                <div class="inputContainer" id="wpHeaderImageBox">
+                    <input is="emby-input" type="text" id="HeaderImageUrl" label="Picture address (https://…)" data-i18n-label="headerImageUrl" />
+                </div>
+                <div class="checkboxContainer" id="wpHeaderShadeBox">
+                    <label><input is="emby-checkbox" type="checkbox" id="HeaderShade" /><span data-i18n="headerShade">Darken the picture so the text stays readable</span></label>
+                    <div class="fieldDescription" data-i18n="headerPictureHelp">Some mail apps (Outlook on Windows, sometimes Gmail with attached pictures) don't show background pictures: they show a plain colour instead. The Jellyfin picture works best with the public address set.</div>
+                </div>
+                <div class="selectContainer">
+                    <select is="emby-select" id="HeaderText" label="Text colour" data-i18n-label="headerText">
+                        <option value="White" data-i18n="textWhite">White</option>
+                        <option value="Black" data-i18n="textBlack">Black</option>
+                        <option value="Custom" data-i18n="textCustom">Choose…</option>
+                    </select>
+                </div>
+                <div class="inputContainer" id="wpHeaderTextColourBox" style="display:flex;align-items:center;gap:1em;">
+                    <input type="color" id="HeaderTextColor" style="width:3em;height:2.2em;border:0;background:none;padding:0;" />
+                    <span data-i18n="headerTextColour">Text colour</span>
+                </div>
+
+                <h3 data-i18n="detailsTitle">Details of each title</h3>
+                <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="ShowFacts" /><span data-i18n="showFacts">Year, type, genres and length</span></label></div>
+                <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="ShowRating" /><span data-i18n="showRating">Rating</span></label></div>
+                <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="ShowReason" /><span data-i18n="showReason">Why it was picked</span></label></div>
+                <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="ShowTagline" /><span data-i18n="showTagline">Tagline</span></label></div>
+                <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="ShowOverview" /><span data-i18n="showOverview">Plot</span></label></div>
+                <div class="inputContainer" id="wpOverviewBox" style="padding-left:2.2em;">
+                    <input is="emby-input" type="number" id="OverviewLength" min="60" max="2000" label="Longest plot, in characters" data-i18n-label="overviewLength" />
+                </div>
+                <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="ShowButton" /><span data-i18n="showButton">"Open in Jellyfin" button (needs the public address)</span></label></div>
+                <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="ShowWatched" /><span data-i18n="showWatched">"What you watched" section</span></label></div>
+                <div class="inputContainer" id="wpWatchedBox" style="padding-left:2.2em;">
+                    <input is="emby-input" type="number" id="WatchedCount" min="1" max="30" label="How many watched titles" data-i18n-label="watchedCount" />
+                </div>
+
+                <h3 data-i18n="orderTitle">Order of the sections</h3>
+                <div id="wpOrder"></div>
+
+                <h3 data-i18n="textsTitle">Your texts</h3>
+                <div class="fieldDescription" style="margin-bottom:1em;" data-i18n="textsHelp">Leave empty for the default ones. You can use {name} (the user's name), {range} (the dates covered) and {count} (how many titles).</div>
+                <div class="inputContainer"><input is="emby-input" type="text" id="CustomSubject" label="Subject" data-i18n-label="customSubject" /></div>
+                <div class="inputContainer"><input is="emby-input" type="text" id="CustomHeading" label="Title at the top" data-i18n-label="customHeading" /></div>
+                <div class="inputContainer"><input is="emby-input" type="text" id="Greeting" label="Greeting under the title (e.g. Hi {name}!)" data-i18n-label="greeting" /></div>
+                <div class="inputContainer"><input is="emby-input" type="text" id="CustomFooter" label="Line at the bottom" data-i18n-label="customFooter" /></div>
+
+                <h2 style="margin-top:2em;" data-i18n="smtpTitle">Email (SMTP)</h2>
+                <div class="inputContainer">
+                    <input is="emby-input" type="text" id="SmtpHost" label="SMTP server" data-i18n-label="smtpHost" />
+                    <div class="fieldDescription" data-i18n="smtpHostHelp">For Gmail: smtp.gmail.com</div>
+                </div>
+                <div class="inputContainer">
+                    <input is="emby-input" type="number" id="SmtpPort" min="1" max="65535" label="Port" data-i18n-label="smtpPort" />
+                    <div class="fieldDescription" data-i18n="smtpPortHelp">587 with STARTTLS (recommended). Port 465 is not supported.</div>
+                </div>
+                <div class="checkboxContainer">
+                    <label><input is="emby-checkbox" type="checkbox" id="SmtpUseTls" /><span data-i18n="smtpTls">Use STARTTLS</span></label>
+                </div>
+                <div class="inputContainer">
+                    <input is="emby-input" type="text" id="SmtpUser" label="SMTP user" data-i18n-label="smtpUser" autocomplete="off" />
+                </div>
+                <div class="inputContainer">
+                    <input is="emby-input" type="password" id="SmtpPassword" label="SMTP password" data-i18n-label="smtpPassword" autocomplete="new-password" />
+                    <div class="fieldDescription" data-i18n="smtpPasswordHelp">With Gmail you need an "app password" (Google Account → Security), not your normal password.</div>
+                </div>
+                <div class="inputContainer">
+                    <input is="emby-input" type="text" id="FromAddress" label="Sender address" data-i18n-label="fromAddress" />
+                    <div class="fieldDescription" data-i18n="fromAddressHelp">If empty, the SMTP user is used.</div>
+                </div>
+                <div class="inputContainer">
+                    <input is="emby-input" type="text" id="FromName" label="Sender name" data-i18n-label="fromName" />
+                </div>
+                <div class="inputContainer">
+                    <input is="emby-input" type="text" id="AdminEmail" label="Address told when someone unsubscribes" data-i18n-label="adminEmail" />
+                    <div class="fieldDescription" data-i18n="adminEmailHelp">Every email has an unsubscribe link (and the "Unsubscribe" button of Gmail and other mail apps). It needs the public address of Jellyfin above, reachable from the internet. If empty, the notice goes to the sender address.</div>
+                </div>
+
+                <h2 style="margin-top:2em;" data-i18n="channelsTitle">Other channels</h2>
+                <div class="fieldDescription" style="margin-bottom:1em;" data-i18n="channelsHelp">Besides email, or instead of it. Switch a channel on here, then write each recipient's destination under their name above.</div>
+
+                <div class="checkboxContainer">
+                    <label><input is="emby-checkbox" type="checkbox" id="TelegramEnabled" /><span>Telegram</span></label>
+                </div>
+                <div id="wpTelegramBox" style="padding-left:2.2em;">
+                    <div class="inputContainer">
+                        <input is="emby-input" type="password" id="TelegramBotToken" label="Bot token" data-i18n-label="telegramToken" autocomplete="off" />
+                        <div class="fieldDescription" data-i18n="telegramHelp">Create a bot with @BotFather on Telegram and paste its token. Each recipient writes /start to the bot, then their chat id (a number, e.g. from @userinfobot) goes under their name.</div>
+                    </div>
+                </div>
+
+                <div class="checkboxContainer">
+                    <label><input is="emby-checkbox" type="checkbox" id="DiscordEnabled" /><span>Discord</span></label>
+                </div>
+                <div id="wpDiscordBox" style="padding-left:2.2em;">
+                    <div class="fieldDescription" style="margin-bottom:1em;" data-i18n="discordHelp">For each recipient, a webhook URL: in Discord, channel settings → Integrations → Webhooks → New webhook → Copy URL.</div>
+                </div>
+
+                <div class="checkboxContainer">
+                    <label><input is="emby-checkbox" type="checkbox" id="NtfyEnabled" /><span>ntfy</span></label>
+                </div>
+                <div id="wpNtfyBox" style="padding-left:2.2em;">
+                    <div class="inputContainer">
+                        <input is="emby-input" type="text" id="NtfyServer" label="ntfy server" data-i18n-label="ntfyServer" />
+                        <div class="fieldDescription" data-i18n="ntfyServerHelp">https://ntfy.sh, or the address of your own ntfy server.</div>
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="password" id="NtfyToken" label="Access token (optional)" data-i18n-label="ntfyToken" autocomplete="off" />
+                        <div class="fieldDescription" data-i18n="ntfyHelp">Only for protected topics. For each recipient, write the topic they subscribed to in the ntfy app.</div>
+                    </div>
+                </div>
+
+                <button is="emby-button" type="submit" class="raised button-submit block"><span data-i18n="save">Save</span></button>
+            </form>
+        </div>
+    </div>
+</div>

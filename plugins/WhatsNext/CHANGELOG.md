@@ -1,0 +1,102 @@
+# Changelog
+
+## 2.6.0.0
+
+- **Your series**, a new section from the **Series Radar** plugin (when it is installed): new episodes of the series
+  each user watches, "ready to watch" or "not in your library yet", and the next episode or season coming, with the
+  streaming service (e.g. "Season 3 from 14 January · Apple TV+"). Only the series the user watches or marked as
+  favourite; how many and how many days ahead in the settings. Also in Telegram, Discord and ntfy, and it can be moved
+  like the other sections.
+- **Smart recommendations**, a new way to choose the titles (on by default, *Content → How to choose the titles*):
+  - each user's **taste** comes from everything they watched, not just the last week: recent views, rewatches,
+    favourites and series followed for many episodes count more; titles marked "don't like" and films dropped early
+    count against;
+  - every unwatched film and series in the chosen libraries is matched with that taste by **genre, keywords,
+    director, writers, main actors, studio and decade**; rare traits weigh more than common ones, so "Cyberpunk" says
+    more than "Drama";
+  - it adds what **viewers with similar taste on this server** watched (no names shown), Jellyfin's similar titles
+    of the latest views, the rating and titles **just added** to the library;
+  - the list is kept **varied**, so it doesn't hold six films of the same kind;
+  - new reasons under each title: "Science Fiction and Thriller, genres you watch a lot", "Written by …",
+    "Watched by people on this server with taste like yours", "Just added to your library".
+- It works even for a user who watched nothing in the period: their whole history is used.
+- The previous way is still there as *Classic*.
+
+## 2.5.1.0
+
+- The inbox no longer shows the subject twice: next to it, mail apps now show the first titles recommended
+  ("Picked for you: …").
+- No more emoji: none in the subject, and none in ntfy notifications.
+
+## 2.5.0.0
+
+- A film left halfway is no longer recommended: it only shows up in "Pick up where you left off". Films and series
+  started count as seen for sagas too.
+- At most one film per saga in each email (e.g. "Paddington" but not also "Paddington 2"). For a saga not started
+  yet, the first film is the one suggested. It can be turned off in the settings.
+- Top of the email in the settings: the small line above the title (your text, or hidden), the dates (shown or
+  hidden), centred or left text, text colour (white, black or your choice) and background: a shade of the main colour,
+  one colour, a shade between two colours, the background picture of the first title recommended, or a picture from a
+  web address, darkened so the text stays readable.
+
+## 2.4.0.0
+
+- The email adapts to phones: no more narrow text column next to the poster.
+- No more attachments: with the public address of Jellyfin set, posters are loaded from the server. When they are
+  attached, they are named after the title instead of "noname".
+- Look of the email in the settings: cards or compact list; light, dark or automatic theme (follows dark mode);
+  main colour; posters from the server, attached or none; which details each title shows (year, genres and length,
+  rating, reason, tagline, plot and its length, "Open in Jellyfin" button); the "What you watched" section and its length.
+- Your texts: subject, title, a greeting and a footer line, with {name}, {range} and {count}.
+- Sections in the order you choose, for the email and for Telegram, Discord and ntfy.
+- Sagas are recognised by title too when the metadata has no TMDB collection (e.g. "… Part 1" and "…: Part 3").
+
+## 2.3.0.0
+
+- Playlist: at every send, each user's playlist ("What's Next", or a name you choose) is filled with the titles just
+  recommended, so they are ready in the Jellyfin apps. A series goes in as its first unwatched episode.
+- Unsubscribe: every email has an unsubscribe link and supports the one-click "Unsubscribe" button of Gmail and other
+  mail apps (it needs the public address of Jellyfin). The recipient is switched off and you get an email about it.
+- Telegram, Discord and ntfy: the picks can also be sent there, besides email or instead of it. Each channel is switched
+  on in the settings, and each recipient gets their own destination. "Send test" tries every channel of a recipient.
+
+## 2.2.0.0
+
+- Sequels, prequels and other films of a saga the user has already started are no longer recommended
+  (sagas come from the TMDB collection in the metadata). It can be turned off in the settings.
+- Themed picks: when a holiday or a film day comes before the next email, a section with up to 3 titles for it
+  is added. Christmas, Halloween and Valentine's Day (found by TMDB keywords); Star Wars Day, Back to the Future Day,
+  Groundhog Day, Back to Hogwarts, Hobbit Day and Ghostbusters Day (found by TMDB saga). Unseen titles come first,
+  seen ones are offered as a rewatch. It can be turned off in the settings.
+- Each built-in occasion can be switched off, and you can add your own occasions in the settings: a name, the days,
+  and where the titles come from (one of your collections, a genre or a TMDB keyword).
+- New section "To finish": films started and series with a next episode, left for a few days (how many titles and
+  after how many days can be set).
+- New "in numbers" summary: films, episodes, hours, favourite genres and most watched series. Once a month by default
+  (in the first email of the month, for the month before), in every email, or never; plus a year in review in the
+  first email of January.
+- New section "Anniversaries": films in your library that turn 10, 20, 25, 30… years before the next email.
+
+## 2.1.0.0
+
+- A missed email is no longer lost: if the server is off (or Jellyfin is stopped) at the scheduled time,
+  the email goes out when Jellyfin starts again. After a long time off, only one email is sent.
+- If the next regular email is less than 12 hours away, a missed one is skipped and the next one covers the whole period.
+- If sending fails (for example the mail server can't be reached), it is retried every hour until it works.
+- The email covers the time since the last one actually sent.
+- The settings page shows when the last email went out.
+- The task in Scheduled Tasks no longer has a trigger of its own: the plugin starts it on schedule.
+  Running it by hand still sends right away.
+
+## 2.0.0.0
+
+First public release, under the new name **What's Next** (previously "Newsletter settimanale", Italian only).
+
+- English and Italian: the settings page follows the dashboard language, the emails use the language you choose.
+- Choose which libraries recommendations come from.
+- Send every week, twice a month or once a month, on the day and at the time you choose; the next date is shown.
+- The period covered runs from the previous email, and the subject adapts ("Your week", "Your month"…).
+- Half-watched series are no longer recommended.
+- Removed the Wikipedia trivia: the plugin no longer contacts any external service.
+- Settings and history are carried over from "Newsletter settimanale".
+- A picture for the plugin catalog.
