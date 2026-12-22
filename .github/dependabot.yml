@@ -17,9 +17,8 @@ updates:
     ignore:
       # The Jellyfin packages follow the server version the plugins are built for; they change by hand.
       - dependency-name: "Jellyfin.*"
-      # .NET packages follow the runtime Jellyfin ships with.
+      # Jellyfin ships these at run time (ExcludeAssets=runtime): the plugins must build against what the server has.
       - dependency-name: "Microsoft.*"
-        update-types: ["version-update:semver-major"]
     groups:
       nuget:
         patterns: ["*"]
