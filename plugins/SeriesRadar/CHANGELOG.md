@@ -1,0 +1,63 @@
+# Changelog
+
+## 1.0.6
+
+- **⬇ Richiedi**: collega **Sonarr** o **Jellyseerr / Overseerr** (Impostazioni → Richieste degli episodi mancanti, con «Prova il collegamento») e accanto a quello che ti manca compare «Richiedi»: in «Le mie serie» per tutti i mancanti, nel dettaglio per ogni stagione, in Prossimamente per gli episodi appena usciti. Sonarr cerca subito gli episodi; Jellyseerr riceve la richiesta delle stagioni. Di base possono richiedere solo gli amministratori.
+  **⬇ Request**: connect **Sonarr** or **Jellyseerr / Overseerr** (Settings → Requests for missing episodes, with "Test the connection") and "Request" shows next to what you're missing: in "My series" for all missing ones, in the details for each season, in Coming soon for episodes just out. Sonarr searches for the episodes at once; Jellyseerr gets a request for the seasons. By default only administrators can request.
+- What's Next può leggere le uscite di Series Radar e metterle nella sua email («Le tue serie»).
+  What's Next can read Series Radar's releases and put them in its email ("Your series").
+
+## 1.0.5
+
+- **Pulsante 📅 nella barra in alto** di Jellyfin, accanto alla ricerca: apre Prossimamente, Calendario e Le mie serie sopra la pagina, senza passare dalle impostazioni. La voce «Series Radar» compare anche nel menu laterale del nuovo aspetto di Jellyfin, non solo in quello classico.
+  **📅 button in Jellyfin's top bar**, next to search: opens Coming soon, Calendar and My series over the page, without going through the settings. The "Series Radar" entry also shows in the side menu of Jellyfin's new layout, not only the classic one.
+- La vista veloce mostra solo il radar: le impostazioni restano nella pagina del plugin.
+  The quick view shows only the radar: the settings stay on the plugin's page.
+- Tolto il pulsante «Segui su Series Radar» dalle pagine delle serie e dei film, con la sua opzione. Puoi sempre seguire o ignorare una serie da «Le mie serie».
+  Removed the "Follow on Series Radar" button from series and film pages, with its option. You can still follow or ignore a series from "My series".
+
+## 1.0.4
+
+- Corretta davvero la pagina vuota nelle impostazioni di Jellyfin: un tag chiuso di troppo lasciava lo script fuori dalla pagina, e Jellyfin non lo eseguiva. Ora un controllo automatico blocca la compilazione se succede di nuovo.
+  Really fixed the empty page in Jellyfin's settings: one closing tag too many left the script outside the page, and Jellyfin didn't run it. An automatic check now stops the build if it happens again.
+
+## 1.0.3
+
+- Corretta la pagina vuota nelle impostazioni di Jellyfin: se Jellyfin teneva in memoria la versione precedente della pagina, i testi e i dati finivano nella copia vecchia. Ora, se qualcosa va storto, l'errore compare accanto ad «Aggiorna ora».
+  Fixed the empty page in Jellyfin's settings: when Jellyfin kept the previous version of the page in memory, texts and data went into the old copy. Now, if something goes wrong, the error shows next to "Update now".
+
+## 1.0.2
+
+- **Nuova pagina principale «🍿 Prossimamente»**, in stile Netflix: per ogni serie una grande immagine con la data a lato, cosa esce (nuova stagione o episodio), la trama, il servizio di streaming e quanti episodi seguono. In cima gli **appena usciti**, con l'avviso se non ce li hai ancora; in fondo le stagioni annunciate senza data. Filtri: Tutto, Nuove stagioni, Episodi, Quelli che non hai.
+  **New main page "🍿 Coming soon"**, Netflix style: for each series a large picture with the date beside it, what's coming (new season or episode), the plot, the streaming service and how many episodes follow. **Just out** on top, with a note if you don't have them yet; seasons announced without a date at the bottom. Filters: Everything, New seasons, Episodes, The ones you don't have.
+- Tre schede: **Prossimamente**, **Calendario** e **Le mie serie**. La pagina riapre l'ultima scheda usata.
+  Three tabs: **Coming soon**, **Calendar** and **My series**. The page reopens the last tab used.
+- **Le mie serie**: i contatori diventano filtri compatti, e ogni serie ha una barra con quanti episodi hai.
+  **My series**: the counters become compact filters, and each series has a bar showing how many episodes you have.
+- Il calendario in elenco mostra le locandine.
+  The calendar list shows the posters.
+
+## 1.0.1
+
+- Nuova immagine del plugin: un calendario delle uscite con gli episodi che hai, quelli mancanti, i nuovi e quelli in arrivo.
+  New plugin image: a release calendar with the episodes you have, the missing ones, the new ones and those coming.
+- **Calendario a mese**, con le frecce per scorrere i mesi e «Oggi»: le uscite sono segnate sui giorni con il colore dello stato (ce l'hai, nuovo, manca, in arrivo); resta anche la vista **Elenco**. Le stagioni annunciate senza data sono sotto il mese.
+  **Month calendar**, with arrows to move between months and "Today": releases are marked on the days with the colour of their state (you have it, new, missing, coming); the **List** view stays too. Seasons announced without a date are below the month.
+- **Nel calendario del telefono:** un indirizzo .ics da aggiungere al calendario di iPhone, Android, Google o Outlook («Iscriviti», «Copia indirizzo», «Scarica .ics»); si aggiorna da solo. «Nuovo indirizzo» disattiva quello vecchio.
+  **In your phone's calendar:** an .ics address to add to the iPhone, Android, Google or Outlook calendar ("Subscribe", "Copy address", "Download .ics"); it updates by itself. "New address" turns the old one off.
+- **Dove esce:** per ogni serie il servizio di streaming (▶ Netflix, Disney+, Apple TV+…) o il canale TV (📺 HBO (US)) secondo TVmaze, anche nel calendario.
+  **Where it airs:** for each series the streaming service (▶ Netflix, Disney+, Apple TV+…) or TV channel (📺 HBO (US)) according to TVmaze, in the calendar too.
+- **Pulsante «Segui su Series Radar»** nella pagina delle serie in Jellyfin (con File Transformation), attivabile o disattivabile nelle impostazioni.
+  **"Follow on Series Radar" button** on series pages in Jellyfin (with File Transformation), which you can turn on or off in the settings.
+
+## 1.0.0
+
+- Prima versione per Jellyfin 12. / First release for Jellyfin 12.
+- Riconosce da solo le serie delle librerie e le collega a TVmaze (ID TVDB/IMDb, poi titolo e anno; «Da verificare» quando non è sicuro).
+  Recognises the series in your libraries by itself and links them to TVmaze (TVDB/IMDb ids, then title and year; "To check" when unsure).
+- Segnala serie incomplete, nuovi episodi usciti, prossimi episodi e stagioni in arrivo, serie concluse; griglia delle stagioni e calendario.
+  Reports incomplete series, new episodes out, next episodes and upcoming seasons, ended series; season grid and calendar.
+- Segui o ignora ogni serie, «Segui da stagione X», «Solo nuove stagioni»; modalità «tutte tranne quelle ignorate» o «solo quelle che scelgo».
+  Follow or ignore each series, "Follow from season X", "New seasons only"; "all except ignored" or "only those I choose" mode.
+- Aggiornamento ogni giorno, settimana o mese; le serie concluse si ricontrollano più di rado.
+  Updates every day, week or month; ended series are checked less often.

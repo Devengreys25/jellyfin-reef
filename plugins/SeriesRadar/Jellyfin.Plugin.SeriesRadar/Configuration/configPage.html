@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Series Radar</title>
+</head>
+<body>
+<div id="SeriesRadarPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-select,emby-checkbox">
+    <style>
+        #SeriesRadarPage .sr-cards { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 14px; }
+        #SeriesRadarPage .sr-card { padding: 6px 14px; border-radius: 999px; background: rgba(255,255,255,.07); cursor: pointer; border: 1px solid transparent; font-size: 14px; }
+        #SeriesRadarPage .sr-card.on { border-color: #fff; background: rgba(255,255,255,.16); }
+        #SeriesRadarPage .sr-card b { font-size: 15px; margin-right: 6px; }
+        #SeriesRadarPage .sr-soonbar { display: flex; gap: 8px; margin: 4px 0 18px; flex-wrap: wrap; }
+        #SeriesRadarPage .sr-soonbar button { padding: 6px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.35); background: none; color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
+        #SeriesRadarPage .sr-soonbar button.on { background: #fff; color: #111; border-color: #fff; font-weight: 600; }
+        #SeriesRadarPage .sr-feed { max-width: 860px; }
+        #SeriesRadarPage .sr-fh { font-size: 20px; font-weight: 700; margin: 26px 0 14px; }
+        #SeriesRadarPage .sr-item { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 18px; margin-bottom: 34px; }
+        #SeriesRadarPage .sr-date { position: sticky; top: 80px; align-self: start; text-align: center; padding-top: 4px; }
+        #SeriesRadarPage .sr-date small { display: block; font-size: 13px; letter-spacing: .08em; opacity: .7; text-transform: uppercase; }
+        #SeriesRadarPage .sr-date b { display: block; font-size: 36px; line-height: 1; font-weight: 700; }
+        #SeriesRadarPage .sr-date.today small, #SeriesRadarPage .sr-date.today b { color: #e50914; opacity: 1; }
+        #SeriesRadarPage .sr-hero { position: relative; display: block; border-radius: 8px; overflow: hidden; aspect-ratio: 16 / 9; max-height: 340px; width: 100%; background: #1c1c1c; color: #fff; text-decoration: none; }
+        #SeriesRadarPage .sr-hero img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s; }
+        #SeriesRadarPage .sr-hero img.poster { object-position: center 25%; filter: saturate(1.05); }
+        #SeriesRadarPage .sr-hero:hover img { transform: scale(1.03); }
+        #SeriesRadarPage .sr-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.85) 0%, rgba(0,0,0,.25) 45%, rgba(0,0,0,0) 70%); }
+        #SeriesRadarPage .sr-hero h3 { position: absolute; left: 18px; right: 18px; bottom: 14px; margin: 0; z-index: 1; font-size: 28px; line-height: 1.1; font-weight: 800; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
+        #SeriesRadarPage .sr-badge { position: absolute; top: 12px; left: 12px; z-index: 1; padding: 3px 9px; border-radius: 3px; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; background: #e50914; color: #fff; }
+        #SeriesRadarPage .sr-badge.ep { background: rgba(0,0,0,.65); }
+        #SeriesRadarPage .sr-badge.have { background: #2e7d4f; }
+        #SeriesRadarPage .sr-info { padding: 12px 2px 0; }
+        #SeriesRadarPage .sr-when { font-weight: 700; font-size: 16px; }
+        #SeriesRadarPage .sr-when::first-letter { text-transform: uppercase; }
+        #SeriesRadarPage .sr-what { margin-top: 3px; font-size: 14.5px; }
+        #SeriesRadarPage .sr-ov { margin: 8px 0 0; font-size: 14px; line-height: 1.45; opacity: .78; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+        #SeriesRadarPage .sr-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 9px; font-size: 13px; opacity: .85; align-items: center; }
+        #SeriesRadarPage .sr-meta a { cursor: pointer; color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+        #SeriesRadarPage .sr-ok { color: #7fd18c; } #SeriesRadarPage .sr-ko { color: #ffb84d; }
+        #SeriesRadarPage .sr-prog { height: 5px; border-radius: 3px; background: rgba(255,255,255,.1); overflow: hidden; max-width: 260px; margin-top: 6px; }
+        #SeriesRadarPage .sr-prog i { display: block; height: 100%; background: #3fae6a; }
+        #SeriesRadarPage .sr-evimg { width: 34px; height: 51px; object-fit: cover; border-radius: 4px; flex: none; align-self: center; background: rgba(255,255,255,.06); }
+        @media (max-width: 600px) { #SeriesRadarPage .sr-item { grid-template-columns: 46px minmax(0, 1fr); gap: 10px; } #SeriesRadarPage .sr-date b { font-size: 26px; } #SeriesRadarPage .sr-hero h3 { font-size: 20px; } }
+        #SeriesRadarPage .sr-card.inc b { color: #ff8a80; } #SeriesRadarPage .sr-card.new b { color: #ffc46b; }
+        #SeriesRadarPage .sr-card.up b { color: #7fb8ff; } #SeriesRadarPage .sr-card.chk b { color: #c9a7ff; } #SeriesRadarPage .sr-card.end b { color: #9aa4b2; }
+        #SeriesRadarPage .sr-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+        #SeriesRadarPage .sr-small { font-size: 13px; opacity: .75; }
+        #SeriesRadarPage .sr-tabs { display: flex; gap: 6px; margin: 18px 0 10px; border-bottom: 1px solid rgba(255,255,255,.12); }
+        #SeriesRadarPage .sr-tabs button { background: none; border: 0; color: inherit; padding: 10px 14px; font: inherit; cursor: pointer; opacity: .7; border-bottom: 3px solid transparent; }
+        #SeriesRadarPage .sr-tabs button.on { opacity: 1; border-bottom-color: #6ea9ff; font-weight: 600; }
+        #SeriesRadarPage .sr-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+        #SeriesRadarPage .sr-filters > div { flex: 1 1 200px; }
+        #SeriesRadarPage .sr-row { display: flex; gap: 14px; padding: 12px 4px; border-bottom: 1px solid rgba(255,255,255,.08); }
+        #SeriesRadarPage .sr-row img { width: 64px; height: 96px; object-fit: cover; border-radius: 6px; background: rgba(255,255,255,.06); flex: none; }
+        #SeriesRadarPage .sr-main { flex: 1; min-width: 0; }
+        #SeriesRadarPage .sr-title { font-weight: 600; font-size: 16px; }
+        #SeriesRadarPage .sr-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+        #SeriesRadarPage .sr-chip { font-size: 12.5px; padding: 3px 9px; border-radius: 999px; background: rgba(255,255,255,.08); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+        #SeriesRadarPage .sr-chip.inc { background: rgba(255,107,107,.18); } #SeriesRadarPage .sr-chip.new { background: rgba(255,184,77,.2); }
+        #SeriesRadarPage .sr-chip.up { background: rgba(110,169,255,.2); } #SeriesRadarPage .sr-chip.ok { background: rgba(127,209,140,.18); }
+        #SeriesRadarPage .sr-chip.chk { background: rgba(201,167,255,.2); }
+        #SeriesRadarPage .sr-links { font-size: 13px; }
+        #SeriesRadarPage .sr-links a { cursor: pointer; }
+        #SeriesRadarPage .sr-detail { margin-top: 10px; padding: 12px; border-radius: 8px; background: rgba(255,255,255,.04); }
+        #SeriesRadarPage .sr-season { display: flex; gap: 10px; align-items: flex-start; margin: 6px 0; }
+        #SeriesRadarPage .sr-season > b { width: 44px; flex: none; font-size: 13px; padding-top: 2px; }
+        #SeriesRadarPage .sr-eps { display: flex; flex-wrap: wrap; gap: 3px; }
+        #SeriesRadarPage .sr-ep { width: 22px; height: 22px; border-radius: 4px; font-size: 10px; display: grid; place-items: center; }
+        #SeriesRadarPage .sr-ep.have { background: #2e7d4f; } #SeriesRadarPage .sr-ep.missing { background: #a33b3b; }
+        #SeriesRadarPage .sr-ep.new { background: #c98a1e; } #SeriesRadarPage .sr-ep.future { background: rgba(110,169,255,.35); }
+        #SeriesRadarPage .sr-ep.tba { background: rgba(255,255,255,.12); }
+        #SeriesRadarPage .sr-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; opacity: .8; margin: 8px 0; }
+        #SeriesRadarPage .sr-legend span::before { content: ''; display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+        #SeriesRadarPage .sr-legend .have::before { background: #2e7d4f; } #SeriesRadarPage .sr-legend .missing::before { background: #a33b3b; }
+        #SeriesRadarPage .sr-legend .new::before { background: #c98a1e; } #SeriesRadarPage .sr-legend .future::before { background: rgba(110,169,255,.35); }
+        #SeriesRadarPage .sr-opts { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; margin-bottom: 8px; font-size: 14px; }
+        #SeriesRadarPage .sr-opts select, #SeriesRadarPage .sr-opts input[type=text], #SeriesRadarPage .sr-cands input { padding: 5px 8px; border-radius: 6px; background: #303030; color: inherit; border: 1px solid rgba(255,255,255,.15); }
+        #SeriesRadarPage .sr-cands { margin-top: 8px; }
+        #SeriesRadarPage .sr-cand { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed rgba(255,255,255,.08); font-size: 14px; }
+        #SeriesRadarPage .sr-day { margin: 16px 0 6px; font-weight: 600; }
+        #SeriesRadarPage .sr-day::first-letter { text-transform: uppercase; }
+        #SeriesRadarPage .sr-ev { display: flex; gap: 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+        #SeriesRadarPage .sr-ev .sr-chip { flex: none; }
+        #SeriesRadarPage .sr-empty { padding: 24px 6px; opacity: .7; }
+        #SeriesRadarPage .sr-calbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin: 6px 0 12px; }
+        #SeriesRadarPage .sr-calbar > div { display: flex; gap: 8px; align-items: center; }
+        #SeriesRadarPage .sr-month { font-weight: 600; font-size: 18px; min-width: 170px; text-align: center; }
+        #SeriesRadarPage .sr-month::first-letter { text-transform: uppercase; }
+        #SeriesRadarPage .sr-mgrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+        #SeriesRadarPage .sr-dow { font-size: 12px; opacity: .6; text-align: center; padding: 4px 0; }
+        #SeriesRadarPage .sr-cell { min-height: 92px; border-radius: 8px; background: rgba(255,255,255,.04); padding: 5px; overflow: hidden; }
+        #SeriesRadarPage .sr-cell.out { opacity: .35; }
+        #SeriesRadarPage .sr-cell.today { outline: 2px solid #6ea9ff; }
+        #SeriesRadarPage .sr-cell > i { font-style: normal; font-size: 12px; opacity: .7; }
+        #SeriesRadarPage .sr-e { display: block; font-size: 11.5px; line-height: 1.25; margin-top: 3px; padding: 2px 5px; border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-left: 3px solid; background: rgba(255,255,255,.05); }
+        #SeriesRadarPage .sr-e.have { border-color: #3fae6a; } #SeriesRadarPage .sr-e.new { border-color: #f0a630; }
+        #SeriesRadarPage .sr-e.missing { border-color: #e0524f; } #SeriesRadarPage .sr-e.future { border-color: #6ea9ff; }
+        #SeriesRadarPage .sr-e.premiere, #SeriesRadarPage .sr-e.season { background: rgba(201,167,255,.16); }
+        #SeriesRadarPage .sr-ics { margin: 22px 0 6px; padding: 12px 14px; border-radius: 10px; background: rgba(255,255,255,.04); font-size: 14px; }
+        #SeriesRadarPage .sr-ics code { font-size: 12px; word-break: break-all; opacity: .8; }
+        #SeriesRadarPage .sr-ics .sr-opts { margin-top: 8px; }
+        @media (max-width: 700px) { #SeriesRadarPage .sr-cell { min-height: 54px; } #SeriesRadarPage .sr-e { font-size: 0; height: 6px; padding: 0; margin-top: 2px; border-left-width: 0; } #SeriesRadarPage .sr-e.have { background: #3fae6a; } #SeriesRadarPage .sr-e.new { background: #f0a630; } #SeriesRadarPage .sr-e.missing { background: #e0524f; } #SeriesRadarPage .sr-e.future { background: #6ea9ff; } }
+        #SeriesRadarPage .sr-libs .checkboxContainer { margin-bottom: .6em; }
+        #SeriesRadarPage .sr-credit { margin-top: 28px; font-size: 12.5px; opacity: .7; }
+        #SeriesRadarPage .sr-req { margin: 0 8px 0 4px; padding: 1px 9px; font-size: 12px; vertical-align: middle; }
+        #SeriesRadarPage .sr-mini { display: inline-block; padding: 4px 12px; border-radius: 6px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.06); color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+    </style>
+    <div data-role="content">
+        <div class="content-primary">
+            <h2 class="sectionTitle">Series Radar</h2>
+            <p data-sr="intro"></p>
+
+            <div class="sr-bar">
+                <button is="emby-button" type="button" class="raised button-submit" id="srRefresh"><span data-sr="refresh"></span></button>
+                <button is="emby-button" type="button" class="raised" id="srStop" style="display:none"><span data-sr="stop"></span></button>
+                <span class="sr-small" id="srStatus"></span>
+            </div>
+
+            <div class="sr-tabs" role="tablist">
+                <button type="button" class="on" data-tab="soon" data-sr="tabSoon"></button>
+                <button type="button" data-tab="calendar" data-sr="tabCalendar"></button>
+                <button type="button" data-tab="series" data-sr="tabSeries"></button>
+            </div>
+
+            <div id="srTabSoon">
+                <div class="sr-soonbar">
+                    <button type="button" class="on" data-soon="all" data-sr="soonAll"></button>
+                    <button type="button" data-soon="seasons" data-sr="soonSeasons"></button>
+                    <button type="button" data-soon="episodes" data-sr="soonEpisodes"></button>
+                    <button type="button" data-soon="missing" data-sr="soonMissingF"></button>
+                </div>
+                <div class="sr-feed" id="srSoon"></div>
+            </div>
+
+            <div id="srTabSeries" style="display:none">
+            <div class="sr-cards">
+                <div class="sr-card inc" data-card="incomplete"><b id="srCInc">–</b><span data-sr="cInc"></span></div>
+                <div class="sr-card new" data-card="new"><b id="srCNew">–</b><span data-sr="cNew"></span></div>
+                <div class="sr-card up" data-card="upcoming"><b id="srCUp">–</b><span data-sr="cUp"></span></div>
+                <div class="sr-card chk" data-card="check"><b id="srCChk">–</b><span data-sr="cChk"></span></div>
+                <div class="sr-card end" data-card="ended"><b id="srCEnd">–</b><span data-sr="cEnd"></span></div>
+            </div>
+                <div class="sr-filters">
+                    <div class="selectContainer">
+                        <label class="selectLabel" for="srView" data-sr="show"></label>
+                        <select is="emby-select" id="srView" class="emby-select-withcolor emby-select">
+                            <option value="followed" data-sr="vFollowed"></option>
+                            <option value="incomplete" data-sr="vInc"></option>
+                            <option value="new" data-sr="vNew"></option>
+                            <option value="upcoming" data-sr="vUp"></option>
+                            <option value="check" data-sr="vChk"></option>
+                            <option value="ended" data-sr="vEnd"></option>
+                            <option value="undecided" data-sr="vUndecided"></option>
+                            <option value="ignored" data-sr="vIgnored"></option>
+                            <option value="all" data-sr="vAll"></option>
+                        </select>
+                    </div>
+                    <div class="selectContainer">
+                        <label class="selectLabel" for="srLib" data-sr="library"></label>
+                        <select is="emby-select" id="srLib" class="emby-select-withcolor emby-select"></select>
+                    </div>
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="srSearch" data-sr="search"></label>
+                        <input is="emby-input" type="search" id="srSearch">
+                    </div>
+                </div>
+                <div id="srList"></div>
+                <p class="sr-small" id="srCount"></p>
+            </div>
+
+            <div id="srTabCalendar" style="display:none">
+                <div class="sr-calbar">
+                    <div>
+                        <button type="button" class="sr-mini" id="srPrev" aria-label="&lt;">‹</button>
+                        <span class="sr-month" id="srMonth"></span>
+                        <button type="button" class="sr-mini" id="srNext" aria-label="&gt;">›</button>
+                        <button type="button" class="sr-mini" id="srToday" data-sr="today"></button>
+                    </div>
+                    <div>
+                        <button type="button" class="sr-mini" data-calview="month" data-sr="calMonthView"></button>
+                        <button type="button" class="sr-mini" data-calview="list" data-sr="calListView"></button>
+                    </div>
+                </div>
+                <div class="sr-legend" id="srCalLegend"></div>
+                <div id="srCal"></div>
+                <div class="sr-ics" id="srIcs"></div>
+            </div>
+
+            <form id="SeriesRadarForm">
+                <h3 class="sectionTitle" data-sr="settings"></h3>
+                <div class="selectContainer">
+                    <label class="selectLabel" for="srLang" data-sr="language"></label>
+                    <select is="emby-select" id="srLang" class="emby-select-withcolor emby-select">
+                        <option value="auto" data-sr="langAuto"></option>
+                        <option value="it">Italiano</option>
+                        <option value="en">English</option>
+                    </select>
+                </div>
+                <div class="selectContainer">
+                    <label class="selectLabel" for="srMode" data-sr="mode"></label>
+                    <select is="emby-select" id="srMode" class="emby-select-withcolor emby-select">
+                        <option value="all" data-sr="modeAll"></option>
+                        <option value="chosen" data-sr="modeChosen"></option>
+                    </select>
+                    <div class="fieldDescription" data-sr="modeHelp"></div>
+                </div>
+                <h4 data-sr="secLibs"></h4>
+                <div class="fieldDescription" data-sr="libsHelp"></div>
+                <div class="sr-libs" id="srLibs"></div>
+
+                <h4 data-sr="secUpdate"></h4>
+                <div class="selectContainer">
+                    <label class="selectLabel" for="srFreq" data-sr="freq"></label>
+                    <select is="emby-select" id="srFreq" class="emby-select-withcolor emby-select">
+                        <option value="daily" data-sr="fDaily"></option>
+                        <option value="weekly" data-sr="fWeekly"></option>
+                        <option value="monthly" data-sr="fMonthly"></option>
+                        <option value="never" data-sr="fNever"></option>
+                    </select>
+                </div>
+                <div class="selectContainer">
+                    <label class="selectLabel" for="srHour" data-sr="hour"></label>
+                    <select is="emby-select" id="srHour" class="emby-select-withcolor emby-select"></select>
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="srEnded" data-sr="endedDays"></label>
+                    <input is="emby-input" type="number" id="srEnded" min="1" max="365">
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="srNewDays" data-sr="newDays"></label>
+                    <input is="emby-input" type="number" id="srNewDays" min="1" max="120">
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="srCalDays" data-sr="calDays"></label>
+                    <input is="emby-input" type="number" id="srCalDays" min="7" max="730">
+                </div>
+                <div class="checkboxContainer">
+                    <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="srHideEnded"><span data-sr="hideEnded"></span></label>
+                </div>
+                <div class="checkboxContainer">
+                    <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="srSpecials"><span data-sr="specials"></span></label>
+                </div>
+                
+
+                <div id="srReqSection">
+                <h4 data-sr="secReq"></h4>
+                <div class="fieldDescription" data-sr="reqHelp"></div>
+                <div class="selectContainer">
+                    <label class="selectLabel" for="srReqTarget" data-sr="reqTarget"></label>
+                    <select is="emby-select" id="srReqTarget">
+                        <option value="none" data-sr="reqNone"></option>
+                        <option value="sonarr">Sonarr</option>
+                        <option value="jellyseerr">Jellyseerr / Overseerr</option>
+                    </select>
+                </div>
+                <div id="srReqFields">
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="srReqUrl" data-sr="reqUrl"></label>
+                        <input is="emby-input" type="url" id="srReqUrl" placeholder="http://192.168.1.10:8989">
+                    </div>
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="srReqKey" data-sr="reqKey"></label>
+                        <input is="emby-input" type="password" id="srReqKey" autocomplete="off">
+                        <div class="fieldDescription" data-sr="reqKeyHelp"></div>
+                    </div>
+                    <div style="margin:4px 0 14px"><button type="button" class="sr-mini" id="srReqTest" data-sr="reqTest"></button> <span class="sr-small" id="srReqTestOut"></span></div>
+                    <div class="checkboxContainer">
+                        <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="srReqAll"><span data-sr="reqAll"></span></label>
+                    </div>
+                </div>
+                </div>
+
+                <h4 data-sr="secUsers"></h4>
+                <div class="fieldDescription" data-sr="usersHelp"></div>
+                <div class="sr-libs" id="srUsers"></div>
+
+                <div style="margin-top:24px">
+                    <button is="emby-button" type="submit" class="raised button-submit block"><span data-sr="save"></span></button>
+                </div>
+            </form>
+            <p class="sr-credit" data-sr-html="credit"></p>
+        </div>
+    </div>
+
+    <script type="text/javascript">
+        (function () {
+            var pluginId = 'b92bdf52-86ab-4bb3-9098-7d99cfebb808';
+            // Jellyfin can keep an older copy of this page in memory: always work on the copy this script belongs to.
+            var page = (document.currentScript && document.currentScript.closest && document.currentScript.closest('#SeriesRadarPage')) || (function () { var all = document.querySelectorAll('#SeriesRadarPage'); return all[all.length - 1]; })();
+            var reqTarget = 'none', config = null, summary = null, series = [], open = {}, view = 'followed', tab = 'soon', soonFilter = 'all', poll = null;
+            var T = {
+                it: {
+                    intro: 'Le serie delle tue librerie confrontate con TVmaze: cosa ti manca, cosa \u00e8 appena uscito e cosa sta per arrivare.',
+                    cInc: 'incomplete', cNew: 'con episodi nuovi', cUp: 'in arrivo', cChk: 'da verificare', cEnd: 'concluse',
+                    refresh: 'Aggiorna ora', stop: 'Ferma', running: 'Aggiornamento in corso: {done} di {total} \u00b7 {name}', last: 'Ultimo aggiornamento: {date}', never: 'Non ancora aggiornato: premi \u00abAggiorna ora\u00bb.',
+                    tabSeries: '\ud83d\udcda Le mie serie', tabCalendar: '\ud83d\udcc5 Calendario', tabSoon: '\ud83c\udf7f Prossimamente',
+                    soonAll: 'Tutto', soonSeasons: 'Nuove stagioni', soonEpisodes: 'Episodi', soonMissingF: 'Quelli che non hai', hRecent: 'Appena usciti', hComing: 'In arrivo', hTba: 'Annunciate, data da definire',
+                    bSeason: 'Nuova stagione', bEpisode: 'Episodio', bNew: 'Nuovo', bHave: 'Ce l\u2019hai', todayShort: 'Oggi', soonFrom: 'Dal {date}', soonOut: 'Uscito {date}', soonOutN: '{n} episodi nuovi, l\u2019ultimo {date}',
+                    soonMore: 'Poi altri {n} episodi, fino a {date}', soonMore1: 'Poi un altro episodio, {date}', soonHave: '\u2713 Ce l\u2019hai gi\u00e0', soonMissing: 'Non ce l\u2019hai ancora', soonMissingN: 'Te ne mancano {n}', soonSeasonN: 'Stagione {n}', soonTba: 'Data da annunciare',
+                    openJf: 'Apri in Jellyfin', openRadar: 'Dettagli', soonEmpty: 'Per ora non c\u2019\u00e8 niente qui per le serie che segui.', soonEmptyHint: 'Se non l\u2019hai ancora fatto, premi \u00abAggiorna ora\u00bb.', progress: '{have} di {total} episodi', show: 'Mostra', library: 'Libreria', search: 'Cerca una serie', allLibs: 'Tutte le librerie',
+                    vFollowed: 'Serie seguite', vInc: 'Incomplete', vNew: 'Con episodi nuovi', vUp: 'In arrivo', vChk: 'Da verificare', vEnd: 'Concluse', vUndecided: 'Da decidere', vIgnored: 'Ignorate', vAll: 'Tutte',
+                    count: '{n} serie', empty: 'Nessuna serie qui.',
+                    stRunning: 'In corso', stEnded: 'Conclusa', stTbd: 'In attesa di rinnovo', stDev: 'In sviluppo',
+                    chipMissing: '\ud83e\udde9 Mancano {n}: {list}', chipNew: '\ud83c\udd95 {ep} \u00b7 uscito {date}', chipNewMore: '\ud83c\udd95 {n} episodi nuovi', chipNext: '\ud83d\udcc5 {ep} \u00b7 {date}',
+                    chipSeason: '\ud83c\udfac Stagione {n} \u00b7 {date}', chipSeasonTba: '\ud83c\udfac Stagione {n} annunciata', chipComplete: '\u2705 Completa', chipEnded: '\ud83c\udfc1 Conclusa',
+                    chipCheck: '\u2753 Da verificare', chipNone: '\u2753 Non trovata su TVmaze', chipWait: '\u23f3 Da aggiornare', chipIgnored: 'Ignorata', chipUndecided: 'Da decidere',
+                    follow: 'Segui', unfollow: 'Ignora', details: 'Dettagli', hide: 'Chiudi', update: 'Aggiorna', tvmaze: 'TVmaze',
+                    fromSeason: 'Segui da stagione', seasonsOnly: 'Solo nuove stagioni (niente singoli episodi)',
+                    legendHave: 'ce l\u2019hai', legendMissing: 'manca', legendNew: 'nuovo', legendFuture: 'in arrivo',
+                    linkTitle: 'Collegamento a TVmaze', linkSearch: 'Cerca su TVmaze', linkUse: 'Collega', linkNone: 'Nessun risultato.', unlink: 'Scollega', linkHelp: 'Scegli la serie giusta: titolo, anno e canale aiutano a distinguere i remake.',
+                    calEmpty: 'Niente in arrivo per le serie che segui.', calSeason: 'Stagione {n}', calSeasonTba: 'senza data', calPremiere: 'Inizio stagione {n}',
+                    busy: 'C\u2019\u00e8 un aggiornamento in corso: riprova tra poco.',
+                    settings: 'Impostazioni', language: 'Lingua della pagina', langAuto: 'Automatica (come Jellyfin)',
+                    mode: 'Quali serie seguire', modeAll: 'Tutte, tranne quelle che ignoro', modeChosen: 'Solo quelle che scelgo',
+                    modeHelp: 'Con \u00abSolo quelle che scelgo\u00bb le serie nuove restano \u00abda decidere\u00bb finch\u00e9 non premi Segui.',
+                    secLibs: 'Librerie', libsHelp: 'Togli la spunta alle librerie da non guardare.',
+                    secUpdate: 'Aggiornamento', freq: 'Parte da solo', fDaily: 'Ogni giorno', fWeekly: 'Ogni settimana (domenica)', fMonthly: 'Ogni mese (la prima domenica)', fNever: 'Mai (solo a mano)', hour: 'Alle ore',
+                    endedDays: 'Ricontrolla le serie concluse ogni (giorni)', newDays: 'Un episodio \u00e8 \u00abnuovo\u00bb per (giorni)', calDays: 'Il calendario mostra i prossimi (giorni)',
+                    hideEnded: 'Nascondi le serie concluse che hai complete', specials: 'Conta anche gli speciali (stagione 0)',
+                    secReq: 'Richieste degli episodi mancanti', reqHelp: 'Con Sonarr o Jellyseerr collegati compare \u00abRichiedi\u00bb accanto agli episodi che ti mancano: un clic e partono la ricerca o la richiesta.', reqTarget: 'Dove mandare le richieste', reqNone: 'Nessuno (pulsante nascosto)',
+                    reqUrl: 'Indirizzo', reqKey: 'Chiave API', reqKeyHelp: 'Sonarr: Impostazioni \u2192 Generali \u2192 Sicurezza. Jellyseerr: Impostazioni \u2192 Generali \u2192 Chiave API.', reqTest: 'Prova il collegamento', reqTesting: 'Provo\u2026', reqTestOk: '\u2713 Collegato: {d}', reqTestKo: '\u2717 Non riesco a collegarmi: {d}',
+                    reqAll: 'Anche i profili che non sono amministratori possono richiedere', reqBtn: '\u2b07 Richiedi i mancanti', reqSeason: '\u2b07 Richiedi', reqWait: 'Richiedo\u2026',
+                    reqSentSonarr: '\u2713 Richiesti a Sonarr: {n} episodi', reqSentSeerr: '\u2713 Richieste a Jellyseerr: {n} stagioni', req_none_missing: 'Non manca niente da richiedere', req_not_in_sonarr: 'La serie non \u00e8 in Sonarr: aggiungila l\u00ec', req_no_tvdb: 'In Jellyfin manca l\u2019id TheTVDB della serie', req_no_tmdb: 'In Jellyfin manca l\u2019id TMDB della serie', req_not_set: 'Richieste non impostate', req_error: 'Errore: {d}',
+                    secUsers: 'Chi pu\u00f2 usare Series Radar', usersHelp: 'Gli amministratori sempre. Spunta gli altri profili: trovano Series Radar nel menu laterale (serve il plugin File Transformation). Le impostazioni restano agli amministratori.', usersNone: 'Non ci sono altri profili.',
+                    today: 'Oggi', calMonthView: 'Mese', calListView: 'Elenco', lgHave: 'ce l\u2019hai', lgNew: 'nuovo', lgMissing: 'manca', lgFuture: 'in arrivo', calNoDate: 'Stagioni annunciate senza data',
+                    icsTitle: '\ud83d\udcc6 Nel calendario del telefono', icsHelp: 'Aggiungi questo indirizzo al calendario di iPhone, Android, Google o Outlook: le uscite si aggiornano da sole. Chi ha l\u2019indirizzo vede le serie che segui, quindi non condividerlo.',
+                    icsSub: 'Iscriviti', icsCopy: 'Copia indirizzo', icsDl: 'Scarica .ics', icsReset: 'Nuovo indirizzo', icsCopied: 'Indirizzo copiato.', icsResetAsk: 'Il vecchio indirizzo smetter\u00e0 di funzionare. Continuare?',
+                    onNet: 'su {net}', netHint: 'Dove esce in originale secondo TVmaze; in Italia pu\u00f2 arrivare su un altro servizio o pi\u00f9 tardi.',
+                    save: 'Salva', credit: 'Dati delle serie: <a href="https://www.tvmaze.com" target="_blank" rel="noopener">TVmaze</a>, con licenza <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.'
+                },
+                en: {
+                    intro: 'The series in your libraries compared with TVmaze: what you\u2019re missing, what just came out and what\u2019s coming.',
+                    cInc: 'incomplete', cNew: 'with new episodes', cUp: 'coming up', cChk: 'to check', cEnd: 'ended',
+                    refresh: 'Update now', stop: 'Stop', running: 'Updating: {done} of {total} \u00b7 {name}', last: 'Last update: {date}', never: 'Not updated yet: press "Update now".',
+                    tabSeries: '\ud83d\udcda My series', tabCalendar: '\ud83d\udcc5 Calendar', tabSoon: '\ud83c\udf7f Coming soon',
+                    soonAll: 'Everything', soonSeasons: 'New seasons', soonEpisodes: 'Episodes', soonMissingF: 'The ones you don\u2019t have', hRecent: 'Just out', hComing: 'Coming up', hTba: 'Announced, date to be set',
+                    bSeason: 'New season', bEpisode: 'Episode', bNew: 'New', bHave: 'You have it', todayShort: 'Today', soonFrom: 'From {date}', soonOut: 'Out {date}', soonOutN: '{n} new episodes, the latest {date}',
+                    soonMore: 'Then {n} more episodes, until {date}', soonMore1: 'Then one more episode, {date}', soonHave: '\u2713 You have it already', soonMissing: 'You don\u2019t have it yet', soonMissingN: 'You\u2019re missing {n}', soonSeasonN: 'Season {n}', soonTba: 'Date to be announced',
+                    openJf: 'Open in Jellyfin', openRadar: 'Details', soonEmpty: 'Nothing here yet for the series you follow.', soonEmptyHint: 'If you haven\u2019t yet, press "Update now".', progress: '{have} of {total} episodes', show: 'Show', library: 'Library', search: 'Search a series', allLibs: 'All libraries',
+                    vFollowed: 'Followed series', vInc: 'Incomplete', vNew: 'With new episodes', vUp: 'Coming up', vChk: 'To check', vEnd: 'Ended', vUndecided: 'To decide', vIgnored: 'Ignored', vAll: 'All',
+                    count: '{n} series', empty: 'No series here.',
+                    stRunning: 'Running', stEnded: 'Ended', stTbd: 'Waiting for renewal', stDev: 'In development',
+                    chipMissing: '\ud83e\udde9 {n} missing: {list}', chipNew: '\ud83c\udd95 {ep} \u00b7 out {date}', chipNewMore: '\ud83c\udd95 {n} new episodes', chipNext: '\ud83d\udcc5 {ep} \u00b7 {date}',
+                    chipSeason: '\ud83c\udfac Season {n} \u00b7 {date}', chipSeasonTba: '\ud83c\udfac Season {n} announced', chipComplete: '\u2705 Complete', chipEnded: '\ud83c\udfc1 Ended',
+                    chipCheck: '\u2753 To check', chipNone: '\u2753 Not found on TVmaze', chipWait: '\u23f3 To update', chipIgnored: 'Ignored', chipUndecided: 'To decide',
+                    follow: 'Follow', unfollow: 'Ignore', details: 'Details', hide: 'Close', update: 'Update', tvmaze: 'TVmaze',
+                    fromSeason: 'Follow from season', seasonsOnly: 'New seasons only (no single episodes)',
+                    legendHave: 'you have it', legendMissing: 'missing', legendNew: 'new', legendFuture: 'coming',
+                    linkTitle: 'Link to TVmaze', linkSearch: 'Search TVmaze', linkUse: 'Link', linkNone: 'No results.', unlink: 'Unlink', linkHelp: 'Pick the right series: title, year and network help tell remakes apart.',
+                    calEmpty: 'Nothing coming up for the series you follow.', calSeason: 'Season {n}', calSeasonTba: 'no date yet', calPremiere: 'Season {n} starts',
+                    busy: 'An update is running: try again shortly.',
+                    settings: 'Settings', language: 'Page language', langAuto: 'Automatic (like Jellyfin)',
+                    mode: 'Which series to follow', modeAll: 'All, except those I ignore', modeChosen: 'Only those I choose',
+                    modeHelp: 'With "Only those I choose" new series stay "to decide" until you press Follow.',
+                    secLibs: 'Libraries', libsHelp: 'Untick the libraries not to look at.',
+                    secUpdate: 'Update', freq: 'Runs by itself', fDaily: 'Every day', fWeekly: 'Every week (Sunday)', fMonthly: 'Every month (first Sunday)', fNever: 'Never (only by hand)', hour: 'At',
+                    endedDays: 'Check ended series again every (days)', newDays: 'An episode is "new" for (days)', calDays: 'The calendar shows the next (days)',
+                    hideEnded: 'Hide ended series you have complete', specials: 'Count specials too (season 0)',
+                    secReq: 'Requests for missing episodes', reqHelp: 'With Sonarr or Jellyseerr connected, "Request" shows next to the episodes you\u2019re missing: one click and the search or the request starts.', reqTarget: 'Where requests go', reqNone: 'Nowhere (button hidden)',
+                    reqUrl: 'Address', reqKey: 'API key', reqKeyHelp: 'Sonarr: Settings \u2192 General \u2192 Security. Jellyseerr: Settings \u2192 General \u2192 API Key.', reqTest: 'Test the connection', reqTesting: 'Testing\u2026', reqTestOk: '\u2713 Connected: {d}', reqTestKo: '\u2717 Can\u2019t connect: {d}',
+                    reqAll: 'Profiles that aren\u2019t administrators can request too', reqBtn: '\u2b07 Request the missing ones', reqSeason: '\u2b07 Request', reqWait: 'Requesting\u2026',
+                    reqSentSonarr: '\u2713 Requested from Sonarr: {n} episodes', reqSentSeerr: '\u2713 Requested from Jellyseerr: {n} seasons', req_none_missing: 'Nothing missing to request', req_not_in_sonarr: 'The series isn\u2019t in Sonarr: add it there', req_no_tvdb: 'Jellyfin has no TheTVDB id for the series', req_no_tmdb: 'Jellyfin has no TMDB id for the series', req_not_set: 'Requests aren\u2019t set up', req_error: 'Error: {d}',
+                    secUsers: 'Who can use Series Radar', usersHelp: 'Administrators always. Tick other profiles: they find Series Radar in the side menu (needs the File Transformation plugin). Settings stay with administrators.', usersNone: 'There are no other profiles.',
+                    today: 'Today', calMonthView: 'Month', calListView: 'List', lgHave: 'you have it', lgNew: 'new', lgMissing: 'missing', lgFuture: 'coming', calNoDate: 'Seasons announced without a date',
+                    icsTitle: '\ud83d\udcc6 In your phone\u2019s calendar', icsHelp: 'Add this address to the iPhone, Android, Google or Outlook calendar: releases update by themselves. Anyone with the address sees the series you follow, so don\u2019t share it.',
+                    icsSub: 'Subscribe', icsCopy: 'Copy address', icsDl: 'Download .ics', icsReset: 'New address', icsCopied: 'Address copied.', icsResetAsk: 'The old address will stop working. Continue?',
+                    onNet: 'on {net}', netHint: 'Where it airs originally according to TVmaze; in your country it may be on another service or later.',
+                    save: 'Save', credit: 'Series data: <a href="https://www.tvmaze.com" target="_blank" rel="noopener">TVmaze</a>, licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.'
+                }
+            };
+            function lang() {
+                var v = page.querySelector('#srLang').value || (config && config.Language) || 'auto';
+                if (v === 'it' || v === 'en') return v;
+                return /^it/i.test(document.documentElement.lang || navigator.language || '') ? 'it' : 'en';
+            }
+            function t(k, vars) {
+                var s = T[lang()][k] || T.en[k] || k;
+                if (vars) Object.keys(vars).forEach(function (n) { s = s.split('{' + n + '}').join(vars[n]); });
+                return s;
+            }
+            function esc(v) { return String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+            function api(path, method, body) {
+                var o = { type: method || 'GET', url: ApiClient.getUrl('SeriesRadar/' + path), dataType: 'json' };
+                if (body !== undefined) { o.data = JSON.stringify(body); o.contentType = 'application/json'; }
+                if (method === 'POST' && body === undefined) delete o.dataType;
+                return ApiClient.ajax(o);
+            }
+            function day(d, withYear) {
+                if (!d) return '';
+                var x = new Date(d);
+                if (isNaN(x)) return '';
+                var opts = { day: 'numeric', month: 'short' };
+                if (withYear || x.getFullYear() !== new Date().getFullYear()) opts.year = 'numeric';
+                return x.toLocaleDateString(lang() === 'it' ? 'it-IT' : 'en-GB', opts);
+            }
+            function ep(s, e) { return 'S' + String(s).padStart(2, '0') + 'E' + String(e).padStart(2, '0'); }
+            function store(k, v) { try { if (v === undefined) return localStorage.getItem('seriesradar.' + k); localStorage.setItem('seriesradar.' + k, v); } catch (e) { return null; } return null; }
+            function libKey(x) { return String(x || '').replace(/-/g, '').toLowerCase(); }
+
+            function translate() {
+                page.querySelectorAll('[data-sr]').forEach(function (el) { el.textContent = t(el.getAttribute('data-sr')); });
+                page.querySelectorAll('[data-sr-html]').forEach(function (el) { el.innerHTML = t(el.getAttribute('data-sr-html')); });
+                fillLibFilter();
+                render();
+            }
+
+            // ---- state of each series
+            function isCheck(s) { return s.Match === 'ambiguous' || s.Match === 'none'; }
+            function isUpcoming(s) { return !!(s.Next || s.UpcomingSeason); }
+            function isComplete(s) { return s.Analysed && s.MissingCount === 0; }
+            function isIgnored(s) { return s.Follow === 0; }
+            function isUndecided(s) { return s.Follow === null && config && config.FollowMode === 'chosen'; }
+            function counted(s) { return s.Followed && !isIgnored(s); }
+            function matches(s, v) {
+                switch (v) {
+                    case 'followed': return counted(s) && !(config && config.HideEndedComplete && s.Ended && isComplete(s));
+                    case 'incomplete': return counted(s) && s.MissingCount > 0;
+                    case 'new': return counted(s) && s.New && s.New.length > 0;
+                    case 'upcoming': return counted(s) && isUpcoming(s);
+                    case 'check': return !isIgnored(s) && isCheck(s);
+                    case 'ended': return counted(s) && s.Ended;
+                    case 'undecided': return isUndecided(s);
+                    case 'ignored': return isIgnored(s);
+                    default: return true;
+                }
+            }
+            function cards() {
+                var c = { incomplete: 0, 'new': 0, upcoming: 0, check: 0, ended: 0 };
+                series.forEach(function (s) { Object.keys(c).forEach(function (k) { if (matches(s, k)) c[k]++; }); });
+                page.querySelector('#srCInc').textContent = c.incomplete;
+                page.querySelector('#srCNew').textContent = c['new'];
+                page.querySelector('#srCUp').textContent = c.upcoming;
+                page.querySelector('#srCChk').textContent = c.check;
+                page.querySelector('#srCEnd').textContent = c.ended;
+                page.querySelectorAll('[data-card]').forEach(function (el) { el.classList.toggle('on', el.getAttribute('data-card') === view); });
+            }
+            function netLabel(net, kind, country) {
+                if (!net) return '';
+                return (kind === 'web' ? '\u25b6 ' : '\ud83d\udcfa ') + net + (kind !== 'web' && country ? ' (' + country + ')' : '');
+            }
+            function statusLabel(st) {
+                return { Running: t('stRunning'), Ended: t('stEnded'), 'To Be Determined': t('stTbd'), 'In Development': t('stDev') }[st] || st || '';
+            }
+            function chips(s) {
+                var c = [];
+                if (isIgnored(s)) c.push('<span class="sr-chip">' + esc(t('chipIgnored')) + '</span>');
+                else if (isUndecided(s)) c.push('<span class="sr-chip">' + esc(t('chipUndecided')) + '</span>');
+                if (s.Match === 'ambiguous') c.push('<span class="sr-chip chk">' + esc(t('chipCheck')) + '</span>');
+                if (s.Match === 'none') c.push('<span class="sr-chip chk">' + esc(t('chipNone')) + '</span>');
+                if (s.TvmazeId && !s.Analysed && s.Followed) c.push('<span class="sr-chip">' + esc(t('chipWait')) + '</span>');
+                if (s.MissingCount > 0) c.push('<span class="sr-chip inc" title="' + esc(s.Missing) + '">' + esc(t('chipMissing', { n: s.MissingCount, list: s.Missing })) + '</span>');
+                if (s.New && s.New.length === 1) c.push('<span class="sr-chip new">' + esc(t('chipNew', { ep: ep(s.New[0].Season, s.New[0].Number), date: day(s.New[0].Airs) })) + '</span>');
+                if (s.New && s.New.length > 1) c.push('<span class="sr-chip new">' + esc(t('chipNewMore', { n: s.New.length })) + '</span>');
+                if (s.Next) c.push('<span class="sr-chip up">' + esc(t('chipNext', { ep: ep(s.Next.Season, s.Next.Number), date: day(s.Next.Airs) })) + '</span>');
+                if (s.UpcomingSeason && !(s.Next && s.Next.Season === s.UpcomingSeason)) {
+                    c.push('<span class="sr-chip up">' + esc(s.UpcomingPremiere ? t('chipSeason', { n: s.UpcomingSeason, date: day(s.UpcomingPremiere, true) }) : t('chipSeasonTba', { n: s.UpcomingSeason })) + '</span>');
+                }
+                if (s.Analysed && s.MissingCount === 0) c.push('<span class="sr-chip ok">' + esc(t('chipComplete')) + '</span>');
+                if (s.Ended) c.push('<span class="sr-chip">' + esc(t('chipEnded')) + '</span>');
+                return c.join('');
+            }
+            function gridHtml(s) {
+                if (!s.Grid || !s.Grid.length) return '';
+                return '<div class="sr-legend"><span class="have">' + esc(t('legendHave')) + '</span><span class="missing">' + esc(t('legendMissing')) + '</span><span class="new">' + esc(t('legendNew')) + '</span><span class="future">' + esc(t('legendFuture')) + '</span></div>' +
+                    s.Grid.map(function (g) {
+                        var miss = reqTarget !== 'none' && g.Eps.some(function (e) { return e.S === 'missing' || e.S === 'new'; });
+                        return '<div class="sr-season"><b>S' + String(g.N).padStart(2, '0') + '</b><div class="sr-eps">' + g.Eps.map(function (e) {
+                            return '<span class="sr-ep ' + esc(e.S) + '" title="' + esc(ep(g.N, e.E) + (e.T ? ' \u00ab' + e.T + '\u00bb' : '') + (e.D ? ' \u00b7 ' + day(e.D, true) : '')) + '">' + e.E + '</span>';
+                        }).join('') + (miss ? '<button type="button" class="sr-mini sr-req" data-req="' + esc(s.SeriesId) + '" data-season="' + g.N + '">' + esc(t('reqSeason')) + '</button>' : '') + '</div></div>';
+                    }).join('');
+            }
+            function detailHtml(s) {
+                var d = open[s.SeriesId];
+                if (!d) return '';
+                var seasons = [];
+                for (var n = 1; n <= Math.max(10, (s.Grid || []).length + 1); n++) seasons.push('<option value="' + n + '"' + (n === s.FromSeason ? ' selected' : '') + '>' + n + '</option>');
+                var html = '<div class="sr-detail">';
+                if (s.Followed && !isIgnored(s)) {
+                    html += '<div class="sr-opts"><label>' + esc(t('fromSeason')) + ' <select data-from="' + esc(s.SeriesId) + '">' + seasons.join('') + '</select></label>' +
+                        '<label><input type="checkbox" data-sonly="' + esc(s.SeriesId) + '"' + (s.SeasonsOnly ? ' checked' : '') + '> ' + esc(t('seasonsOnly')) + '</label></div>';
+                }
+                html += gridHtml(s);
+                html += '<div class="sr-cands"><b>' + esc(t('linkTitle')) + '</b>' + (s.Url ? ' \u00b7 <a href="' + esc(s.Url) + '" target="_blank" rel="noopener">' + esc(t('tvmaze')) + '</a>' : '') +
+                    '<div class="sr-small">' + esc(t('linkHelp')) + '</div>' +
+                    '<div class="sr-opts" style="margin-top:6px"><input type="text" data-q="' + esc(s.SeriesId) + '" value="' + esc(d.q || s.Name) + '"> <button type="button" class="sr-mini" data-find="' + esc(s.SeriesId) + '">' + esc(t('linkSearch')) + '</button>' +
+                    (s.TvmazeId ? ' <button type="button" class="sr-mini" data-unlink="' + esc(s.SeriesId) + '">' + esc(t('unlink')) + '</button>' : '') + '</div>';
+                var cands = d.cands || s.Candidates;
+                if (cands) {
+                    html += cands.length ? cands.map(function (c) {
+                        return '<div class="sr-cand"><span><b>' + esc(c.Name) + '</b> ' + (c.Year ? '(' + c.Year + ')' : '') + ' <span class="sr-small">' + esc(c.Network || '') + '</span> <a href="' + esc(c.Url) + '" target="_blank" rel="noopener" class="sr-small">TVmaze</a></span>' +
+                            '<button type="button" class="sr-mini" data-link="' + esc(s.SeriesId) + '" data-tv="' + c.Id + '"' + (c.Id === s.TvmazeId ? ' disabled' : '') + '>' + esc(t('linkUse')) + '</button></div>';
+                    }).join('') : '<div class="sr-small">' + esc(t('linkNone')) + '</div>';
+                }
+                return html + '</div></div>';
+            }
+            function progHtml(s) {
+                if (!s.Grid || !s.Grid.length) return '';
+                var have = 0, total = 0;
+                s.Grid.forEach(function (g) { g.Eps.forEach(function (e) { if (e.S === 'have' || e.S === 'missing' || e.S === 'new') { total++; if (e.S === 'have') have++; } }); });
+                if (!total) return '';
+                return '<div class="sr-prog" title="' + esc(t('progress', { have: have, total: total })) + '"><i style="width:' + Math.round(have * 100 / total) + '%"></i></div><div class="sr-small" style="margin:3px 0 4px">' + esc(t('progress', { have: have, total: total })) + '</div>';
+            }
+            function rowHtml(s) {
+                var img = ApiClient.getUrl('Items/' + s.SeriesId + '/Images/Primary?maxHeight=162&quality=80');
+                var meta = [s.Year, s.Library, statusLabel(s.Status)].filter(Boolean).join(' \u00b7 ');
+                if (s.Network) meta += ' \u00b7 ' + netLabel(s.Network, s.NetworkKind, s.Country);
+                var followBtn = isIgnored(s) || isUndecided(s)
+                    ? '<a data-follow="' + esc(s.SeriesId) + '" data-to="1">' + esc(t('follow')) + '</a>'
+                    : '<a data-follow="' + esc(s.SeriesId) + '" data-to="0">' + esc(t('unfollow')) + '</a>';
+                return '<div class="sr-row" data-row="' + esc(s.SeriesId) + '"><img loading="lazy" alt="" src="' + esc(img) + '" onerror="this.style.visibility=\'hidden\'">' +
+                    '<div class="sr-main"><div class="sr-title">' + esc(s.Name) + '</div><div class="sr-small" title="' + esc(s.Network ? t('netHint') : '') + '">' + esc(meta) + '</div>' +
+                    '<div class="sr-chips">' + chips(s) + '</div>' + progHtml(s) +
+                    '<div class="sr-links">' + followBtn + ' \u00b7 <a data-open="' + esc(s.SeriesId) + '">' + esc(open[s.SeriesId] ? t('hide') : t('details')) + '</a>' +
+                    (s.TvmazeId && !isIgnored(s) ? ' \u00b7 <a data-upd="' + esc(s.SeriesId) + '">' + esc(t('update')) + '</a>' : '') +
+                    (reqTarget !== 'none' && s.MissingCount > 0 ? ' \u00b7 <a data-req="' + esc(s.SeriesId) + '">' + esc(t('reqBtn')) + '</a>' : '') + '</div>' +
+                    detailHtml(s) + '</div></div>';
+            }
+            function visible() {
+                var q = (page.querySelector('#srSearch').value || '').toLowerCase(), lib = page.querySelector('#srLib').value;
+                return series.filter(function (s) {
+                    return matches(s, view) && (!lib || libKey(s.LibraryId) === lib) && (!q || (s.Name || '').toLowerCase().indexOf(q) >= 0);
+                }).sort(function (a, b) {
+                    var pa = (a.New && a.New.length ? 0 : a.MissingCount ? 1 : isUpcoming(a) ? 2 : 3), pb = (b.New && b.New.length ? 0 : b.MissingCount ? 1 : isUpcoming(b) ? 2 : 3);
+                    return pa - pb || (a.Name || '').localeCompare(b.Name || '');
+                });
+            }
+            function render() {
+                cards();
+                var list = visible();
+                page.querySelector('#srList').innerHTML = list.length ? list.map(rowHtml).join('') : '<div class="sr-empty">' + esc(t('empty')) + '</div>';
+                page.querySelector('#srCount').textContent = t('count', { n: list.length });
+                page.querySelector('#srView').value = view;
+            }
+            function fillLibFilter() {
+                var sel = page.querySelector('#srLib'), cur = sel.value;
+                var excl = ((config && config.ExcludedLibraries) || []).map(libKey), seen = {};
+                var libs = ((summary && summary.Libraries) || []).filter(function (l) { var k = libKey(l.Id); if (seen[k] || excl.indexOf(k) >= 0) return false; seen[k] = 1; return series.some(function (s) { return libKey(s.LibraryId) === k; }); });
+                sel.innerHTML = '<option value="">' + esc(t('allLibs')) + '</option>' + libs.map(function (l) { return '<option value="' + esc(libKey(l.Id)) + '">' + esc(l.Name) + '</option>'; }).join('');
+                sel.value = libs.some(function (l) { return libKey(l.Id) === cur; }) ? cur : '';
+            }
+            function replace(s) {
+                for (var i = 0; i < series.length; i++) { if (series[i].SeriesId === s.SeriesId) { series[i] = s; return; } }
+                series.push(s);
+            }
+            function loadOne(id) { return api('Series/' + id).then(function (s) { replace(s); render(); }); }
+
+            // ---- coming soon
+            function loadEvents(reload) {
+                return reload || !calEvents ? api('Calendar?days=400&past=120').then(function (ev) { calEvents = ev || []; }) : Promise.resolve();
+            }
+            function longDay(d) {
+                var o = { weekday: 'long', day: 'numeric', month: 'long' };
+                if (d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric';
+                return d.toLocaleDateString(locale(), o);
+            }
+            function heroImg(id) {
+                return '<img loading="lazy" alt="" src="' + esc(ApiClient.getUrl('Items/' + id + '/Images/Backdrop?maxWidth=960&quality=85')) + '" data-alt="' + esc(ApiClient.getUrl('Items/' + id + '/Images/Primary?maxWidth=720&quality=85')) + '" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt=\'\';this.className=\'poster\';}else{this.style.visibility=\'hidden\';}">';
+            }
+            function jfHref(id) { return (window.SR_STANDALONE ? ApiClient.getUrl('web/') : '') + '#/details?id=' + id; }
+            function dateCol(d) {
+                if (!d) return '<div class="sr-date"><small>&nbsp;</small><b>?</b></div>';
+                var today = ymd(d) === ymd(new Date());
+                return '<div class="sr-date' + (today ? ' today' : '') + '"><small>' + esc(today ? t('todayShort') : d.toLocaleDateString(locale(), { month: 'short' }).replace('.', '')) + '</small><b>' + d.getDate() + '</b></div>';
+            }
+            function isSeasonEv(e) { return e.Kind === 'season' || e.Kind === 'premiere' || e.Episode === 1; }
+            function itemHtml(it) {
+                var e = it.e, s = byId[e.SeriesId] || {}, d = e.Date ? new Date(e.Date) : null, when, what, badge, extra = '';
+                if (it.recent) {
+                    var missing = it.list.filter(function (x) { return x.State !== 'have'; }).length;
+                    badge = missing ? '<span class="sr-badge">' + esc(t('bNew')) + '</span>' : '<span class="sr-badge have">' + esc(t('bHave')) + '</span>';
+                    when = it.list.length > 1 ? t('soonOutN', { n: it.list.length, date: longDay(d) }) : t('soonOut', { date: longDay(d) });
+                    what = ep(e.Season, e.Episode) + (e.Title ? ' \u00b7 \u00ab' + e.Title + '\u00bb' : '');
+                    extra = missing ? '<span class="sr-ko">' + esc(it.list.length > 1 ? t('soonMissingN', { n: missing }) : t('soonMissing')) + '</span>' +
+                        (reqTarget !== 'none' ? '<span>\u00b7</span><a data-req="' + esc(e.SeriesId) + '" data-season="' + e.Season + '">' + esc(t('reqSeason')) + '</a>' : '') : '<span class="sr-ok">' + esc(t('soonHave')) + '</span>';
+                } else if (isSeasonEv(e)) {
+                    badge = '<span class="sr-badge">' + esc(t('bSeason')) + '</span>';
+                    when = d ? t('soonFrom', { date: longDay(d) }) : t('soonTba');
+                    what = t('soonSeasonN', { n: e.Season }) + (e.Kind !== 'season' && e.Title ? ' \u00b7 \u00ab' + e.Title + '\u00bb' : '');
+                } else {
+                    badge = '<span class="sr-badge ep">' + esc(t('bEpisode')) + ' ' + esc(ep(e.Season, e.Episode)) + '</span>';
+                    when = longDay(d);
+                    what = ep(e.Season, e.Episode) + (e.Title ? ' \u00b7 \u00ab' + e.Title + '\u00bb' : '');
+                }
+                if (!it.recent && it.more && it.more.length) {
+                    var last = it.more[it.more.length - 1];
+                    extra = esc(it.more.length === 1 ? t('soonMore1', { date: longDay(new Date(last.Date)) }) : t('soonMore', { n: it.more.length, date: longDay(new Date(last.Date)) }));
+                } else extra = extra || '';
+                var net = e.Network ? '<span title="' + esc(t('netHint')) + '">' + esc(netLabel(e.Network, e.NetworkKind, s.Country)) + '</span>' : '';
+                return '<div class="sr-item">' + dateCol(d) + '<div><a class="sr-hero" href="' + esc(jfHref(e.SeriesId)) + '" target="_top">' + heroImg(e.SeriesId) + badge + '<h3>' + esc(e.Name) + '</h3></a>' +
+                    '<div class="sr-info"><div class="sr-when">' + esc(when) + '</div><div class="sr-what">' + esc(what) + '</div>' +
+                    (s.Overview ? '<p class="sr-ov">' + esc(s.Overview) + '</p>' : '') +
+                    '<div class="sr-meta">' + [net, extra, '<a data-goto="' + esc(e.SeriesId) + '">' + esc(t('openRadar')) + '</a>'].filter(Boolean).join('<span>\u00b7</span>') + '</div></div></div></div>';
+            }
+            var byId = {};
+            function renderSoon(reload) {
+                loadEvents(reload).then(function () {
+                    byId = {};
+                    series.forEach(function (s) { byId[s.SeriesId] = s; });
+                    page.querySelectorAll('[data-soon]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-soon') === soonFilter); });
+                    var today = ymd(new Date()), newMs = ((config && config.NewDays) || 14) * 864e5, now = Date.now();
+                    var recent = {}, coming = {}, order = [], tba = [];
+                    calEvents.forEach(function (e) {
+                        if (!e.Date) { tba.push({ e: e }); return; }
+                        var d = new Date(e.Date), k = ymd(d);
+                        if (k < today) {
+                            if (e.Kind === 'season' || now - d.getTime() > newMs) return;
+                            var r = recent[e.SeriesId];
+                            if (!r) recent[e.SeriesId] = r = { e: e, list: [], recent: true };
+                            r.list.push(e);
+                            if (d > new Date(r.e.Date)) r.e = e;
+                            return;
+                        }
+                        var key = e.SeriesId + '|' + e.Season;
+                        if (!coming[key]) { coming[key] = { e: e, more: [] }; order.push(coming[key]); } else if (e.Kind !== 'season') coming[key].more.push(e);
+                    });
+                    var rec = Object.keys(recent).map(function (k) { return recent[k]; }).sort(function (a, b) { return new Date(b.e.Date) - new Date(a.e.Date); });
+                    order.sort(function (a, b) { return new Date(a.e.Date) - new Date(b.e.Date); });
+                    if (soonFilter === 'seasons') { rec = []; order = order.filter(function (i) { return isSeasonEv(i.e); }); }
+                    else if (soonFilter === 'episodes') { order = order.filter(function (i) { return !isSeasonEv(i.e); }); tba = []; }
+                    else if (soonFilter === 'missing') { rec = rec.filter(function (i) { return i.list.some(function (x) { return x.State !== 'have'; }); }); order = []; tba = []; }
+                    var html = '';
+                    if (rec.length) html += '<div class="sr-fh">' + esc(t('hRecent')) + '</div>' + rec.map(itemHtml).join('');
+                    if (order.length) html += '<div class="sr-fh">' + esc(t('hComing')) + '</div>' + order.map(itemHtml).join('');
+                    if (tba.length) html += '<div class="sr-fh">' + esc(t('hTba')) + '</div>' + tba.map(itemHtml).join('');
+                    page.querySelector('#srSoon').innerHTML = html || '<div class="sr-empty">' + esc(t('soonEmpty')) + ' ' + esc(t('soonEmptyHint')) + '</div>';
+                }, function () {});
+            }
+            page.querySelectorAll('[data-soon]').forEach(function (b) { b.addEventListener('click', function () { soonFilter = b.getAttribute('data-soon'); store('soon', soonFilter); renderSoon(); }); });
+            page.querySelector('#srSoon').addEventListener('click', function (e) {
+                var a = e.target.closest('[data-goto]');
+                if (!a) return;
+                var id = a.getAttribute('data-goto'), s = byId[id];
+                view = 'all'; page.querySelector('#srSearch').value = s ? s.Name : ''; page.querySelector('#srLib').value = '';
+                open[id] = {};
+                showTab('series');
+                loadOne(id).then(function () { var row = page.querySelector('[data-row="' + id + '"]'); if (row) row.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+            });
+
+            // ---- calendar
+            var calView = store('calView') || 'month', calMonth = new Date(), calEvents = null;
+            calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth(), 1);
+            function evLabel(e) {
+                return e.Kind === 'season' ? t('calSeason', { n: e.Season }) : e.Kind === 'premiere' ? t('calPremiere', { n: e.Season }) + ' \u00b7 ' + ep(e.Season, e.Episode) : ep(e.Season, e.Episode);
+            }
+            function locale() { return lang() === 'it' ? 'it-IT' : 'en-GB'; }
+            function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+            function renderCalendar(reload) {
+                loadEvents(reload).then(function () {
+                    page.querySelectorAll('[data-calview]').forEach(function (b) { b.style.fontWeight = b.getAttribute('data-calview') === calView ? '700' : ''; });
+                    ['#srPrev', '#srNext', '#srToday'].forEach(function (id) { page.querySelector(id).style.visibility = calView === 'month' ? '' : 'hidden'; });
+                    page.querySelector('#srMonth').textContent = calView === 'month' ? calMonth.toLocaleDateString(locale(), { month: 'long', year: 'numeric' }) : '';
+                    page.querySelector('#srCalLegend').innerHTML = calView === 'month' ? '<span class="have">' + esc(t('lgHave')) + '</span><span class="new">' + esc(t('lgNew')) + '</span><span class="missing">' + esc(t('lgMissing')) + '</span><span class="future">' + esc(t('lgFuture')) + '</span>' : '';
+                    if (calView === 'month') renderMonth(); else renderList();
+                    renderIcs();
+                }, function () {});
+            }
+            function renderMonth() {
+                var byDay = {}, noDate = [];
+                calEvents.forEach(function (e) {
+                    if (!e.Date) { noDate.push(e); return; }
+                    var k = ymd(new Date(e.Date));
+                    (byDay[k] = byDay[k] || []).push(e);
+                });
+                var start = new Date(calMonth);
+                start.setDate(1 - ((calMonth.getDay() + 6) % 7));
+                var html = '<div class="sr-mgrid">';
+                for (var w = 0; w < 7; w++) html += '<div class="sr-dow">' + esc(new Date(2024, 0, 1 + w).toLocaleDateString(locale(), { weekday: 'short' })) + '</div>';
+                var today = ymd(new Date());
+                for (var i = 0; i < 42; i++) {
+                    var d = new Date(start); d.setDate(start.getDate() + i);
+                    if (i === 35 && d.getMonth() !== calMonth.getMonth()) break;
+                    var k = ymd(d), evs = byDay[k] || [];
+                    html += '<div class="sr-cell' + (d.getMonth() !== calMonth.getMonth() ? ' out' : '') + (k === today ? ' today' : '') + '"><i>' + d.getDate() + '</i>' +
+                        evs.map(function (e) {
+                            return '<span class="sr-e ' + esc(e.State || 'future') + ' ' + esc(e.Kind) + '" title="' + esc(e.Name + ' \u00b7 ' + evLabel(e) + (e.Title ? ' \u00ab' + e.Title + '\u00bb' : '') + (e.Network ? ' \u00b7 ' + t('onNet', { net: e.Network }) : '')) + '">' + esc(e.Name + ' ' + (e.Kind === 'season' ? 'S' + e.Season : ep(e.Season, e.Episode))) + '</span>';
+                        }).join('') + '</div>';
+                }
+                html += '</div>';
+                if (noDate.length) {
+                    html += '<div class="sr-day">' + esc(t('calNoDate')) + '</div>' + noDate.map(function (e) {
+                        return '<div class="sr-ev"><span class="sr-chip new">' + esc(evLabel(e)) + '</span><b>' + esc(e.Name) + '</b>' + (e.Network ? '<span class="sr-small">' + esc(netLabel(e.Network, e.NetworkKind)) + '</span>' : '') + '</div>';
+                    }).join('');
+                }
+                page.querySelector('#srCal').innerHTML = html;
+            }
+            function renderList() {
+                var now = Date.now();
+                var events = calEvents.filter(function (e) { return !e.Date || new Date(e.Date).getTime() >= now - 864e5; });
+                if (!events.length) { page.querySelector('#srCal').innerHTML = '<div class="sr-empty">' + esc(t('calEmpty')) + '</div>'; return; }
+                var html = '', last = null;
+                events.forEach(function (e) {
+                    var label = e.Date ? new Date(e.Date).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : t('calSeasonTba');
+                    if (label !== last) { html += '<div class="sr-day">' + esc(label) + '</div>'; last = label; }
+                    html += '<div class="sr-ev"><img class="sr-evimg" loading="lazy" alt="" src="' + esc(ApiClient.getUrl('Items/' + e.SeriesId + '/Images/Primary?maxHeight=102&quality=80')) + '" onerror="this.style.visibility=\'hidden\'"><span class="sr-chip ' + (e.Kind === 'episode' ? 'up' : 'new') + '">' + esc(evLabel(e)) + '</span><b>' + esc(e.Name) + '</b>' +
+                        (e.Title ? '<span class="sr-small">\u00ab' + esc(e.Title) + '\u00bb</span>' : '') +
+                        (e.Network ? '<span class="sr-small">' + esc(netLabel(e.Network, e.NetworkKind)) + '</span>' : '') + '</div>';
+                });
+                page.querySelector('#srCal').innerHTML = html;
+            }
+            var icsPath = null;
+            function renderIcs() {
+                var box = page.querySelector('#srIcs');
+                (icsPath ? Promise.resolve() : api('Ics').then(function (r) { icsPath = r.Path; })).then(function () {
+                    var url = ApiClient.getUrl(icsPath);
+                    if (!/^https?:/i.test(url)) url = location.origin + (url.charAt(0) === '/' ? '' : '/') + url;
+                    var admin = !window.SR_STANDALONE || (window.SR_ME && window.SR_ME.Admin);
+                    box.innerHTML = '<b>' + esc(t('icsTitle')) + '</b><div class="sr-small">' + esc(t('icsHelp')) + '</div><code>' + esc(url) + '</code>' +
+                        '<div class="sr-opts"><a class="sr-mini" style="text-decoration:none" href="' + esc(url.replace(/^https?:/i, 'webcal:')) + '">' + esc(t('icsSub')) + '</a>' +
+                        '<button type="button" class="sr-mini" data-ics="copy" data-url="' + esc(url) + '">' + esc(t('icsCopy')) + '</button>' +
+                        '<a class="sr-mini" style="text-decoration:none" href="' + esc(url) + '" download="seriesradar.ics">' + esc(t('icsDl')) + '</a>' +
+                        (admin ? '<button type="button" class="sr-mini" data-ics="reset">' + esc(t('icsReset')) + '</button>' : '') + '</div>';
+                }, function () { box.innerHTML = ''; });
+            }
+            page.querySelector('#srIcs').addEventListener('click', function (e) {
+                var b = e.target.closest('[data-ics]');
+                if (!b) return;
+                if (b.getAttribute('data-ics') === 'copy') {
+                    var url = b.getAttribute('data-url');
+                    (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { Dashboard.alert(t('icsCopied')); }, function () { window.prompt('', url); });
+                } else if (window.confirm(t('icsResetAsk'))) {
+                    api('Ics/Reset', 'POST', {}).then(function (r) { icsPath = r.Path; renderIcs(); });
+                }
+            });
+            page.querySelector('#srPrev').addEventListener('click', function () { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1); renderCalendar(); });
+            page.querySelector('#srNext').addEventListener('click', function () { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1); renderCalendar(); });
+            page.querySelector('#srToday').addEventListener('click', function () { var n = new Date(); calMonth = new Date(n.getFullYear(), n.getMonth(), 1); renderCalendar(); });
+            page.querySelectorAll('[data-calview]').forEach(function (b) { b.addEventListener('click', function () { calView = b.getAttribute('data-calview'); store('calView', calView); renderCalendar(); }); });
+
+            // ---- status and updates
+            function status() {
+                return api('Summary').then(function (sm) {
+                    summary = sm;
+                    var st = page.querySelector('#srStatus');
+                    page.querySelector('#srStop').style.display = sm.Running ? '' : 'none';
+                    page.querySelector('#srRefresh').disabled = !!sm.Running;
+                    if (sm.Running) {
+                        st.textContent = sm.Live ? t('running', { done: sm.Live.Done, total: sm.Live.Total, name: sm.Live.Current || '' }) : t('running', { done: 0, total: '\u2026', name: '' });
+                        if (!poll) poll = setInterval(function () { status().then(function () { if (!summary.Running) { clearInterval(poll); poll = null; loadAll(); } }); }, 3000);
+                    } else {
+                        st.textContent = sm.LastRun ? t('last', { date: new Date(sm.LastRun).toLocaleString(lang() === 'it' ? 'it-IT' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }) }) : t('never');
+                    }
+                    return sm;
+                });
+            }
+            function loadAll() {
+                Dashboard.showLoadingMsg();
+                return Promise.all([api('Series'), status(), api('Me').catch(function () { return null; })]).then(function (r) {
+                    series = r[0] || [];
+                    reqTarget = (r[2] && r[2].RequestTarget) || 'none';
+                    fillLibFilter();
+                    render();
+                    renderLibs();
+                    calEvents = null;
+                    if (tab === 'calendar') renderCalendar(true);
+                    if (tab === 'soon') renderSoon(true);
+                }).catch(function () {}).then(function () { Dashboard.hideLoadingMsg(); });
+            }
+
+            // ---- requests to Sonarr / Jellyseerr
+            page.addEventListener('click', function (e) {
+                var a = e.target.closest('[data-req]');
+                if (!a || a.getAttribute('data-busy')) return;
+                e.preventDefault();
+                var body = {};
+                if (a.getAttribute('data-season')) body.Season = parseInt(a.getAttribute('data-season'), 10);
+                a.setAttribute('data-busy', '1');
+                var was = a.textContent;
+                a.textContent = t('reqWait');
+                api('Series/' + a.getAttribute('data-req') + '/Request', 'POST', body).then(function (r) {
+                    var msg = r && r.Ok ? t(reqTarget === 'sonarr' ? 'reqSentSonarr' : 'reqSentSeerr', { n: r.Count }) : t('req_' + ((r && r.Code) || 'error'), { d: (r && r.Detail) || '' });
+                    var span = document.createElement('span');
+                    span.className = r && r.Ok ? 'sr-ok' : 'sr-ko';
+                    span.style.fontSize = '13px';
+                    span.textContent = msg;
+                    a.replaceWith(span);
+                }, function () {
+                    a.textContent = was; a.removeAttribute('data-busy');
+                    Dashboard.alert(t('req_error', { d: '' }));
+                });
+            });
+            function reqFields() {
+                var v = page.querySelector('#srReqTarget').value;
+                page.querySelector('#srReqFields').style.display = v === 'none' ? 'none' : '';
+                var url = page.querySelector('#srReqUrl'), key = page.querySelector('#srReqKey');
+                if (!config) return;
+                url.value = v === 'sonarr' ? (config.SonarrUrl || '') : v === 'jellyseerr' ? (config.JellyseerrUrl || '') : '';
+                key.value = v === 'sonarr' ? (config.SonarrApiKey || '') : v === 'jellyseerr' ? (config.JellyseerrApiKey || '') : '';
+                url.placeholder = v === 'jellyseerr' ? 'http://192.168.1.10:5055' : 'http://192.168.1.10:8989';
+                page.querySelector('#srReqTestOut').textContent = '';
+            }
+            page.querySelector('#srReqTarget').addEventListener('change', reqFields);
+            page.querySelector('#srReqTest').addEventListener('click', function () {
+                var out = page.querySelector('#srReqTestOut');
+                out.className = 'sr-small'; out.textContent = t('reqTesting');
+                api('Request/Test', 'POST', { Target: page.querySelector('#srReqTarget').value, Url: page.querySelector('#srReqUrl').value, Key: page.querySelector('#srReqKey').value }).then(function (r) {
+                    out.className = r && r.Ok ? 'sr-ok' : 'sr-ko';
+                    out.textContent = r && r.Ok ? t('reqTestOk', { d: r.Detail || '' }) : t('reqTestKo', { d: (r && r.Detail) || '' });
+                }, function () { out.className = 'sr-ko'; out.textContent = t('reqTestKo', { d: '' }); });
+            });
+
+            // ---- events
+            page.querySelectorAll('[data-card]').forEach(function (el) {
+                el.addEventListener('click', function () { view = view === el.getAttribute('data-card') ? 'followed' : el.getAttribute('data-card'); store('view', view); showTab('series'); render(); });
+            });
+            function showTab(name, quiet) {
+                tab = name;
+                page.querySelectorAll('[data-tab]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === name); });
+                page.querySelector('#srTabSeries').style.display = name === 'series' ? '' : 'none';
+                page.querySelector('#srTabCalendar').style.display = name === 'calendar' ? '' : 'none';
+                page.querySelector('#srTabSoon').style.display = name === 'soon' ? '' : 'none';
+                store('tab', name);
+                if (quiet) return;
+                if (name === 'calendar') renderCalendar();
+                if (name === 'soon') renderSoon();
+            }
+            page.querySelectorAll('[data-tab]').forEach(function (b) { b.addEventListener('click', function () { showTab(b.getAttribute('data-tab')); }); });
+            page.querySelector('#srView').addEventListener('change', function () { view = this.value; store('view', view); render(); });
+            page.querySelector('#srLib').addEventListener('change', render);
+            page.querySelector('#srSearch').addEventListener('input', render);
+            page.querySelector('#srLang').addEventListener('change', translate);
+            page.querySelector('#srRefresh').addEventListener('click', function () {
+                api('Refresh', 'POST').then(function () { setTimeout(status, 800); });
+            });
+            page.querySelector('#srStop').addEventListener('click', function () { api('Refresh/Stop', 'POST'); });
+            function busy(err) { Dashboard.alert(err && err.status === 409 ? t('busy') : 'Error'); }
+            page.querySelector('#srList').addEventListener('click', function (e) {
+                var a;
+                if ((a = e.target.closest('[data-open]'))) {
+                    var id = a.getAttribute('data-open');
+                    if (open[id]) { delete open[id]; render(); return; }
+                    open[id] = {};
+                    loadOne(id);
+                } else if ((a = e.target.closest('[data-follow]'))) {
+                    var sid = a.getAttribute('data-follow'), s = series.filter(function (x) { return x.SeriesId === sid; })[0];
+                    Dashboard.showLoadingMsg();
+                    api('Series/' + sid + '/Follow', 'POST', { Follow: Number(a.getAttribute('data-to')), FromSeason: s ? s.FromSeason : 1, SeasonsOnly: s ? s.SeasonsOnly : false })
+                        .then(function (r) { replace(r); render(); }, busy).then(function () { Dashboard.hideLoadingMsg(); });
+                } else if ((a = e.target.closest('[data-upd]'))) {
+                    Dashboard.showLoadingMsg();
+                    api('Series/' + a.getAttribute('data-upd') + '/Refresh', 'POST', {}).then(function (r) { replace(r); render(); }, busy).then(function () { Dashboard.hideLoadingMsg(); });
+                } else if ((a = e.target.closest('[data-find]'))) {
+                    var fid = a.getAttribute('data-find'), q = page.querySelector('[data-q="' + fid + '"]').value;
+                    open[fid] = { q: q };
+                    api('Series/' + fid + '/Candidates?q=' + encodeURIComponent(q)).then(function (c) { open[fid] = { q: q, cands: c || [] }; render(); });
+                } else if ((a = e.target.closest('[data-link]'))) {
+                    Dashboard.showLoadingMsg();
+                    var lid = a.getAttribute('data-link');
+                    api('Series/' + lid + '/Link', 'POST', { TvmazeId: Number(a.getAttribute('data-tv')) }).then(function (r) { open[lid] = {}; replace(r); render(); }, busy).then(function () { Dashboard.hideLoadingMsg(); });
+                } else if ((a = e.target.closest('[data-unlink]'))) {
+                    var uid = a.getAttribute('data-unlink');
+                    api('Series/' + uid + '/Link', 'POST', { TvmazeId: null }).then(function (r) { replace(r); render(); }, busy);
+                }
+            });
+            page.querySelector('#srList').addEventListener('change', function (e) {
+                var el = e.target, id = el.getAttribute('data-from') || el.getAttribute('data-sonly');
+                if (!id) return;
+                var s = series.filter(function (x) { return x.SeriesId === id; })[0];
+                if (!s) return;
+                var from = el.hasAttribute('data-from') ? Number(el.value) : s.FromSeason;
+                var only = el.hasAttribute('data-sonly') ? el.checked : s.SeasonsOnly;
+                api('Series/' + id + '/Follow', 'POST', { Follow: s.Follow, FromSeason: from, SeasonsOnly: only }).then(function (r) { replace(r); render(); }, busy);
+            });
+            page.querySelector('#srList').addEventListener('keydown', function (e) {
+                if (e.key === 'Enter' && e.target.hasAttribute('data-q')) { e.preventDefault(); var b = page.querySelector('[data-find="' + e.target.getAttribute('data-q') + '"]'); if (b) b.click(); }
+            });
+
+            // ---- settings
+            var libsShown = false;
+            function renderLibs() {
+                if (!summary || !config || libsShown) return;
+                libsShown = true;
+                var excl = (config.ExcludedLibraries || []).map(libKey);
+                page.querySelector('#srLibs').innerHTML = (summary.Libraries || []).map(function (l) {
+                    var id = libKey(l.Id);
+                    return '<div class="checkboxContainer"><label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" data-lib="' + esc(id) + '"' + (excl.indexOf(id) >= 0 ? '' : ' checked') + '><span>' + esc(l.Name) + '</span></label></div>';
+                }).join('');
+            }
+            function renderUsers() {
+                if (!ApiClient.getUsers || (window.SR_STANDALONE && !(window.SR_ME && window.SR_ME.Admin))) return;
+                ApiClient.getUsers().then(function (list) {
+                    var on = ((config && config.AllowedUserIds) || []).map(libKey);
+                    var others = (list || []).filter(function (u) { return !(u.Policy && u.Policy.IsAdministrator); });
+                    page.querySelector('#srUsers').innerHTML = others.length ? others.map(function (u) {
+                        var id = libKey(u.Id);
+                        return '<div class="checkboxContainer"><label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" data-user="' + esc(id) + '"' + (on.indexOf(id) >= 0 ? ' checked' : '') + '><span>' + esc(u.Name) + '</span></label></div>';
+                    }).join('') : '<div class="sr-small">' + esc(t('usersNone')) + '</div>';
+                }, function () {});
+            }
+            function set(id, v) { var el = page.querySelector('#' + id); if (el.type === 'checkbox') el.checked = !!v; else el.value = v === null || v === undefined ? '' : v; }
+            function num(id, d) { var n = parseInt(page.querySelector('#' + id).value, 10); return isNaN(n) ? d : n; }
+
+            function showError(e) {
+                var st = page.querySelector('#srStatus');
+                if (st) st.textContent = 'Series Radar: ' + ((e && (e.message || e.statusText || e.status)) || e);
+                try { Dashboard.hideLoadingMsg(); } catch (x) { /* ignore */ }
+            }
+            page.addEventListener('pageshow', function () {
+              try {
+                translate();
+                libsShown = false;
+                view = store('view') || 'followed';
+                soonFilter = store('soon') || 'all';
+                showTab(store('tab') || 'soon', true);
+                var hour = page.querySelector('#srHour');
+                if (!hour.options.length) { for (var h = 0; h < 24; h++) { var o = document.createElement('option'); o.value = String(h); o.textContent = String(h).padStart(2, '0') + ':00'; hour.appendChild(o); } }
+                ApiClient.getPluginConfiguration(pluginId).then(function (c) {
+                    config = c;
+                    set('srLang', c.Language || 'auto');
+                    set('srMode', c.FollowMode || 'all');
+                    set('srFreq', c.Frequency || 'daily');
+                    set('srHour', String(c.Hour === undefined || c.Hour === null ? 6 : c.Hour));
+                    set('srEnded', c.EndedRefreshDays || 30);
+                    set('srNewDays', c.NewDays || 14);
+                    set('srCalDays', c.CalendarDays || 60);
+                    set('srHideEnded', c.HideEndedComplete !== false);
+                    set('srSpecials', !!c.IncludeSpecials);
+                    set('srReqTarget', c.RequestTarget || 'none');
+                    set('srReqAll', !!c.RequestsForAll);
+                    reqFields();
+                    if (window.SR_STANDALONE) page.querySelector('#SeriesRadarForm').style.display = 'none';
+                    translate();
+                    renderUsers();
+                    return loadAll();
+                }).catch(showError);
+              } catch (e) { showError(e); }
+            });
+
+            page.querySelector('#SeriesRadarForm').addEventListener('submit', function (e) {
+                e.preventDefault();
+                Dashboard.showLoadingMsg();
+                ApiClient.getPluginConfiguration(pluginId).then(function (c) {
+                    c.Language = page.querySelector('#srLang').value;
+                    c.FollowMode = page.querySelector('#srMode').value;
+                    c.Frequency = page.querySelector('#srFreq').value;
+                    c.Hour = Math.max(0, Math.min(23, num('srHour', 6)));
+                    c.EndedRefreshDays = Math.max(1, Math.min(365, num('srEnded', 30)));
+                    c.NewDays = Math.max(1, Math.min(120, num('srNewDays', 14)));
+                    c.CalendarDays = Math.max(7, Math.min(730, num('srCalDays', 60)));
+                    c.HideEndedComplete = page.querySelector('#srHideEnded').checked;
+                    c.IncludeSpecials = page.querySelector('#srSpecials').checked;
+                    c.RequestTarget = page.querySelector('#srReqTarget').value;
+                    c.RequestsForAll = page.querySelector('#srReqAll').checked;
+                    if (c.RequestTarget === 'sonarr') { c.SonarrUrl = page.querySelector('#srReqUrl').value.trim(); c.SonarrApiKey = page.querySelector('#srReqKey').value.trim(); }
+                    if (c.RequestTarget === 'jellyseerr') { c.JellyseerrUrl = page.querySelector('#srReqUrl').value.trim(); c.JellyseerrApiKey = page.querySelector('#srReqKey').value.trim(); }
+                    c.ExcludedLibraries = [].slice.call(page.querySelectorAll('[data-lib]')).filter(function (x) { return !x.checked; }).map(function (x) { return x.getAttribute('data-lib'); });
+                    if (page.querySelector('#srUsers [data-user]') || page.querySelector('#srUsers .sr-small')) {
+                        c.AllowedUserIds = [].slice.call(page.querySelectorAll('[data-user]')).filter(function (x) { return x.checked; }).map(function (x) { return x.getAttribute('data-user'); });
+                    }
+                    return ApiClient.updatePluginConfiguration(pluginId, c).then(function (r) {
+                        config = c;
+                        Dashboard.processPluginConfigurationUpdateResult(r);
+                        render();
+                    });
+                }).then(function () { Dashboard.hideLoadingMsg(); }, function () { Dashboard.hideLoadingMsg(); });
+                return false;
+            });
+        })();
+    </script>
+</div>
+</body>
+</html>
