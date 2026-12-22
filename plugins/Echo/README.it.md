@@ -17,9 +17,9 @@ lettore.
 - **Traduce per scene**, mantenendo i nomi e il tu o il Lei, con un modello linguistico (Ollama, LM Studio, OpenAI), DeepL
   o LibreTranslate. Senza traduttore, l'inglese può arrivare da Whisper stesso.
 - **Veloce dove si può.** Se un film ha già sottotitoli nella lingua parlata, Echo traduce quelli invece di ascoltare
-  (secondi invece di ore). Altrimenti legge l'audio una volta sola, lo taglia nelle pause, salta silenzi e musica e usa
-  da solo una scheda video NVIDIA, AMD o Intel (Vulkan) se c'è. Un film fermato a fine notte riprende la notte dopo da
-  dove era rimasto.
+  (secondi invece di ore). Altrimenti legge l'audio una volta sola, lo taglia nelle pause, salta silenzi e musica,
+  salta sigle e titoli di coda che Jellyfin conosce e usa da solo una scheda video NVIDIA, AMD o Intel (Vulkan) se c'è.
+  Un lavoro fermato, o interrotto da un riavvio, riprende da dove era.
 - **Ti dice cosa usare.** *Analizza il server* guarda processore, memoria e scheda video e propone le impostazioni,
   applicabili con un clic.
 - **Qualunque server.** whisper.cpp scaricato da Echo (Linux x64/ARM, anche in Docker, e Windows: niente da installare),
@@ -27,8 +27,9 @@ lettore.
   OpenAI (Speaches, LocalAI, Groq, OpenAI).
 - **Qualunque dispositivo.** I file SRT funzionano ovunque. Lo stile (Netflix, Cinema, Grande, Alto contrasto o il tuo)
   si applica nel lettore web, nelle app desktop e in Jellyfin Media Player; i file ASS lo portano alle app che lo supportano.
-- **Lavora di notte.** Trova i titoli senza sottotitoli e li prepara negli orari che scegli; quelli che chiedi tu partono
-  subito. Ogni lavoro mostra quanto ci ha messo e quanti nomi ha corretto.
+- **Solo quando lo chiedi.** Niente parte da solo. Chiedi dalla pagina di Echo, o con il pulsante **Sottotitoli** nella
+  pagina di un film o episodio, scegliendo ogni volta le lingue; decidi tu quali utenti possono chiedere. Ogni lavoro
+  mostra quanto ci ha messo, chi l'ha chiesto e quanti nomi ha corretto.
 
 Pagina delle impostazioni in italiano e inglese. Jellyfin 12.
 
@@ -37,13 +38,13 @@ Pagina delle impostazioni in italiano e inglese. Jellyfin 12.
 Echo è nel catalogo di Reef: aggiungi
 `https://raw.githubusercontent.com/Devengreys25/jellyfin-reef/main/manifest.json` in **Pannello di controllo → Plugin →
 Repository**, installa **Echo** dal Catalogo e riavvia Jellyfin. Poi apri **Pannello di controllo → Echo → Motore** e
-premi **Installa** (o scegli un server), spunta le lingue e prova con **Crea i sottotitoli** su un titolo.
+premi **Installa** (o scegli un server), poi apri un film e premi **Sottotitoli**.
 
 ## Quanto ci mette
 
 Per un film di 2 ore con *large-v3-turbo*: meno di un minuto se ci sono già sottotitoli nella lingua parlata (Echo li
 traduce e basta), pochi minuti con una scheda video, circa 40–90 minuti con un processore recente in velocità *Veloce* e
-1–2 ore in *Equilibrata*. Per questo il lavoro automatico gira di notte, e riprende da dove si era fermato.
+1–2 ore in *Equilibrata*. Le richieste aspettano in fila, una alla volta, e sopravvivono a un riavvio di Jellyfin.
 
 ## Privacy
 

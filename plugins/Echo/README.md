@@ -18,8 +18,8 @@ them the **look** you want in the player.
   OpenAI), DeepL or LibreTranslate. Without a translator, English can come from Whisper itself.
 - **Fast where it can be.** If a film already has subtitles in the spoken language, Echo translates those instead of
   listening (seconds instead of hours). Otherwise it reads the audio once, cuts it in pauses, skips silence and music,
-  and uses an NVIDIA, AMD or Intel graphics card by itself (Vulkan) when there is one. A film stopped at the end of the
-  night goes on the next night from where it was.
+  skips intros and credits Jellyfin knows about, and uses an NVIDIA, AMD or Intel graphics card by itself (Vulkan) when
+  there is one. A job stopped, or cut short by a restart, goes on from where it was.
 - **Tells you what to use.** *Analyse the server* looks at the processor, memory and graphics card and suggests the
   settings, applied with one click.
 - **Any server.** whisper.cpp downloaded by Echo (Linux x64/ARM, Docker included, and Windows: nothing to install), your
@@ -27,8 +27,9 @@ them the **look** you want in the player.
   (Speaches, LocalAI, Groq, OpenAI).
 - **Any device.** SRT files play everywhere. The look (Netflix, Cinema, Large, High contrast or your own) is applied in the
   web player, desktop apps and Jellyfin Media Player; ASS files carry it to apps that support it.
-- **Works at night.** It finds titles without subtitles and makes them in the hours you choose; titles you ask for start
-  at once. Every job shows how long it took and how many names were fixed.
+- **Only when you ask.** Nothing runs on a schedule. Ask from Echo's page, or with the **Subtitles** button on a film or
+  episode page, choosing the languages each time; you choose which users may ask. Every job shows how long it took,
+  who asked and how many names were fixed.
 
 Italian and English settings page. Jellyfin 12.
 
@@ -37,13 +38,13 @@ Italian and English settings page. Jellyfin 12.
 Echo is in the Reef catalog: add
 `https://raw.githubusercontent.com/Devengreys25/jellyfin-reef/main/manifest.json` in **Dashboard → Plugins →
 Repositories**, install **Echo** from the Catalog and restart Jellyfin. Then open **Dashboard → Echo → Engine** and press
-**Install** (or choose a speech server), tick the languages, and **Make subtitles** for a title to try it.
+**Install** (or choose a speech server), then open a film and press **Subtitles**.
 
 ## How long it takes
 
 For a 2-hour film with *large-v3-turbo*: under a minute when subtitles in the spoken language are already there (Echo
 only translates them), a few minutes on a graphics card, about 40–90 minutes on a recent processor at *Fast* speed and
-1–2 hours at *Balanced*. That is why automatic work runs at night, and resumes where it stopped.
+1–2 hours at *Balanced*. Requests wait in line, one at a time, and survive a restart of Jellyfin.
 
 ## Privacy
 

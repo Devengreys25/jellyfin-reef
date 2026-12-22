@@ -26,8 +26,10 @@
         #EchoConfigPage .ec-tag { display: inline-block; padding: 1px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; background: rgba(255,255,255,.1); }
         #EchoConfigPage .ec-tag.ok { background: rgba(63,174,106,.25); color: #8fe0ad; }
         #EchoConfigPage .ec-tag.ko { background: rgba(229,72,77,.25); color: #ff9a9d; }
-        #EchoConfigPage .ec-pick { margin: -2px 0 10px; padding: 10px 12px; border-radius: 8px; background: rgba(255,255,255,.05); display: grid; gap: 8px; }
-        #EchoConfigPage .ec-pick select { max-width: 260px; }
+        #EchoConfigPage .ec-list > .ec-pick { display: block; margin: 0 0 10px; padding: 10px 12px; border-radius: 8px; background: rgba(255,255,255,.05); border: 0; }
+        #EchoConfigPage .ec-pick .ec-langs { margin: 6px 0 8px; }
+        #EchoConfigPage .ec-pick .ec-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+        #EchoConfigPage .ec-pick select { max-width: 240px; width: auto; }
         #EchoConfigPage .ec-adv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 10px 0; }
         #EchoConfigPage .ec-adv dt { opacity: .7; }
         #EchoConfigPage .ec-adv dd { margin: 0; font-weight: 600; }

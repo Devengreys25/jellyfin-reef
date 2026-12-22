@@ -82,6 +82,6 @@
     ],
     "category": "General",
     "overview": "Sottotitoli automatici con Whisper, scritti come quelli professionali / Automatic subtitles with Whisper, written like professional ones",
-    "description": "Echo crea da solo i sottotitoli che mancano ascoltando l'audio con Whisper (sul server o su un servizio a scelta), cerca trama e nomi dei personaggi per scriverli giusti, divide le battute con le regole dei sottotitolatori professionisti, li traduce nelle lingue europee e dà loro uno stile configurabile nel lettore web. Echo creates missing subtitles by listening to the audio with Whisper (on the server or on a service you choose), looks up the plot and character names to spell them right, cuts lines by professional subtitling rules, translates them into European languages and gives them a configurable look in the web player. Italian and English."
+    "description": "Echo crea i sottotitoli che chiedi ascoltando l'audio con Whisper (sul server o su un servizio a scelta), cerca trama e nomi dei personaggi per scriverli giusti, divide le battute con le regole dei sottotitolatori professionisti, li traduce nelle lingue europee e dà loro uno stile configurabile nel lettore web. Echo creates the subtitles you ask for by listening to the audio with Whisper (on the server or on a service you choose), looks up the plot and character names to spell them right, cuts lines by professional subtitling rules, translates them into European languages and gives them a configurable look in the web player. Italian and English."
   }
 ]

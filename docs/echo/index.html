@@ -116,7 +116,7 @@ footer a{color:#e6efed}
     <a href="#languages"><span class="l-en">Languages</span><span class="l-it">Lingue</span></a>
     <a href="#rules"><span class="l-en">Rules</span><span class="l-it">Regole</span></a>
     <a href="#look"><span class="l-en">Look</span><span class="l-it">Stile</span></a>
-    <a href="#when"><span class="l-en">When</span><span class="l-it">Quando</span></a>
+    <a href="#ask"><span class="l-en">Asking</span><span class="l-it">Chiedere</span></a>
     <a href="#faq"><span class="l-en">Problems</span><span class="l-it">Problemi</span></a>
   </nav>
   <div class="lang" role="group" aria-label="Language">
@@ -162,7 +162,7 @@ footer a{color:#e6efed}
     <div><b>Any server</b><p>Linux x64 and ARM, Docker, Windows. Uses an NVIDIA, AMD or Intel graphics card by itself when there is one.</p></div>
     <div><b>Doesn't listen twice</b><p>If the film already has subtitles in the spoken language, it translates those: seconds instead of hours.</p></div>
     <div><b>Any device</b><p>Standard SRT files next to the video, plus the Netflix look in the web player and ASS for apps that use it.</p></div>
-    <div><b>At night, and resumes</b><p>Works in the hours you choose; a film stopped at dawn goes on the next night from where it was.</p></div>
+    <div><b>Only when you ask</b><p>Nothing runs on its own. Ask from Echo's page or with the Subtitles button on a title, choosing the languages each time.</p></div>
     <div><b>Your glossary</b><p>See where each name came from, add or remove names, and make the subtitles again.</p></div>
   </div>
   <div class="grid l-it">
@@ -173,7 +173,7 @@ footer a{color:#e6efed}
     <div><b>Qualunque server</b><p>Linux x64 e ARM, Docker, Windows. Usa da solo una scheda video NVIDIA, AMD o Intel, se c'è.</p></div>
     <div><b>Non ascolta due volte</b><p>Se il film ha già sottotitoli nella lingua parlata, traduce quelli: secondi invece di ore.</p></div>
     <div><b>Qualunque dispositivo</b><p>File SRT normali accanto al video, più lo stile Netflix nel lettore web e gli ASS per le app che li usano.</p></div>
-    <div><b>Di notte, e riprende</b><p>Lavora negli orari che scegli; un film fermato all'alba riprende la notte dopo da dove era rimasto.</p></div>
+    <div><b>Solo quando chiedi</b><p>Niente parte da solo. Chiedi dalla pagina di Echo o con il pulsante Sottotitoli di un titolo, scegliendo ogni volta le lingue.</p></div>
     <div><b>Il tuo glossario</b><p>Vedi da dove arriva ogni nome, aggiungi o togli nomi e rifai i sottotitoli.</p></div>
   </div>
 </div></section>
@@ -181,8 +181,8 @@ footer a{color:#e6efed}
 <section class="band install" id="install"><div class="wrap">
   <h2 class="l-en">Install from inside Jellyfin</h2>
   <h2 class="l-it">Installalo da dentro Jellyfin</h2>
-  <p class="l-en">You need Jellyfin 12.x and an administrator account. The on-screen look in the web player uses the <a href="https://github.com/IAmParadox27/jellyfin-plugin-file-transformation" style="color:#fff">File Transformation</a> plugin; the subtitles work without it.</p>
-  <p class="l-it">Ti servono Jellyfin 12.x e un account amministratore. Lo stile a video nel lettore web usa il plugin <a href="https://github.com/IAmParadox27/jellyfin-plugin-file-transformation" style="color:#fff">File Transformation</a>; i sottotitoli funzionano anche senza.</p>
+  <p class="l-en">You need Jellyfin 12.x and an administrator account. The on-screen look and the Subtitles button on title pages use the <a href="https://github.com/IAmParadox27/jellyfin-plugin-file-transformation" style="color:#fff">File Transformation</a> plugin; without it you ask from Echo's page and the subtitles work everywhere.</p>
+  <p class="l-it">Ti servono Jellyfin 12.x e un account amministratore. Lo stile a video e il pulsante Sottotitoli nella pagina dei titoli usano il plugin <a href="https://github.com/IAmParadox27/jellyfin-plugin-file-transformation" style="color:#fff">File Transformation</a>; senza, chiedi dalla pagina di Echo e i sottotitoli funzionano ovunque.</p>
   <ol class="steps">
     <li>
       <b class="l-en">Add the repository</b><b class="l-it">Aggiungi il repository</b>
@@ -197,8 +197,8 @@ footer a{color:#e6efed}
     </li>
     <li>
       <b class="l-en">Get the engine and try it</b><b class="l-it">Prendi il motore e provalo</b>
-      <span class="l-en">Open <strong>Dashboard → Echo → Engine</strong>, press <strong>Install</strong>, then <strong>Status</strong> → search a title → <strong>Make</strong>.</span>
-      <span class="l-it">Apri <strong>Pannello di controllo → Echo → Motore</strong>, premi <strong>Installa</strong>, poi <strong>Stato</strong> → cerca un titolo → <strong>Crea</strong>.</span>
+      <span class="l-en">Open <strong>Dashboard → Echo → Engine</strong>, press <strong>Install</strong>, then open a film and press <strong>Subtitles</strong>, or <strong>Status</strong> → search a title → <strong>Make</strong>.</span>
+      <span class="l-it">Apri <strong>Pannello di controllo → Echo → Motore</strong>, premi <strong>Installa</strong>, poi apri un film e premi <strong>Sottotitoli</strong>, oppure <strong>Stato</strong> → cerca un titolo → <strong>Crea</strong>.</span>
     </li>
   </ol>
 </div></section>
@@ -242,34 +242,34 @@ footer a{color:#e6efed}
       <tr><td>Processore, velocità <em>Equilibrata</em></td><td>Circa 1–2 ore</td></tr>
     </tbody>
   </table></div>
-  <p class="note l-en">Times with <em>large-v3-turbo</em> on a recent machine; they depend a lot on the hardware. Echo reads the audio once, cuts it in pauses, skips silence and music, and keeps every piece it has heard: a job stopped at the end of the night goes on from there.</p>
-  <p class="note l-it">Tempi con <em>large-v3-turbo</em> su un computer recente; dipendono molto dall'hardware. Echo legge l'audio una volta sola, lo taglia nelle pause, salta silenzi e musica e tiene ogni pezzo già ascoltato: un lavoro fermato a fine notte riprende da lì.</p>
+  <p class="note l-en">Times with <em>large-v3-turbo</em> on a recent machine; they depend a lot on the hardware. Echo reads the audio once, cuts it in pauses, skips silence and music, skips the intro and credits Jellyfin knows about, and keeps every piece it has heard: a job stopped, or cut short by a restart of Jellyfin, goes on from there.</p>
+  <p class="note l-it">Tempi con <em>large-v3-turbo</em> su un computer recente; dipendono molto dall'hardware. Echo legge l'audio una volta sola, lo taglia nelle pause, salta silenzi e musica salta sigle e titoli di coda che Jellyfin conosce, e tiene ogni pezzo già ascoltato: un lavoro fermato, o interrotto da un riavvio di Jellyfin, riprende da lì.</p>
 </div></section>
 
 <section class="band alt" id="pc"><div class="wrap">
   <h2 class="l-en">The right settings for your computer</h2>
   <h2 class="l-it">Le impostazioni giuste per il tuo computer</h2>
-  <p class="l-en">In <strong>Engine</strong>, press <strong>Analyse the server</strong>: Echo looks at the processor, memory and graphics card of the machine Jellyfin runs on, suggests engine, model, speed and how many titles a night, explains why, and applies it all with one click.</p>
-  <p class="l-it">In <strong>Motore</strong> premi <strong>Analizza il server</strong>: Echo guarda processore, memoria e scheda video del computer dove gira Jellyfin, propone motore, modello, velocità e quanti titoli per notte, spiega perché, e applica tutto con un clic.</p>
+  <p class="l-en">In <strong>Engine</strong>, press <strong>Analyse the server</strong>: Echo looks at the processor, memory and graphics card of the machine Jellyfin runs on, suggests engine, model, speed and threads, explains why, and applies it all with one click.</p>
+  <p class="l-it">In <strong>Motore</strong> premi <strong>Analizza il server</strong>: Echo guarda processore, memoria e scheda video del computer dove gira Jellyfin, propone motore, modello, velocità e processori, spiega perché, e applica tutto con un clic.</p>
   <div class="duo">
-    <figure><div class="frame"><img class="l-en" src="img/advice-en.jpg" alt="Advice for a PC with an NVIDIA RTX 3060: great; engine downloaded by Echo, large-v3-turbo, accurate speed, graphics card on, 30 titles a night, the whole library, about 3 to 12 minutes for a 2-hour film."><img class="l-it" src="img/advice-it.jpg" alt="Consiglio per un PC con NVIDIA RTX 3060: ottimo; motore scaricato da Echo, large-v3-turbo, velocità precisa, scheda video attiva, 30 titoli per notte, tutta la libreria, circa 3-12 minuti per un film di 2 ore."></div></figure>
+    <figure><div class="frame"><img class="l-en" src="img/advice-en.jpg" alt="Advice for a PC with an NVIDIA RTX 3060: great; engine downloaded by Echo, large-v3-turbo, accurate speed, graphics card on, about 3 to 12 minutes for a 2-hour film."><img class="l-it" src="img/advice-it.jpg" alt="Consiglio per un PC con NVIDIA RTX 3060: ottimo; motore scaricato da Echo, large-v3-turbo, velocità precisa, scheda video attiva, circa 3-12 minuti per un film di 2 ore."></div></figure>
     <div class="scroll"><table class="stack">
       <thead><tr><th class="l-en">Computer</th><th class="l-it">Computer</th><th class="l-en">What Echo suggests</th><th class="l-it">Cosa propone Echo</th></tr></thead>
       <tbody class="l-en">
-        <tr><td><b>PC with a graphics card</b><br>NVIDIA, AMD Radeon RX, Intel Arc</td><td>large-v3-turbo, <em>Accurate</em>, card on, whole library. Minutes per film.</td></tr>
+        <tr><td><b>PC with a graphics card</b><br>NVIDIA, AMD Radeon RX, Intel Arc</td><td>large-v3-turbo, <em>Accurate</em>, card on. Minutes per film.</td></tr>
         <tr><td><b>Mini PC or laptop chip</b><br>Intel N100, UHD/Iris, Ryzen with Radeon graphics</td><td>large-v3-turbo, <em>Balanced</em>, built-in graphics on. 20–60 min.</td></tr>
-        <tr><td><b>8+ core processor, no card</b></td><td>large-v3-turbo, <em>Balanced</em>, 6–8 threads, recent titles. 1–2 h.</td></tr>
-        <tr><td><b>4 core processor</b></td><td>large-v3-turbo, <em>Fast</em>, 1–2 titles a night. 1.5–3 h.</td></tr>
-        <tr><td><b>Raspberry Pi, small NAS</b></td><td>small, <em>Fast</em>, 1 title a night; better a Whisper server on another PC.</td></tr>
+        <tr><td><b>8+ core processor, no card</b></td><td>large-v3-turbo, <em>Balanced</em>, 6–8 threads (two pieces at once from 16). 1–2 h.</td></tr>
+        <tr><td><b>4 core processor</b></td><td>large-v3-turbo, <em>Fast</em>. 1.5–3 h.</td></tr>
+        <tr><td><b>Raspberry Pi, small NAS</b></td><td>small, <em>Fast</em>; better a Whisper server on another PC. 2–4 h.</td></tr>
         <tr><td><b>Mac</b></td><td>whisper.cpp from Homebrew (uses Apple graphics), "already installed".</td></tr>
         <tr><td><b>Old processor without AVX2</b></td><td>A Whisper server on another computer.</td></tr>
       </tbody>
       <tbody class="l-it">
-        <tr><td><b>PC con scheda video</b><br>NVIDIA, AMD Radeon RX, Intel Arc</td><td>large-v3-turbo, <em>Precisa</em>, scheda attiva, tutta la libreria. Minuti per film.</td></tr>
+        <tr><td><b>PC con scheda video</b><br>NVIDIA, AMD Radeon RX, Intel Arc</td><td>large-v3-turbo, <em>Precisa</em>, scheda attiva. Minuti per film.</td></tr>
         <tr><td><b>Mini PC o portatile</b><br>Intel N100, UHD/Iris, Ryzen con grafica Radeon</td><td>large-v3-turbo, <em>Equilibrata</em>, grafica integrata attiva. 20–60 min.</td></tr>
-        <tr><td><b>Processore da 8+ core, senza scheda</b></td><td>large-v3-turbo, <em>Equilibrata</em>, 6–8 processori, titoli recenti. 1–2 h.</td></tr>
-        <tr><td><b>Processore da 4 core</b></td><td>large-v3-turbo, <em>Veloce</em>, 1–2 titoli per notte. 1,5–3 h.</td></tr>
-        <tr><td><b>Raspberry Pi, NAS piccolo</b></td><td>small, <em>Veloce</em>, 1 titolo per notte; meglio un server Whisper su un altro PC.</td></tr>
+        <tr><td><b>Processore da 8+ core, senza scheda</b></td><td>large-v3-turbo, <em>Equilibrata</em>, 6–8 processori (due pezzi alla volta da 16). 1–2 h.</td></tr>
+        <tr><td><b>Processore da 4 core</b></td><td>large-v3-turbo, <em>Veloce</em>. 1,5–3 h.</td></tr>
+        <tr><td><b>Raspberry Pi, NAS piccolo</b></td><td>small, <em>Veloce</em>; meglio un server Whisper su un altro PC. 2–4 h.</td></tr>
         <tr><td><b>Mac</b></td><td>whisper.cpp da Homebrew (usa la grafica Apple), «già installato».</td></tr>
         <tr><td><b>Processore vecchio senza AVX2</b></td><td>Un server Whisper su un altro computer.</td></tr>
       </tbody>
@@ -348,16 +348,26 @@ footer a{color:#e6efed}
   </div>
 </div></section>
 
-<section class="band" id="when"><div class="wrap">
-  <h2 class="l-en">When it works</h2>
-  <h2 class="l-it">Quando lavora</h2>
+<section class="band" id="ask"><div class="wrap">
+  <h2 class="l-en">Only when you ask</h2>
+  <h2 class="l-it">Solo quando lo chiedi</h2>
+  <p class="l-en">Echo never runs on a schedule: it makes subtitles only for the titles someone asks for, in the languages chosen with each request. Requests wait in line and are worked one at a time; a series or season adds its episodes in order.</p>
+  <p class="l-it">Echo non lavora mai in automatico: crea sottotitoli solo per i titoli che qualcuno chiede, nelle lingue scelte a ogni richiesta. Le richieste aspettano in fila e vengono fatte una alla volta; una serie o una stagione aggiunge i suoi episodi in ordine.</p>
   <div class="duo">
-    <figure><div class="frame"><img class="l-en" src="img/when-en.jpg" alt="The When tab: automatic work on or off, the hours, how many titles a night, recent titles or all, and the libraries to skip."><img class="l-it" src="img/when-it.jpg" alt="La scheda Quando: lavoro automatico acceso o spento, gli orari, quanti titoli per notte, titoli recenti o tutti, e le librerie da saltare."></div></figure>
+    <figure><div class="frame"><img class="l-en" src="img/dialog-en.jpg" alt="The Subtitles window on a film page: subtitles already there, progress of the current work, the languages to make with a list to add more, Make and Redo buttons."><img class="l-it" src="img/dialog-it.jpg" alt="La finestra Sottotitoli nella pagina di un film: sottotitoli già presenti, avanzamento del lavoro, le lingue da creare con un elenco per aggiungerne, pulsanti Crea e Rifai."></div>
+      <figcaption class="l-en">From the title page: the <strong>Subtitles</strong> button, in the web player and desktop apps.</figcaption><figcaption class="l-it">Dalla pagina del titolo: il pulsante <strong>Sottotitoli</strong>, nel lettore web e nelle app desktop.</figcaption></figure>
+    <figure><div class="frame tall"><img class="l-en" src="img/status-en.jpg" alt="Echo's Status tab: the current request with who asked and its languages, a search with the language choice for a film, the waiting requests and the latest jobs."><img class="l-it" src="img/status-it.jpg" alt="La scheda Stato di Echo: la richiesta in corso con chi l'ha chiesta e le lingue, una ricerca con la scelta delle lingue per un film, le richieste in attesa e gli ultimi lavori."></div>
+      <figcaption class="l-en">From Echo's page: search a title, tick the languages, <strong>Make</strong>.</figcaption><figcaption class="l-it">Dalla pagina di Echo: cerca un titolo, spunta le lingue, <strong>Crea</strong>.</figcaption></figure>
+  </div>
+  <div class="duo">
+    <figure><div class="frame"><img class="l-en" src="img/requests-en.jpg" alt="The Requests tab: the Subtitles button on or off, the users who may ask besides administrators, leaving processors to people watching, skipping intros and credits."><img class="l-it" src="img/requests-it.jpg" alt="La scheda Richieste: il pulsante Sottotitoli acceso o spento, gli utenti che possono chiedere oltre agli amministratori, lasciare processori a chi guarda, saltare sigle e titoli di coda."></div></figure>
     <div>
-      <p class="l-en">Every night, in the hours you choose, Echo looks for titles without subtitles in your languages: the recent ones, or the whole library, a few titles a night. At the end of the hours it stops and picks up the next night.</p>
-      <p class="l-it">Ogni notte, negli orari che scegli, Echo cerca i titoli senza sottotitoli nelle tue lingue: quelli recenti o tutta la libreria, pochi titoli per notte. Alla fine dell'orario si ferma e riprende la notte dopo.</p>
-      <p class="l-en">What you ask for from <strong>Status</strong> starts right away, at any hour. A series or season adds all its episodes to the queue.</p>
-      <p class="l-it">Quello che chiedi da <strong>Stato</strong> parte subito, a qualsiasi ora. Una serie o una stagione mette in coda tutti i suoi episodi.</p>
+      <h3 class="l-en">Who can ask</h3><h3 class="l-it">Chi può chiedere</h3>
+      <p class="l-en">Administrators always. In <strong>Requests</strong> you can let other users ask from the title page too; only administrators can stop a job or change settings.</p>
+      <p class="l-it">Gli amministratori sempre. In <strong>Richieste</strong> puoi far chiedere anche altri utenti dalla pagina del titolo; fermare un lavoro e cambiare le impostazioni resta agli amministratori.</p>
+      <h3 class="l-en">Stops and restarts</h3><h3 class="l-it">Stop e riavvii</h3>
+      <p class="l-en">Requests are saved: if Jellyfin restarts, Echo goes on with them from the piece where it was. After <strong>Stop</strong>, asking again for the same title also goes on from there.</p>
+      <p class="l-it">Le richieste vengono salvate: se Jellyfin si riavvia, Echo le riprende dal pezzo dove era. Dopo <strong>Ferma</strong>, chiedere di nuovo lo stesso titolo riprende anche lui da lì.</p>
     </div>
   </div>
 </div></section>
@@ -371,7 +381,8 @@ footer a{color:#e6efed}
     <details><summary>A name is still wrong</summary><p>Open <strong>Glossary</strong> on the title, add the right name, save and press <strong>Redo every language</strong>.</p></details>
     <details><summary>The look doesn't change in the player</summary><p>Install File Transformation, restart Jellyfin and reload the page with Ctrl+Shift+R. On TV and phone apps the look comes from the app's own settings.</p></details>
     <details><summary>The graphics card isn't found</summary><p>Echo uses Vulkan, which comes with the normal graphics drivers. In Docker, pass the card as for hardware transcoding (<code>/dev/dri</code> for AMD and Intel; for NVIDIA the NVIDIA Container Toolkit with <code>NVIDIA_DRIVER_CAPABILITIES=all</code>), then press <strong>Test the engine</strong>: it checks again and says which card it uses. Old cards without Vulkan 1.2 run on the processor.</p></details>
-    <details><summary>Does it slow down the server?</summary><p>Whisper uses half the processors by default and runs at low priority. Lower the number in <strong>Engine</strong> if streams stutter while it works.</p></details>
+    <details><summary>Does it slow down the server?</summary><p>Whisper runs at low priority and, while someone watches with transcoding, uses half the processors for the next piece. If streams still stutter, lower the processors in <strong>Engine</strong>.</p></details>
+    <details><summary>The Subtitles button doesn't show on title pages</summary><p>It needs the File Transformation plugin and <strong>Requests → Subtitles button</strong> on; for users who aren't administrators, tick them in <strong>Requests</strong>. Reload the page with Ctrl+Shift+R. TV and phone apps don't show it: ask from Echo's page.</p></details>
   </div>
   <div class="l-it">
     <details><summary>L'installazione non riesce o la prova dice che non parte</summary><p>Il motore pronto è per Linux x64, Linux ARM64 e Windows x64. Su macOS o altri sistemi, installa whisper.cpp e scegli <strong>Il tuo whisper.cpp</strong>, oppure usa un server Whisper. Sui processori molto vecchi senza AVX2, o con Linux più vecchi di Debian 12 / Ubuntu 22.04 (glibc 2.34), usa anche lì un server. Le immagini Docker ufficiali di Jellyfin vanno bene.</p></details>
@@ -379,7 +390,8 @@ footer a{color:#e6efed}
     <details><summary>Un nome è ancora sbagliato</summary><p>Apri <strong>Glossario</strong> sul titolo, aggiungi il nome giusto, salva e premi <strong>Rifai tutte le lingue</strong>.</p></details>
     <details><summary>Lo stile non cambia nel lettore</summary><p>Installa File Transformation, riavvia Jellyfin e ricarica la pagina con Ctrl+Shift+R. Sulle app per TV e telefono lo stile si sceglie nelle impostazioni dell'app.</p></details>
     <details><summary>La scheda video non viene trovata</summary><p>Echo usa Vulkan, che arriva con i normali driver della scheda. In Docker passa la scheda come per la transcodifica hardware (<code>/dev/dri</code> per AMD e Intel; per NVIDIA il NVIDIA Container Toolkit con <code>NVIDIA_DRIVER_CAPABILITIES=all</code>), poi premi <strong>Prova il motore</strong>: ricontrolla e dice quale scheda usa. Le schede vecchie senza Vulkan 1.2 vanno col processore.</p></details>
-    <details><summary>Rallenta il server?</summary><p>Whisper usa metà dei processori e gira a bassa priorità. Abbassa il numero in <strong>Motore</strong> se i video scattano mentre lavora.</p></details>
+    <details><summary>Rallenta il server?</summary><p>Whisper gira a bassa priorità e, mentre qualcuno guarda con transcodifica, usa metà dei processori per il pezzo successivo. Se i video scattano ancora, abbassa i processori in <strong>Motore</strong>.</p></details>
+    <details><summary>Il pulsante Sottotitoli non compare nella pagina dei titoli</summary><p>Serve il plugin File Transformation e <strong>Richieste → Pulsante Sottotitoli</strong> acceso; per gli utenti non amministratori, spuntali in <strong>Richieste</strong>. Ricarica la pagina con Ctrl+Shift+R. Le app per TV e telefono non lo mostrano: chiedi dalla pagina di Echo.</p></details>
   </div>
 </div></section>
 
