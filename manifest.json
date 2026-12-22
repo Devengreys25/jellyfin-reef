@@ -103,6 +103,14 @@
     "guid": "5f4a5630-6733-4461-b0be-19a821c2a6f8",
     "versions": [
       {
+        "version": "1.0.4.0",
+        "changelog": "- I sottotitoli non restano più sullo schermo per minuti: quando Whisper allunga una parola sopra la musica o il silenzio (succedeva soprattutto nelle scene senza dialoghi), Scribe le ridà la sua durata normale, dal lato giusto. Niente più frasi spezzate in una parola lampo e il resto dopo, né sottotitoli che si sovrappongono.\nSubtitles no longer stay on screen for minutes: when Whisper stretches a word over music or silence (mostly in scenes without dialogue), Scribe gives it back its normal length, on the right side. No more sentences split into a one-word flash and the rest, nor overlapping subtitles.\n- Le ripetizioni inventate («cacca cacca cacca…», la stessa frase dieci volte) vengono tolte: una parola o una frase ripetuta da quattro a sette volte di fila resta una volta sola, otto volte o più sparisce.\nInvented repetitions (the same word or line over and over) are removed: four to seven times in a row is kept once, eight or more disappears.\n- Le scene in una lingua che Whisper non conosce (il chakobsa dei Fremen, per esempio) vengono riconosciute anche quando Whisper le scrive con parole inventate che sembrano italiane: niente più righe senza senso, al loro posto «[in un'altra lingua]». Più controlli per i film lunghi.\nScenes in a language Whisper doesn't know (the Fremen's Chakobsa, for example) are recognised even when Whisper writes them as invented words: no more nonsense lines, \"[in another language]\" instead. More checks for long films.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-reef/releases/download/scribe-v1.0.4/scribe_1.0.4.0.zip",
+        "checksum": "e0f5682bb244fc64620df5f6744c9980",
+        "timestamp": "2026-12-22T15:41:10Z"
+      },
+      {
         "version": "1.0.3.0",
         "changelog": "- Se Jellyfin non può scrivere nella cartella del film, i sottotitoli vanno nella sua cartella dei metadati (dove Jellyfin li trova lo stesso) invece di far fallire il lavoro, e lo si scopre subito, non dopo l'ascolto. Se un lavoro fallisce, quello che è già stato ascoltato resta: chiedendo di nuovo riprende da lì. I sottotitoli nuovi compaiono subito nel lettore.\nIf Jellyfin can't write in the film's folder, subtitles go in its metadata folder (where Jellyfin finds them too) instead of the job failing, and that is found out at once, not after listening. If a job fails, what was already heard is kept: asking again goes on from there. New subtitles show in the player at once.\n- Quando un lavoro finisce, al posto di «Nessun lavoro in corso» compare com'è andato; quando non c'è niente di nuovo il riquadro sparisce.\nWhen a job ends, how it went shows instead of \"Nothing running\"; when there is nothing new the box goes away.",
         "targetAbi": "12.0.0.0",
