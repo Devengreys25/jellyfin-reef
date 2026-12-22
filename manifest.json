@@ -402,5 +402,24 @@
     "owner": "Devengreys25",
     "category": "General",
     "imageUrl": "https://raw.githubusercontent.com/Devengreys25/jellyfin-reef/main/plugins/PopcornMatch/assets/thumb.png"
+  },
+  {
+    "guid": "5f4a5630-6733-4461-b0be-19a821c2a6f8",
+    "versions": [
+      {
+        "version": "1.0.0.0",
+        "changelog": "- Prima versione di Echo: sottotitoli con Whisper, scritti con le regole dei sottotitolatori professionisti, glossario dei nomi cercato da solo (Jellyfin, TVmaze, Wikipedia, TMDB), traduzione nelle lingue europee (modello linguistico, DeepL, LibreTranslate), stili a video (Netflix, Cinema, Grande, Alto contrasto, personalizzato).\nFirst Echo release: subtitles with Whisper, written by professional subtitling rules, a glossary of names found by itself (Jellyfin, TVmaze, Wikipedia, TMDB), translation into European languages (language model, DeepL, LibreTranslate), on-screen looks (Netflix, Cinema, Large, High contrast, custom).\n- Solo su richiesta: niente lavoro pianificato. Si chiede dalla pagina di Echo o con il pulsante Sottotitoli nella pagina del titolo, scegliendo ogni volta le lingue; si sceglie quali utenti possono chiedere. Le richieste sopravvivono ai riavvii.\nOnly on request: nothing runs on a schedule. Ask from Echo's page or with the Subtitles button on the title page, choosing the languages each time; choose which users may ask. Requests survive restarts.\n- Veloce dove si può: traduce i sottotitoli già presenti nella lingua parlata invece di riascoltare, legge l'audio una volta e lo taglia nelle pause, salta sigle e titoli di coda noti, usa da solo la scheda video (Vulkan: NVIDIA, AMD, Intel), due pezzi alla volta sui processori grandi, inglese in un solo ascolto, riprende da dove si era fermato, lascia processori a chi guarda.\nFast where it can be: translates subtitles already present in the spoken language instead of listening again, reads the audio once and cuts it in pauses, skips known intros and credits, uses the graphics card by itself (Vulkan: NVIDIA, AMD, Intel), two pieces at once on big processors, English in a single pass, resumes where it stopped, leaves processors to people watching.\n- Consiglio per il tuo server: Echo guarda processore, memoria e scheda video e propone le impostazioni, applicabili con un clic.\nAdvice for your server: Echo looks at the processor, memory and graphics card and suggests the settings, applied with one click.\n- Scene in altre lingue: segnalate con «[in francese]» o «[in un'altra lingua]»; i dialoghi che Whisper scrive nella lingua sbagliata dopo una scena così vengono riascoltati e recuperati.\nScenes in other languages: marked \"[in French]\" or \"[in another language]\"; dialogue Whisper writes in the wrong language after such a scene is heard again and recovered.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-reef/releases/download/echo-v1.0.0/echo_1.0.0.0.zip",
+        "checksum": "04cf8e978ced65c2af25db548c1d0613",
+        "timestamp": "2026-12-22T12:39:58Z"
+      }
+    ],
+    "name": "Echo",
+    "description": "Echo crea i sottotitoli che chiedi ascoltando l'audio con Whisper (sul server o su un servizio a scelta), cerca trama e nomi dei personaggi per scriverli giusti, divide le battute con le regole dei sottotitolatori professionisti, li traduce nelle lingue europee e dà loro uno stile configurabile nel lettore web. Echo creates the subtitles you ask for by listening to the audio with Whisper (on the server or on a service you choose), looks up the plot and character names to spell them right, cuts lines by professional subtitling rules, translates them into European languages and gives them a configurable look in the web player. Italian and English.",
+    "overview": "Sottotitoli automatici con Whisper, scritti come quelli professionali / Automatic subtitles with Whisper, written like professional ones",
+    "owner": "Devengreys25",
+    "category": "General",
+    "imageUrl": "https://raw.githubusercontent.com/Devengreys25/jellyfin-reef/main/plugins/Echo/assets/thumb.png"
   }
 ]
