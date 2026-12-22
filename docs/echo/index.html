@@ -111,6 +111,7 @@ footer a{color:#e6efed}
     <a href="../">← Reef</a>
     <a href="#install"><span class="l-en">Install</span><span class="l-it">Installa</span></a>
     <a href="#engine"><span class="l-en">Engine</span><span class="l-it">Motore</span></a>
+    <a href="#pc"><span class="l-en">Your PC</span><span class="l-it">Il tuo PC</span></a>
     <a href="#names"><span class="l-en">Names</span><span class="l-it">Nomi</span></a>
     <a href="#languages"><span class="l-en">Languages</span><span class="l-it">Lingue</span></a>
     <a href="#rules"><span class="l-en">Rules</span><span class="l-it">Regole</span></a>
@@ -245,7 +246,40 @@ footer a{color:#e6efed}
   <p class="note l-it">Tempi con <em>large-v3-turbo</em> su un computer recente; dipendono molto dall'hardware. Echo legge l'audio una volta sola, lo taglia nelle pause, salta silenzi e musica e tiene ogni pezzo già ascoltato: un lavoro fermato a fine notte riprende da lì.</p>
 </div></section>
 
-<section class="band alt" id="names"><div class="wrap">
+<section class="band alt" id="pc"><div class="wrap">
+  <h2 class="l-en">The right settings for your computer</h2>
+  <h2 class="l-it">Le impostazioni giuste per il tuo computer</h2>
+  <p class="l-en">In <strong>Engine</strong>, press <strong>Analyse the server</strong>: Echo looks at the processor, memory and graphics card of the machine Jellyfin runs on, suggests engine, model, speed and how many titles a night, explains why, and applies it all with one click.</p>
+  <p class="l-it">In <strong>Motore</strong> premi <strong>Analizza il server</strong>: Echo guarda processore, memoria e scheda video del computer dove gira Jellyfin, propone motore, modello, velocità e quanti titoli per notte, spiega perché, e applica tutto con un clic.</p>
+  <div class="duo">
+    <figure><div class="frame"><img class="l-en" src="img/advice-en.jpg" alt="Advice for a PC with an NVIDIA RTX 3060: great; engine downloaded by Echo, large-v3-turbo, accurate speed, graphics card on, 30 titles a night, the whole library, about 3 to 12 minutes for a 2-hour film."><img class="l-it" src="img/advice-it.jpg" alt="Consiglio per un PC con NVIDIA RTX 3060: ottimo; motore scaricato da Echo, large-v3-turbo, velocità precisa, scheda video attiva, 30 titoli per notte, tutta la libreria, circa 3-12 minuti per un film di 2 ore."></div></figure>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th class="l-en">Computer</th><th class="l-it">Computer</th><th class="l-en">What Echo suggests</th><th class="l-it">Cosa propone Echo</th></tr></thead>
+      <tbody class="l-en">
+        <tr><td><b>PC with a graphics card</b><br>NVIDIA, AMD Radeon RX, Intel Arc</td><td>large-v3-turbo, <em>Accurate</em>, card on, whole library. Minutes per film.</td></tr>
+        <tr><td><b>Mini PC or laptop chip</b><br>Intel N100, UHD/Iris, Ryzen with Radeon graphics</td><td>large-v3-turbo, <em>Balanced</em>, built-in graphics on. 20–60 min.</td></tr>
+        <tr><td><b>8+ core processor, no card</b></td><td>large-v3-turbo, <em>Balanced</em>, 6–8 threads, recent titles. 1–2 h.</td></tr>
+        <tr><td><b>4 core processor</b></td><td>large-v3-turbo, <em>Fast</em>, 1–2 titles a night. 1.5–3 h.</td></tr>
+        <tr><td><b>Raspberry Pi, small NAS</b></td><td>small, <em>Fast</em>, 1 title a night; better a Whisper server on another PC.</td></tr>
+        <tr><td><b>Mac</b></td><td>whisper.cpp from Homebrew (uses Apple graphics), "already installed".</td></tr>
+        <tr><td><b>Old processor without AVX2</b></td><td>A Whisper server on another computer.</td></tr>
+      </tbody>
+      <tbody class="l-it">
+        <tr><td><b>PC con scheda video</b><br>NVIDIA, AMD Radeon RX, Intel Arc</td><td>large-v3-turbo, <em>Precisa</em>, scheda attiva, tutta la libreria. Minuti per film.</td></tr>
+        <tr><td><b>Mini PC o portatile</b><br>Intel N100, UHD/Iris, Ryzen con grafica Radeon</td><td>large-v3-turbo, <em>Equilibrata</em>, grafica integrata attiva. 20–60 min.</td></tr>
+        <tr><td><b>Processore da 8+ core, senza scheda</b></td><td>large-v3-turbo, <em>Equilibrata</em>, 6–8 processori, titoli recenti. 1–2 h.</td></tr>
+        <tr><td><b>Processore da 4 core</b></td><td>large-v3-turbo, <em>Veloce</em>, 1–2 titoli per notte. 1,5–3 h.</td></tr>
+        <tr><td><b>Raspberry Pi, NAS piccolo</b></td><td>small, <em>Veloce</em>, 1 titolo per notte; meglio un server Whisper su un altro PC.</td></tr>
+        <tr><td><b>Mac</b></td><td>whisper.cpp da Homebrew (usa la grafica Apple), «già installato».</td></tr>
+        <tr><td><b>Processore vecchio senza AVX2</b></td><td>Un server Whisper su un altro computer.</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+  <p class="note l-en">If you have a graphics card, press <strong>Install</strong> first and then analyse: Echo can only see whether it can use the card once its engine is there.</p>
+  <p class="note l-it">Se hai una scheda video, premi prima <strong>Installa</strong> e poi analizza: Echo può verificare se usa la scheda solo quando il suo motore è scaricato.</p>
+</div></section>
+
+<section class="band" id="names"><div class="wrap">
   <h2 class="l-en">Names spelled right</h2>
   <h2 class="l-it">Nomi scritti giusti</h2>
   <p class="l-en">Before listening, Echo reads the cast roles in Jellyfin, the episode on TVmaze and the plot on Wikipedia <em>in the language of the audio</em>, so a dubbed film gets the dubbed names. It gives Whisper the names as a hint and then corrects close misspellings, by spelling and by sound. Open <strong>Glossary</strong> on any title to see the sources, switch off a wrong name or add one.</p>
@@ -261,7 +295,7 @@ footer a{color:#e6efed}
   </div>
 </div></section>
 
-<section class="band" id="languages"><div class="wrap">
+<section class="band alt" id="languages"><div class="wrap">
   <h2 class="l-en">European languages</h2>
   <h2 class="l-it">Lingue europee</h2>
   <p class="l-en">Tick the languages you want. Echo first writes the language spoken in the film, then translates it into the others. With no translator set, English can still come straight from Whisper.</p>
@@ -284,7 +318,7 @@ footer a{color:#e6efed}
   </div>
 </div></section>
 
-<section class="band alt" id="rules"><div class="wrap">
+<section class="band" id="rules"><div class="wrap">
   <h2 class="l-en">Written like professional subtitles</h2>
   <h2 class="l-it">Scritti come quelli professionali</h2>
   <p class="l-en">Echo follows the rules streaming services give their subtitlers. Choose a preset or set them yourself; the files are written as SRT, ASS, or both.</p>
@@ -302,7 +336,7 @@ footer a{color:#e6efed}
   </div>
 </div></section>
 
-<section class="band" id="look"><div class="wrap">
+<section class="band alt" id="look"><div class="wrap">
   <h2 class="l-en">The look on screen</h2>
   <h2 class="l-it">Lo stile a video</h2>
   <p class="l-en">Pick a look and see it live on a picture from your library, with dual subtitles too. It applies to every subtitle in the web player, desktop apps and Jellyfin Media Player, not only Echo's. On TV and phone apps, choose the style in the app's subtitle settings.</p>
@@ -314,7 +348,7 @@ footer a{color:#e6efed}
   </div>
 </div></section>
 
-<section class="band alt" id="when"><div class="wrap">
+<section class="band" id="when"><div class="wrap">
   <h2 class="l-en">When it works</h2>
   <h2 class="l-it">Quando lavora</h2>
   <div class="duo">
@@ -328,7 +362,7 @@ footer a{color:#e6efed}
   </div>
 </div></section>
 
-<section class="band faq" id="faq"><div class="wrap">
+<section class="band alt faq" id="faq"><div class="wrap">
   <h2 class="l-en">Problems</h2>
   <h2 class="l-it">Problemi</h2>
   <div class="l-en">

@@ -26,6 +26,15 @@
         #EchoConfigPage .ec-tag { display: inline-block; padding: 1px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; background: rgba(255,255,255,.1); }
         #EchoConfigPage .ec-tag.ok { background: rgba(63,174,106,.25); color: #8fe0ad; }
         #EchoConfigPage .ec-tag.ko { background: rgba(229,72,77,.25); color: #ff9a9d; }
+        #EchoConfigPage .ec-adv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 10px 0; }
+        #EchoConfigPage .ec-adv dt { opacity: .7; }
+        #EchoConfigPage .ec-adv dd { margin: 0; font-weight: 600; }
+        #EchoConfigPage .ec-why { margin: 6px 0 10px 18px; padding: 0; }
+        #EchoConfigPage .ec-why li { margin: 3px 0; }
+        #EchoConfigPage .ec-tag.great { background: rgba(63,174,106,.25); color: #8fe0ad; }
+        #EchoConfigPage .ec-tag.good { background: rgba(0,164,220,.25); color: #8fd7f2; }
+        #EchoConfigPage .ec-tag.slow { background: rgba(240,166,58,.25); color: #ffcf8a; }
+        #EchoConfigPage .ec-tag.server { background: rgba(229,72,77,.25); color: #ff9a9d; }
         #EchoConfigPage .ec-tag.man { background: rgba(0,164,220,.25); color: #8fd7f2; }
         #EchoConfigPage .ec-ok { color: #8fe0ad; } #EchoConfigPage .ec-ko { color: #ff9a9d; }
         #EchoConfigPage .ec-langs { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 2px 14px; }
@@ -98,6 +107,15 @@
             <form id="EchoForm">
                 <!-- ENGINE -->
                 <div data-pane="engine" style="display:none">
+                    <div class="ec-card">
+                        <h3 data-ec="advTitle"></h3>
+                        <div class="ec-small" data-ec="advHelp"></div>
+                        <div id="ecAdvice"></div>
+                        <div class="ec-row" style="margin-top:8px">
+                            <button type="button" class="ec-btn" id="ecAnalyze" data-ec="advAnalyze"></button>
+                            <button type="button" class="ec-btn main" id="ecApplyAdvice" data-ec="advApply" style="display:none"></button>
+                        </div>
+                    </div>
                     <div class="ec-card">
                         <h3 data-ec="engineTitle"></h3>
                         <div class="selectContainer">
@@ -468,6 +486,19 @@
                     intro: 'Crea i sottotitoli che mancano ascoltando l\u2019audio, con le regole dei sottotitolatori professionisti, e li traduce nelle lingue europee.',
                     tabStatus: 'Stato', tabEngine: 'Motore', tabLangs: 'Lingue', tabRules: 'Sottotitoli', tabLook: 'Stile a video', tabWhen: 'Quando',
                     nowTitle: 'In corso', idle: 'Nessun lavoro in corso.', stop: 'Ferma', elapsed: 'da {t}', manualTag: 'richiesto', autoTag: 'automatico',
+                    advTitle: 'Consiglio per questo server', advHelp: 'Echo guarda processore, memoria e scheda video del computer dove gira Jellyfin e propone le impostazioni giuste. Puoi applicarle con un clic e cambiarle quando vuoi.',
+                    advAnalyze: 'Analizza il server', advAnalyzing: 'Analizzo\u2026 (se c\u2019\u00e8 il motore per la scheda video, provo anche quella)', advApply: 'Applica il consiglio', advApplied: 'Impostazioni applicate e salvate.', advInstallNow: 'Ora premi \u00abInstalla / aggiorna\u00bb qui sotto.',
+                    lv_great: 'ottimo', lv_good: 'buono', lv_slow: 'lento', lv_server: 'meglio un altro computer',
+                    advHw: 'Questo server', advEngine: 'Motore', advModel: 'Modello', advSpeed: 'Velocit\u00e0', advGpu: 'Scheda video', advThreads: 'Processori', advNight: 'Titoli per notte', advScope: 'Quali titoli', advTime: 'Film di 2 ore',
+                    advTimeVal: 'circa {a}\u2013{b}', advAllThreads: 'la met\u00e0', advHwVal: '{c} processori \u00b7 {r} GB',
+                    r_hw: 'Ha {0} processori e {1} GB di memoria.', r_gpu: 'Ha una scheda video ({0}): Echo la usa e pu\u00f2 permettersi la massima precisione.', r_igpu: 'La scheda video \u00e8 integrata nel processore ({0}): aiuta, ma meno di una scheda a parte.',
+                    r_gpuUnchecked: 'Il sistema mostra una scheda video {0}: premi \u00abInstalla\u00bb e poi analizza di nuovo, cos\u00ec Echo prova se pu\u00f2 usarla.', r_gpuUncheckedNone: 'Nessuna scheda video vista finora: se ne hai una, premi \u00abInstalla\u00bb e analizza di nuovo.',
+                    r_gpuNotUsable: 'Il sistema mostra una scheda {0}, ma il motore non riesce a usarla: controlla i driver o, in Docker, che la scheda sia passata al container (vedi la guida).',
+                    r_cpuGood: 'Il processore \u00e8 buono: velocit\u00e0 equilibrata, lasciando un po\u2019 di processori a Jellyfin.', r_cpuSmall: 'Il processore ha pochi core: velocit\u00e0 \u00abVeloce\u00bb per non metterci troppo.', r_cpuTiny: 'Il processore \u00e8 piccolo: modello small e velocit\u00e0 \u00abVeloce\u00bb.',
+                    r_arm: 'Processore ARM (per esempio Raspberry Pi): funziona, ma lentamente.', r_tryServer: 'Se hai un altro PC con una scheda video, un server Whisper l\u00ec (Whisper ASR Webservice in Docker) \u00e8 molto pi\u00f9 veloce.',
+                    r_lowRam: 'Poca memoria: il modello small occupa meno.', r_noAvx2: 'Il processore non ha AVX2, che serve al motore pronto: usa un server Whisper su un altro computer.', r_noPlatform: 'Per questo sistema non c\u2019\u00e8 un motore pronto.', r_useServer: 'Consiglio: Whisper ASR Webservice in Docker su un computer con scheda video, e qui il suo indirizzo.',
+                    r_mac: 'Su Mac installa whisper.cpp con Homebrew (brew install whisper-cpp): usa la grafica Apple ed \u00e8 molto veloce. Poi scegli \u00abgi\u00e0 installato\u00bb.',
+                    r_scopeAll: 'Abbastanza veloce per sistemare tutta la libreria, notte dopo notte.', r_scopeRecent: 'Meglio partire dai titoli aggiunti di recente.', r_reuse: 'Dove ci sono gi\u00e0 sottotitoli nella lingua parlata, Echo li traduce senza ascoltare: lascia attiva l\u2019opzione nella scheda Lingue.',
                     st_starting: 'Preparo\u2026', st_dossier: 'Cerco trama e nomi dei personaggi', st_listening: 'Ascolto l\u2019audio ({d})', st_reading_audio: 'Leggo l\u2019audio del film', st_reading_subtitles: 'Leggo i sottotitoli che ci sono gi\u00e0', st_english: 'Inglese dal motore ({d})', st_writing: 'Divido le battute e scrivo i sottotitoli', st_translating: 'Traduco in {d}', st_done: 'Fatto',
                     makeTitle: 'Crea i sottotitoli per un titolo', makeHelp: 'Cerca un film, una serie o un episodio: parte subito, a qualsiasi ora. Per una serie mette in coda tutti gli episodi.', searchPh: 'Cerca un titolo\u2026',
                     make: 'Crea', redo: 'Rifai tutte le lingue', gloss: 'Glossario', has: 'ha: {l}', lacks: 'mancano: {l}', none: 'nessuno', series: 'serie',
@@ -532,6 +563,19 @@
                     intro: 'Creates the missing subtitles by listening to the audio, with the rules of professional subtitlers, and translates them into European languages.',
                     tabStatus: 'Status', tabEngine: 'Engine', tabLangs: 'Languages', tabRules: 'Subtitles', tabLook: 'On-screen look', tabWhen: 'When',
                     nowTitle: 'Now', idle: 'Nothing running.', stop: 'Stop', elapsed: 'for {t}', manualTag: 'requested', autoTag: 'automatic',
+                    advTitle: 'Advice for this server', advHelp: 'Echo looks at the processor, memory and graphics card of the computer Jellyfin runs on and suggests the right settings. Apply them with one click and change them whenever you like.',
+                    advAnalyze: 'Analyse the server', advAnalyzing: 'Analysing\u2026 (if the graphics card engine is there, trying the card too)', advApply: 'Apply the advice', advApplied: 'Settings applied and saved.', advInstallNow: 'Now press "Install / update" below.',
+                    lv_great: 'great', lv_good: 'good', lv_slow: 'slow', lv_server: 'better another computer',
+                    advHw: 'This server', advEngine: 'Engine', advModel: 'Model', advSpeed: 'Speed', advGpu: 'Graphics card', advThreads: 'Processor threads', advNight: 'Titles a night', advScope: 'Which titles', advTime: 'A 2-hour film',
+                    advTimeVal: 'about {a}\u2013{b}', advAllThreads: 'half', advHwVal: '{c} threads \u00b7 {r} GB',
+                    r_hw: 'It has {0} processor threads and {1} GB of memory.', r_gpu: 'It has a graphics card ({0}): Echo uses it and can afford the best accuracy.', r_igpu: 'The graphics are built into the processor ({0}): they help, but less than a separate card.',
+                    r_gpuUnchecked: 'The system shows a {0} graphics card: press "Install" and analyse again, so Echo tries whether it can use it.', r_gpuUncheckedNone: 'No graphics card seen so far: if you have one, press "Install" and analyse again.',
+                    r_gpuNotUsable: 'The system shows a {0} card, but the engine can\u2019t use it: check the drivers or, in Docker, that the card is passed to the container (see the guide).',
+                    r_cpuGood: 'The processor is good: balanced speed, leaving some threads to Jellyfin.', r_cpuSmall: 'The processor has few cores: "Fast" speed so it doesn\u2019t take too long.', r_cpuTiny: 'The processor is small: the small model and "Fast" speed.',
+                    r_arm: 'ARM processor (a Raspberry Pi, for example): it works, but slowly.', r_tryServer: 'If you have another PC with a graphics card, a Whisper server there (Whisper ASR Webservice in Docker) is much faster.',
+                    r_lowRam: 'Little memory: the small model uses less.', r_noAvx2: 'The processor has no AVX2, which the ready-made engine needs: use a Whisper server on another computer.', r_noPlatform: 'There is no ready-made engine for this system.', r_useServer: 'Advice: Whisper ASR Webservice in Docker on a computer with a graphics card, and its address here.',
+                    r_mac: 'On a Mac install whisper.cpp with Homebrew (brew install whisper-cpp): it uses Apple graphics and is very fast. Then choose "already installed".',
+                    r_scopeAll: 'Fast enough to fix the whole library, night after night.', r_scopeRecent: 'Better start with recently added titles.', r_reuse: 'Where there are subtitles in the spoken language already, Echo translates them without listening: keep that option on in the Languages tab.',
                     st_starting: 'Getting ready\u2026', st_dossier: 'Looking up the plot and character names', st_listening: 'Listening to the audio ({d})', st_reading_audio: 'Reading the film\u2019s audio', st_reading_subtitles: 'Reading the subtitles already there', st_english: 'English from the engine ({d})', st_writing: 'Cutting lines and writing subtitles', st_translating: 'Translating into {d}', st_done: 'Done',
                     makeTitle: 'Make subtitles for a title', makeHelp: 'Search a film, series or episode: it starts at once, at any hour. A series queues all its episodes.', searchPh: 'Search a title\u2026',
                     make: 'Make', redo: 'Redo every language', gloss: 'Glossary', has: 'has: {l}', lacks: 'missing: {l}', none: 'none', series: 'series',
@@ -772,6 +816,58 @@
                 api('Glossary/' + glossaryItem + '/Refresh', 'POST', {}).then(function (g) { showGlossary(g); }).then(function () { b.disabled = false; }, function () { b.disabled = false; });
             });
             page.querySelector('#ecGlClose').addEventListener('click', function () { page.querySelector('#ecGlossary').classList.remove('on'); });
+
+            // ---- advice for this server
+            var advice = null;
+            function minutes(m) { return m >= 60 ? (Math.round(m / 6) / 10).toString().replace('.', lang() === 'it' ? ',' : '.') + ' h' : m + ' min'; }
+            function optText(selectId, value) { var o = page.querySelector('#' + selectId + ' option[value="' + value + '"]'); return o ? o.textContent : value; }
+            function reasonText(r) {
+                var parts = r.split('|'), key = 'r_' + parts[0], txt = t(key);
+                for (var i = 1; i < parts.length; i++) txt = txt.split('{' + (i - 1) + '}').join(parts[i]);
+                return txt;
+            }
+            function showAdvice(r) {
+                advice = r.Advice;
+                var a = r.Advice, h = r.Hardware;
+                var rows = [
+                    [t('advHw'), t('advHwVal', { c: h.Cores, r: (h.RamGb || 0).toString().replace('.', lang() === 'it' ? ',' : '.') }) + (h.Gpu ? ' \u00b7 ' + h.Gpu : '')],
+                    [t('advEngine'), optText('ecEngine', a.Engine)]
+                ];
+                if (a.Engine === 'bundled' || a.Engine === 'local') {
+                    rows.push([t('advModel'), optText('ecModel', a.Model)]);
+                    rows.push([t('advSpeed'), optText('ecSpeed', a.Speed)]);
+                    if (a.Engine === 'bundled' && (h.Platform === 'linux-x64' || h.Platform === 'windows-x64')) rows.push([t('advGpu'), optText('ecGpu', a.Gpu)]);
+                    rows.push([t('advThreads'), a.Threads ? String(a.Threads) : t('advAllThreads')]);
+                }
+                rows.push([t('advNight'), String(a.MaxPerNight)]);
+                rows.push([t('advScope'), optText('ecScope', a.Scope)]);
+                rows.push([t('advTime'), t('advTimeVal', { a: minutes(a.MinutesLow), b: minutes(a.MinutesHigh) })]);
+                page.querySelector('#ecAdvice').innerHTML = '<div style="margin-top:10px"><span class="ec-tag ' + esc(a.Level) + '">' + esc(t('lv_' + a.Level)) + '</span></div>' +
+                    '<dl class="ec-adv">' + rows.map(function (x) { return '<dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('') + '</dl>' +
+                    '<ul class="ec-why">' + a.Reasons.map(function (x) { return '<li>' + esc(reasonText(x)) + '</li>'; }).join('') + '</ul>';
+                page.querySelector('#ecApplyAdvice').style.display = '';
+            }
+            page.querySelector('#ecAnalyze').addEventListener('click', function () {
+                var b = this; b.disabled = true;
+                page.querySelector('#ecAdvice').innerHTML = '<div class="ec-small" style="margin-top:8px">' + esc(t('advAnalyzing')) + '</div>';
+                api('Advice').then(function (r) { b.disabled = false; showAdvice(r); status(); }, function () { b.disabled = false; page.querySelector('#ecAdvice').innerHTML = ''; });
+            });
+            page.querySelector('#ecApplyAdvice').addEventListener('click', function () {
+                if (!advice) return;
+                var a = advice;
+                set('ecEngine', a.Engine);
+                if (a.Engine === 'bundled' || a.Engine === 'local') { set('ecModel', a.Model); set('ecSpeed', a.Speed); set('ecGpu', a.Gpu); set('ecThreads', a.Threads); }
+                if (a.WhisperPath && !page.querySelector('#ecWhisperPath').value) set('ecWhisperPath', a.WhisperPath);
+                set('ecMax', a.MaxPerNight); set('ecScope', a.Scope); set('ecReuse', true);
+                showEngineFields();
+                save().then(function () {
+                    return api('Status');
+                }).then(function (s) {
+                    var e = s && s.Engine;
+                    Dashboard.alert(t('advApplied') + (a.Engine === 'bundled' && e && !(e.Binary && e.Model) ? ' ' + t('advInstallNow') : ''));
+                    status();
+                });
+            });
 
             // ---- engine & translator
             function showEngineFields() {

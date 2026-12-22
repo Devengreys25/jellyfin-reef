@@ -20,6 +20,8 @@ them the **look** you want in the player.
   listening (seconds instead of hours). Otherwise it reads the audio once, cuts it in pauses, skips silence and music,
   and uses an NVIDIA, AMD or Intel graphics card by itself (Vulkan) when there is one. A film stopped at the end of the
   night goes on the next night from where it was.
+- **Tells you what to use.** *Analyse the server* looks at the processor, memory and graphics card and suggests the
+  settings, applied with one click.
 - **Any server.** whisper.cpp downloaded by Echo (Linux x64/ARM, Docker included, and Windows: nothing to install), your
   own whisper.cpp, a Whisper ASR Webservice in Docker (CPU or graphics card), or any OpenAI-compatible speech server
   (Speaches, LocalAI, Groq, OpenAI).

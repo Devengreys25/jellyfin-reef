@@ -238,6 +238,33 @@ public class EchoController : ControllerBase
         }).ToList();
     }
 
+    /// <summary>Looks at the server (processor, memory, graphics card) and suggests the settings.</summary>
+    /// <returns>The hardware and the advice.</returns>
+    [HttpGet("Advice")]
+    public async Task<ActionResult<object>> Advice()
+    {
+        var c = Config;
+        string? gpu = _setup.GpuName;
+        var model = _setup.ModelFile(string.IsNullOrWhiteSpace(c.Model) ? "large-v3-turbo-q5_0" : c.Model);
+        if (gpu is null && System.IO.File.Exists(_setup.VulkanBinary) && System.IO.File.Exists(model))
+        {
+            // The graphics card check needs the bundled engine: try it as if it were chosen, without saving anything.
+            var probe = new PluginConfiguration { Engine = "bundled", Gpu = "auto", Model = c.Model };
+            var device = await _setup.DeviceAsync(probe, model, HttpContext.RequestAborted).ConfigureAwait(false);
+            gpu = device.StartsWith("gpu:", StringComparison.Ordinal) ? device[4..] : string.Empty;
+        }
+
+        var hw = Engines.Advisor.Detect(EngineSetup.Platform, gpu);
+        var hours = c.FromHour == c.ToHour ? 0 : ((c.ToHour - c.FromHour) + 24) % 24;
+        return new
+        {
+            Hardware = hw,
+            Advice = Engines.Advisor.Suggest(hw, c.Automatic ? hours : 0),
+            EngineReady = System.IO.File.Exists(_setup.BundledBinary) && System.IO.File.Exists(model),
+            GpuBuildReady = System.IO.File.Exists(_setup.VulkanBinary),
+        };
+    }
+
     /// <summary>Downloads whisper.cpp, the model and voice detection, as needed.</summary>
     /// <returns>Accepted.</returns>
     [HttpPost("Engine/Install")]

@@ -20,6 +20,8 @@ lettore.
   (secondi invece di ore). Altrimenti legge l'audio una volta sola, lo taglia nelle pause, salta silenzi e musica e usa
   da solo una scheda video NVIDIA, AMD o Intel (Vulkan) se c'è. Un film fermato a fine notte riprende la notte dopo da
   dove era rimasto.
+- **Ti dice cosa usare.** *Analizza il server* guarda processore, memoria e scheda video e propone le impostazioni,
+  applicabili con un clic.
 - **Qualunque server.** whisper.cpp scaricato da Echo (Linux x64/ARM, anche in Docker, e Windows: niente da installare),
   il tuo whisper.cpp, un Whisper ASR Webservice in Docker (processore o scheda video) o qualsiasi server compatibile
   OpenAI (Speaches, LocalAI, Groq, OpenAI).
