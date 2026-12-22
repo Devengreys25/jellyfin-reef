@@ -1,0 +1,123 @@
+# Changelog
+
+Tutte le modifiche rilevanti / All notable changes.
+
+## 1.0.14
+
+- Con più di 16 match, «Sfida a coppie» lascia decidere la ruota della fortuna, che ora accetta fino a 40 titoli (oltre 16 spicchi senza scritte).
+  With more than 16 matches, "Head-to-head" lets the wheel of fortune decide; the wheel now takes up to 40 titles (above 16 slices, without labels).
+- Sfida a coppie: torneo tra i match con tabellone casuale; due locandine alla volta, tutti votano insieme, chi vince passa al turno dopo (pareggio deciso per sorteggio) fino al vincitore. Si vede anche sullo schermo grande.
+  Head-to-head: a tournament between the matches with a random bracket; two posters at a time, everyone votes together, the winner goes through (ties settled by draw) until the champion. Also shown on the big screen.
+- «Avete finito tutti!»: quando l'ultimo vota l'ultima carta, tutti ricevono l'avviso con il numero di match e le scorciatoie (ruota, match, possibili match).
+  "Everyone's done!": when the last person votes the last card, everyone is told, with the number of matches and shortcuts (wheel, matches, possible matches).
+- Ruota della fortuna di squadra: ognuno dà la sua spinta tenendo premuto e lasciando al momento giusto; quando tutti hanno spinto il server decide e la ruota gira uguale su ogni dispositivo.
+  Team wheel of fortune: everyone gives a push by holding and letting go at the right moment; once all have pushed the server decides and the wheel spins the same on every device.
+- Schermo grande: da «Serate in corso», l'icona TV apre un tabellone per la TV con QR, chi gioca e a che punto è, i match in arrivo e la ruota.
+  Big screen: from "Sessions in progress", the TV icon opens a board for the TV with the QR, who is playing and how far along, incoming matches and the wheel.
+- Festeggiamento sul match: popcorn e coriandoli che cadono (disattivati se il dispositivo chiede meno animazioni).
+  Match celebration: falling popcorn and confetti (off when the device asks for reduced motion).
+- Più match arrivati insieme si vedono in un'unica finestra «3 nuovi match!» invece che uno dopo l'altro.
+  Several matches arriving together show in one "3 new matches!" window instead of one after another.
+- I ♥ accanto ai profili in alto contano solo il mazzo corrente; con un nuovo mazzo ognuno ritrova il suo super ♥.
+  The ♥ next to profiles at the top count the current deck only; a new deck gives everyone their super ♥ back.
+
+## 1.0.13
+
+- Sala d'attesa: per ogni persona si vede se «sta scorrendo · N voti» o «non ha ancora iniziato», e arriva l'avviso «Giulia ha iniziato a scorrere».
+  Lobby: each person shows "swiping · N votes" or "hasn't started yet", with a "Julia started swiping" notice.
+- «Serate in corso» elenca anche le tue serate precedenti (comprese quelle da solo) con «Chiudi» e «Chiudi tutte le mie serate». Può chiuderle l'utente che le ha create o un amministratore.
+  "Sessions in progress" also lists your previous sessions (solo ones included) with "Close" and "Close all my sessions". The user who created them or an administrator can close them.
+- Nell'app Jellyfin per iOS, che non segue i gruppi SyncPlay, «Guardate insieme» spiega di usare Safari e offre «Apri in Safari» e «Copia l'indirizzo».
+  In the Jellyfin iOS app, which doesn't follow SyncPlay groups, "Watch together" explains to use Safari and offers "Open in Safari" and "Copy the address".
+
+## 1.0.12
+
+- SyncPlay: le richieste a SyncPlay passano dalla connessione dell'app Jellyfin stessa, così l'ingresso nel gruppo vale per quel dispositivo anche nell'app iOS (prima il telefono poteva risultare fuori dal gruppo).
+  SyncPlay: SyncPlay requests go through the Jellyfin app's own connection, so joining the group counts for that very device, iOS app included (before, the phone could end up outside the group).
+
+## 1.0.11
+
+- SyncPlay: l'invito compare subito anche se è aperta la finestra di un match o i dettagli di un titolo; dopo «Non ora» quella finestra torna.
+  SyncPlay: the invite shows at once even over a match pop-up or a title's details; after "Not now" that window comes back.
+
+## 1.0.10
+
+- SyncPlay: l'invito entra da solo nel gruppo dopo 5 secondi (si può dire «Non ora»), e Popcorn Match si chiude appena il film parte sul dispositivo, così il player non resta mai nascosto dietro la lista dei match.
+  SyncPlay: the invite joins the group by itself after 5 seconds ("Not now" is still there), and Popcorn Match closes as soon as the film starts on the device, so the player is never hidden behind the matches list.
+- Avviso alla stanza: quando qualcuno apre la lista dei match, gli altri vedono «Giulia sta guardando i match (3)».
+  Room notice: when someone opens the matches list, the others see "Giulia is looking at the matches (3)".
+- Il pulsante di Popcorn Match non compare più durante la riproduzione di un video, a schermo intero o sulle altre pagine (anche quando Jellyfin cambia pagina senza cambiare indirizzo).
+  The Popcorn Match button no longer shows during video playback, in fullscreen or on other pages (also when Jellyfin changes page without changing address).
+- SyncPlay: l'invito arriva anche a chi ha chiuso Popcorn Match durante una serata di gruppo.
+  SyncPlay: the invite also reaches people who closed Popcorn Match during a group session.
+
+## 1.0.9
+
+- SyncPlay: da un match, «Guardate insieme con SyncPlay» crea un gruppo SyncPlay di Jellyfin, invita gli altri della serata (con account) e con «Avvia per tutti» fa partire il film in sincrono su ogni dispositivo. Usa i permessi SyncPlay di ogni utente.
+  SyncPlay: from a match, "Watch together with SyncPlay" creates a Jellyfin SyncPlay group, invites the others in the session (with an account) and "Start for everyone" plays the film in sync on every device. Uses each user's SyncPlay permissions.
+
+## 1.0.8
+
+- Super ♥: 40 frasi per lingua, 4 pescate a caso ogni volta, più «Altre frasi» e «Sorprendimi». 20 messaggi spezza cuore per lingua.
+  Super ♥: 40 lines per language, 4 picked at random each time, plus "More lines" and "Surprise me". 20 heartbreak lines per language.
+- «Salva in una raccolta»: a fine serata tutti i match (o la lista da solo) finiscono in una raccolta di Jellyfin, nuova o già esistente. Serve il permesso di gestire le raccolte.
+  "Save to a collection": at the end, all matches (or the solo list) go into a Jellyfin collection, new or existing. Requires permission to manage collections.
+
+## 1.0.7
+
+- «Serate in corso» nella schermata iniziale: le serate di gruppo aperte sul server, con «Entra» per unirsi con un tocco, senza QR né codice. Si può spegnere nelle impostazioni.
+  "Sessions in progress" on the start screen: open group sessions on the server, with "Join" to hop in with one tap, no QR or code. Can be turned off in the settings.
+
+## 1.0.6
+
+- Corretta la schermata nera nell'app iOS e in Safari dopo un aggiornamento: il plugin chiedeva a File Transformation di modificare ogni file il cui nome somigliava a «index.html» e, se non trovava `</body>`, aggiungeva il tag alla fine del file. Ora tocca solo il vero `index.html` e solo se è una pagina HTML.
+  Fixed the black screen in the iOS app and Safari after an update: the plugin asked File Transformation to change every file whose name looked like "index.html" and, without `</body>`, appended its tag at the end. Now only the real `index.html` is touched, and only if it is an HTML page.
+- Lo script porta il numero di versione nell'indirizzo, così dopo un aggiornamento nessun dispositivo usa una copia vecchia.
+  The script address carries the version, so after an update no device keeps an old copy.
+
+## 1.0.4
+
+- Ospiti senza account Jellyfin (spento di default): QR ospiti con invito da 256 bit valido un'ora, ogni ospite va approvato dall'host, l'ospite può solo fare swipe in quella serata. Solo hash lato server, limiti ai tentativi, intestazioni di sicurezza rigide, l'host può rimuovere gli ospiti.
+  Guests without a Jellyfin account (off by default): guest QR with a 256-bit invite valid for an hour, each guest approved by the host, guests can only swipe in that session. Hashes only on the server, rate limits, strict security headers, the host can remove guests.
+- Fine mazzo in modalità insieme: «Possibili match» divisi in «I tuoi possibili match» (manca il ♥ di qualcuno, con chi manca) e «Piaciuti agli altri», con il pulsante «♥ Anche a me» che può far scattare il match. Disponibile anche quando ci sono già match.
+  End of deck in group mode: "Possible matches" split into "Your possible matches" (who is still missing) and "Liked by the others", with a "♥ Me too" button that can trigger a match. Also offered when there are already matches.
+- La faccina affranta dopo un super ♥ respinto ora arriva davvero all'altra persona, che può ripensarci con un tocco.
+  The heartbroken face after a turned-down super ♥ now really reaches the other person, who can reconsider with one tap.
+- Scansione del QR: su http spiega che serve scattare la foto; dal vivo legge meglio i QR piccoli e vibra quando lo trova.
+  QR scanning: on http it explains that a photo is needed; live scanning reads small QRs better and vibrates when it finds one.
+
+## 1.0.3
+
+- Il pulsante si mette prima di tutto il gruppo di icone in alto a destra (SyncPlay, trasmetti, ricerca) invece di sovrapporsi a una di esse.
+  The button goes before the whole group of top-right icons (SyncPlay, cast, search) instead of overlapping one of them.
+
+## 1.0.2
+
+- Più sicuro con l'app Jellyfin per iOS: il pulsante non viene più inserito dentro l'intestazione di Jellyfin (gestita da React), ma galleggia accanto alla ricerca. Inserirlo dentro poteva bloccare l'interfaccia.
+  Safer with the Jellyfin iOS app: the button is no longer put inside Jellyfin's header (managed by React) but floats next to search. Putting it inside could crash the interface.
+- Il pulsante viene cercato solo all'avvio di Jellyfin (per pochi secondi), poi niente gira più in sottofondo. Cambiando pagina viene solo mostrato o nascosto: appare sulla home, mai sopra il player.
+  The button is looked for only when Jellyfin starts (for a few seconds); after that nothing runs in the background. Changing page only shows or hides it: it appears on the home screen, never over the player.
+- Su telefono la schermata non scorre più su e giù durante lo swipe: la pagina di Jellyfin sotto resta ferma e solo gli elenchi lunghi scorrono, senza trascinare tutto oltre i bordi.
+  On phones the screen no longer moves up and down while swiping: Jellyfin's page underneath stays still and only long lists scroll, without dragging everything past their ends.
+- Nuova impostazione «Mostra Popcorn Match nell'interfaccia di Jellyfin» per spegnerlo su tutti i dispositivi.
+  New setting "Show Popcorn Match in Jellyfin's interface" to turn it off on every device.
+- Interruttore d'emergenza per un solo browser: `?popcornmatch=off` / `?popcornmatch=on`.
+  Emergency switch for one browser: `?popcornmatch=off` / `?popcornmatch=on`.
+
+## 1.0.1
+
+- Lo stesso profilo Jellyfin si può usare su più telefoni nella stessa serata: ognuno conta come una persona, con i suoi voti.
+  One Jellyfin profile can now be used on several phones in the same session: each phone is its own person, with its own votes.
+- Nuovo campo facoltativo «Il tuo nome nella serata» / New optional "Your name in the session" field.
+- Riprendendo una serata dopo aver chiuso l'app si torna come la stessa persona / Resuming a session after closing the app keeps you as the same person.
+- Virgolette inglesi nell'interfaccia in inglese / English quote marks in the English interface.
+
+## 1.0.0
+
+- Prima versione per Jellyfin 12 / First release for Jellyfin 12.
+- Swipe insieme o da soli, match, quasi match, super mi piace con provocazioni e messaggio spezzacuore.
+- Swipe together or alone, matches, near matches, super likes with provocations and heartbreak messages.
+- QR a schermo e lettura del QR con la fotocamera / On-screen QR and camera scanning.
+- Dettagli del titolo, punteggio Rotten Tomatoes, playlist «Da vedere», avvio sulla TV.
+- Title details, Rotten Tomatoes score, "Watch later" playlist, play on TV.
+- Interfaccia in italiano e inglese / Italian and English interface.

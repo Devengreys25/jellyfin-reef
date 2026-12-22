@@ -1,0 +1,18 @@
+{
+  "category": "General",
+  "changelog": "- Prima versione per Jellyfin 12 / First release for Jellyfin 12.\n- Swipe insieme o da soli, match, quasi match, super mi piace con provocazioni e messaggio spezzacuore.\n- Swipe together or alone, matches, near matches, super likes with provocations and heartbreak messages.\n- QR a schermo e lettura del QR con la fotocamera / On-screen QR and camera scanning.\n- Dettagli del titolo, punteggio Rotten Tomatoes, playlist «Da vedere», avvio sulla TV.\n- Title details, Rotten Tomatoes score, \"Watch later\" playlist, play on TV.\n- Interfaccia in italiano e inglese / Italian and English interface.",
+  "description": "Popcorn Match aggiunge a Jellyfin una schermata a swipe per scegliere cosa guardare, insieme (match, super mi piace, QR per entrare) o da soli. Popcorn Match adds a swipe screen to Jellyfin to pick what to watch, together (matches, super likes, join by QR) or alone. Italian and English.",
+  "guid": "3df06303-fa29-46ac-a264-afa704ce2d3e",
+  "name": "Popcorn Match",
+  "overview": "Scegliete cosa guardare a colpi di swipe / Pick what to watch by swiping",
+  "owner": "Devengreys25",
+  "targetAbi": "12.0.0.0",
+  "timestamp": "2026-12-19T10:25:38Z",
+  "version": "1.0.0.0",
+  "status": "Active",
+  "autoUpdate": true,
+  "imagePath": "thumb.png",
+  "assemblies": [
+    "Jellyfin.Plugin.PopcornMatch.dll"
+  ]
+}

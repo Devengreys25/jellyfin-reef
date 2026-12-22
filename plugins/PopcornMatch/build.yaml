@@ -1,0 +1,19 @@
+---
+name: "Popcorn Match"
+guid: "3df06303-fa29-46ac-a264-afa704ce2d3e"
+version: "1.0.0.0"
+targetAbi: "12.0.0.0"
+framework: "net10.0"
+overview: "Scegliete cosa guardare a colpi di swipe / Pick what to watch by swiping"
+description: >
+  Popcorn Match aggiunge a Jellyfin una schermata a swipe per scegliere cosa guardare,
+  insieme (match, super mi piace, QR per entrare) o da soli.
+  Popcorn Match adds a swipe screen to Jellyfin to pick what to watch,
+  together (matches, super likes, join by QR) or alone.
+category: "General"
+owner: "Devengreys25"
+imageUrl: "assets/thumb.png"
+artifacts:
+  - "Jellyfin.Plugin.PopcornMatch.dll"
+changelog: >
+  See CHANGELOG.md

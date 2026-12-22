@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Popcorn Match</title>
+</head>
+<body>
+<div id="PopcornMatchConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-select,emby-checkbox,emby-textarea">
+    <div data-role="content">
+        <div class="content-primary">
+            <form id="PopcornMatchConfigForm">
+                <div class="verticalSection">
+                    <h2 class="sectionTitle">Popcorn Match</h2>
+                    <p data-sn="intro"></p>
+                </div>
+
+                <div class="selectContainer">
+                    <label class="selectLabel" for="snLanguage" data-sn="language"></label>
+                    <select is="emby-select" id="snLanguage" class="emby-select-withcolor emby-select">
+                        <option value="auto" data-sn="langAuto"></option>
+                        <option value="it">Italiano</option>
+                        <option value="en">English</option>
+                    </select>
+                    <div class="fieldDescription" data-sn="languageHelp"></div>
+                </div>
+
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label class="emby-checkbox-label">
+                        <input is="emby-checkbox" type="checkbox" id="snInterface">
+                        <span data-sn="iface"></span>
+                    </label>
+                    <div class="fieldDescription checkboxFieldDescription" data-sn="ifaceHelp"></div>
+                </div>
+
+                <h3 class="sectionTitle" data-sn="sectionModes"></h3>
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label class="emby-checkbox-label">
+                        <input is="emby-checkbox" type="checkbox" id="snSolo">
+                        <span data-sn="solo"></span>
+                    </label>
+                </div>
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label class="emby-checkbox-label">
+                        <input is="emby-checkbox" type="checkbox" id="snSuper">
+                        <span data-sn="super"></span>
+                    </label>
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="snSuperCount" data-sn="superCount"></label>
+                    <input is="emby-input" type="number" id="snSuperCount" min="0" max="10">
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="snUndo" data-sn="undo"></label>
+                    <input is="emby-input" type="number" id="snUndo" min="0" max="10">
+                    <div class="fieldDescription" data-sn="undoHelp"></div>
+                </div>
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label class="emby-checkbox-label">
+                        <input is="emby-checkbox" type="checkbox" id="snShowLikes">
+                        <span data-sn="showLikes"></span>
+                    </label>
+                    <div class="fieldDescription checkboxFieldDescription" data-sn="showLikesHelp"></div>
+                </div>
+
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label class="emby-checkbox-label">
+                        <input is="emby-checkbox" type="checkbox" id="snCritic">
+                        <span data-sn="critic"></span>
+                    </label>
+                    <div class="fieldDescription checkboxFieldDescription" data-sn="criticHelp"></div>
+                </div>
+                <div class="selectContainer">
+                    <label class="selectLabel" for="snPick" data-sn="pick"></label>
+                    <select is="emby-select" id="snPick" class="emby-select-withcolor emby-select">
+                        <option value="top3" data-sn="pickTop3"></option>
+                        <option value="best" data-sn="pickBest"></option>
+                        <option value="random" data-sn="pickRandom"></option>
+                    </select>
+                </div>
+
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label class="emby-checkbox-label">
+                        <input is="emby-checkbox" type="checkbox" id="snListOpen">
+                        <span data-sn="listOpen"></span>
+                    </label>
+                    <div class="fieldDescription checkboxFieldDescription" data-sn="listOpenHelp"></div>
+                </div>
+
+                <h3 class="sectionTitle" data-sn="sectionGuests"></h3>
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label class="emby-checkbox-label">
+                        <input is="emby-checkbox" type="checkbox" id="snGuests">
+                        <span data-sn="guests"></span>
+                    </label>
+                    <div class="fieldDescription checkboxFieldDescription" data-sn="guestsHelp"></div>
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="snMaxGuests" data-sn="maxGuests"></label>
+                    <input is="emby-input" type="number" id="snMaxGuests" min="1" max="10">
+                </div>
+
+                <h3 class="sectionTitle" data-sn="sectionDeck"></h3>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="snDeck" data-sn="deck"></label>
+                    <input is="emby-input" type="number" id="snDeck" min="5" max="200">
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="snRuntime" data-sn="runtime"></label>
+                    <input is="emby-input" type="number" id="snRuntime" min="0" max="600">
+                    <div class="fieldDescription" data-sn="runtimeHelp"></div>
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="snPoll" data-sn="poll"></label>
+                    <input is="emby-input" type="number" id="snPoll" min="1" max="10">
+                    <div class="fieldDescription" data-sn="pollHelp"></div>
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="snTimeout" data-sn="timeout"></label>
+                    <input is="emby-input" type="number" id="snTimeout" min="10" max="1440">
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="snPlaylist" data-sn="playlist"></label>
+                    <input is="emby-input" type="text" id="snPlaylist">
+                    <div class="fieldDescription" data-sn="playlistHelp"></div>
+                </div>
+
+                <h3 class="sectionTitle" data-sn="sectionTexts"></h3>
+                <div class="fieldDescription" data-sn="textsHelp" style="margin-bottom: 1em"></div>
+                <div class="inputContainer">
+                    <label class="textareaLabel" for="snProvIt" data-sn="provIt"></label>
+                    <textarea is="emby-textarea" id="snProvIt" rows="4" class="emby-textarea"></textarea>
+                </div>
+                <div class="inputContainer">
+                    <label class="textareaLabel" for="snProvEn" data-sn="provEn"></label>
+                    <textarea is="emby-textarea" id="snProvEn" rows="4" class="emby-textarea"></textarea>
+                </div>
+                <div class="inputContainer">
+                    <label class="textareaLabel" for="snHbIt" data-sn="hbIt"></label>
+                    <textarea is="emby-textarea" id="snHbIt" rows="4" class="emby-textarea"></textarea>
+                </div>
+                <div class="inputContainer">
+                    <label class="textareaLabel" for="snHbEn" data-sn="hbEn"></label>
+                    <textarea is="emby-textarea" id="snHbEn" rows="4" class="emby-textarea"></textarea>
+                </div>
+
+                <h3 class="sectionTitle" data-sn="sectionInstall"></h3>
+                <p data-sn="installHelp"></p>
+                <pre style="white-space: pre-wrap; padding: 1em; border-radius: 6px; background: rgba(127,127,127,0.15)">const s = document.createElement('script');
+s.src = '../PopcornMatch/client.js';
+s.defer = true;
+document.head.appendChild(s);</pre>
+
+                <div>
+                    <button is="emby-button" type="submit" class="raised button-submit block emby-button">
+                        <span data-sn="save"></span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script type="text/javascript">
+        (function () {
+            var pluginId = '3df06303-fa29-46ac-a264-afa704ce2d3e';
+            var page = document.querySelector('#PopcornMatchConfigPage');
+
+            var T = {
+                it: {
+                    intro: 'Scegliete cosa guardare a colpi di swipe, insieme o da soli. Il pulsante Popcorn Match compare nell\u2019intestazione di Jellyfin, sul web e nelle app per iOS e Android.',
+                    language: 'Lingua dell\u2019interfaccia',
+                    langAuto: 'Automatica (come Jellyfin)',
+                    languageHelp: 'Automatica usa la lingua dell\u2019app di ciascun utente: italiano se \u00e8 italiano, altrimenti inglese.',
+                    iface: 'Mostra Popcorn Match nell\u2019interfaccia di Jellyfin',
+                    ifaceHelp: 'Se la togli, il pulsante sparisce da tutti i dispositivi, app per telefono comprese, dopo aver ricaricato Jellyfin. Utile se un\u2019app d\u00e0 problemi. Su un solo browser puoi spegnerlo aprendo Jellyfin con ?popcornmatch=off alla fine dell\u2019indirizzo.',
+                    listOpen: 'Mostra le serate in corso',
+                    listOpenHelp: 'Gli utenti di questo server vedono le serate di gruppo aperte e ci entrano con un tocco, senza QR n\u00e9 codice.',
+                    sectionGuests: 'Ospiti senza account',
+                    guests: 'Permetti agli host di invitare ospiti senza account Jellyfin',
+                    guestsHelp: 'Spento di default. Chi crea una serata pu\u00f2 mostrare un QR per ospiti, valido un\u2019ora; ogni ospite va fatto entrare a mano dall\u2019host. Un ospite pu\u00f2 solo fare swipe in quella serata: niente libreria, niente riproduzione, niente liste, nessun accesso a Jellyfin. Spegnendo questa opzione gli ospiti vengono esclusi subito.',
+                    maxGuests: 'Numero massimo di ospiti per serata (1-10)',
+                    sectionModes: 'Modalit\u00e0',
+                    solo: 'Permetti la modalit\u00e0 da solo',
+                    super: 'Permetti il super mi piace',
+                    superCount: 'Super mi piace per persona a serata',
+                    undo: 'Swipe che si possono annullare di fila',
+                    undoHelp: 'Da 0 a 10. Consigliato: 3.',
+                    showLikes: 'Mostra quanti mi piace hanno messo gli altri',
+                    showLikesHelp: 'Crea curiosit\u00e0, ma pu\u00f2 influenzare le scelte.',
+                    critic: 'Mostra il punteggio Rotten Tomatoes',
+                    criticHelp: 'Compare solo per i titoli che lo hanno nei metadati (di solito dal provider OMDb).',
+                    pick: 'Come sceglie \u00abScegli tu per me\u00bb',
+                    pickTop3: 'A caso tra i tre con il voto pi\u00f9 alto',
+                    pickBest: 'Sempre quello con il voto pi\u00f9 alto',
+                    pickRandom: 'Del tutto a caso',
+                    poll: 'Aggiornamenti tra telefoni ogni (secondi)',
+                    pollHelp: 'Da 1 a 10. Pi\u00f9 basso = match e avvisi pi\u00f9 rapidi, ma pi\u00f9 richieste al server.',
+                    sectionDeck: 'Mazzo e serate',
+                    deck: 'Titoli per mazzo',
+                    runtime: 'Durata massima proposta (minuti)',
+                    runtimeHelp: '0 = qualsiasi durata. Ognuno pu\u00f2 cambiarla quando crea la serata.',
+                    timeout: 'Chiudi le serate inattive dopo (minuti)',
+                    playlist: 'Nome della playlist \u00abDa vedere\u00bb',
+                    playlistHelp: 'Vuoto = \u00abDa vedere\u00bb in italiano, \u00abWatch later\u00bb in inglese. Ogni utente ha la sua.',
+                    sectionTexts: 'Testi personalizzati',
+                    textsHelp: 'Uno per riga. Se lasci vuoto, il plugin usa i suoi testi.',
+                    provIt: 'Provocazioni del super mi piace (italiano)',
+                    provEn: 'Provocazioni del super mi piace (inglese)',
+                    hbIt: 'Messaggi spezzacuore (italiano)',
+                    hbEn: 'Messaggi spezzacuore (inglese)',
+                    sectionInstall: 'Installazione dell\u2019interfaccia',
+                    installHelp: 'Con il plugin File Transformation installato non devi fare altro. Senza, installa JavaScript Injector e incolla questo codice:',
+                    save: 'Salva'
+                },
+                en: {
+                    intro: 'Pick what to watch by swiping, together or alone. The Popcorn Match button appears in the Jellyfin header, on the web and in the iOS and Android apps.',
+                    language: 'Interface language',
+                    langAuto: 'Automatic (same as Jellyfin)',
+                    languageHelp: 'Automatic follows each user\u2019s app language: Italian when it is Italian, English otherwise.',
+                    iface: 'Show Popcorn Match in Jellyfin\u2019s interface',
+                    ifaceHelp: 'Turn it off and the button disappears from every device, phone apps included, once Jellyfin is reloaded. Handy if an app misbehaves. On a single browser you can switch it off by opening Jellyfin with ?popcornmatch=off at the end of the address.',
+                    listOpen: 'Show sessions in progress',
+                    listOpenHelp: 'Users of this server see the open group sessions and join with one tap, no QR or code.',
+                    sectionGuests: 'Guests without an account',
+                    guests: 'Let hosts invite guests without a Jellyfin account',
+                    guestsHelp: 'Off by default. A host can show a guest QR, valid for one hour; each guest must be let in by the host. A guest can only swipe in that session: no library, no playback, no lists, no access to Jellyfin. Turning this off shuts guests out at once.',
+                    maxGuests: 'Most guests per session (1-10)',
+                    sectionModes: 'Modes',
+                    solo: 'Allow solo mode',
+                    super: 'Allow super likes',
+                    superCount: 'Super likes per person per session',
+                    undo: 'Swipes that can be undone in a row',
+                    undoHelp: 'From 0 to 10. Recommended: 3.',
+                    showLikes: 'Show how many likes the others gave',
+                    showLikesHelp: 'Builds curiosity, but can sway choices.',
+                    critic: 'Show the Rotten Tomatoes score',
+                    criticHelp: 'Only for titles that have it in their metadata (usually from the OMDb provider).',
+                    pick: 'How \u201cPick one for me\u201d chooses',
+                    pickTop3: 'At random among the three best rated',
+                    pickBest: 'Always the best rated',
+                    pickRandom: 'Completely at random',
+                    poll: 'Phones check for news every (seconds)',
+                    pollHelp: 'From 1 to 10. Lower = faster matches and alerts, but more requests to the server.',
+                    sectionDeck: 'Deck and sessions',
+                    deck: 'Titles per deck',
+                    runtime: 'Suggested maximum runtime (minutes)',
+                    runtimeHelp: '0 = any length. Everyone can change it when starting a session.',
+                    timeout: 'Close idle sessions after (minutes)',
+                    playlist: 'Name of the \u201cWatch later\u201d playlist',
+                    playlistHelp: 'Empty = \u201cDa vedere\u201d in Italian, \u201cWatch later\u201d in English. Each user has their own.',
+                    sectionTexts: 'Custom texts',
+                    textsHelp: 'One per line. Leave empty to use the built-in texts.',
+                    provIt: 'Super like provocations (Italian)',
+                    provEn: 'Super like provocations (English)',
+                    hbIt: 'Heartbreak messages (Italian)',
+                    hbEn: 'Heartbreak messages (English)',
+                    sectionInstall: 'Installing the interface',
+                    installHelp: 'With the File Transformation plugin installed there is nothing else to do. Without it, install JavaScript Injector and paste this code:',
+                    save: 'Save'
+                }
+            };
+
+            function lang() {
+                var v = page.querySelector('#snLanguage').value;
+                if (v === 'it' || v === 'en') {
+                    return v;
+                }
+                var l = (document.documentElement.lang || navigator.language || 'en').toLowerCase();
+                return l.indexOf('it') === 0 ? 'it' : 'en';
+            }
+
+            function translate() {
+                var t = T[lang()];
+                page.querySelectorAll('[data-sn]').forEach(function (el) {
+                    el.textContent = t[el.getAttribute('data-sn')] || '';
+                });
+            }
+
+            function set(id, value) {
+                var el = page.querySelector('#' + id);
+                if (el.type === 'checkbox') {
+                    el.checked = !!value;
+                } else {
+                    el.value = value === null || value === undefined ? '' : value;
+                }
+            }
+
+            function num(id, fallback) {
+                var n = parseInt(page.querySelector('#' + id).value, 10);
+                return isNaN(n) ? fallback : n;
+            }
+
+            page.querySelector('#snLanguage').addEventListener('change', translate);
+
+            page.addEventListener('pageshow', function () {
+                Dashboard.showLoadingMsg();
+                ApiClient.getPluginConfiguration(pluginId).then(function (c) {
+                    set('snLanguage', c.Language || 'auto');
+                    set('snInterface', c.EnableInterface !== false);
+                    set('snGuests', !!c.EnableGuests);
+                    set('snListOpen', c.ListOpenSessions !== false);
+                    page.querySelector('#snMaxGuests').value = c.MaxGuestsPerSession || 4;
+                    set('snSolo', c.EnableSoloMode);
+                    set('snSuper', c.EnableSuperLike);
+                    set('snSuperCount', c.SuperLikesPerSession);
+                    set('snUndo', c.MaxUndo);
+                    set('snShowLikes', c.ShowOthersLikeCount);
+                    set('snDeck', c.DeckSize);
+                    set('snRuntime', c.DefaultMaxRuntimeMinutes);
+                    set('snTimeout', c.SessionTimeoutMinutes);
+                    set('snCritic', c.ShowCriticRating !== false);
+                    set('snPick', c.PickStrategy || 'top3');
+                    set('snPoll', c.PollSeconds || 3);
+                    set('snPlaylist', c.WatchLaterPlaylistName);
+                    set('snProvIt', c.ProvocationsIt);
+                    set('snProvEn', c.ProvocationsEn);
+                    set('snHbIt', c.HeartbreakIt);
+                    set('snHbEn', c.HeartbreakEn);
+                    translate();
+                    Dashboard.hideLoadingMsg();
+                });
+            });
+
+            page.querySelector('#PopcornMatchConfigForm').addEventListener('submit', function (e) {
+                e.preventDefault();
+                Dashboard.showLoadingMsg();
+                ApiClient.getPluginConfiguration(pluginId).then(function (c) {
+                    c.Language = page.querySelector('#snLanguage').value;
+                    c.EnableInterface = page.querySelector('#snInterface').checked;
+                    c.EnableGuests = page.querySelector('#snGuests').checked;
+                    c.ListOpenSessions = page.querySelector('#snListOpen').checked;
+                    c.MaxGuestsPerSession = Math.max(1, Math.min(10, num('snMaxGuests', 4)));
+                    c.EnableSoloMode = page.querySelector('#snSolo').checked;
+                    c.EnableSuperLike = page.querySelector('#snSuper').checked;
+                    c.SuperLikesPerSession = Math.max(0, Math.min(10, num('snSuperCount', 1)));
+                    c.MaxUndo = Math.max(0, Math.min(10, num('snUndo', 3)));
+                    c.ShowOthersLikeCount = page.querySelector('#snShowLikes').checked;
+                    c.DeckSize = Math.max(5, Math.min(200, num('snDeck', 40)));
+                    c.DefaultMaxRuntimeMinutes = Math.max(0, num('snRuntime', 150));
+                    c.SessionTimeoutMinutes = Math.max(10, num('snTimeout', 240));
+                    c.ShowCriticRating = page.querySelector('#snCritic').checked;
+                    c.PickStrategy = page.querySelector('#snPick').value;
+                    c.PollSeconds = Math.max(1, Math.min(10, num('snPoll', 3)));
+                    c.WatchLaterPlaylistName = page.querySelector('#snPlaylist').value.trim();
+                    c.ProvocationsIt = page.querySelector('#snProvIt').value;
+                    c.ProvocationsEn = page.querySelector('#snProvEn').value;
+                    c.HeartbreakIt = page.querySelector('#snHbIt').value;
+                    c.HeartbreakEn = page.querySelector('#snHbEn').value;
+                    ApiClient.updatePluginConfiguration(pluginId, c).then(function (r) {
+                        Dashboard.processPluginConfigurationUpdateResult(r);
+                    });
+                });
+                return false;
+            });
+
+            translate();
+        })();
+    </script>
+</div>
+</body>
+</html>
