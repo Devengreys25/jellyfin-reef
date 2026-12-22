@@ -243,6 +243,7 @@
                 </div>
                 
 
+                <div id="srReqSection">
                 <h4 data-sr="secReq"></h4>
                 <div class="fieldDescription" data-sr="reqHelp"></div>
                 <div class="selectContainer">
@@ -267,6 +268,7 @@
                     <div class="checkboxContainer">
                         <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="srReqAll"><span data-sr="reqAll"></span></label>
                     </div>
+                </div>
                 </div>
 
                 <h4 data-sr="secUsers"></h4>
@@ -463,9 +465,9 @@
                 return '<div class="sr-legend"><span class="have">' + esc(t('legendHave')) + '</span><span class="missing">' + esc(t('legendMissing')) + '</span><span class="new">' + esc(t('legendNew')) + '</span><span class="future">' + esc(t('legendFuture')) + '</span></div>' +
                     s.Grid.map(function (g) {
                         var miss = reqTarget !== 'none' && g.Eps.some(function (e) { return e.S === 'missing' || e.S === 'new'; });
-                        return '<div class="sr-season"><b>S' + String(g.N).padStart(2, '0') + '</b>' + (miss ? '<button type="button" class="sr-mini sr-req" data-req="' + esc(s.SeriesId) + '" data-season="' + g.N + '">' + esc(t('reqSeason')) + '</button>' : '') + '<div class="sr-eps">' + g.Eps.map(function (e) {
+                        return '<div class="sr-season"><b>S' + String(g.N).padStart(2, '0') + '</b><div class="sr-eps">' + g.Eps.map(function (e) {
                             return '<span class="sr-ep ' + esc(e.S) + '" title="' + esc(ep(g.N, e.E) + (e.T ? ' \u00ab' + e.T + '\u00bb' : '') + (e.D ? ' \u00b7 ' + day(e.D, true) : '')) + '">' + e.E + '</span>';
-                        }).join('') + '</div></div>';
+                        }).join('') + (miss ? '<button type="button" class="sr-mini sr-req" data-req="' + esc(s.SeriesId) + '" data-season="' + g.N + '">' + esc(t('reqSeason')) + '</button>' : '') + '</div></div>';
                     }).join('');
             }
             function detailHtml(s) {

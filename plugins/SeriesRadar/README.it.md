@@ -1,6 +1,6 @@
 # Series Radar per Jellyfin
 
-*[Read in English](README.md)*
+*[Read in English](README.md)* · **[Guida con le immagini](https://devengreys25.github.io/jellyfin-plugin-seriesradar/)**
 
 Ti dice quali **serie delle tue librerie Jellyfin sono incomplete**, quali **episodi nuovi sono usciti**, quali **stagioni stanno arrivando** e quali serie **sono concluse**, con i dati gratuiti di [TVmaze](https://www.tvmaze.com).
 
@@ -10,6 +10,7 @@ Ti dice quali **serie delle tue librerie Jellyfin sono incomplete**, quali **epi
 - **Segui solo quello che ti piace:** Segui / Ignora per ogni serie, *Segui da stagione X*, *Solo nuove stagioni*. Modalità *tutte tranne quelle che ignoro* o *solo quelle che scelgo*.
 - **Si aggiorna da solo** ogni giorno, settimana o mese (o solo a mano); le serie concluse si ricontrollano più di rado. TVmaze viene interrogato con calma, come chiedono le sue regole.
 - **Chi può usarlo:** gli amministratori, più i profili che abilitano (voce nel menu laterale con il plugin File Transformation).
+- **Richiedi quello che ti manca:** collega Sonarr o Jellyseerr / Overseerr nelle impostazioni e accanto agli episodi mancanti compare «Richiedi»: Sonarr li cerca subito, Jellyseerr riceve la richiesta delle stagioni.
 - **Aprirlo senza passare dalle impostazioni:** con il plugin [File Transformation](https://github.com/IAmParadox27/jellyfin-plugin-file-transformation), un pulsante 📅 nella barra in alto di Jellyfin (accanto alla ricerca) e la voce «Series Radar» nel menu laterale aprono il radar sopra la pagina, sia con l'aspetto classico sia con quello nuovo di Jellyfin. Puoi anche salvare tra i preferiti `http://TUO-SERVER:8096/SeriesRadar/Page`. Senza quel plugin, aggiungi un collegamento in `web/config.json` di Jellyfin: `"menuLinks": [{ "name": "Series Radar", "icon": "event", "url": "/SeriesRadar/Page" }]`.
 - **Italiano e inglese.**
 
