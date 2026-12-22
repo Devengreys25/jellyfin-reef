@@ -1,0 +1,18 @@
+{
+  "category": "General",
+  "changelog": "- Prima versione per Jellyfin 12. / First release for Jellyfin 12.\n- Controllo veloce (ogni notte): file mancanti o vuoti, illeggibili per ffprobe, senza audio, tracce senza lingua, durata diversa dai metadati, sottotitoli esterni illeggibili, non UTF-8, con caratteri strani o non validi.\nQuick scan (every night): missing or empty files, unreadable by ffprobe, no audio, tracks without language, length differing from metadata, external subtitles unreadable, not UTF-8, garbled or invalid.\n- Controllo profondo (su richiesta): decodifica completa con ffmpeg, solo file nuovi o modificati, limiti per file e per durata, stato salvato in SQLite.\nDeep scan (on demand): full decode with ffmpeg, only new or changed files, limits per file and per run, state kept in SQLite.\n- Pagina con riepilogo, tabella, filtri (gravità, libreria, problema, ricerca), \"Ignora\", e notifica via webhook (JSON, Discord, ntfy).\nPage with summary, table, filters (severity, library, problem, search), \"Ignore\", and webhook notification (JSON, Discord, ntfy).",
+  "description": "Health Check controlla i file delle librerie: illeggibili, senza audio, tracce senza lingua, durata sbagliata, sottotitoli esterni rotti (controllo veloce ogni notte) e corruzioni a metà file (controllo profondo con ffmpeg). Risultati con filtri e notifica via webhook. Health Check checks your library files: unreadable, no audio, tracks without language, wrong length, broken external subtitles (quick scan every night) and damage in the middle of files (deep scan with ffmpeg). Results with filters and an optional webhook. Italian and English.",
+  "guid": "de0d1472-fc09-4d48-b424-332b0ed67fe9",
+  "name": "Health Check",
+  "overview": "Trova i file rotti o etichettati male / Finds broken or badly tagged media files",
+  "owner": "Devengreys25",
+  "targetAbi": "12.0.0.0",
+  "timestamp": "2026-12-20T09:13:40Z",
+  "version": "1.0.0.0",
+  "status": "Active",
+  "autoUpdate": true,
+  "imagePath": "thumb.png",
+  "assemblies": [
+    "Jellyfin.Plugin.HealthCheck.dll"
+  ]
+}

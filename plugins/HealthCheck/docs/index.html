@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Health Check for Jellyfin</title>
+<meta name="description" content="Health Check for Jellyfin 12: finds broken, incomplete and badly tagged media files, duplicates, missing episodes and metadata, and fixes what it can. Install and usage guide.">
+<meta property="og:title" content="Health Check for Jellyfin">
+<meta property="og:description" content="Find broken, incomplete and badly tagged files in Jellyfin, and fix them.">
+<meta property="og:image" content="https://devengreys25.github.io/jellyfin-plugin-healthcheck/img/banner-en.png">
+<link rel="icon" href="img/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Figtree:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--night:#0b1418;--night2:#11201f;--paper:light-dark(#f8faf8,#0a1113);--card:light-dark(#ffffff,#121c1e);--ink:light-dark(#152022,#e9f1ef);--muted:light-dark(#53625f,#9fb2ae);--line:light-dark(#dfe7e4,#22302f);--accent:#2BA58E;--accent2:light-dark(#1d7f6c,#7fd1c1);--hot:#F2B84B;--err:#e5484d;--warn:#f0a63a;--info:#5ea7ff;--code:light-dark(#eef3f1,#18252a)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.08;margin:0 0 .5em}
+h2{font-size:clamp(32px,4.4vw,48px)}h3{font-size:24px;margin-top:1.4em}
+p{margin:0 0 1em;max-width:70ch}
+a{color:var(--accent2)}
+img{max-width:100%;display:block}
+code{font:15px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code);padding:.1em .35em;border-radius:5px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--code);padding:14px 16px;border-radius:10px}
+pre code{background:none;padding:0}
+.band{padding-block:clamp(40px,6vw,88px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+html[lang=it] .l-en,html[lang=en] .l-it{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+table{border-collapse:collapse;width:100%;margin:18px 0}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.scroll{overflow-x:auto}
+.sev{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
+.sev.e{background:#e5484d22;color:var(--err)}.sev.w{background:#f0a63a26;color:light-dark(#a8650b,var(--warn))}.sev.i{background:#5ea7ff22;color:light-dark(#1f66c2,var(--info))}
+@media(max-width:640px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0!important;padding:3px 0!important}}
+
+header.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--night) 92%,transparent);backdrop-filter:blur(8px);color:#fff;border-bottom:1px solid #ffffff1a}
+header.top .wrap{display:flex;align-items:center;gap:16px;padding:10px max(5vw,16px);max-width:none}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:700;white-space:nowrap}
+.brand img{width:34px;height:34px;border-radius:8px}
+nav.navs{display:flex;gap:4px;flex:1;overflow-x:auto;scrollbar-width:none}
+nav.navs a{flex:none;color:#d2dedb;text-decoration:none;padding:10px 10px;border-radius:8px;font-size:15px;white-space:nowrap}
+nav.navs a:hover{background:#ffffff14;color:#fff}
+.lang{display:flex;border:1px solid #ffffff33;border-radius:999px;overflow:hidden;flex:none}
+.lang button{background:none;border:0;color:#d2dedb;padding:8px 12px;min-height:40px;font-weight:600}
+.lang button[aria-pressed=true]{background:#fff;color:var(--night)}
+@media(max-width:760px){header.top .wrap{flex-wrap:wrap;row-gap:2px;padding-bottom:4px}.brand{flex:1}nav.navs{order:3;flex:0 0 100%;margin-inline:-10px}}
+
+.hero{background:radial-gradient(1200px 600px at 85% -10%,#2ba58e40,transparent),var(--night);color:#eef4f2}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(24px,5vw,64px);align-items:center}
+.hero h1{font-size:clamp(44px,7vw,82px);letter-spacing:-.01em;margin-bottom:.25em}
+.hero .lead{font-size:clamp(18px,2vw,22px);color:#cfdcd8;max-width:38ch}
+.hero .lead strong{color:#fff}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0 22px}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:12px;font-weight:700;text-decoration:none;border:0}
+.btn.main{background:var(--hot);color:#1a1206}
+.btn.ghost{background:#ffffff14;color:#fff;border:1px solid #ffffff2e}
+.facts{display:flex;flex-wrap:wrap;gap:8px 18px;padding:0;margin:0;list-style:none;color:#b2c4bf;font-size:15px}
+.facts li::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:2px}
+.shot{border-radius:14px;overflow:hidden;box-shadow:0 30px 60px #0008,0 0 0 1px #ffffff1c;background:#101010}
+.shot .bar{height:28px;background:#1c1c1c;display:flex;gap:7px;align-items:center;padding-left:12px}
+.shot .bar i{width:10px;height:10px;border-radius:50%;background:#3a3a3a}
+.hero .stack2{position:relative}
+.hero .phone{position:absolute;right:-12px;bottom:-40px;width:34%;border-radius:26px;padding:6px;background:#05080a;box-shadow:0 20px 50px #000a,inset 0 0 0 2px #2c3a3c}
+.hero .phone img{border-radius:21px}
+@media(max-width:900px){.hero .wrap{grid-template-columns:1fr}.hero .phone{display:none}}
+
+figure{margin:0}
+figcaption{color:var(--muted);font-size:15px;margin-top:10px;max-width:70ch}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px;margin-top:28px;align-items:start}
+.frame{border-radius:12px;overflow:hidden;border:1px solid var(--line);box-shadow:0 14px 30px #0002;background:#101010}
+.frame.tall{max-height:620px;overflow-y:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:2px;background:var(--line);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-top:28px}
+.grid div{background:var(--card);padding:22px 22px 18px}
+.grid b{display:block;font-size:18px;margin-bottom:4px}
+.grid p{color:var(--muted);margin:0;font-size:16px}
+.alt{background:var(--card)}
+.install{background:var(--night2);color:#eef4f2}
+.install p,.install li span{color:#cfdcd8}
+.steps{list-style:none;padding:0;margin:28px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px;counter-reset:s}
+.steps li{counter-increment:s;background:#ffffff0d;border:1px solid #ffffff1f;border-radius:18px;padding:24px}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--hot);color:#1a1206;font-weight:700;margin-bottom:12px}
+.steps b{color:#fff;font-size:19px;display:block;margin-bottom:6px}
+.copy{display:flex;gap:8px;align-items:stretch;margin:12px 0 4px;background:#060c0e;border-radius:10px;padding:6px 6px 6px 12px}
+.copy code{background:none;color:#e6efed;font-size:14px;padding:8px 0;flex:1}
+.copy button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:0 14px;min-height:44px;font-weight:600;flex:none}
+.install details{margin-top:22px;background:#ffffff0a;border-radius:14px;padding:14px 18px}
+.install summary{cursor:pointer;font-weight:600;color:#fff}
+.install code,.install pre{background:#060c0e;color:#e6efed}
+.note{border-left:4px solid var(--hot);background:color-mix(in srgb,var(--hot) 12%,transparent);padding:14px 18px;border-radius:8px;margin:20px 0;max-width:80ch}
+.faq details{border-bottom:1px solid var(--line);padding:14px 0}
+.faq summary{cursor:pointer;font-weight:700;font-size:18px}
+.faq details p,.faq details pre{margin-top:10px}
+footer{background:var(--night);color:#b2c4bf;font-size:15px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between;align-items:center}
+footer a{color:#e6efed}
+</style>
+</head>
+<body>
+
+<header class="top"><div class="wrap">
+  <a class="brand" href="#top"><img src="img/logo.png" alt="">Health Check</a>
+  <nav class="navs" aria-label="Sections">
+    <a href="#install"><span class="l-en">Install</span><span class="l-it">Installa</span></a>
+    <a href="#checks"><span class="l-en">Checks</span><span class="l-it">Controlli</span></a>
+    <a href="#results"><span class="l-en">Results</span><span class="l-it">Risultati</span></a>
+    <a href="#fix"><span class="l-en">Fixing</span><span class="l-it">Correggere</span></a>
+    <a href="#one"><span class="l-en">One file</span><span class="l-it">Un file</span></a>
+    <a href="#access"><span class="l-en">Who</span><span class="l-it">Chi lo usa</span></a>
+    <a href="#settings"><span class="l-en">Settings</span><span class="l-it">Impostazioni</span></a>
+    <a href="#faq"><span class="l-en">Problems</span><span class="l-it">Problemi</span></a>
+  </nav>
+  <div class="lang" role="group" aria-label="Language">
+    <button id="b-en" type="button" aria-pressed="true">EN</button><button id="b-it" type="button" aria-pressed="false">IT</button>
+  </div>
+</div></header>
+
+<section class="hero band" id="top"><div class="wrap">
+  <div>
+    <h1>Health Check</h1>
+    <p class="lead l-en">A Jellyfin plugin that finds the files that are <strong>broken, incomplete or badly tagged</strong> before you find out halfway through a film, and <strong>fixes what it can</strong>, checking the file again afterwards.</p>
+    <p class="lead l-it">Un plugin per Jellyfin che trova i file <strong>rotti, incompleti o etichettati male</strong> prima che te ne accorga a metà film, e <strong>corregge quello che può</strong>, ricontrollando il file dopo.</p>
+    <div class="cta">
+      <a class="btn main" href="#install"><span class="l-en">Install in 2 minutes</span><span class="l-it">Installa in 2 minuti</span></a>
+      <a class="btn ghost" href="https://github.com/Devengreys25/jellyfin-plugin-healthcheck">GitHub</a>
+    </div>
+    <ul class="facts">
+      <li>Jellyfin 12.x</li>
+      <li class="l-en">Free, MIT</li><li class="l-it">Gratis, MIT</li>
+      <li class="l-en">English and Italian</li><li class="l-it">Inglese e italiano</li>
+      <li class="l-en">Never touches a file unless you say so</li><li class="l-it">Non tocca i file se non glielo dici</li>
+      <li class="l-en">No external services</li><li class="l-it">Nessun servizio esterno</li>
+    </ul>
+  </div>
+  <div class="stack2">
+    <div class="shot"><div class="bar"><i></i><i></i><i></i></div>
+      <img class="l-en" src="img/overview-en.jpg" alt="The Health Check page: totals for errors, warnings, to tidy up, to do and files checked; the last runs; the start buttons; and the list of problems.">
+      <img class="l-it" src="img/overview-it.jpg" alt="La pagina di Health Check: totali di errori, avvisi, da sistemare, da fare e file controllati; le ultime esecuzioni; i pulsanti di avvio; e la lista dei problemi.">
+    </div>
+    <div class="phone" aria-hidden="true"><img class="l-en" src="img/phone-en.jpg" alt=""><img class="l-it" src="img/phone-it.jpg" alt=""></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2 class="l-en">A check-up for your library</h2>
+  <h2 class="l-it">Un check-up per la tua libreria</h2>
+  <p class="l-en">It runs as a Jellyfin scheduled task and shows everything on one page in the dashboard: what's wrong, where, how bad it is, and a button to fix it when that's possible.</p>
+  <p class="l-it">Gira come attività pianificata di Jellyfin e mostra tutto in una pagina del pannello di controllo: cosa non va, dove, quanto è grave, e un pulsante per correggerlo quando si può.</p>
+  <div class="grid l-en">
+    <div><b>Quick scan</b><p>Uses what Jellyfin knows plus a light ffprobe on new or changed files. Daily, weekly or monthly.</p></div>
+    <div><b>Deep scan</b><p>Decodes the whole file with ffmpeg to find damage in the middle. Only new or changed files.</p></div>
+    <div><b>Library checks</b><p>Duplicates, missing episodes, missing metadata, files your devices can't play directly.</p></div>
+    <div><b>Fix and check again</b><p>Re-reads, converts, repairs or rebuilds, then checks the file to tell you if it worked.</p></div>
+    <div><b>To-do list</b><p>Pin what you'll fix later, with a note. It stays between scans.</p></div>
+    <div><b>One file</b><p>Search a title and get a full report: container, length, tracks, problems.</p></div>
+    <div><b>Export and notify</b><p>CSV for Excel, and a webhook (JSON, Discord, ntfy) when there are new problems.</p></div>
+    <div><b>Who can use it</b><p>Administrators, plus the profiles they enable. Settings stay with administrators.</p></div>
+  </div>
+  <div class="grid l-it">
+    <div><b>Controllo veloce</b><p>Usa quello che Jellyfin sa più un ffprobe leggero sui file nuovi o modificati. Ogni giorno, settimana o mese.</p></div>
+    <div><b>Controllo profondo</b><p>Decodifica il file intero con ffmpeg per trovare danni a metà. Solo file nuovi o modificati.</p></div>
+    <div><b>Controlli sulla libreria</b><p>Duplicati, episodi mancanti, metadati mancanti, file che i dispositivi non riproducono direttamente.</p></div>
+    <div><b>Correggi e ricontrolla</b><p>Rilegge, converte, ripara o ricostruisce, poi ricontrolla il file e ti dice se ha funzionato.</p></div>
+    <div><b>Da fare</b><p>Metti da parte quello che sistemerai dopo, con una nota. Resta tra un controllo e l'altro.</p></div>
+    <div><b>Un file</b><p>Cerchi un titolo e ottieni un rapporto completo: contenitore, durata, tracce, problemi.</p></div>
+    <div><b>Esporta e avvisa</b><p>CSV per Excel, e un webhook (JSON, Discord, ntfy) quando ci sono problemi nuovi.</p></div>
+    <div><b>Chi lo usa</b><p>Gli amministratori, più i profili che abilitano. Le impostazioni restano agli amministratori.</p></div>
+  </div>
+</div></section>
+
+<section class="band install" id="install"><div class="wrap">
+  <h2 class="l-en">Install from inside Jellyfin</h2>
+  <h2 class="l-it">Installalo da dentro Jellyfin</h2>
+  <p class="l-en">You need Jellyfin 12.x and an administrator account. The side-menu entry for non-administrator profiles uses the <a href="https://github.com/IAmParadox27/jellyfin-plugin-file-transformation" style="color:#fff"><strong>File Transformation</strong></a> plugin; everything else works without it.</p>
+  <p class="l-it">Ti servono Jellyfin 12.x e un account amministratore. La voce nel menu laterale per i profili non amministratori usa il plugin <a href="https://github.com/IAmParadox27/jellyfin-plugin-file-transformation" style="color:#fff"><strong>File Transformation</strong></a>; tutto il resto funziona anche senza.</p>
+  <ol class="steps">
+    <li>
+      <b class="l-en">Add the repository</b><b class="l-it">Aggiungi il repository</b>
+      <span class="l-en">Dashboard → Plugins → Repositories → <strong>+</strong>:</span>
+      <span class="l-it">Pannello di controllo → Plugin → Repository → <strong>+</strong>:</span>
+      <div class="copy"><code id="repo">https://raw.githubusercontent.com/Devengreys25/jellyfin-plugin-healthcheck/main/manifest.json</code><button type="button" data-copy="repo"><span class="l-en">Copy</span><span class="l-it">Copia</span></button></div>
+    </li>
+    <li>
+      <b class="l-en">Install it</b><b class="l-it">Installalo</b>
+      <span class="l-en"><strong>Catalog → Health Check → Install</strong>, then restart Jellyfin.</span>
+      <span class="l-it"><strong>Catalogo → Health Check → Installa</strong>, poi riavvia Jellyfin.</span>
+    </li>
+    <li>
+      <b class="l-en">Run the first scan</b><b class="l-it">Fai il primo controllo</b>
+      <span class="l-en">Open <strong>Dashboard → Health Check</strong> and press <strong>Run the quick scan</strong>, or wait for the schedule.</span>
+      <span class="l-it">Apri <strong>Pannello di controllo → Health Check</strong> e premi <strong>Avvia il controllo veloce</strong>, o aspetta la pianificazione.</span>
+    </li>
+  </ol>
+  <details>
+    <summary class="l-en">Install by hand</summary><summary class="l-it">Installazione a mano</summary>
+    <p class="l-en">Download the zip of the latest <a href="https://github.com/Devengreys25/jellyfin-plugin-healthcheck/releases" style="color:#fff">release</a>, unzip it into a folder called <code>Health Check_&lt;version&gt;</code> inside Jellyfin's <code>plugins</code> folder (<code>/var/lib/jellyfin/plugins</code> on Debian and Ubuntu), and restart Jellyfin.</p>
+    <p class="l-it">Scarica lo zip dell'ultima <a href="https://github.com/Devengreys25/jellyfin-plugin-healthcheck/releases" style="color:#fff">release</a>, estrailo in una cartella <code>Health Check_&lt;versione&gt;</code> dentro la cartella <code>plugins</code> di Jellyfin (<code>/var/lib/jellyfin/plugins</code> su Debian e Ubuntu) e riavvia Jellyfin.</p>
+  </details>
+  <details>
+    <summary class="l-en">Build from source</summary><summary class="l-it">Compilarlo dal sorgente</summary>
+<pre><code>git clone https://github.com/Devengreys25/jellyfin-plugin-healthcheck.git
+cd jellyfin-plugin-healthcheck
+dotnet publish Jellyfin.Plugin.HealthCheck -c Release</code></pre>
+  </details>
+</div></section>
+
+<section class="band" id="checks"><div class="wrap">
+  <h2 class="l-en">What it checks</h2>
+  <h2 class="l-it">Cosa controlla</h2>
+  <p class="l-en">Three severities: <span class="sev e">Error</span> the file is broken or gone, <span class="sev w">Warning</span> something is wrong but it plays, <span class="sev i">To tidy up</span> worth sorting out one day.</p>
+  <p class="l-it">Tre gravità: <span class="sev e">Errore</span> il file è rotto o non c'è, <span class="sev w">Avviso</span> qualcosa non va ma si guarda, <span class="sev i">Da sistemare</span> vale la pena sistemarlo prima o poi.</p>
+  <div class="scroll">
+  <table class="stack l-en">
+    <thead><tr><th>Problem</th><th>Severity</th><th>Found by</th></tr></thead>
+    <tbody>
+      <tr><td>File missing or empty</td><td><span class="sev e">Error</span></td><td>Quick scan</td></tr>
+      <tr><td>Unreadable (ffprobe can't open it)</td><td><span class="sev e">Error</span></td><td>Quick scan</td></tr>
+      <tr><td>Corruption (decoding errors)</td><td><span class="sev e">Error</span></td><td>Deep scan</td></tr>
+      <tr><td>No audio track</td><td><span class="sev w">Warning</span></td><td>Quick scan</td></tr>
+      <tr><td>Length very different from the metadata</td><td><span class="sev w">Warning</span></td><td>Quick scan</td></tr>
+      <tr><td>External subtitle unreadable, not UTF-8, garbled ("Ã¨") or not valid</td><td><span class="sev w">Warning</span></td><td>Quick scan</td></tr>
+      <tr><td>ffprobe too slow, deep check not finished in time</td><td><span class="sev w">Warning</span></td><td>Quick / deep scan</td></tr>
+      <tr><td>Missing episodes in a series</td><td><span class="sev w">Warning</span></td><td>Library checks</td></tr>
+      <tr><td>Tracks without a language</td><td><span class="sev i">To tidy up</span></td><td>Quick scan</td></tr>
+      <tr><td>Duplicates (same film or episode more than once, best copy ★)</td><td><span class="sev i">To tidy up</span></td><td>Library checks</td></tr>
+      <tr><td>Missing metadata (poster, plot, year, not identified)</td><td><span class="sev i">To tidy up</span></td><td>Library checks</td></tr>
+      <tr><td>Audio, video or subtitles that make Jellyfin transcode on phones and browsers</td><td><span class="sev i">To tidy up</span></td><td>Quick scan</td></tr>
+    </tbody>
+  </table>
+  <table class="stack l-it">
+    <thead><tr><th>Problema</th><th>Gravità</th><th>Trovato da</th></tr></thead>
+    <tbody>
+      <tr><td>File mancante o vuoto</td><td><span class="sev e">Errore</span></td><td>Controllo veloce</td></tr>
+      <tr><td>Illeggibile (ffprobe non lo apre)</td><td><span class="sev e">Errore</span></td><td>Controllo veloce</td></tr>
+      <tr><td>Corruzione (errori di decodifica)</td><td><span class="sev e">Errore</span></td><td>Controllo profondo</td></tr>
+      <tr><td>Nessuna traccia audio</td><td><span class="sev w">Avviso</span></td><td>Controllo veloce</td></tr>
+      <tr><td>Durata molto diversa dai metadati</td><td><span class="sev w">Avviso</span></td><td>Controllo veloce</td></tr>
+      <tr><td>Sottotitolo esterno illeggibile, non UTF-8, con caratteri strani («Ã¨») o non valido</td><td><span class="sev w">Avviso</span></td><td>Controllo veloce</td></tr>
+      <tr><td>ffprobe troppo lento, controllo profondo non finito in tempo</td><td><span class="sev w">Avviso</span></td><td>Controllo veloce / profondo</td></tr>
+      <tr><td>Episodi mancanti in una serie</td><td><span class="sev w">Avviso</span></td><td>Controlli sulla libreria</td></tr>
+      <tr><td>Tracce senza lingua</td><td><span class="sev i">Da sistemare</span></td><td>Controllo veloce</td></tr>
+      <tr><td>Duplicati (stesso film o episodio più volte, copia migliore ★)</td><td><span class="sev i">Da sistemare</span></td><td>Controlli sulla libreria</td></tr>
+      <tr><td>Metadati mancanti (locandina, trama, anno, non riconosciuto)</td><td><span class="sev i">Da sistemare</span></td><td>Controlli sulla libreria</td></tr>
+      <tr><td>Audio, video o sottotitoli che costringono Jellyfin a transcodificare su telefoni e browser</td><td><span class="sev i">Da sistemare</span></td><td>Controllo veloce</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="duo">
+    <figure><div class="frame"><img class="l-en" src="img/live-en.jpg" alt="A quick scan running: progress bar, 1312 of 2847 files, 9 problems, about 57 minutes to go, and the title being checked." loading="lazy"><img class="l-it" src="img/live-it.jpg" alt="Un controllo veloce in corso: barra di avanzamento, 1312 di 2847 file, 9 problemi, circa 57 minuti alla fine e il titolo in controllo." loading="lazy"></div>
+      <figcaption class="l-en">Start and stop scans from the page, with live progress. They also show in Scheduled tasks.</figcaption>
+      <figcaption class="l-it">Avvii e fermi i controlli dalla pagina, con l'avanzamento in diretta. Compaiono anche nelle Attività pianificate.</figcaption></figure>
+    <figure>
+      <h3 style="margin-top:0" class="l-en">Quick and deep</h3><h3 style="margin-top:0" class="l-it">Veloce e profondo</h3>
+      <p class="l-en">The <strong>quick scan</strong> runs by itself every day, every week or once a month (first Sunday), at the hour you choose. Files already checked and unchanged aren't read again, so after the first run it's fast.</p>
+      <p class="l-it">Il <strong>controllo veloce</strong> parte da solo ogni giorno, ogni settimana o una volta al mese (prima domenica), all'ora che scegli. I file già controllati e non modificati non vengono riletti, quindi dopo la prima volta è rapido.</p>
+      <p class="l-en">The <strong>deep scan</strong> decodes every frame with <code>ffmpeg -v error -i file -f null -</code>, the only reliable way to find damage in the middle of a file. It takes about as long as the video, so it runs when you start it, only on new or changed files, with limits per run and per file, at low priority.</p>
+      <p class="l-it">Il <strong>controllo profondo</strong> decodifica ogni fotogramma con <code>ffmpeg -v error -i file -f null -</code>, l'unico modo affidabile per trovare danni a metà file. Impiega circa quanto dura il video, quindi parte quando lo avvii tu, solo sui file nuovi o modificati, con limiti per esecuzione e per file, a bassa priorità.</p>
+    </figure>
+  </div>
+</div></section>
+
+<section class="band alt" id="results"><div class="wrap">
+  <h2 class="l-en">Results you can work with</h2>
+  <h2 class="l-it">Risultati con cui lavorare</h2>
+  <p class="l-en">One row per title, all its problems inside. Filter by severity and problem (several at once), library and text; hide the "to tidy up" ones; split into pages; export what you see as CSV for Excel.</p>
+  <p class="l-it">Una riga per titolo, con dentro tutti i suoi problemi. Filtri per gravità e problema (anche più insieme), libreria e testo; puoi nascondere i «da sistemare», dividere in pagine ed esportare quello che vedi in CSV per Excel.</p>
+  <div class="duo">
+    <figure><div class="frame tall"><img class="l-en" src="img/list-en.jpg" alt="The list of problems grouped by title, with severity, problem, title and path, library, details, date and links." loading="lazy"><img class="l-it" src="img/list-it.jpg" alt="La lista dei problemi raggruppati per titolo, con gravità, problema, titolo e percorso, libreria, dettagli, data e link." loading="lazy"></div>
+      <figcaption class="l-en">Each problem has its own buttons: Fix, To do, Ignore, and Choose language for tracks without one.</figcaption>
+      <figcaption class="l-it">Ogni problema ha i suoi pulsanti: Correggi, Da fare, Ignora, e Scegli la lingua per le tracce che non ce l'hanno.</figcaption></figure>
+    <div>
+      <figure><div class="frame"><img class="l-en" src="img/filters-en.jpg" alt="The Problem filter open with three kinds ticked." loading="lazy"><img class="l-it" src="img/filters-it.jpg" alt="Il filtro Problema aperto con tre tipi spuntati." loading="lazy"></div>
+        <figcaption class="l-en">Tick several kinds at once. Your choices are remembered.</figcaption><figcaption class="l-it">Spunti più tipi insieme. Le scelte restano memorizzate.</figcaption></figure>
+      <h3 class="l-en">📌 The to-do list</h3><h3 class="l-it">📌 La lista da fare</h3>
+      <p class="l-en">Pin a problem with <strong>📌 To do</strong> and write yourself a note. The <strong>to do</strong> box at the top shows just those. They stay through the following scans and leave the list when the problem is gone.</p>
+      <p class="l-it">Fissa un problema con <strong>📌 Da fare</strong> e scriviti una nota. La casella <strong>da fare</strong> in alto mostra solo quelli. Restano nei controlli successivi ed escono dalla lista quando il problema sparisce.</p>
+      <figure><div class="frame"><img class="l-en" src="img/todo-en.jpg" alt="The to-do window with a note." loading="lazy"><img class="l-it" src="img/todo-it.jpg" alt="La finestra Da fare con una nota." loading="lazy"></div></figure>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="fix"><div class="wrap">
+  <h2 class="l-en">Fix, then check again</h2>
+  <h2 class="l-it">Correggi, poi ricontrolla</h2>
+  <p class="l-en">Every fix ends by checking the file again, so you know whether it worked: <em>Fixed</em>, <em>Not fixed</em> (and why), <em>Do by hand</em> or <em>Error</em>. <strong>Fix automatically…</strong> does it for the whole filtered list.</p>
+  <p class="l-it">Ogni correzione finisce ricontrollando il file, così sai se ha funzionato: <em>Risolto</em>, <em>Non risolto</em> (e perché), <em>Da fare a mano</em> o <em>Errore</em>. <strong>Correggi automaticamente…</strong> lo fa per tutta la lista filtrata.</p>
+  <div class="scroll">
+  <table class="stack l-en">
+    <thead><tr><th>Problem</th><th>What "Fix" does</th></tr></thead>
+    <tbody>
+      <tr><td>File missing</td><td>Starts Jellyfin's library scan: a moved file is found again, a deleted one is dropped.</td></tr>
+      <tr><td>Unreadable, corruption</td><td>Rebuilds the container with ffmpeg, copying without re-encoding and dropping broken parts. <em>Rewrites the file</em>.</td></tr>
+      <tr><td>No audio, wrong length</td><td>Jellyfin reads the file again; for the length, a container rebuild if you allow it.</td></tr>
+      <tr><td>Tracks without language</td><td>Subtitle language recognised from the words; a default language for a single audio track. Or choose it yourself: renames external subtitles, edits MKV headers instantly with mkvpropedit, otherwise rewrites the file.</td></tr>
+      <tr><td>Subtitles</td><td>Converts to UTF-8, repairs "Ã¨" into "è", fixes extension, WEBVTT header or time format.</td></tr>
+      <tr><td>Audio needs transcoding</td><td>Adds a stereo AAC track copied from the main one, keeping all the others. <em>Rewrites the file</em>; the video isn't touched.</td></tr>
+      <tr><td>Missing metadata</td><td>Jellyfin looks again for metadata and images, keeping what's there.</td></tr>
+      <tr><td>ffprobe too slow, deep check not finished</td><td>Tries again with more time: 10 min, 30 min, 2 hours or no limit.</td></tr>
+      <tr><td>Empty file, duplicates, missing episodes, video codec, picture subtitles</td><td>Nothing automatic: the explanation says what to do.</td></tr>
+    </tbody>
+  </table>
+  <table class="stack l-it">
+    <thead><tr><th>Problema</th><th>Cosa fa «Correggi»</th></tr></thead>
+    <tbody>
+      <tr><td>File mancante</td><td>Avvia la scansione della libreria di Jellyfin: un file spostato viene ritrovato, uno cancellato viene tolto.</td></tr>
+      <tr><td>Illeggibile, corruzione</td><td>Ricostruisce il contenitore con ffmpeg, copiando senza ricodificare e scartando le parti rotte. <em>Riscrive il file</em>.</td></tr>
+      <tr><td>Niente audio, durata sbagliata</td><td>Jellyfin rilegge il file; per la durata, ricostruzione del contenitore se lo permetti.</td></tr>
+      <tr><td>Tracce senza lingua</td><td>Lingua dei sottotitoli riconosciuta dalle parole; una lingua predefinita per l'unica traccia audio. Oppure la scegli tu: rinomina i sottotitoli esterni, modifica all'istante l'intestazione MKV con mkvpropedit, altrimenti riscrive il file.</td></tr>
+      <tr><td>Sottotitoli</td><td>Converte in UTF-8, ripara «Ã¨» in «è», corregge estensione, intestazione WEBVTT o formato dei tempi.</td></tr>
+      <tr><td>Audio da transcodificare</td><td>Aggiunge una traccia AAC stereo copiata dalla principale, tenendo tutte le altre. <em>Riscrive il file</em>; il video non viene toccato.</td></tr>
+      <tr><td>Metadati mancanti</td><td>Jellyfin cerca di nuovo metadati e immagini, tenendo quelli che ci sono.</td></tr>
+      <tr><td>ffprobe troppo lento, controllo profondo non finito</td><td>Riprova con più tempo: 10 min, 30 min, 2 ore o senza limite.</td></tr>
+      <tr><td>File vuoto, duplicati, episodi mancanti, codec video, sottotitoli a immagine</td><td>Niente di automatico: la spiegazione dice cosa fare.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note l-en"><strong>Your files are safe.</strong> A rewrite goes to a temporary copy in the same folder, which is checked (same tracks, it opens, it has a length) before it replaces the original. The original stays next to it as <code>name.mkv.hc-backup</code> unless you turn that off. If anything fails, the original isn't touched.</div>
+  <div class="note l-it"><strong>I tuoi file sono al sicuro.</strong> Una riscrittura va in una copia temporanea nella stessa cartella, che viene controllata (stesse tracce, si apre, ha una durata) prima di sostituire l'originale. L'originale resta accanto come <code>nome.mkv.hc-backup</code> se non lo disattivi. Se qualcosa va storto, l'originale non viene toccato.</div>
+  <div class="duo">
+    <figure><div class="frame"><img class="l-en" src="img/fix-en.jpg" alt="The Fix window for an unreadable file, explaining the container rebuild and the backup." loading="lazy"><img class="l-it" src="img/fix-it.jpg" alt="La finestra Correggi per un file illeggibile, con la spiegazione della ricostruzione e della copia." loading="lazy"></div>
+      <figcaption class="l-en">Before anything happens, it tells you what the fix will do.</figcaption><figcaption class="l-it">Prima di fare qualcosa, ti dice cosa farà la correzione.</figcaption></figure>
+    <figure><div class="frame"><img class="l-en" src="img/fixresults-en.jpg" alt="Results of a batch of fixes: fixed, not fixed, do by hand and error, with the reason for each." loading="lazy"><img class="l-it" src="img/fixresults-it.jpg" alt="Risultati di più correzioni: risolto, non risolto, da fare a mano ed errore, con il motivo di ciascuno." loading="lazy"></div>
+      <figcaption class="l-en">The outcome of each fix, with the reason when it didn't work.</figcaption><figcaption class="l-it">L'esito di ogni correzione, con il motivo quando non ha funzionato.</figcaption></figure>
+    <figure><div class="frame"><img class="l-en" src="img/language-en.jpg" alt="Choosing the language of each track without one." loading="lazy"><img class="l-it" src="img/language-it.jpg" alt="La scelta della lingua per ogni traccia che non ce l'ha." loading="lazy"></div>
+      <figcaption class="l-en">Choose the language of each track, or "set all to".</figcaption><figcaption class="l-it">Scegli la lingua di ogni traccia, o «imposta tutte a».</figcaption></figure>
+    <figure><div class="frame"><img class="l-en" src="img/autofix-en.jpg" alt="Automatic fixes settings: kinds to fix after the scheduled scan, default audio language, subtitle encoding, keep originals." loading="lazy"><img class="l-it" src="img/autofix-it.jpg" alt="Impostazioni della correzione automatica: tipi da correggere dopo il controllo programmato, lingua audio predefinita, codifica dei sottotitoli, copia dell'originale." loading="lazy"></div>
+      <figcaption class="l-en"><strong>Automatic fixes</strong> after the scheduled scan, for the kinds you tick. Safe fixes only: never a video rewrite.</figcaption>
+      <figcaption class="l-it"><strong>Correzione automatica</strong> dopo il controllo programmato, per i tipi che spunti. Solo correzioni sicure: mai riscritture di video.</figcaption></figure>
+  </div>
+</div></section>
+
+<section class="band alt" id="one"><div class="wrap">
+  <h2 class="l-en">Check one file</h2>
+  <h2 class="l-it">Controllare un file</h2>
+  <p class="l-en">Search a title and run a quick or full check on just that one, with as much time for ffprobe as it needs. You get a report with container, real and metadata length, bit rate, every track with its language, and the problems with their buttons. <strong>Diagnose</strong> on any row does the same.</p>
+  <p class="l-it">Cerca un titolo e fai un controllo veloce o completo solo su quello, con tutto il tempo che serve a ffprobe. Ottieni un rapporto con contenitore, durata reale e dei metadati, bitrate, ogni traccia con la sua lingua, e i problemi con i loro pulsanti. <strong>Diagnostica</strong> su qualsiasi riga fa lo stesso.</p>
+  <figure style="margin-top:24px"><div class="frame"><img class="l-en" src="img/report-en.jpg" alt="Single-file report for Alien (1979): file details, five tracks, a full decode result and two problems." loading="lazy"><img class="l-it" src="img/report-it.jpg" alt="Rapporto di un singolo file per Alien (1979): dettagli del file, cinque tracce, esito della decodifica completa e due problemi." loading="lazy"></div></figure>
+</div></section>
+
+<section class="band" id="access"><div class="wrap">
+  <h2 class="l-en">Who can use it</h2>
+  <h2 class="l-it">Chi può usarlo</h2>
+  <p class="l-en"><strong>Administrators always.</strong> Other profiles only if an administrator ticks them in <em>Who can use Health Check</em>. They get <strong>Health Check</strong> in Jellyfin's side menu, opening the same page full screen, and can see results, start scans, fix files and use the to-do list. Settings and "Start over" stay with administrators. The server checks every request, so other profiles get nothing at all.</p>
+  <p class="l-it"><strong>Gli amministratori sempre.</strong> Gli altri profili solo se un amministratore li spunta in <em>Chi può usare Health Check</em>. Trovano <strong>Health Check</strong> nel menu laterale di Jellyfin, che apre la stessa pagina a tutto schermo, e possono vedere i risultati, avviare i controlli, correggere i file e usare i da fare. Impostazioni e «Ricomincia da zero» restano agli amministratori. Il server controlla ogni richiesta, quindi gli altri profili non ottengono proprio niente.</p>
+  <p class="l-en">The side-menu entry needs the File Transformation plugin. Without it, an enabled profile can open <code>/HealthCheck/Page</code> on your server in the browser.</p>
+  <p class="l-it">La voce nel menu laterale richiede il plugin File Transformation. Senza, un profilo abilitato può aprire <code>/HealthCheck/Page</code> sul tuo server dal browser.</p>
+</div></section>
+
+<section class="band alt" id="settings"><div class="wrap">
+  <h2 class="l-en">Settings</h2>
+  <h2 class="l-it">Impostazioni</h2>
+  <div class="duo">
+    <div class="scroll">
+    <table class="l-en">
+      <thead><tr><th>Setting</th><th>Default</th></tr></thead>
+      <tbody>
+        <tr><td>Libraries to check</td><td>all</td></tr>
+        <tr><td>Who can use Health Check</td><td>administrators only</td></tr>
+        <tr><td>Quick scan runs by itself</td><td>every day, 03:00</td></tr>
+        <tr><td>ffprobe on new or changed files, time limit</td><td>on, 2 min</td></tr>
+        <tr><td>Length difference allowed</td><td>10% and 120 s</td></tr>
+        <tr><td>Tracks without language, external subtitles, compatibility, duplicates, missing episodes, metadata</td><td>all on</td></tr>
+        <tr><td>Deep scan: only new or changed, files and hours per run, time per file</td><td>on, 50, 6 h, 240 min</td></tr>
+        <tr><td>Automatic fixes</td><td>none</td></tr>
+        <tr><td>Language for audio without one</td><td>never guess</td></tr>
+        <tr><td>Encoding of non-UTF-8 subtitles</td><td>automatic</td></tr>
+        <tr><td>Keep the original when rewriting</td><td>on</td></tr>
+        <tr><td>Webhook (JSON, Discord, ntfy), minimum severity</td><td>off, warnings</td></tr>
+      </tbody>
+    </table>
+    <table class="l-it">
+      <thead><tr><th>Impostazione</th><th>Predefinito</th></tr></thead>
+      <tbody>
+        <tr><td>Librerie da controllare</td><td>tutte</td></tr>
+        <tr><td>Chi può usare Health Check</td><td>solo amministratori</td></tr>
+        <tr><td>Il controllo veloce parte da solo</td><td>ogni giorno, 03:00</td></tr>
+        <tr><td>ffprobe sui file nuovi o modificati, tempo massimo</td><td>attivo, 2 min</td></tr>
+        <tr><td>Differenza di durata tollerata</td><td>10% e 120 s</td></tr>
+        <tr><td>Tracce senza lingua, sottotitoli esterni, compatibilità, duplicati, episodi mancanti, metadati</td><td>tutti attivi</td></tr>
+        <tr><td>Profondo: solo nuovi o modificati, file e ore per esecuzione, tempo per file</td><td>attivo, 50, 6 h, 240 min</td></tr>
+        <tr><td>Correzione automatica</td><td>nessuna</td></tr>
+        <tr><td>Lingua per l'audio senza lingua</td><td>mai indovinare</td></tr>
+        <tr><td>Codifica dei sottotitoli non UTF-8</td><td>automatica</td></tr>
+        <tr><td>Conserva l'originale quando riscrive</td><td>attivo</td></tr>
+        <tr><td>Webhook (JSON, Discord, ntfy), gravità minima</td><td>spento, avvisi</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <figure><div class="frame tall"><img class="l-en" src="img/settings-en.jpg" alt="The settings: page language, libraries, who can use it, quick scan frequency and checks." loading="lazy"><img class="l-it" src="img/settings-it.jpg" alt="Le impostazioni: lingua della pagina, librerie, chi può usarlo, frequenza e controlli del controllo veloce." loading="lazy"></div></figure>
+  </div>
+  <h3 class="l-en">Webhook</h3><h3 class="l-it">Webhook</h3>
+  <p class="l-en">After each scan, only when there are new problems at or above the chosen severity. Generic JSON:</p>
+  <p class="l-it">Dopo ogni controllo, solo se ci sono problemi nuovi dalla gravità scelta in su. JSON generico:</p>
+<pre><code>{
+  "source": "jellyfin-healthcheck",
+  "mode": "quick",
+  "filesChecked": 2847,
+  "newIssues": [ { "severity": "error", "kind": "unreadable", "name": "Film (2021)", "library": "Movies",
+                   "path": "/media/movies/Film.mkv", "subPath": "", "detail": "Invalid data found when processing input" } ],
+  "text": "Health Check (quick): 1 new problems in 2847 files checked (1 errors, 0 warnings)."
+}</code></pre>
+  <p class="l-en">Discord gets <code>{"content": text}</code>; ntfy gets the text as the message, with a title.</p>
+  <p class="l-it">Discord riceve <code>{"content": testo}</code>; ntfy riceve il testo come messaggio, con un titolo.</p>
+</div></section>
+
+<section class="band faq" id="faq"><div class="wrap">
+  <h2 class="l-en">Problems and questions</h2>
+  <h2 class="l-it">Problemi e domande</h2>
+  <div class="l-en">
+    <details><summary>"Fix" says it has no permission, "Diagnose" works</summary>
+      <p>Jellyfin can read your films but not write in their folders. Diagnose only reads; a fix writes next to the file. The message names the server user and the folder. On Ubuntu with a Linux (ext4) disk:</p>
+<pre><code>sudo -u jellyfin touch "/path/to/films/.test" &amp;&amp; echo OK   # check
+sudo apt install acl
+sudo setfacl -R -m u:jellyfin:rwX "/path/to/films"
+sudo setfacl -R -d -m u:jellyfin:rwX "/path/to/films"
+sudo systemctl restart jellyfin</code></pre>
+      <p>For NTFS or exFAT disks the permissions come from how the disk is mounted (<code>/etc/fstab</code>); in Docker, check the volume isn't mounted <code>:ro</code>. If you'd rather not give write access, use Health Check to find problems and fix them by hand.</p></details>
+    <details><summary>Many "ffprobe too slow"</summary><p>Large 4K remuxes or slow disks need more time. Raise the ffprobe time limit in the settings, or use Fix on those files to retry with 30 minutes or no limit.</p></details>
+    <details><summary>The first scan finds a lot of "to tidy up"</summary><p>Normal, especially for compatibility and tracks without language. Tick "Hide To tidy up", or turn off the checks you don't care about in the settings.</p></details>
+    <details><summary>Missing episodes only shows gaps</summary><p>For episodes after the last one you have (or whole seasons), turn on "Display missing episodes" in the TV library settings: Jellyfin then knows which episodes exist.</p></details>
+    <details><summary>Where are the .hc-backup files?</summary><p>Next to the file that was rewritten. Jellyfin ignores them. Delete them once you've checked the fixed file plays well: each takes as much space as the original.</p></details>
+    <details><summary>Does it slow the server down?</summary><p>ffprobe and ffmpeg run at low priority, one file at a time. The deep scan uses the CPU for a while; run it at night or with a few files per run.</p></details>
+    <details><summary>The side-menu entry doesn't appear for a profile</summary><p>Check the profile is ticked in "Who can use Health Check", that File Transformation is installed, then restart Jellyfin and reload the page with Ctrl+Shift+R.</p></details>
+  </div>
+  <div class="l-it">
+    <details><summary>«Correggi» dice che non ha i permessi, «Diagnostica» funziona</summary>
+      <p>Jellyfin può leggere i film ma non scrivere nelle loro cartelle. Diagnostica legge soltanto; una correzione scrive accanto al file. Il messaggio dice l'utente del server e la cartella. Su Ubuntu con un disco Linux (ext4):</p>
+<pre><code>sudo -u jellyfin touch "/percorso/dei/film/.prova" &amp;&amp; echo OK   # verifica
+sudo apt install acl
+sudo setfacl -R -m u:jellyfin:rwX "/percorso/dei/film"
+sudo setfacl -R -d -m u:jellyfin:rwX "/percorso/dei/film"
+sudo systemctl restart jellyfin</code></pre>
+      <p>Con dischi NTFS o exFAT i permessi dipendono da come è montato il disco (<code>/etc/fstab</code>); in Docker controlla che il volume non sia montato <code>:ro</code>. Se non vuoi dare il permesso di scrittura, usa Health Check per trovare i problemi e correggili a mano.</p></details>
+    <details><summary>Tanti «ffprobe troppo lento»</summary><p>I remux 4K grandi o i dischi lenti chiedono più tempo. Alza il tempo massimo di ffprobe nelle impostazioni, oppure usa Correggi su quei file per riprovare con 30 minuti o senza limite.</p></details>
+    <details><summary>Il primo controllo trova tanti «da sistemare»</summary><p>È normale, soprattutto per compatibilità e tracce senza lingua. Spunta «Nascondi da sistemare», o spegni nelle impostazioni i controlli che non ti interessano.</p></details>
+    <details><summary>Episodi mancanti mostra solo i buchi</summary><p>Per gli episodi dopo l'ultimo che hai (o stagioni intere) attiva «Mostra episodi mancanti» nelle impostazioni della libreria Serie TV: così Jellyfin sa quali episodi esistono.</p></details>
+    <details><summary>Dove sono i file .hc-backup?</summary><p>Accanto al file riscritto. Jellyfin li ignora. Cancellali quando hai controllato che il file corretto si guarda bene: ognuno occupa quanto l'originale.</p></details>
+    <details><summary>Rallenta il server?</summary><p>ffprobe e ffmpeg girano a bassa priorità, un file alla volta. Il controllo profondo usa la CPU per un po': fallo di notte o con pochi file per esecuzione.</p></details>
+    <details><summary>La voce nel menu laterale non compare per un profilo</summary><p>Controlla che il profilo sia spuntato in «Chi può usare Health Check» e che File Transformation sia installato, poi riavvia Jellyfin e ricarica la pagina con Ctrl+Shift+R.</p></details>
+  </div>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  <span class="l-en">Health Check is free software under the <a href="https://github.com/Devengreys25/jellyfin-plugin-healthcheck/blob/main/LICENSE">MIT license</a>. Not affiliated with Jellyfin. Titles and paths in the pictures are examples.</span>
+  <span class="l-it">Health Check è software libero con licenza <a href="https://github.com/Devengreys25/jellyfin-plugin-healthcheck/blob/main/LICENSE">MIT</a>. Non è affiliato a Jellyfin. Titoli e percorsi nelle immagini sono esempi.</span>
+  <span><a href="https://github.com/Devengreys25/jellyfin-plugin-healthcheck">GitHub</a> · <a href="https://github.com/Devengreys25/jellyfin-plugin-healthcheck/releases"><span class="l-en">Releases</span><span class="l-it">Versioni</span></a> · <a href="https://github.com/Devengreys25/jellyfin-plugin-healthcheck/blob/main/CHANGELOG.md">Changelog</a></span>
+</div></footer>
+
+<script>
+{
+  const root = document.documentElement;
+  const setLang = l => {
+    root.lang = l;
+    document.getElementById('b-en').setAttribute('aria-pressed', l === 'en');
+    document.getElementById('b-it').setAttribute('aria-pressed', l === 'it');
+    try { localStorage.setItem('hc-lang', l); } catch (e) {}
+  };
+  let saved = null;
+  try { saved = localStorage.getItem('hc-lang'); } catch (e) {}
+  setLang(saved || ((navigator.language || 'en').toLowerCase().startsWith('it') ? 'it' : 'en'));
+  document.getElementById('b-en').addEventListener('click', () => setLang('en'));
+  document.getElementById('b-it').addEventListener('click', () => setLang('it'));
+  document.querySelectorAll('[data-copy]').forEach(btn => btn.addEventListener('click', async () => {
+    const was = btn.innerHTML, code = document.getElementById(btn.dataset.copy);
+    try { await navigator.clipboard.writeText(code.textContent); btn.textContent = root.lang === 'it' ? 'Copiato' : 'Copied'; }
+    catch (e) { const r = document.createRange(); r.selectNodeContents(code); const s = getSelection(); s.removeAllRanges(); s.addRange(r); btn.textContent = root.lang === 'it' ? 'Selezionato' : 'Selected'; }
+    setTimeout(() => { btn.innerHTML = was; }, 1800);
+  }));
+}
+</script>
+</body>
+</html>
