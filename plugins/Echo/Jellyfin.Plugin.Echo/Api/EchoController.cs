@@ -220,7 +220,7 @@ public class EchoController : ControllerBase
             Defaults = c.Targets ?? Array.Empty<string>(),
             Ready = c.Engine is "asr" or "openai" ? !string.IsNullOrWhiteSpace(c.EngineUrl) : _setup.State(c).Binary && _setup.State(c).Model,
             Translator = TranslatorFactory.Create(_http, c) is not null,
-            Working = cur is not null && ids.Contains(cur.ItemId) ? new { cur.Name, Stage = p?.Stage, Detail = p?.Detail, Fraction = p?.Fraction ?? 0 } : null,
+            Working = cur is not null && ids.Contains(cur.ItemId) ? new { cur.Name, Stage = p?.Stage, Detail = p?.Detail, Fraction = p?.Fraction ?? 0, Started = _worker.StartedAt } : null,
             Queued = queue.Count(q => ids.Contains(q.ItemId) && (cur is null || q.ItemId != cur.ItemId)),
             Ahead = queue.TakeWhile(q => !ids.Contains(q.ItemId)).Count(),
             Last = last,

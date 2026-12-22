@@ -470,7 +470,7 @@
                 it: {
                     intro: 'Crea i sottotitoli che mancano ascoltando l\u2019audio, con le regole dei sottotitolatori professionisti, e li traduce nelle lingue europee.',
                     tabStatus: 'Stato', tabEngine: 'Motore', tabLangs: 'Lingue', tabRules: 'Sottotitoli', tabLook: 'Stile a video', tabRequests: 'Richieste',
-                    nowTitle: 'In corso', idle: 'Nessun lavoro in corso.', stop: 'Ferma', elapsed: 'da {t}', by: 'chiesto da {n}',
+                    nowTitle: 'In corso', idle: 'Nessun lavoro in corso.', stop: 'Ferma', elapsed: 'da {t}', left: 'mancano circa {t}', by: 'chiesto da {n}',
                     advTitle: 'Consiglio per questo server', advHelp: 'Echo guarda processore, memoria e scheda video del computer dove gira Jellyfin e propone le impostazioni giuste. Puoi applicarle con un clic e cambiarle quando vuoi.',
                     advAnalyze: 'Analizza il server', advAnalyzing: 'Analizzo\u2026 (se c\u2019\u00e8 il motore per la scheda video, provo anche quella)', advApply: 'Applica il consiglio', advApplied: 'Impostazioni applicate e salvate.', advInstallNow: 'Ora premi \u00abInstalla / aggiorna\u00bb qui sotto.',
                     lv_great: 'ottimo', lv_good: 'buono', lv_slow: 'lento', lv_server: 'meglio un altro computer',
@@ -546,7 +546,7 @@
                 en: {
                     intro: 'Creates the missing subtitles by listening to the audio, with the rules of professional subtitlers, and translates them into European languages.',
                     tabStatus: 'Status', tabEngine: 'Engine', tabLangs: 'Languages', tabRules: 'Subtitles', tabLook: 'On-screen look', tabRequests: 'Requests',
-                    nowTitle: 'Now', idle: 'Nothing running.', stop: 'Stop', elapsed: 'for {t}', by: 'asked by {n}',
+                    nowTitle: 'Now', idle: 'Nothing running.', stop: 'Stop', elapsed: 'for {t}', left: 'about {t} left', by: 'asked by {n}',
                     advTitle: 'Advice for this server', advHelp: 'Echo looks at the processor, memory and graphics card of the computer Jellyfin runs on and suggests the right settings. Apply them with one click and change them whenever you like.',
                     advAnalyze: 'Analyse the server', advAnalyzing: 'Analysing\u2026 (if the graphics card engine is there, trying the card too)', advApply: 'Apply the advice', advApplied: 'Settings applied and saved.', advInstallNow: 'Now press "Install / update" below.',
                     lv_great: 'great', lv_good: 'good', lv_slow: 'slow', lv_server: 'better another computer',
@@ -675,7 +675,10 @@
                     if (s.Current) {
                         var c = s.Current, pct = Math.round((c.Fraction || 0) * 100);
                         var stage = t('st_' + (c.Stage || 'starting'), { d: c.Stage === 'translating' ? langName(c.Detail) : (c.Detail || '') });
-                        var since = c.Started ? t('elapsed', { t: dur((Date.now() - new Date(c.Started).getTime()) / 1000) }) : '';
+                        var spent = c.Started ? (Date.now() - new Date(c.Started).getTime()) / 1000 : 0;
+                        var since = c.Started ? t('elapsed', { t: dur(spent) }) : '';
+                        var left = remaining(spent, c.Fraction);
+                        if (left !== null) since += ' \u00b7 ' + t('left', { t: dur(left) });
                         now.innerHTML = '<div class="ec-row"><b>' + esc(c.Name) + '</b> <span class="ec-small">' + esc(reqInfo(c)) + '</span></div>' +
                             '<div class="ec-bar"><i style="width:' + pct + '%"></i></div><div class="ec-row"><span class="ec-small">' + esc(stage) + ' \u00b7 ' + pct + '% \u00b7 ' + esc(since) + '</span>' +
                             '<button type="button" class="ec-btn" data-act="stop">' + esc(t('stop')) + '</button></div>';
@@ -715,6 +718,12 @@
                 if (!e.GpuBuild) return t('gpuNoBuild');
                 if (e.GpuName === null || e.GpuName === undefined) return t('gpuUnchecked');
                 return e.GpuName ? t('gpuUses', { n: e.GpuName }) : t('gpuNone');
+            }
+            // Time left, from the time spent and the share done. Shown once there is enough to go on.
+            function remaining(spent, fraction) {
+                if (!fraction || fraction < 0.08 || spent < 60 || fraction >= 1) return null;
+                var left = spent * (1 - fraction) / fraction;
+                return left < 60 ? 60 : Math.round(left / 60) * 60;
             }
             function reqInfo(q) {
                 var langs = (q.Languages && q.Languages.length ? q.Languages : (config && config.Targets) || []).map(langName).join(', ');
