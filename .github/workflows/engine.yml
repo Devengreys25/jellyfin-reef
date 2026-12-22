@@ -37,7 +37,7 @@ jobs:
             flags: -DGGML_VULKAN=ON -DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Vulkan SDK
         if: matrix.vulkan
         uses: jakoch/install-vulkan-sdk-action@v1
@@ -69,7 +69,7 @@ jobs:
           cmake --build build --config Release -j 4 --target whisper-cli
           mkdir pkg && cp build/bin/Release/*.exe pkg/ && (cp build/bin/Release/*.dll pkg/ 2>/dev/null || true) && cp src/LICENSE pkg/LICENSE-whisper.cpp
           cd pkg && 7z a ../whisper-cli-${{ matrix.name }}.zip .
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.name }}
           path: whisper-cli-${{ matrix.name }}.*
@@ -91,7 +91,7 @@ jobs:
     continue-on-error: ${{ matrix.name == 'windows-x64-vulkan' }}
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: ${{ matrix.name }}
       - name: Software Vulkan
@@ -125,10 +125,10 @@ jobs:
     needs: [ build, test ]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Version
         run: echo "V=$(tr -d '[:space:]' < engine/whispercpp.version)" >> "$GITHUB_ENV"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
