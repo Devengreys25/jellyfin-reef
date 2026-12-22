@@ -50,3 +50,4 @@ Come pubblicare una versione: [RELEASING.md](RELEASING.md). Come aiutare: [CONTR
 
 Reef è [MIT](LICENSE); What's Next è [GPL-3.0](plugins/WhatsNext/LICENSE). Non affiliato a Jellyfin.
 L'icona di Jellyfin nelle immagini è © Jellyfin contributors, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), presa da [jellyfin-ux](https://github.com/jellyfin/jellyfin-ux) e usata senza modifiche per indicare Jellyfin.
+Gli elenchi di parole con cui Scribe corregge gli errori di ortografia vengono da [FrequencyWords](https://github.com/hermitdave/FrequencyWords) (OpenSubtitles), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), scaricati da Scribe quando servono.

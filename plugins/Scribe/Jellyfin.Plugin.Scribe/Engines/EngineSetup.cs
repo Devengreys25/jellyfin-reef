@@ -35,6 +35,7 @@ public sealed class EngineSetup
 
     private readonly IHttpClientFactory _http;
     private readonly ILogger<EngineSetup> _logger;
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, IReadOnlyDictionary<string, int>?> _words = new();
     private readonly object _lock = new();
     private readonly SemaphoreSlim _probeLock = new(1, 1);
     private Task? _download;
@@ -421,6 +422,71 @@ public sealed class EngineSetup
         if (!OperatingSystem.IsWindows())
         {
             File.SetUnixFileMode(binary, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
+        }
+    }
+
+    /// <summary>
+    /// How often each word appears in film and TV subtitles of a language (FrequencyWords, from OpenSubtitles,
+    /// CC BY-SA 4.0), to fix words Whisper got a letter wrong. Downloaded the first time a language is needed
+    /// (a few MB, words seen fewer than 5 times left out) and kept in memory; null if it can't be had.
+    /// </summary>
+    /// <param name="lang">ISO 639-1 code.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>The counts, or null.</returns>
+    public async Task<IReadOnlyDictionary<string, int>?> WordsAsync(string lang, CancellationToken ct)
+    {
+        if (string.IsNullOrEmpty(lang) || !System.Text.RegularExpressions.Regex.IsMatch(lang, "^[a-z]{2}$"))
+        {
+            return null;
+        }
+
+        if (_words.TryGetValue(lang, out var cached))
+        {
+            return cached;
+        }
+
+        var path = Path.Combine(Root, "models", "words-" + lang + ".txt");
+        try
+        {
+            if (!File.Exists(path))
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                using var client = _http.CreateClient("Scribe");
+                client.Timeout = TimeSpan.FromMinutes(5);
+                var url = "https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/" + lang + "/" + lang + "_full.txt";
+                using var res = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+                if (!res.IsSuccessStatusCode)
+                {
+                    _logger.LogInformation("Scribe: no word list for {Lang} ({Status}); spelling left as heard", lang, (int)res.StatusCode);
+                    _words[lang] = null;
+                    return null;
+                }
+
+                await using var stream = await res.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
+                using var reader = new StreamReader(stream, System.Text.Encoding.UTF8);
+                var kept = new System.Text.StringBuilder();
+                string? line;
+                while ((line = await reader.ReadLineAsync(ct).ConfigureAwait(false)) is not null)
+                {
+                    var space = line.LastIndexOf(' ');
+                    if (space > 0 && int.TryParse(line.AsSpan(space + 1), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var n) && n >= Text.SpellFix.Known)
+                    {
+                        kept.Append(line).Append('\n');
+                    }
+                }
+
+                await File.WriteAllTextAsync(path + ".part", kept.ToString(), ct).ConfigureAwait(false);
+                File.Move(path + ".part", path, true);
+            }
+
+            var counts = Text.SpellFix.Load(path);
+            _words[lang] = counts;
+            return counts;
+        }
+        catch (Exception e) when (e is HttpRequestException or IOException or TaskCanceledException or UnauthorizedAccessException)
+        {
+            _logger.LogInformation("Scribe: word list for {Lang} not available ({Message}); spelling left as heard", lang, e.Message);
+            return null;
         }
     }
 

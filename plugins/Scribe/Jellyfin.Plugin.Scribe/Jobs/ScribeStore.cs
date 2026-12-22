@@ -40,6 +40,9 @@ public sealed class HistoryEntry
     /// <summary>Gets or sets how many names were corrected with the glossary.</summary>
     public int NameFixes { get; set; }
 
+    /// <summary>Gets or sets how many misspelt words were fixed with the word list.</summary>
+    public int SpellFixes { get; set; }
+
     /// <summary>Gets or sets where the text came from: "audio", or "subtitles" when existing ones were translated.</summary>
     public string Source { get; set; } = "audio";
 

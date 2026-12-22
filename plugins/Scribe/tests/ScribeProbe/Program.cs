@@ -98,7 +98,7 @@ foreach (var (file, channels) in new[] { ("surround.wav", 6), ("stereo.wav", 2) 
     Ffmpeg("-i", src, "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", mix);
     try
     {
-        Ffmpeg("-i", src, "-af", AudioFocus.Filter(channels)!, "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", focused);
+        Ffmpeg("-i", src, "-af", AudioFocus.Filter(channels)! + "," + AudioFocus.EvenVoices, "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", focused);
     }
     catch (InvalidOperationException e) when (e.Message.Contains("No such filter", StringComparison.Ordinal))
     {
@@ -118,6 +118,24 @@ foreach (var (file, channels) in new[] { ("surround.wav", 6), ("stereo.wav", 2) 
     focusOk &= okHere;
 }
 
-ok = ok && gapOk && loopOk && nonsenseOk && namesOk && focusOk;
+// Even voices on the line-music-line recording: the music is not turned into words.
+var evenGap = Path.Combine(work, "gap-even.wav");
+Ffmpeg("-i", Path.Combine(dir, "gap.wav"), "-af", AudioFocus.EvenVoices, "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", evenGap);
+var evenHeard = await engine.TranscribeAsync(evenGap, "en", string.Empty, false, null, CancellationToken.None);
+var evenCues = Segmenter.Build(Hallucinations.Remove(Segmenter.Clean(evenHeard.Words)), rules, "en");
+Console.WriteLine("=== line, music, line with even voices");
+Console.Write(SubtitleWriter.Srt(evenCues));
+var evenOk = evenCues.Count(c => c.Text.Contains("country", StringComparison.OrdinalIgnoreCase)) >= 2 && !evenCues.Any(c => c.Start > 13 && c.End < 69);
+Console.WriteLine("even voices, nothing invented over the music: " + evenOk);
+
+// Spelling: a letter wrong in an unsure word is fixed; names, sure words, capitals and endings are left alone.
+var counts = new System.Collections.Generic.Dictionary<string, int> { ["veleno"] = 5942, ["lusingata"] = 707, ["reverendo"] = 900, ["reverenda"] = 800, ["acqua"] = 9000 };
+var spelt = "il vileno e lusingata reverende Vileno dell'acqua".Split(' ').Select((w, i) => new Word(i, i + 0.5, w, i == 0 ? 0.95 : 0.5)).ToList();
+spelt.Insert(0, new Word(-1, -0.5, "vileno", 0.95));
+var spellOut = string.Join(' ', SpellFix.Fix(spelt, counts, new[] { "Chani" }, out var spellN).Select(w => w.Text));
+Console.WriteLine($"spelling: {spellOut} ({spellN} fixed)");
+var spellOk = spellOut == "vileno il veleno e lusingata reverende Vileno dell'acqua" && spellN == 1;
+
+ok = ok && gapOk && loopOk && nonsenseOk && namesOk && focusOk && evenOk && spellOk;
 Console.WriteLine(ok ? "PROBE OK" : "PROBE FAILED");
 return ok ? 0 : 1;

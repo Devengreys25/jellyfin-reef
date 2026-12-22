@@ -1,0 +1,211 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+
+namespace Jellyfin.Plugin.Scribe.Text;
+
+/// <summary>
+/// Fixes words Whisper got a letter wrong ("losingata", "vileno", "sfruttirli"): a word it wasn't sure of, that no
+/// dialogue of that language uses, becomes the common word one letter away ("lusingata", "veleno", "sfruttarli").
+/// The words come from a list of how often each word appears in film and TV subtitles (OpenSubtitles), so the
+/// everyday language of dialogue is all there. Names and the glossary are never touched.
+/// </summary>
+public static class SpellFix
+{
+    /// <summary>A word seen fewer times than this in the list counts as unknown.</summary>
+    public const int Known = 5;
+
+    /// <summary>Whisper's confidence below which a word may be fixed.</summary>
+    public const double UnsureBelow = 0.9;
+
+    private const string Letters = "abcdefghijklmnopqrstuvwxyzàáâäãåèéêëìíîïòóôöõùúûüñçßæøœ";
+
+    /// <summary>Reads a list of "word count" lines.</summary>
+    /// <param name="path">The file.</param>
+    /// <returns>How often each word appears.</returns>
+    public static Dictionary<string, int> Load(string path)
+    {
+        var words = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var line in File.ReadLines(path, Encoding.UTF8))
+        {
+            var space = line.LastIndexOf(' ');
+            if (space > 0 && int.TryParse(line.AsSpan(space + 1), NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) && n >= Known)
+            {
+                words[line[..space]] = n;
+            }
+        }
+
+        return words;
+    }
+
+    /// <summary>Fixes the misspelt words.</summary>
+    /// <param name="words">The words heard, with Whisper's confidence.</param>
+    /// <param name="counts">How often each word appears in dialogue of that language.</param>
+    /// <param name="keep">Names and terms never to change.</param>
+    /// <param name="fixes">How many words were changed.</param>
+    /// <returns>The words.</returns>
+    public static List<Word> Fix(IReadOnlyList<Word> words, IReadOnlyDictionary<string, int> counts, IEnumerable<string> keep, out int fixes)
+    {
+        fixes = 0;
+        var protectedWords = new HashSet<string>(keep.SelectMany(t => t.Split([' ', '-', '\''], StringSplitOptions.RemoveEmptyEntries)).Select(w => w.ToLowerInvariant()), StringComparer.Ordinal);
+        var list = words.ToList();
+        for (var i = 0; i < list.Count; i++)
+        {
+            var w = list[i];
+            if (w.P >= UnsureBelow)
+            {
+                continue;
+            }
+
+            // The letters of the word, without punctuation around it; after an apostrophe only the part after it
+            // ("dell'acqua": "acqua").
+            var text = w.Text;
+            var start = 0;
+            while (start < text.Length && !char.IsLetter(text[start]))
+            {
+                start++;
+            }
+
+            var end = text.Length;
+            while (end > start && !char.IsLetter(text[end - 1]))
+            {
+                end--;
+            }
+
+            if (end - start < 5)
+            {
+                continue;
+            }
+
+            var apostrophe = text.LastIndexOfAny(['\'', '’'], end - 1);
+            if (apostrophe >= start && apostrophe < end - 1)
+            {
+                start = apostrophe + 1;
+            }
+
+            if (end - start < 5)
+            {
+                continue;
+            }
+
+            var core = text[start..end];
+            if (!core.All(char.IsLetter))
+            {
+                continue;
+            }
+
+            // Words with a capital letter may be names (even at the start of a sentence), and a word cut short
+            // ("dispi...") isn't a misspelling.
+            if (core.Any(char.IsUpper) || text[end..].StartsWith("...", StringComparison.Ordinal) || text[end..].StartsWith('…'))
+            {
+                continue;
+            }
+
+            var lower = core.ToLowerInvariant();
+            if (counts.ContainsKey(lower) || protectedWords.Contains(lower))
+            {
+                continue;
+            }
+
+            var best = Best(lower, counts);
+            if (best is null)
+            {
+                continue;
+            }
+
+            var fixedCore = char.IsUpper(core[0]) ? char.ToUpperInvariant(best[0]) + best[1..] : best;
+            list[i] = w with { Text = text[..start] + fixedCore + text[end..] };
+            fixes++;
+        }
+
+        return list;
+    }
+
+    /// <summary>
+    /// The common word one letter away, when there is a clear one: seen at least 50 times, and five times more often
+    /// than any other word one letter away.
+    /// </summary>
+    /// <param name="word">The unknown word, in small letters.</param>
+    /// <param name="counts">How often each word appears.</param>
+    /// <returns>The fix, or null.</returns>
+    public static string? Best(string word, IReadOnlyDictionary<string, int> counts)
+    {
+        var found = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var e in Edits(word))
+        {
+            // Never the first letter (a different word, not a slip) nor the last one (another ending of a word the
+            // list just doesn't have: "reverende" next to "reverendo").
+            if (counts.TryGetValue(e, out var n) && Inside(word, e))
+            {
+                found[e] = n;
+            }
+        }
+
+        if (found.Count == 0)
+        {
+            return null;
+        }
+
+        var ranked = found.OrderByDescending(f => f.Value).ToList();
+        if (ranked[0].Value < 50 || (ranked.Count > 1 && ranked[0].Value < ranked[1].Value * 5))
+        {
+            return null;
+        }
+
+        return ranked[0].Key;
+    }
+
+    private static bool Inside(string a, string b)
+    {
+        var head = 0;
+        while (head < a.Length && head < b.Length && a[head] == b[head])
+        {
+            head++;
+        }
+
+        var tail = 0;
+        while (tail < a.Length - head && tail < b.Length - head && a[a.Length - 1 - tail] == b[b.Length - 1 - tail])
+        {
+            tail++;
+        }
+
+        return head > 0 && tail > 0;
+    }
+
+    private static IEnumerable<string> Edits(string w)
+    {
+        for (var i = 0; i <= w.Length; i++)
+        {
+            var left = w[..i];
+            var right = w[i..];
+            if (right.Length > 0)
+            {
+                yield return left + right[1..];
+            }
+
+            if (right.Length > 1)
+            {
+                yield return left + right[1] + right[0] + right[2..];
+            }
+
+            foreach (var c in Letters)
+            {
+                if (right.Length > 0 && c != right[0])
+                {
+                    yield return left + c + right[1..];
+                }
+
+                yield return left + c + right;
+            }
+        }
+    }
+
+    private static bool EndsSentence(string text)
+    {
+        var t = text.TrimEnd('"', '»', '”', ')', '\'');
+        return t.Length > 0 && (t[^1] is '.' or '!' or '?' or '…');
+    }
+}

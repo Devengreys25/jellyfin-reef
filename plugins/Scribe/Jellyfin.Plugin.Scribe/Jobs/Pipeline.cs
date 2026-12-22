@@ -222,6 +222,7 @@ public sealed class Pipeline
                 progress.Report(new JobProgress("writing", "en", 0.95));
                 var words = GlossaryFixer.Fix(Hallucinations.Remove(checkedWords), dossier.AllTerms, out var fixes);
                 entry.NameFixes = fixes;
+                words = await SpellAsync(words, "en", dossier.AllTerms, entry, ct).ConfigureAwait(false);
                 var cues = WithLabels(Segmenter.Build(words, rules, "en"), foreignEn, "en", rules);
                 if (cues.Count == 0)
                 {
@@ -258,6 +259,7 @@ public sealed class Pipeline
                 var words = Hallucinations.Remove(checkedWords);
                 words = GlossaryFixer.Fix(words, dossier.AllTerms, out var fixes);
                 entry.NameFixes = fixes;
+                words = await SpellAsync(words, audioLang, dossier.AllTerms, entry, ct).ConfigureAwait(false);
                 source = WithLabels(Segmenter.Build(words, rules, audioLang), foreign, audioLang, rules);
                 if (source.Count == 0)
                 {
@@ -474,37 +476,49 @@ public sealed class Pipeline
 
         // 1. The audio of the whole film, once (16 kHz mono: about 115 MB an hour). Kept if the job stops,
         //    so going on later doesn't read a big video file again.
-        //    With "dialogue only", the centre speaker of a 5.1 mix (or the voices pulled out of a stereo one): far less
-        //    music and noise under the words. If ffmpeg can't do that for this track, the whole mix as before.
+        //    With "dialogue only": the centre speaker of a 5.1 mix (or the voices pulled out of a stereo one), with
+        //    quiet lines brought up and shouts down. Whatever ffmpeg can't do for this track is left out, down to
+        //    the whole mix as it is.
         var focus = c.DialogueFocus ? AudioFocus.Filter(audio?.Channels) : null;
-        var full = Path.Combine(work, "audio-" + Hash((audio?.Index ?? -1) + "|" + focus) + ".wav");
+        var even = c.DialogueFocus ? AudioFocus.EvenVoices : null;
+        var full = Path.Combine(work, "audio-" + Hash((audio?.Index ?? -1) + "|" + focus + "|" + even) + ".wav");
         if (!File.Exists(full))
         {
             progress.Report(new JobProgress("reading_audio", string.Empty, from));
             var map = audio is null ? "0:a:0" : "0:" + audio.Index.ToString(CultureInfo.InvariantCulture);
             var tail = new[] { "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", "-f", "wav", full + ".part" };
-            if (focus is not null)
+            var tries = new[] { (focus, even), (focus, (string?)null), ((string?)null, even), ((string?)null, (string?)null) }
+                .Where(t => (t.Item1 is null || focus is not null) && (t.Item2 is null || even is not null)).Distinct().ToList();
+            foreach (var (f, e) in tries)
             {
+                var filter = string.Join(',', new[] { f, e }.OfType<string>());
                 try
                 {
-                    await FfmpegAsync(new[] { "-i", item.Path!, "-map", map, "-vn", "-sn", "-dn", "-af", focus }.Concat(tail).ToArray(), ct).ConfigureAwait(false);
-                    var test = WavAudio.Read(full + ".part");
-                    if (AudioFocus.AlmostSilent(WavAudio.Energy(full + ".part", test)))
+                    var head = new List<string> { "-i", item.Path!, "-map", map, "-vn", "-sn", "-dn" };
+                    if (filter.Length > 0)
+                    {
+                        head.Add("-af");
+                        head.Add(filter);
+                    }
+
+                    await FfmpegAsync(head.Concat(tail).ToArray(), ct).ConfigureAwait(false);
+                    if (f is not null && AudioFocus.AlmostSilent(WavAudio.Energy(full + ".part", WavAudio.Read(full + ".part"))))
                     {
                         _logger.LogInformation("Scribe: almost nothing in the dialogue channel of {Name}; listening to the whole mix", item.Name);
-                        focus = null;
+                        continue;
                     }
-                }
-                catch (InvalidOperationException e)
-                {
-                    _logger.LogInformation("Scribe: dialogue-only audio not possible for {Name} ({Message}); listening to the whole mix", item.Name, e.Message);
-                    focus = null;
-                }
-            }
 
-            if (focus is null)
-            {
-                await FfmpegAsync(new[] { "-i", item.Path!, "-map", map, "-vn", "-sn", "-dn" }.Concat(tail).ToArray(), ct).ConfigureAwait(false);
+                    if (filter != string.Join(',', new[] { focus, even }.OfType<string>()))
+                    {
+                        _logger.LogInformation("Scribe: audio of {Name} read with \"{Filter}\" only", item.Name, filter.Length > 0 ? filter : "the whole mix");
+                    }
+
+                    break;
+                }
+                catch (InvalidOperationException ex) when (filter.Length > 0)
+                {
+                    _logger.LogInformation("Scribe: ffmpeg can't use \"{Filter}\" on {Name} ({Message})", filter, item.Name, ex.Message);
+                }
             }
 
             File.Move(full + ".part", full, true);
@@ -913,6 +927,20 @@ public sealed class Pipeline
     private static string ReadText(string path) => File.Exists(path) ? File.ReadAllText(path).Trim() : string.Empty;
 
     private static string Hash(string text) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..12].ToLowerInvariant();
+
+    /// <summary>Fixes words Whisper got a letter wrong, with the list of words of that language (downloaded once).</summary>
+    private async Task<List<Word>> SpellAsync(List<Word> words, string lang, IEnumerable<string> terms, HistoryEntry entry, CancellationToken ct)
+    {
+        var counts = await _setup.WordsAsync(lang, ct).ConfigureAwait(false);
+        if (counts is null)
+        {
+            return words;
+        }
+
+        var fixedWords = SpellFix.Fix(words, counts, terms, out var n);
+        entry.SpellFixes = n;
+        return fixedWords;
+    }
 
     private static bool HasSeveralAudioLanguages(BaseItem item)
         => (item.GetMediaStreams() ?? new List<MediaStream>()).Where(s => s.Type == MediaStreamType.Audio && !s.IsExternal).Select(s => Languages.Find(s.Language)?.Code).OfType<string>().Distinct().Count() > 1;

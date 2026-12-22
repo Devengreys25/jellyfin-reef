@@ -7,6 +7,12 @@ namespace Jellyfin.Plugin.Scribe.Text;
 /// </summary>
 public static class AudioFocus
 {
+    /// <summary>
+    /// Evens out the loudness of speech (ffmpeg's speechnorm): whispers and lines said quietly come up, shouts come
+    /// down. Only sound above a small threshold is touched, so the quiet hiss between lines isn't raised.
+    /// </summary>
+    public const string EvenVoices = "speechnorm=p=0.9:e=6:c=2:t=0.02";
+
     /// <summary>The ffmpeg audio filter that keeps the dialogue, or null to mix everything down as it is.</summary>
     /// <param name="channels">Channels of the track, if known.</param>
     /// <returns>The filter, or null.</returns>
