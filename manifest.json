@@ -103,6 +103,14 @@
     "guid": "5f4a5630-6733-4461-b0be-19a821c2a6f8",
     "versions": [
       {
+        "version": "1.0.5.0",
+        "changelog": "- I nomi capiti male si correggono molto più spesso: anche senza apostrofi o trattini («Muadib» diventa «Muad'Dib», «benegesserit» «Bene Gesserit») e quando cambiano le vocali, come succede con il doppiaggio («Fade Rotha» diventa «Feyd-Rautha», «Garniallek» «Gurney Halleck»). Un nome non si mangia più le parole vicine («i Fremen» resta così).\nMisheard names are fixed far more often: also without apostrophes or hyphens (\"Muadib\" becomes \"Muad'Dib\") and when the vowels change, as happens with dubbing (\"Fade Rotha\" becomes \"Feyd-Rautha\"). A name no longer swallows the words next to it.\n- Dopo una scena in un'altra lingua, il pezzo di film successivo non eredita più il modo sbagliato di scrivere (frasi senza punteggiatura, maiuscole a metà frase).\nAfter a scene in another language, the next part of the film no longer inherits the wrong way of writing (sentences without punctuation, capitals mid-sentence).",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-reef/releases/download/scribe-v1.0.5/scribe_1.0.5.0.zip",
+        "checksum": "adf0d765eb2bdfb0685d2608c9f9f1bf",
+        "timestamp": "2026-12-22T15:57:45Z"
+      },
+      {
         "version": "1.0.4.0",
         "changelog": "- I sottotitoli non restano più sullo schermo per minuti: quando Whisper allunga una parola sopra la musica o il silenzio (succedeva soprattutto nelle scene senza dialoghi), Scribe le ridà la sua durata normale, dal lato giusto. Niente più frasi spezzate in una parola lampo e il resto dopo, né sottotitoli che si sovrappongono.\nSubtitles no longer stay on screen for minutes: when Whisper stretches a word over music or silence (mostly in scenes without dialogue), Scribe gives it back its normal length, on the right side. No more sentences split into a one-word flash and the rest, nor overlapping subtitles.\n- Le ripetizioni inventate («cacca cacca cacca…», la stessa frase dieci volte) vengono tolte: una parola o una frase ripetuta da quattro a sette volte di fila resta una volta sola, otto volte o più sparisce.\nInvented repetitions (the same word or line over and over) are removed: four to seven times in a row is kept once, eight or more disappears.\n- Le scene in una lingua che Whisper non conosce (il chakobsa dei Fremen, per esempio) vengono riconosciute anche quando Whisper le scrive con parole inventate che sembrano italiane: niente più righe senza senso, al loro posto «[in un'altra lingua]». Più controlli per i film lunghi.\nScenes in a language Whisper doesn't know (the Fremen's Chakobsa, for example) are recognised even when Whisper writes them as invented words: no more nonsense lines, \"[in another language]\" instead. More checks for long films.",
         "targetAbi": "12.0.0.0",
