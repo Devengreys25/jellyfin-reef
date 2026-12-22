@@ -125,6 +125,11 @@ public class EchoController : ControllerBase
                 DownloadProgress = _setup.Progress,
                 DownloadError = _setup.Error,
                 Ready = c.Engine is "asr" or "openai" ? !string.IsNullOrWhiteSpace(c.EngineUrl) : bin && model,
+                GpuBuild = EngineSetup.VulkanPlatform is not null,
+                GpuInstalled = System.IO.File.Exists(_setup.VulkanBinary),
+                GpuName = _setup.GpuName,
+                GpuNote = _setup.GpuNote,
+                Cores = Environment.ProcessorCount,
             },
             Translator = TranslatorFactory.Create(_http, c) is not null,
         };
@@ -250,25 +255,35 @@ public class EchoController : ControllerBase
         var watch = Stopwatch.StartNew();
         try
         {
-            var engine = _pipeline.Engine(Config);
+            var c = Config;
+            _setup.ForgetGpu();
+            var engine = await _pipeline.EngineAsync(c, HttpContext.RequestAborted).ConfigureAwait(false);
+            var probed = watch.ElapsedMilliseconds;
+            var wav = Path.Combine(_setup.Temp, "test.wav");
             var file = Path.Combine(_setup.Temp, "test." + engine.AudioFormat);
-            var psi = new ProcessStartInfo(_encoder.EncoderPath) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true };
-            foreach (var a in new[] { "-nostdin", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "sine=frequency=440:duration=3", "-ac", "1", "-ar", "16000" }
-                .Concat(engine.AudioFormat == "wav" ? new[] { "-c:a", "pcm_s16le" } : new[] { "-c:a", "libmp3lame", "-b:a", "48k" }).Concat(new[] { "-y", file }))
+            Text.WavAudio.WriteTest(wav, 3, 440);
+            if (engine.AudioFormat != "wav")
             {
-                psi.ArgumentList.Add(a);
-            }
+                var psi = new ProcessStartInfo(_encoder.EncoderPath) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true };
+                foreach (var a in new[] { "-nostdin", "-hide_banner", "-loglevel", "error", "-i", wav, "-c:a", "libmp3lame", "-b:a", "48k", "-y", file })
+                {
+                    psi.ArgumentList.Add(a);
+                }
 
-            using (var p = Process.Start(psi)!)
-            {
-                await p.WaitForExitAsync(HttpContext.RequestAborted).ConfigureAwait(false);
+                using (var p = Process.Start(psi)!)
+                {
+                    await p.WaitForExitAsync(HttpContext.RequestAborted).ConfigureAwait(false);
+                }
+
+                System.IO.File.Delete(wav);
             }
 
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(HttpContext.RequestAborted);
             cts.CancelAfter(TimeSpan.FromMinutes(5));
-            await engine.TranscribeAsync(file, "en", string.Empty, false, cts.Token).ConfigureAwait(false);
+            var listen = Stopwatch.StartNew();
+            await engine.TranscribeAsync(file, "en", string.Empty, false, null, cts.Token).ConfigureAwait(false);
             System.IO.File.Delete(file);
-            return new { Ok = true, Ms = watch.ElapsedMilliseconds };
+            return new { Ok = true, Ms = watch.ElapsedMilliseconds, ListenMs = listen.ElapsedMilliseconds, CheckMs = probed, engine.Device, GpuNote = _setup.GpuNote };
         }
         catch (Exception e) when (e is InvalidOperationException or HttpRequestException or IOException or System.ComponentModel.Win32Exception or OperationCanceledException or System.Text.Json.JsonException or UnauthorizedAccessException)
         {

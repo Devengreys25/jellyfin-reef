@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
-using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -18,25 +17,63 @@ public sealed class WhisperCppEngine : ISpeechEngine
     private readonly string _model;
     private readonly string? _vadModel;
     private readonly int _threads;
+    private readonly int _beam;
+    private readonly bool _gpu;
 
     /// <summary>Initializes a new instance of the <see cref="WhisperCppEngine"/> class.</summary>
     /// <param name="binary">Path of whisper-cli.</param>
     /// <param name="model">Path of the model.</param>
     /// <param name="vadModel">Path of the voice detection model, if present.</param>
     /// <param name="threads">Threads (0: half of the processors).</param>
-    public WhisperCppEngine(string binary, string model, string? vadModel, int threads)
+    /// <param name="speed">fast, balanced or accurate.</param>
+    /// <param name="device">"cpu", or "gpu:&lt;name&gt;" when this binary runs on a graphics card.</param>
+    public WhisperCppEngine(string binary, string model, string? vadModel, int threads, string speed, string device)
     {
         _binary = binary;
         _model = model;
         _vadModel = vadModel;
         _threads = threads > 0 ? threads : Math.Max(1, Environment.ProcessorCount / 2);
+        _beam = Beam(speed);
+        Device = device;
+        _gpu = device.StartsWith("gpu", StringComparison.Ordinal);
     }
 
     /// <inheritdoc />
     public string AudioFormat => "wav";
 
     /// <inheritdoc />
-    public async Task<Transcript> TranscribeAsync(string audioPath, string? language, string prompt, bool toEnglish, CancellationToken ct)
+    public string Device { get; }
+
+    /// <summary>
+    /// Candidates kept while decoding. whisper-cli keeps 5 by default; 1 (greedy) is about twice as fast on a
+    /// processor and makes a few more mistakes on hard audio; 3 is close to 5 for much less work.
+    /// </summary>
+    /// <param name="speed">fast, balanced or accurate.</param>
+    /// <returns>Beam size.</returns>
+    public static int Beam(string? speed) => speed switch
+    {
+        "fast" => 1,
+        "accurate" => 5,
+        _ => 3,
+    };
+
+    /// <summary>Reads "progress = NN%" from whisper-cli's output.</summary>
+    /// <param name="line">A line of its error output.</param>
+    /// <returns>0 to 1, or null.</returns>
+    public static double? ProgressOf(string line)
+    {
+        var i = line.IndexOf("progress =", StringComparison.Ordinal);
+        if (i < 0)
+        {
+            return null;
+        }
+
+        var digits = line[(i + 10)..].Trim().TrimEnd('%').Trim();
+        return int.TryParse(digits, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? Math.Clamp(n / 100.0, 0, 1) : null;
+    }
+
+    /// <inheritdoc />
+    public async Task<Transcript> TranscribeAsync(string audioPath, string? language, string prompt, bool toEnglish, IProgress<double>? progress, CancellationToken ct)
     {
         var outBase = Path.Combine(Path.GetDirectoryName(audioPath)!, Path.GetFileNameWithoutExtension(audioPath) + ".whisper");
         var psi = new ProcessStartInfo(_binary)
@@ -47,9 +84,15 @@ public sealed class WhisperCppEngine : ISpeechEngine
             CreateNoWindow = true,
             WorkingDirectory = Path.GetDirectoryName(_binary) ?? string.Empty,
         };
-        foreach (var a in new[] { "-m", _model, "-f", audioPath, "-l", string.IsNullOrEmpty(language) ? "auto" : language, "-t", _threads.ToString(CultureInfo.InvariantCulture), "-oj", "-of", outBase, "-ml", "1", "-sow", "-np" })
+        var beam = _beam.ToString(CultureInfo.InvariantCulture);
+        foreach (var a in new[] { "-m", _model, "-f", audioPath, "-l", string.IsNullOrEmpty(language) ? "auto" : language, "-t", _threads.ToString(CultureInfo.InvariantCulture), "-oj", "-of", outBase, "-ml", "1", "-sow", "-np", "-pp", "-bs", beam, "-bo", beam })
         {
             psi.ArgumentList.Add(a);
+        }
+
+        if (!_gpu)
+        {
+            psi.ArgumentList.Add("-ng");
         }
 
         if (!string.IsNullOrWhiteSpace(prompt))
@@ -71,12 +114,27 @@ public sealed class WhisperCppEngine : ISpeechEngine
         }
 
         using var p = new Process { StartInfo = psi };
-        var err = new StringBuilder();
+        var err = new Queue<string>();
         p.ErrorDataReceived += (_, e) =>
         {
-            if (e.Data is not null && err.Length < 4000)
+            if (e.Data is null)
             {
-                err.AppendLine(e.Data);
+                return;
+            }
+
+            if (ProgressOf(e.Data) is double done)
+            {
+                progress?.Report(done);
+                return;
+            }
+
+            lock (err)
+            {
+                err.Enqueue(e.Data);
+                if (err.Count > 20)
+                {
+                    err.Dequeue();
+                }
             }
         };
         p.OutputDataReceived += (_, _) => { };
@@ -112,7 +170,13 @@ public sealed class WhisperCppEngine : ISpeechEngine
         var json = outBase + ".json";
         if (p.ExitCode != 0 || !File.Exists(json))
         {
-            throw new InvalidOperationException("whisper.cpp failed (" + p.ExitCode + "): " + Last(err.ToString()));
+            string tail;
+            lock (err)
+            {
+                tail = string.Join('\n', err);
+            }
+
+            throw new InvalidOperationException("whisper.cpp failed (" + p.ExitCode + "): " + Last(tail));
         }
 
         try

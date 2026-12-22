@@ -39,6 +39,15 @@ public sealed class HistoryEntry
 
     /// <summary>Gets or sets how many names were corrected with the glossary.</summary>
     public int NameFixes { get; set; }
+
+    /// <summary>Gets or sets where the text came from: "audio", or "subtitles" when existing ones were translated.</summary>
+    public string Source { get; set; } = "audio";
+
+    /// <summary>Gets or sets what listened: "cpu", "gpu:&lt;name&gt;" or "server".</summary>
+    public string Device { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets how much of the audio had already been heard before an earlier stop (0 to 1).</summary>
+    public double Resumed { get; set; }
 }
 
 /// <summary>Echo's memory: what was done and what failed.</summary>

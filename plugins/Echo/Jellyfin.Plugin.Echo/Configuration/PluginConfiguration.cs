@@ -30,6 +30,15 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets how many processor threads whisper.cpp uses (0: half of them).</summary>
     public int Threads { get; set; }
 
+    /// <summary>Gets or sets the decoding speed of whisper.cpp: fast, balanced or accurate.</summary>
+    public string Speed { get; set; } = "balanced";
+
+    /// <summary>Gets or sets whether Echo uses a graphics card through Vulkan when it finds one: auto or off.</summary>
+    public string Gpu { get; set; } = "auto";
+
+    /// <summary>Gets or sets whether subtitles already present in the spoken language are translated instead of listening again.</summary>
+    public bool ReuseSubtitles { get; set; } = true;
+
     /// <summary>Gets or sets the address of the speech server (asr / openai engines).</summary>
     public string EngineUrl { get; set; } = string.Empty;
 

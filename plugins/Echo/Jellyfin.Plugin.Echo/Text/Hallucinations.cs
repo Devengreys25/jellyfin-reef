@@ -25,6 +25,24 @@ public static class Hallucinations
         "amara org",
     ];
 
+    private static readonly string[] Credits =
+    [
+        "amara org", "opensubtitles", "addic7ed", "subscene", "podnapisi", "subsfactory", "italiansubs", "itasa", "subspedia",
+        "sync and corrections", "synced and corrected", "subtitles by", "subtitled by", "captioning by", "captioned by",
+        "advertise your product or brand here", "support us and become vip member",
+        "sottotitoli a cura di", "sottotitoli creati da", "traduzione e revisione", "revisione a cura di", "traduzione a cura di",
+        "sous titres par", "sous titres realises", "untertitel von", "untertitel im auftrag", "subtitulos por", "subtitulado por", "legendas por",
+    ];
+
+    /// <summary>Whether a subtitle line is a credit of a subtitle group or site rather than dialogue.</summary>
+    /// <param name="text">The line.</param>
+    /// <returns>True for credits.</returns>
+    public static bool IsCredit(string text)
+    {
+        var key = Key(text);
+        return key.Length > 0 && Credits.Any(k => key.Contains(k, StringComparison.Ordinal));
+    }
+
     /// <summary>Removes invented phrases and loops.</summary>
     /// <param name="words">The words.</param>
     /// <returns>The words that are really spoken.</returns>

@@ -18,14 +18,18 @@ public interface ISpeechEngine
     /// <summary>Gets the audio format the engine wants: wav (16 kHz mono) or mp3.</summary>
     string AudioFormat { get; }
 
+    /// <summary>Gets what does the work: "cpu", "gpu:&lt;name&gt;" or "server".</summary>
+    string Device { get; }
+
     /// <summary>Transcribes one piece of audio.</summary>
     /// <param name="audioPath">The audio file.</param>
     /// <param name="language">The spoken language (ISO 639-1), or null to detect it.</param>
     /// <param name="prompt">Names and context that help spelling.</param>
     /// <param name="toEnglish">Translate into English instead of transcribing.</param>
+    /// <param name="progress">How far into the piece it is, 0 to 1, when the engine says so.</param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>The words.</returns>
-    Task<Transcript> TranscribeAsync(string audioPath, string? language, string prompt, bool toEnglish, CancellationToken ct);
+    Task<Transcript> TranscribeAsync(string audioPath, string? language, string prompt, bool toEnglish, IProgress<double>? progress, CancellationToken ct);
 }
 
 /// <summary>Helpers shared by the engines.</summary>

@@ -35,7 +35,10 @@ public sealed class AsrWebserviceEngine : ISpeechEngine
     public string AudioFormat => "mp3";
 
     /// <inheritdoc />
-    public async Task<Transcript> TranscribeAsync(string audioPath, string? language, string prompt, bool toEnglish, CancellationToken ct)
+    public string Device => "server";
+
+    /// <inheritdoc />
+    public async Task<Transcript> TranscribeAsync(string audioPath, string? language, string prompt, bool toEnglish, IProgress<double>? progress, CancellationToken ct)
     {
         var q = "task=" + (toEnglish ? "translate" : "transcribe") + "&output=json&word_timestamps=true&vad_filter=true&encode=true";
         if (!string.IsNullOrEmpty(language))
@@ -98,6 +101,9 @@ public sealed class OpenAiEngine : ISpeechEngine
     /// <inheritdoc />
     public string AudioFormat => "mp3";
 
+    /// <inheritdoc />
+    public string Device => "server";
+
     /// <summary>Adds /v1 when the address has no version.</summary>
     /// <param name="url">The address.</param>
     /// <returns>The base address.</returns>
@@ -108,7 +114,7 @@ public sealed class OpenAiEngine : ISpeechEngine
     }
 
     /// <inheritdoc />
-    public async Task<Transcript> TranscribeAsync(string audioPath, string? language, string prompt, bool toEnglish, CancellationToken ct)
+    public async Task<Transcript> TranscribeAsync(string audioPath, string? language, string prompt, bool toEnglish, IProgress<double>? progress, CancellationToken ct)
     {
         using var client = _http.CreateClient("Echo");
         client.Timeout = TimeSpan.FromHours(1);

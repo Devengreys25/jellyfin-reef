@@ -136,6 +136,23 @@
                                 <input is="emby-input" type="number" id="ecThreads" min="0" max="128">
                                 <div class="fieldDescription" data-ec="threadsHelp"></div>
                             </div>
+                            <div class="selectContainer">
+                                <label class="selectLabel" for="ecSpeed" data-ec="speed"></label>
+                                <select is="emby-select" id="ecSpeed">
+                                    <option value="fast" data-ec="spFast"></option>
+                                    <option value="balanced" data-ec="spBalanced"></option>
+                                    <option value="accurate" data-ec="spAccurate"></option>
+                                </select>
+                                <div class="fieldDescription" data-ec="speedHelp"></div>
+                            </div>
+                            <div class="selectContainer" data-for-field="bundled">
+                                <label class="selectLabel" for="ecGpu" data-ec="gpu"></label>
+                                <select is="emby-select" id="ecGpu">
+                                    <option value="auto" data-ec="gpuAuto"></option>
+                                    <option value="off" data-ec="gpuOff"></option>
+                                </select>
+                                <div class="fieldDescription" data-ec="gpuHelp"></div>
+                            </div>
                             <div id="ecEngineFiles" class="ec-small" style="margin:6px 0 10px"></div>
                             <button type="button" class="ec-btn" id="ecInstall" data-ec="install"></button>
                             <div class="ec-bar" id="ecDlBar" style="display:none"><i style="width:0"></i></div>
@@ -172,6 +189,10 @@
                         <div class="ec-langs" id="ecTargets" style="margin-top:8px"></div>
                         <div class="checkboxContainer" style="margin-top:10px">
                             <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="ecEvenIfPresent"><span data-ec="evenIfPresent"></span></label>
+                        </div>
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="ecReuse"><span data-ec="reuse"></span></label>
+                            <div class="fieldDescription checkboxFieldDescription" data-ec="reuseHelp"></div>
                         </div>
                     </div>
                     <div class="ec-card">
@@ -447,7 +468,7 @@
                     intro: 'Crea i sottotitoli che mancano ascoltando l\u2019audio, con le regole dei sottotitolatori professionisti, e li traduce nelle lingue europee.',
                     tabStatus: 'Stato', tabEngine: 'Motore', tabLangs: 'Lingue', tabRules: 'Sottotitoli', tabLook: 'Stile a video', tabWhen: 'Quando',
                     nowTitle: 'In corso', idle: 'Nessun lavoro in corso.', stop: 'Ferma', elapsed: 'da {t}', manualTag: 'richiesto', autoTag: 'automatico',
-                    st_starting: 'Preparo\u2026', st_dossier: 'Cerco trama e nomi dei personaggi', st_listening: 'Ascolto l\u2019audio ({d})', st_english: 'Inglese dal motore ({d})', st_writing: 'Divido le battute e scrivo i sottotitoli', st_translating: 'Traduco in {d}', st_done: 'Fatto',
+                    st_starting: 'Preparo\u2026', st_dossier: 'Cerco trama e nomi dei personaggi', st_listening: 'Ascolto l\u2019audio ({d})', st_reading_audio: 'Leggo l\u2019audio del film', st_reading_subtitles: 'Leggo i sottotitoli che ci sono gi\u00e0', st_english: 'Inglese dal motore ({d})', st_writing: 'Divido le battute e scrivo i sottotitoli', st_translating: 'Traduco in {d}', st_done: 'Fatto',
                     makeTitle: 'Crea i sottotitoli per un titolo', makeHelp: 'Cerca un film, una serie o un episodio: parte subito, a qualsiasi ora. Per una serie mette in coda tutti gli episodi.', searchPh: 'Cerca un titolo\u2026',
                     make: 'Crea', redo: 'Rifai tutte le lingue', gloss: 'Glossario', has: 'ha: {l}', lacks: 'mancano: {l}', none: 'nessuno', series: 'serie',
                     queueTitle: 'Coda', scan: 'Cerca ora i titoli senza sottotitoli', clearAuto: 'Svuota la coda automatica', retry: 'Riprova quelli falliti', queueEmpty: 'La coda \u00e8 vuota.', remove: 'Togli',
@@ -457,12 +478,18 @@
                     engineWarn: 'Il motore non \u00e8 pronto: vai in \u00abMotore\u00bb.',
                     engineTitle: 'Motore di trascrizione', engineWhich: 'Cosa usa Echo per ascoltare',
                     engBundled: 'whisper.cpp scaricato da Echo (consigliato, nessuna installazione)', engLocal: 'whisper.cpp gi\u00e0 installato sul server', engAsr: 'Whisper ASR Webservice (Docker, CPU o scheda video)', engOpenai: 'Server compatibile OpenAI (Speaches, LocalAI, Groq, OpenAI)',
-                    bundledHelp: 'Echo scarica whisper.cpp e il modello sul server: funziona con Linux (anche in Docker, x64 e ARM) e Windows, senza scheda video. Per film lunghi ci vuole tempo: lavora di notte.',
+                    bundledHelp: 'Echo scarica whisper.cpp e il modello sul server: funziona con Linux (anche in Docker, x64 e ARM) e Windows. Usa la scheda video se ne trova una, altrimenti il processore: in quel caso un film richiede ore, per questo lavora di notte e riprende da dove si era fermato.',
                     localHelp: 'Indica dove si trova whisper-cli (per esempio installato con il gestore pacchetti o compilato con supporto alla scheda video).',
                     whisperPath: 'Percorso di whisper-cli', modelPath: 'Percorso del modello (vuoto: quello scaricato da Echo)',
                     model: 'Modello', mTurbo: 'large-v3-turbo (consigliato: ottimo e veloce, 0,6 GB)', mLarge: 'large-v3 (il migliore, lento, 1,1 GB)', mMedium: 'medium (buono, 0,5 GB)', mSmall: 'small (veloce, meno preciso, 0,5 GB)', mBase: 'base (velocissimo, per prove, 0,15 GB)',
                     modelHelp: 'Senza scheda video un film di 2 ore richiede circa 1\u20133 ore con large-v3-turbo, a seconda del processore.',
                     threads: 'Processori da usare (0 = la met\u00e0)', threadsHelp: 'Pi\u00f9 processori = pi\u00f9 veloce, ma Jellyfin ne ha meno per lo streaming.',
+                    speed: 'Velocit\u00e0', spFast: 'Veloce (circa il doppio, qualche errore in pi\u00f9)', spBalanced: 'Equilibrata (consigliata)', spAccurate: 'Precisa (la pi\u00f9 lenta)', speedHelp: 'Quante ipotesi Whisper confronta per ogni frase. Vale per whisper.cpp.',
+                    gpu: 'Scheda video', gpuAuto: 'Automatica: usala se c\u2019\u00e8', gpuOff: 'Spenta: solo processore', gpuHelp: 'Con una scheda video NVIDIA, AMD o Intel (Vulkan) un film richiede minuti invece di ore. In Docker serve lo stesso accesso alla scheda della transcodifica.',
+                    gpuNone: 'scheda video: non trovata, uso il processore', gpuUses: 'scheda video: {n}', gpuUnchecked: 'scheda video: la controllo alla prova o al primo lavoro', gpuNoBuild: 'scheda video: non disponibile per questo sistema',
+                    onGpu: 'su scheda video {n}', onCpu: 'con il processore', onServer: 'con il server', fromSubs: 'tradotti dai sottotitoli esistenti', resumed: 'ripreso dal {p}%',
+                    reuse: 'Traduci i sottotitoli che ci sono gi\u00e0 nella lingua parlata', reuseHelp: 'Se il film ha gi\u00e0 sottotitoli nella lingua dell\u2019audio, Echo traduce quelli invece di ascoltare: secondi invece di ore. Serve un traduttore. \u00abRifai tutte le lingue\u00bb ascolta sempre.',
+                    testDevice: '{d} \u00b7 ascolto {s} s',
                     install: 'Installa / aggiorna', installing: 'Scarico {w}\u2026', fileBin: 'whisper.cpp {v}', fileModel: 'modello', fileVad: 'riconoscimento della voce', fileOk: 'pronto', fileNo: 'mancante', platformNo: 'Per questo sistema non c\u2019\u00e8 una versione pronta: usa \u00abgi\u00e0 installato\u00bb o un server.',
                     asrHelp: 'Avvialo su qualsiasi computer, anche quello con la scheda video: <code>docker run -d -p 9000:9000 -e ASR_ENGINE=faster_whisper -e ASR_MODEL=large-v3-turbo onerahmet/openai-whisper-asr-webservice:latest</code> (per la scheda video NVIDIA: tag <code>latest-gpu</code> e <code>--gpus all</code>). Indirizzo: <code>http://IP:9000</code>.',
                     openaiHelp: 'Per esempio <b>Speaches</b> in Docker (<code>http://IP:8000/v1</code>, modello <code>Systran/faster-whisper-large-v3</code>), <b>Groq</b> (<code>https://api.groq.com/openai/v1</code>, modello <code>whisper-large-v3-turbo</code>) o <b>OpenAI</b> (<code>https://api.openai.com/v1</code>, <code>whisper-1</code>). Con un servizio online l\u2019audio esce dal tuo server.',
@@ -505,7 +532,7 @@
                     intro: 'Creates the missing subtitles by listening to the audio, with the rules of professional subtitlers, and translates them into European languages.',
                     tabStatus: 'Status', tabEngine: 'Engine', tabLangs: 'Languages', tabRules: 'Subtitles', tabLook: 'On-screen look', tabWhen: 'When',
                     nowTitle: 'Now', idle: 'Nothing running.', stop: 'Stop', elapsed: 'for {t}', manualTag: 'requested', autoTag: 'automatic',
-                    st_starting: 'Getting ready\u2026', st_dossier: 'Looking up the plot and character names', st_listening: 'Listening to the audio ({d})', st_english: 'English from the engine ({d})', st_writing: 'Cutting lines and writing subtitles', st_translating: 'Translating into {d}', st_done: 'Done',
+                    st_starting: 'Getting ready\u2026', st_dossier: 'Looking up the plot and character names', st_listening: 'Listening to the audio ({d})', st_reading_audio: 'Reading the film\u2019s audio', st_reading_subtitles: 'Reading the subtitles already there', st_english: 'English from the engine ({d})', st_writing: 'Cutting lines and writing subtitles', st_translating: 'Translating into {d}', st_done: 'Done',
                     makeTitle: 'Make subtitles for a title', makeHelp: 'Search a film, series or episode: it starts at once, at any hour. A series queues all its episodes.', searchPh: 'Search a title\u2026',
                     make: 'Make', redo: 'Redo every language', gloss: 'Glossary', has: 'has: {l}', lacks: 'missing: {l}', none: 'none', series: 'series',
                     queueTitle: 'Queue', scan: 'Look now for titles without subtitles', clearAuto: 'Empty the automatic queue', retry: 'Retry the failed ones', queueEmpty: 'The queue is empty.', remove: 'Remove',
@@ -515,12 +542,18 @@
                     engineWarn: 'The engine is not ready: go to "Engine".',
                     engineTitle: 'Speech engine', engineWhich: 'What Echo uses to listen',
                     engBundled: 'whisper.cpp downloaded by Echo (recommended, nothing to install)', engLocal: 'whisper.cpp already installed on the server', engAsr: 'Whisper ASR Webservice (Docker, CPU or graphics card)', engOpenai: 'OpenAI-compatible server (Speaches, LocalAI, Groq, OpenAI)',
-                    bundledHelp: 'Echo downloads whisper.cpp and the model to the server: works on Linux (Docker too, x64 and ARM) and Windows, without a graphics card. Long films take time: it works at night.',
+                    bundledHelp: 'Echo downloads whisper.cpp and the model to the server: works on Linux (Docker too, x64 and ARM) and Windows. It uses the graphics card if it finds one, otherwise the processor: then a film takes hours, so it works at night and goes on where it stopped.',
                     localHelp: 'Tell Echo where whisper-cli is (e.g. installed with the package manager, or built with graphics card support).',
                     whisperPath: 'Path of whisper-cli', modelPath: 'Path of the model (empty: the one Echo downloads)',
                     model: 'Model', mTurbo: 'large-v3-turbo (recommended: great and fast, 0.6 GB)', mLarge: 'large-v3 (the best, slow, 1.1 GB)', mMedium: 'medium (good, 0.5 GB)', mSmall: 'small (fast, less accurate, 0.5 GB)', mBase: 'base (very fast, for tests, 0.15 GB)',
                     modelHelp: 'Without a graphics card a 2-hour film takes about 1\u20133 hours with large-v3-turbo, depending on the processor.',
                     threads: 'Processor threads (0 = half)', threadsHelp: 'More threads = faster, but fewer left to Jellyfin for streaming.',
+                    speed: 'Speed', spFast: 'Fast (about twice as fast, a few more mistakes)', spBalanced: 'Balanced (recommended)', spAccurate: 'Accurate (slowest)', speedHelp: 'How many guesses Whisper compares for each sentence. For whisper.cpp.',
+                    gpu: 'Graphics card', gpuAuto: 'Automatic: use it if there is one', gpuOff: 'Off: processor only', gpuHelp: 'With an NVIDIA, AMD or Intel graphics card (Vulkan) a film takes minutes instead of hours. In Docker it needs the same access to the card as transcoding.',
+                    gpuNone: 'graphics card: none found, using the processor', gpuUses: 'graphics card: {n}', gpuUnchecked: 'graphics card: checked at the test or the first job', gpuNoBuild: 'graphics card: not available for this system',
+                    onGpu: 'on graphics card {n}', onCpu: 'on the processor', onServer: 'on the server', fromSubs: 'translated from existing subtitles', resumed: 'resumed from {p}%',
+                    reuse: 'Translate subtitles already there in the spoken language', reuseHelp: 'If the film already has subtitles in the language of the audio, Echo translates them instead of listening: seconds instead of hours. Needs a translator. "Redo every language" always listens.',
+                    testDevice: '{d} \u00b7 listening {s} s',
                     install: 'Install / update', installing: 'Downloading {w}\u2026', fileBin: 'whisper.cpp {v}', fileModel: 'model', fileVad: 'voice detection', fileOk: 'ready', fileNo: 'missing', platformNo: 'No ready-made version for this system: use "already installed" or a server.',
                     asrHelp: 'Run it on any computer, the one with the graphics card too: <code>docker run -d -p 9000:9000 -e ASR_ENGINE=faster_whisper -e ASR_MODEL=large-v3-turbo onerahmet/openai-whisper-asr-webservice:latest</code> (NVIDIA: tag <code>latest-gpu</code> and <code>--gpus all</code>). Address: <code>http://IP:9000</code>.',
                     openaiHelp: 'For example <b>Speaches</b> in Docker (<code>http://IP:8000/v1</code>, model <code>Systran/faster-whisper-large-v3</code>), <b>Groq</b> (<code>https://api.groq.com/openai/v1</code>, model <code>whisper-large-v3-turbo</code>) or <b>OpenAI</b> (<code>https://api.openai.com/v1</code>, <code>whisper-1</code>). With an online service the audio leaves your server.',
@@ -637,7 +670,7 @@
                             if (parts.length === 2 && T.en['m_' + parts[1]]) return langName(parts[0]) + ': ' + t('m_' + parts[1]);
                             return T.en['m_' + m] ? t('m_' + m) : m;
                         }).join(' \u00b7 ');
-                        var info = h.Ok ? [h.Languages.map(langName).join(', '), t('cues', { n: h.Cues }), h.NameFixes ? t('fixes', { n: h.NameFixes }) : '', h.AudioSeconds ? t('took', { t: dur(h.Seconds), a: dur(h.AudioSeconds) }) : ''].filter(Boolean).join(' \u00b7 ') : '';
+                        var info = h.Ok ? [h.Languages.map(langName).join(', '), t('cues', { n: h.Cues }), h.NameFixes ? t('fixes', { n: h.NameFixes }) : '', h.AudioSeconds ? t('took', { t: dur(h.Seconds), a: dur(h.AudioSeconds) }) : '', h.Source === 'subtitles' ? t('fromSubs') : deviceText(h.Device), h.Resumed > 0.02 ? t('resumed', { p: Math.round(h.Resumed * 100) }) : ''].filter(Boolean).join(' \u00b7 ') : '';
                         return '<div><span class="ec-tag ' + (h.Ok ? 'ok' : 'ko') + '">' + (h.Ok ? '\u2713' : '\u2717') + '</span><span class="grow"><b>' + esc(h.Name) + '</b><br><span class="ec-small">' + esc(when(h.At)) +
                             (info ? ' \u00b7 ' + esc(info) : '') + (msg ? ' \u00b7 <span class="' + (h.Ok ? '' : 'ec-ko') + '">' + esc(msg) + '</span>' : '') + '</span></span>' +
                             '<button type="button" class="ec-btn" data-act="glossary" data-id="' + esc(h.ItemId) + '">' + esc(t('gloss')) + '</button></div>';
@@ -646,12 +679,23 @@
                     return s;
                 }, function () { /* ignore */ });
             }
+            function deviceText(d) {
+                if (!d) return '';
+                if (d.indexOf('gpu:') === 0) return t('onGpu', { n: d.slice(4) });
+                return t(d === 'server' ? 'onServer' : 'onCpu');
+            }
+            function gpuText(e) {
+                if (!e.GpuBuild) return t('gpuNoBuild');
+                if (e.GpuName === null || e.GpuName === undefined) return t('gpuUnchecked');
+                return e.GpuName ? t('gpuUses', { n: e.GpuName }) : t('gpuNone');
+            }
             function engineFiles(e) {
                 if (!e) return;
                 var box = page.querySelector('#ecEngineFiles');
                 var mark = function (ok) { return '<span class="' + (ok ? 'ec-ok' : 'ec-ko') + '">' + esc(t(ok ? 'fileOk' : 'fileNo')) + '</span>'; };
                 box.innerHTML = (e.Engine === 'bundled' && !e.Platform ? '<div class="ec-ko">' + esc(t('platformNo')) + '</div>' : '') +
                     esc(t('fileBin', { v: e.Version })) + ': ' + mark(e.Binary) + ' \u00b7 ' + esc(t('fileModel')) + ': ' + mark(e.Model) + ' \u00b7 ' + esc(t('fileVad')) + ': ' + mark(e.Vad) +
+                    (e.Engine === 'bundled' && page.querySelector('#ecGpu').value !== 'off' ? '<div>' + esc(gpuText(e)) + (e.GpuNote && e.GpuName === '' ? ' <span class="ec-small">(' + esc(e.GpuNote) + ')</span>' : '') + '</div>' : '') +
                     (e.DownloadError ? '<div class="ec-ko">' + esc(e.DownloadError) + '</div>' : '');
                 var bar = page.querySelector('#ecDlBar');
                 bar.style.display = e.Downloading ? '' : 'none';
@@ -749,7 +793,8 @@
                 out.className = 'ec-small'; out.textContent = t('testing');
                 save().then(function () { return api('Engine/Test', 'POST', {}); }).then(function (r) {
                     out.className = r && r.Ok ? 'ec-ok' : 'ec-ko';
-                    out.textContent = r && r.Ok ? t('testOk', { s: (r.Ms / 1000).toFixed(1) }) : t('testKo', { m: (r && r.Message) || '' });
+                    out.textContent = r && r.Ok ? t('testOk', { s: (r.Ms / 1000).toFixed(1) }) + ' \u00b7 ' + t('testDevice', { d: deviceText(r.Device), s: ((r.ListenMs || r.Ms) / 1000).toFixed(1) }) : t('testKo', { m: (r && r.Message) || '' });
+                    status();
                 }, function () { out.className = 'ec-ko'; out.textContent = t('testKo', { m: '' }); });
             });
             page.querySelector('#ecTestTr').addEventListener('click', function () {
@@ -881,7 +926,7 @@
                     var c = config;
                     set('ecLang', c.Language || 'auto');
                     translate();
-                    set('ecEngine', c.Engine || 'bundled'); set('ecModel', c.Model || 'large-v3-turbo-q5_0'); set('ecWhisperPath', c.WhisperPath); set('ecModelPath', c.ModelPath); set('ecThreads', c.Threads || 0);
+                    set('ecEngine', c.Engine || 'bundled'); set('ecModel', c.Model || 'large-v3-turbo-q5_0'); set('ecWhisperPath', c.WhisperPath); set('ecModelPath', c.ModelPath); set('ecThreads', c.Threads || 0); set('ecSpeed', c.Speed || 'balanced'); set('ecGpu', c.Gpu || 'auto'); set('ecReuse', c.ReuseSubtitles !== false);
                     set('ecEngineUrl', c.EngineUrl); set('ecEngineKey', c.EngineKey); set('ecEngineModel', c.EngineModel || 'whisper-1');
                     set('ecEvenIfPresent', c.EvenIfPresent); set('ecEnglishFromEngine', c.EnglishFromEngine !== false);
                     set('ecTranslator', c.Translator || 'none'); set('ecTrUrl', c.TranslatorUrl); set('ecTrKey', c.TranslatorKey); set('ecTrModel', c.TranslatorModel); set('ecFormality', c.Formality || 'auto');
@@ -903,7 +948,7 @@
                 return ApiClient.getPluginConfiguration(pluginId).then(function (c) {
                     c.Language = page.querySelector('#ecLang').value;
                     c.Engine = page.querySelector('#ecEngine').value; c.Model = page.querySelector('#ecModel').value;
-                    c.WhisperPath = page.querySelector('#ecWhisperPath').value.trim(); c.ModelPath = page.querySelector('#ecModelPath').value.trim(); c.Threads = Math.max(0, Math.round(num('ecThreads', 0)));
+                    c.WhisperPath = page.querySelector('#ecWhisperPath').value.trim(); c.ModelPath = page.querySelector('#ecModelPath').value.trim(); c.Threads = Math.max(0, Math.round(num('ecThreads', 0))); c.Speed = page.querySelector('#ecSpeed').value; c.Gpu = page.querySelector('#ecGpu').value; c.ReuseSubtitles = page.querySelector('#ecReuse').checked;
                     c.EngineUrl = page.querySelector('#ecEngineUrl').value.trim(); c.EngineKey = page.querySelector('#ecEngineKey').value.trim(); c.EngineModel = page.querySelector('#ecEngineModel').value.trim();
                     c.Targets = [].slice.call(page.querySelectorAll('[data-target]')).filter(function (x) { return x.checked; }).map(function (x) { return x.getAttribute('data-target'); });
                     c.AudioPreference = [].slice.call(page.querySelectorAll('[data-audio]')).filter(function (x) { return x.checked; }).map(function (x) { return x.getAttribute('data-audio'); });
