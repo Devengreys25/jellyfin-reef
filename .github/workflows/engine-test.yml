@@ -2,6 +2,10 @@ name: Engine test
 
 # Listens to a real recording with the published engine and exactly the options Echo passes for each speed,
 # so a change in Echo's whisper.cpp options is proven before it ships. No build: it uses the engine release.
+concurrency:
+  group: engine-test
+  cancel-in-progress: true
+
 on:
   push:
     branches: [ main ]
@@ -59,6 +63,7 @@ jobs:
   # Alsatian in between: the French scene must be marked and the English after it must come back as English.
   probe:
     runs-on: ubuntu-22.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4

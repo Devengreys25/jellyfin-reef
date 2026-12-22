@@ -41,8 +41,9 @@ public static class LanguageCheck
     /// <param name="mark">Take stretches in other languages out (to mark them); otherwise only recover the dragged ones.</param>
     /// <param name="work">A folder for the short slices.</param>
     /// <param name="ct">Cancellation.</param>
+    /// <param name="log">Optional log of each decision.</param>
     /// <returns>What was found.</returns>
-    public static async Task<LanguageCheckResult> RunAsync(WhisperCppEngine engine, string audio, List<Word> words, string spoken, string written, bool mark, string work, CancellationToken ct)
+    public static async Task<LanguageCheckResult> RunAsync(WhisperCppEngine engine, string audio, List<Word> words, string spoken, string written, bool mark, string work, CancellationToken ct, Action<string>? log = null)
     {
         var wav = WavAudio.Read(audio);
         var keep = words.ToList();
@@ -64,15 +65,20 @@ public static class LanguageCheck
                 var offset = Math.Max(0, from - 0.3);
                 var slice = Path.Combine(work, "check.wav");
                 WavAudio.WriteSlice(audio, wav, offset, Math.Min(wav.Seconds, to + 0.3), slice);
+                // A stuck engine must not hold the whole job: each question gets a few minutes at most.
+                using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                limit.CancelAfter(TimeSpan.FromMinutes(4));
                 try
                 {
-                    var (heard, p) = await engine.DetectLanguageAsync(slice, ct).ConfigureAwait(false);
+                    var (heard, p) = await engine.DetectLanguageAsync(slice, limit.Token).ConfigureAwait(false);
+                    log?.Invoke($"{from:0.0}-{to:0.0}: heard {heard} p={p:0.00}");
                     if (heard == spoken && p >= 0.5)
                     {
                         // The film's own language, written wrong: hear it again on its own.
-                        var again = await engine.ListenFreshAsync(slice, spoken, written != spoken, ct).ConfigureAwait(false);
+                        var again = await engine.ListenFreshAsync(slice, spoken, written != spoken, limit.Token).ConfigureAwait(false);
                         var fresh = again.Words.Select(w => w with { Start = w.Start + offset, End = w.End + offset }).ToList();
                         var lang = TextLanguage.Detect(string.Join(' ', fresh.Select(w => w.Text)), written);
+                        log?.Invoke($"   again: p={(fresh.Count > 0 ? fresh.Average(w => w.P) : 0):0.00} [{lang}] " + string.Join(' ', fresh.Select(w => w.Text)));
                         if (fresh.Count > 0 && fresh.Average(w => w.P) >= UnsureBelow && (lang.Length == 0 || lang == written))
                         {
                             Replace(keep, from, to, fresh);
@@ -96,6 +102,10 @@ public static class LanguageCheck
                             foreign.Add(new ForeignStretch(from, to, label));
                         }
                     }
+                }
+                catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+                {
+                    log?.Invoke($"{from:0.0}-{to:0.0}: no answer in time, left as it is");
                 }
                 finally
                 {

@@ -151,7 +151,8 @@ public sealed class WhisperCppEngine : ISpeechEngine
 
         // -ojf: full JSON, with how sure Whisper is of every token (used to find stretches in other languages).
         var args = new List<string> { "-m", model, "-f", audioPath, "-l", string.IsNullOrEmpty(language) ? "auto" : language, "-t", _threads.ToString(CultureInfo.InvariantCulture), "-ojf", "-of", outBase, "-ml", "1", "-sow", "-np", "-pp", "-bs", beam, "-bo", beam };
-        args.AddRange(fresh ? ["-mc", "0"] : Retries(_speed));
+        // A fresh listen gets no hint and no text from before: a short stretch is a single window for Whisper.
+        args.AddRange(Retries(_speed));
         if (!_gpu)
         {
             args.Add("-ng");

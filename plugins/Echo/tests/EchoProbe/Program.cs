@@ -13,6 +13,7 @@ var work = Path.Combine(dir, "probe");
 Directory.CreateDirectory(work);
 File.Copy(audio, Path.Combine(work, "piece.wav"), true);
 
+Console.WriteLine("listening...");
 var heard = await engine.TranscribeAsync(Path.Combine(work, "piece.wav"), "en", "Kennedy, America", false, null, CancellationToken.None);
 var words = Segmenter.Clean(heard.Words);
 Console.WriteLine("=== heard, " + words.Count + " words");
@@ -23,7 +24,7 @@ foreach (var (a, b) in LanguageCheck.Suspicious(words, "en"))
     Console.WriteLine($"suspicious {a:0.0}-{b:0.0}");
 }
 
-var check = await LanguageCheck.RunAsync(engine, audio, words, "en", "en", true, work, CancellationToken.None);
+var check = await LanguageCheck.RunAsync(engine, audio, words, "en", "en", true, work, CancellationToken.None, m => Console.WriteLine("  " + m));
 Console.WriteLine($"=== recovered {check.Recovered}, other languages: " + string.Join(", ", check.Foreign.Select(f => $"{f.Start:0.0}-{f.End:0.0} '{f.Language}'")));
 var rules = new SubtitleRules();
 foreach (var lang in new[] { "en", "it" })
