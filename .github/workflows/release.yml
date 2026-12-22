@@ -3,64 +3,85 @@ name: Release
 # Create a release on GitHub with a tag such as seriesradar-v1.0.7 or whatsnext-v2.6.1.0:
 # this builds that plugin, attaches the zip to the release and adds the version to manifest.json,
 # the one address to add in Jellyfin's plugin repositories.
+#
+# Several releases at once are fine: each builds on its own, and the catalog update retries until it fits.
+# (A workflow-wide "concurrency" group used to cancel the releases waiting in line.)
+#
+# On a push to main that changes this file, or by hand, "repair" builds every release that has no zip yet
+# and drops from the catalog the downloads that no longer exist.
 on:
   push:
     tags: [ '*-v*' ]
+    branches: [ main ]
+    paths: [ '.github/workflows/release.yml' ]
+  workflow_dispatch:
 
 permissions:
   contents: write
 
-concurrency:
-  group: catalog
-  cancel-in-progress: false
-
 jobs:
   release:
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-
-      - name: Plugin and version from the tag
-        run: |
-          read SLUG VERSION < <(python3 scripts/release.py tag "$GITHUB_REF_NAME")
-          P=$(python3 -c "import json; p=[x for x in json.load(open('plugins.json')) if x['slug']=='$SLUG'][0]; print(p['dir'] + '/' + p['project'] + '|' + p['zip'] + '|' + p['name'])")
-          echo "SLUG=$SLUG" >> "$GITHUB_ENV"
-          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-          echo "PROJECT=${P%%|*}" >> "$GITHUB_ENV"
-          REST=${P#*|}
-          echo "ZIP=${REST%%|*}_$VERSION.zip" >> "$GITHUB_ENV"
-          echo "NAME=${REST#*|}" >> "$GITHUB_ENV"
-
-      - name: Build
-        run: >
-          dotnet publish "$PROJECT" -c Release -o out
-          -p:Version=$VERSION -p:AssemblyVersion=$VERSION -p:FileVersion=$VERSION
-
-      - name: Package
-        run: |
-          python3 scripts/release.py package "$SLUG" "$VERSION" out "$ZIP"
-          test -s "$ZIP"
-
-      - name: Publish release
-        uses: softprops/action-gh-release@v2
-        with:
-          files: ${{ env.ZIP }}
-          fail_on_unmatched_files: true
-
+      - name: Build, package and attach
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/release-one.sh "$GITHUB_REF_NAME" .
       - name: Update the plugin catalog (manifest.json)
         run: |
-          git fetch origin main
-          git checkout main
-          git pull --ff-only origin main
-          python3 scripts/release.py manifest "$SLUG" "$VERSION" "$ZIP" "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add manifest.json
-          git commit -m "Catalog: $NAME $VERSION" || echo "Nothing to commit"
-          git push origin main
+          .github/scripts/catalog-push.sh "Catalog: $GITHUB_REF_NAME" manifest "$(cat .release-slug)" "$(cat .release-version)" "$(cat .release-zip)" "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY"
+
+  repair:
+    if: github.ref_type != 'tag'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build the releases that have no zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p repaired
+          gh release list --limit 100 --json tagName --jq '.[].tagName' | grep -E -- '-v[0-9]' | grep -v '^engine-' | while read -r TAG; do
+            if gh release view "$TAG" --json assets --jq '.assets[].name' | grep -q '\.zip$'; then
+              echo "$TAG: has its zip"
+              continue
+            fi
+            echo "::group::$TAG: building"
+            rm -rf build-src && git worktree add -f build-src "$TAG"
+            .github/scripts/release-one.sh "$TAG" build-src
+            echo "$(cat .release-slug) $(cat .release-version) $(cat .release-zip) $TAG" >> repaired/list
+            cp "$(cat .release-zip)" repaired/
+            git worktree remove --force build-src
+            echo "::endgroup::"
+          done
+          touch repaired/list
+          cat repaired/list
+      - name: Update the catalog
+        run: |
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main && git reset --hard origin/main
+            while read -r SLUG VERSION ZIP TAG; do
+              [ -n "$SLUG" ] && python3 scripts/release.py manifest "$SLUG" "$VERSION" "repaired/$ZIP" "$TAG" "$GITHUB_REPOSITORY"
+            done < repaired/list
+            python3 scripts/release.py prune
+            python3 scripts/release.py check
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add manifest.json
+            git commit -m "Catalog: repaired releases, dropped dead downloads" || { echo "Nothing to commit"; exit 0; }
+            git push origin HEAD:main && exit 0
+            sleep $((attempt * 7))
+          done
+          exit 1

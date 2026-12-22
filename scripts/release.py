@@ -136,6 +136,34 @@ def cmd_manifest(slug, version, zip_path, tag, repo):
     cmd_check()
 
 
+def cmd_prune():
+    """Drops from the catalog the versions whose download no longer exists (old repositories), keeping the rest."""
+    import urllib.request, urllib.error
+    manifest = load_manifest()
+    dropped = []
+    for e in manifest:
+        keep = []
+        for v in e.get("versions", []):
+            ok = True
+            try:
+                req = urllib.request.Request(v["sourceUrl"], method="HEAD", headers={"User-Agent": "reef-catalog"})
+                urllib.request.urlopen(req, timeout=30)
+            except urllib.error.HTTPError as err:
+                ok = err.code not in (404, 410)
+            except Exception:
+                ok = True  # a network hiccup is no reason to drop a version
+            if ok:
+                keep.append(v)
+            else:
+                dropped.append(f"{e.get('name')} {v.get('version')}")
+        if keep:
+            e["versions"] = keep
+    with open(os.path.join(ROOT, "manifest.json"), "w", encoding="utf-8") as f:
+        json.dump(manifest, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+    print("dropped: " + (", ".join(dropped) if dropped else "nothing"))
+
+
 def cmd_check():
     errors = []
     known = {p["guid"]: p for p in plugins()}
@@ -179,4 +207,4 @@ if __name__ == "__main__":
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     cmd, args = sys.argv[1], sys.argv[2:]
-    {"tag": cmd_tag, "package": cmd_package, "manifest": cmd_manifest, "check": cmd_check}[cmd](*args)
+    {"tag": cmd_tag, "package": cmd_package, "manifest": cmd_manifest, "prune": cmd_prune, "check": cmd_check}[cmd](*args)
