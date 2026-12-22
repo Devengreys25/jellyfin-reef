@@ -5,9 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Series Radar for Jellyfin</title>
 <meta name="description" content="Series Radar for Jellyfin 12: which series you’re missing episodes of, what just came out and which seasons are coming, with a Netflix-style Coming soon page, a calendar and requests to Sonarr or Jellyseerr.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Reef">
 <meta property="og:title" content="Series Radar for Jellyfin">
 <meta property="og:description" content="What’s missing, what just came out and what’s coming for the series in your Jellyfin.">
-<meta property="og:image" content="https://devengreys25.github.io/jellyfin-reef/seriesradar/img/banner.jpg">
+<meta property="og:url" content="https://devengreys25.github.io/jellyfin-reef/seriesradar/">
+<meta property="og:image" content="https://devengreys25.github.io/jellyfin-reef/seriesradar/img/social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#111419">
 <link rel="icon" href="img/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Figtree:wght@400;600;700&display=swap">
@@ -98,6 +105,7 @@ figcaption{color:var(--muted);font-size:15px;margin-top:10px;max-width:70ch}
 footer{background:var(--night);color:#b2c4bf;font-size:15px}
 footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between;align-items:center}
 footer a{color:#e6efed}
+.hero-logo{width:84px;height:84px;border-radius:20px;margin-bottom:18px;box-shadow:0 10px 30px #0006}
 </style>
 </head>
 <body>
@@ -121,6 +129,7 @@ footer a{color:#e6efed}
 
 <section class="hero band" id="top"><div class="wrap">
   <div>
+    <img class="hero-logo" src="img/logo.png" alt="" width="84" height="84">
     <h1>Series Radar</h1>
     <p class="lead l-en">A Jellyfin plugin that compares the series in your libraries with <strong>TVmaze</strong> and tells you <strong>what you’re missing</strong>, <strong>what just came out</strong> and <strong>which seasons are coming</strong>, on a Netflix-style page.</p>
   <p class="lead l-it">Un plugin per Jellyfin che confronta le serie delle tue librerie con <strong>TVmaze</strong> e ti dice <strong>cosa ti manca</strong>, <strong>cosa è appena uscito</strong> e <strong>quali stagioni stanno arrivando</strong>, in una pagina in stile Netflix.</p>
@@ -302,10 +311,10 @@ footer a{color:#e6efed}
     root.lang = l;
     document.getElementById('b-en').setAttribute('aria-pressed', l === 'en');
     document.getElementById('b-it').setAttribute('aria-pressed', l === 'it');
-    try { localStorage.setItem('sr-lang', l); } catch (e) {}
+    try { localStorage.setItem('reef-lang', l); } catch (e) {}
   };
   let saved = null;
-  try { saved = localStorage.getItem('sr-lang'); } catch (e) {}
+  try { saved = localStorage.getItem('reef-lang'); } catch (e) {}
   setLang(saved || ((navigator.language || 'en').toLowerCase().startsWith('it') ? 'it' : 'en'));
   document.getElementById('b-en').addEventListener('click', () => setLang('en'));
   document.getElementById('b-it').addEventListener('click', () => setLang('it'));

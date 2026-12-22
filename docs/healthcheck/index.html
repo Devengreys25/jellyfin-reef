@@ -5,9 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Health Check for Jellyfin</title>
 <meta name="description" content="Health Check for Jellyfin 12: finds broken, incomplete and badly tagged media files, duplicates, missing episodes and metadata, and fixes what it can. Install and usage guide.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Reef">
 <meta property="og:title" content="Health Check for Jellyfin">
 <meta property="og:description" content="Find broken, incomplete and badly tagged files in Jellyfin, and fix them.">
-<meta property="og:image" content="https://devengreys25.github.io/jellyfin-reef/healthcheck/img/banner-en.png">
+<meta property="og:url" content="https://devengreys25.github.io/jellyfin-reef/healthcheck/">
+<meta property="og:image" content="https://devengreys25.github.io/jellyfin-reef/healthcheck/img/social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#111419">
 <link rel="icon" href="img/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Figtree:wght@400;600;700&display=swap">
@@ -98,6 +105,7 @@ figcaption{color:var(--muted);font-size:15px;margin-top:10px;max-width:70ch}
 footer{background:var(--night);color:#b2c4bf;font-size:15px}
 footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between;align-items:center}
 footer a{color:#e6efed}
+.hero-logo{width:84px;height:84px;border-radius:20px;margin-bottom:18px;box-shadow:0 10px 30px #0006}
 </style>
 </head>
 <body>
@@ -122,6 +130,7 @@ footer a{color:#e6efed}
 
 <section class="hero band" id="top"><div class="wrap">
   <div>
+    <img class="hero-logo" src="img/logo.png" alt="" width="84" height="84">
     <h1>Health Check</h1>
     <p class="lead l-en">A Jellyfin plugin that finds the files that are <strong>broken, incomplete or badly tagged</strong> before you find out halfway through a film, and <strong>fixes what it can</strong>, checking the file again afterwards.</p>
     <p class="lead l-it">Un plugin per Jellyfin che trova i file <strong>rotti, incompleti o etichettati male</strong> prima che te ne accorga a metà film, e <strong>corregge quello che può</strong>, ricontrollando il file dopo.</p>
@@ -463,10 +472,10 @@ sudo systemctl restart jellyfin</code></pre>
     root.lang = l;
     document.getElementById('b-en').setAttribute('aria-pressed', l === 'en');
     document.getElementById('b-it').setAttribute('aria-pressed', l === 'it');
-    try { localStorage.setItem('hc-lang', l); } catch (e) {}
+    try { localStorage.setItem('reef-lang', l); } catch (e) {}
   };
   let saved = null;
-  try { saved = localStorage.getItem('hc-lang'); } catch (e) {}
+  try { saved = localStorage.getItem('reef-lang'); } catch (e) {}
   setLang(saved || ((navigator.language || 'en').toLowerCase().startsWith('it') ? 'it' : 'en'));
   document.getElementById('b-en').addEventListener('click', () => setLang('en'));
   document.getElementById('b-it').addEventListener('click', () => setLang('it'));

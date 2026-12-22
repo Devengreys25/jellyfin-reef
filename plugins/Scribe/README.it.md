@@ -1,5 +1,7 @@
 # Scribe per Jellyfin
 
+![Scribe](../../docs/scribe/img/social.png)
+
 *[Read in English](README.md)* · **[Guida con le immagini](https://devengreys25.github.io/jellyfin-reef/scribe/)** · fa parte di [Reef](https://github.com/Devengreys25/jellyfin-reef)
 
 Scribe crea i sottotitoli che mancano a film ed episodi **ascoltando l'audio con Whisper**, e li scrive **come i

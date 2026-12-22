@@ -6,6 +6,16 @@
 <title>What's Next documentation</title>
 <meta name="claude:search" content="Documentation for What's Next, a free Jellyfin plugin that emails each user personal recommendations of unwatched titles from their own library. It explains how to install it, set up Gmail or another mail account, every setting, Telegram, Discord and ntfy, and common problems. A dark cinema-style page in English and Italian with phone screenshots of the email.">
 <meta name="description" content="What's Next for Jellyfin: personal recommendations of unwatched titles from your own library, by email, Telegram, Discord or ntfy. Install and setup guide.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Reef">
+<meta property="og:title" content="What's Next for Jellyfin">
+<meta property="og:description" content="Personal picks of unwatched titles from your own Jellyfin library, by email, Telegram, Discord or ntfy.">
+<meta property="og:url" content="https://devengreys25.github.io/jellyfin-reef/whatsnext/">
+<meta property="og:image" content="https://devengreys25.github.io/jellyfin-reef/whatsnext/img/social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#111419">
 <link rel="icon" href="img/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Figtree:wght@400;600;700&display=swap">
@@ -29,6 +39,7 @@ button{font:inherit;cursor:pointer}
 html[lang=it] .l-en,html[lang=en] .l-it{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0!important;padding:3px 0!important;padding-inline-start:8em!important;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted);font-weight:600}.stack td:empty{display:none}}
+.hero-logo{width:84px;height:84px;border-radius:20px;margin-bottom:18px;box-shadow:0 10px 30px #0006}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const t=c.closest('table'),h=t.querySelector('thead tr');if(h)c.dataset.l=h.cells[i]?.innerText||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -90,7 +101,8 @@ nav.scroll a:hover{background:#ffffff14;color:#fff}
   <div class="glow" aria-hidden="true"></div>
   <div class="wrap">
     <div>
-      <h1>What's Next</h1>
+      <img class="hero-logo" src="img/logo.png" alt="" width="84" height="84">
+    <h1>What's Next</h1>
       <p class="lead l-en">A Jellyfin plugin that tells everyone in your house <strong>what to watch next, from what you already have</strong>: personal picks of unwatched titles in your own library, by email, Telegram, Discord or ntfy.</p>
       <p class="lead l-it">Un plugin per Jellyfin che dice a ognuno in casa <strong>cosa guardare dopo, tra quello che avete già</strong>: consigli personali di titoli non visti della vostra libreria, via email, Telegram, Discord o ntfy.</p>
       <div class="cta">
@@ -573,10 +585,10 @@ footer a{color:#e9e2f7}
     root.lang = l;
     document.getElementById('b-en').setAttribute('aria-pressed', l === 'en');
     document.getElementById('b-it').setAttribute('aria-pressed', l === 'it');
-    try { localStorage.setItem('wn-lang', l); } catch (e) {}
+    try { localStorage.setItem('reef-lang', l); } catch (e) {}
   };
   let saved = null;
-  try { saved = localStorage.getItem('wn-lang'); } catch (e) {}
+  try { saved = localStorage.getItem('reef-lang'); } catch (e) {}
   setLang(saved || ((navigator.language || 'en').toLowerCase().startsWith('it') ? 'it' : 'en'));
   document.getElementById('b-en').addEventListener('click', () => setLang('en'));
   document.getElementById('b-it').addEventListener('click', () => setLang('it'));

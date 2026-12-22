@@ -1,5 +1,7 @@
 # Health Check per Jellyfin
 
+![Health Check](../../docs/healthcheck/img/social.png)
+
 *[Read in English](README.md)*
 
 **Sito e guida:** https://devengreys25.github.io/jellyfin-reef/healthcheck/

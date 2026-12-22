@@ -1,5 +1,7 @@
 # Reef · Plugins for Jellyfin
 
+![Reef](docs/img/social.png)
+
 *[Leggi in italiano](README.it.md)* · **[Website with guides](https://devengreys25.github.io/jellyfin-reef/)**
 
 Jellyfin is a jellyfish, and Reef is where it lives with its friends: five plugins for **Jellyfin 12**, from one address.

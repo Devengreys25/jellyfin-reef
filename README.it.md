@@ -1,5 +1,7 @@
 # Reef · Plugin per Jellyfin
 
+![Reef](docs/img/social.png)
+
 *[Read in English](README.md)* · **[Sito con le guide](https://devengreys25.github.io/jellyfin-reef/)**
 
 Jellyfin è una medusa, e Reef è la barriera corallina dove vive con i suoi amici: cinque plugin per **Jellyfin 12**, da un solo indirizzo.

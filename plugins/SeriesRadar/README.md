@@ -1,5 +1,7 @@
 # Series Radar for Jellyfin
 
+![Series Radar](../../docs/seriesradar/img/social.png)
+
 *[Leggi in italiano](README.it.md)* · **[Documentation with screenshots](https://devengreys25.github.io/jellyfin-reef/seriesradar/)**
 
 Tells you which **series in your Jellyfin libraries are incomplete**, which **new episodes are out**, which **seasons are coming** and which series **have ended**, using the free [TVmaze](https://www.tvmaze.com) data.

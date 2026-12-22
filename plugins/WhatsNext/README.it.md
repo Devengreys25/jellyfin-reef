@@ -1,6 +1,6 @@
 # What's Next per Jellyfin
 
-![What's Next](images/whats-next.png)
+![What's Next](../../docs/whatsnext/img/social.png)
 
 *[Read in English](README.md)* · **[Documentazione con immagini](https://devengreys25.github.io/jellyfin-reef/whatsnext/)**
 

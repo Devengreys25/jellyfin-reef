@@ -4,144 +4,233 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Reef · Plugins for Jellyfin</title>
-<meta name="description" content="Reef: five Jellyfin 12 plugins from one address: Popcorn Match, What’s Next, Series Radar, Health Check and Scribe.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%237b5bd6%22/%3E%3Ctext x=%2216%22 y=%2223%22 text-anchor=%22middle%22 font-family=%22Georgia%22 font-size=%2220%22 fill=%22white%22%3ER%3C/text%3E%3C/svg%3E">
+<meta name="description" content="Reef: five free plugins for Jellyfin 12 from one address. Popcorn Match, What’s Next, Series Radar, Health Check and Scribe.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Reef">
+<meta property="og:title" content="Reef · Plugins for Jellyfin">
+<meta property="og:description" content="Five free plugins for Jellyfin 12 from one address.">
+<meta property="og:url" content="https://devengreys25.github.io/jellyfin-reef/">
+<meta property="og:image" content="https://devengreys25.github.io/jellyfin-reef/img/social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#111419">
+<link rel="icon" href="img/reef.png">
+<link rel="apple-touch-icon" href="img/reef.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Figtree:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@800;900&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap">
 <style>
-:root{color-scheme:light dark;--night:#0b1418;--night2:#11201f;--paper:light-dark(#f8faf8,#0a1113);--card:light-dark(#ffffff,#121c1e);--ink:light-dark(#152022,#e9f1ef);--muted:light-dark(#53625f,#9fb2ae);--line:light-dark(#dfe7e4,#22302f);--accent:#7b5bd6;--accent2:light-dark(#5b3fb4,#b9a6ff);--hot:#F2B84B;--err:#e5484d;--warn:#f0a63a;--info:#5ea7ff;--code:light-dark(#eef3f1,#18252a)}
+:root{color-scheme:dark;--bg:#111419;--bg2:#161a21;--card:#1b2029;--line:#262c37;--ink:#eef1f5;--muted:#9aa3b2;--hot:#f2b84b;--hc:#d9a679;--sr:#7fa6ee;--wn:#b39af5;--pm:#f08a84;--sc:#f0a25c}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:72px;scroll-behavior:smooth}
-body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.08;margin:0 0 .5em}
-h2{font-size:clamp(32px,4.4vw,48px)}h3{font-size:24px;margin-top:1.4em}
-p{margin:0 0 1em;max-width:70ch}
-a{color:var(--accent2)}
+html{scroll-padding-top:76px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Fira Sans",system-ui,sans-serif;font-weight:900;line-height:1.05;margin:0 0 .45em;letter-spacing:-.005em}
+h2{font-size:clamp(32px,4.4vw,50px)}
+p{margin:0 0 1em;max-width:68ch}
+a{color:var(--sr)}
 img{max-width:100%;display:block}
-code{font:15px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code);padding:.1em .35em;border-radius:5px;overflow-wrap:anywhere}
-pre{overflow-x:auto;background:var(--code);padding:14px 16px;border-radius:10px}
-pre code{background:none;padding:0}
-.band{padding-block:clamp(40px,6vw,88px);padding-inline:max(5vw,16px)}
-.wrap{max-width:1180px;margin:0 auto}
+code{font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#0b0d11;padding:.15em .4em;border-radius:6px;overflow-wrap:anywhere}
 button{font:inherit;cursor:pointer}
-:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:6px}
 html[lang=it] .l-en,html[lang=en] .l-it{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-table{border-collapse:collapse;width:100%;margin:18px 0}
-th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
-.scroll{overflow-x:auto}
-.sev{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
-.sev.e{background:#e5484d22;color:var(--err)}.sev.w{background:#f0a63a26;color:light-dark(#a8650b,var(--warn))}.sev.i{background:#5ea7ff22;color:light-dark(#1f66c2,var(--info))}
-@media(max-width:640px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0!important;padding:3px 0!important}}
+.band{padding-block:clamp(48px,7vw,96px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1160px;margin:0 auto}
+.eyebrow{font-size:14px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:14px}
 
-header.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--night) 92%,transparent);backdrop-filter:blur(8px);color:#fff;border-bottom:1px solid #ffffff1a}
+header.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid #ffffff12}
 header.top .wrap{display:flex;align-items:center;gap:16px;padding:10px max(5vw,16px);max-width:none}
-.brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:700;white-space:nowrap}
-.brand img{width:34px;height:34px;border-radius:8px}
-nav.navs{display:flex;gap:4px;flex:1;overflow-x:auto;scrollbar-width:none}
-nav.navs a{flex:none;color:#d2dedb;text-decoration:none;padding:10px 10px;border-radius:8px;font-size:15px;white-space:nowrap}
-nav.navs a:hover{background:#ffffff14;color:#fff}
-.lang{display:flex;border:1px solid #ffffff33;border-radius:999px;overflow:hidden;flex:none}
-.lang button{background:none;border:0;color:#d2dedb;padding:8px 12px;min-height:40px;font-weight:600}
-.lang button[aria-pressed=true]{background:#fff;color:var(--night)}
-@media(max-width:760px){header.top .wrap{flex-wrap:wrap;row-gap:2px;padding-bottom:4px}.brand{flex:1}nav.navs{order:3;flex:0 0 100%;margin-inline:-10px}}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font:900 22px "Fira Sans",sans-serif;white-space:nowrap}
+.brand img{width:34px;height:34px;border-radius:9px}
+nav.navs{display:flex;gap:2px;flex:1;overflow-x:auto;scrollbar-width:none}
+nav.navs a{flex:none;color:#c9cfd8;text-decoration:none;padding:10px 12px;border-radius:9px;font-size:15px;font-weight:500;white-space:nowrap}
+nav.navs a:hover{background:#ffffff12;color:#fff}
+.lang{display:flex;border:1px solid #ffffff2e;border-radius:999px;overflow:hidden;flex:none}
+.lang button{background:none;border:0;color:#c9cfd8;padding:8px 13px;min-height:40px;font-weight:700}
+.lang button[aria-pressed=true]{background:#fff;color:var(--bg)}
+@media(max-width:760px){header.top .wrap{flex-wrap:wrap;row-gap:2px;padding-bottom:4px}.brand{flex:1}nav.navs{order:3;flex:0 0 100%;margin-inline:-12px}}
 
-.hero{background:radial-gradient(1200px 600px at 85% -10%,#7b5bd640,transparent),var(--night);color:#eef4f2}
-.hero .wrap{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(24px,5vw,64px);align-items:center}
-.hero h1{font-size:clamp(44px,7vw,82px);letter-spacing:-.01em;margin-bottom:.25em}
-.hero .lead{font-size:clamp(18px,2vw,22px);color:#cfdcd8;max-width:38ch}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,6vw,80px);align-items:center}
+.hero h1{font-size:clamp(64px,10vw,124px);margin-bottom:.15em}
+.hero .lead{font-size:clamp(18px,2vw,22px);color:#c9cfd8;max-width:34ch}
 .hero .lead strong{color:#fff}
-.cta{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0 22px}
-.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:12px;font-weight:700;text-decoration:none;border:0}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin:30px 0 24px}
+.btn{display:inline-flex;align-items:center;min-height:50px;padding:0 24px;border-radius:12px;font-weight:700;text-decoration:none}
 .btn.main{background:var(--hot);color:#1a1206}
-.btn.ghost{background:#ffffff14;color:#fff;border:1px solid #ffffff2e}
-.facts{display:flex;flex-wrap:wrap;gap:8px 18px;padding:0;margin:0;list-style:none;color:#b2c4bf;font-size:15px}
-.facts li::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:2px}
-.shot{border-radius:14px;overflow:hidden;box-shadow:0 30px 60px #0008,0 0 0 1px #ffffff1c;background:#101010}
-.shot .bar{height:28px;background:#1c1c1c;display:flex;gap:7px;align-items:center;padding-left:12px}
-.shot .bar i{width:10px;height:10px;border-radius:50%;background:#3a3a3a}
-.hero .stack2{position:relative}
-.hero .phone{position:absolute;right:-12px;bottom:-40px;width:34%;border-radius:26px;padding:6px;background:#05080a;box-shadow:0 20px 50px #000a,inset 0 0 0 2px #2c3a3c}
-.hero .phone img{border-radius:21px}
-@media(max-width:900px){.hero .wrap{grid-template-columns:1fr}.hero .phone{display:none}}
+.btn.ghost{background:#ffffff10;color:#fff;border:1px solid #ffffff26}
+.facts{display:flex;flex-wrap:wrap;gap:8px 20px;padding:0;margin:0;list-style:none;color:var(--muted);font-size:15px}
+.facts li::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--hot);margin-right:8px;vertical-align:2px}
+.tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;max-width:520px;justify-self:end;width:100%}
+.tile{grid-column:span 2;display:flex;flex-direction:column;align-items:center;gap:10px;text-decoration:none;color:var(--c);font-weight:700;font-size:15px;text-align:center}
+.tile:nth-child(4){grid-column:2/span 2}
+.tile img{width:100%;aspect-ratio:1;border-radius:22%;background:var(--bg2);box-shadow:0 18px 40px #0007,0 0 0 1px #ffffff10;transition:transform .2s}
+.tile:hover img{transform:translateY(-4px) rotate(-2deg)}
+@media(max-width:860px){.hero .wrap{grid-template-columns:1fr}.tiles{justify-self:start;max-width:440px}}
 
-figure{margin:0}
-figcaption{color:var(--muted);font-size:15px;margin-top:10px;max-width:70ch}
-.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px;margin-top:28px;align-items:start}
-.frame{border-radius:12px;overflow:hidden;border:1px solid var(--line);box-shadow:0 14px 30px #0002;background:#101010}
-.frame.tall{max-height:620px;overflow-y:auto}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:2px;background:var(--line);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-top:28px}
-.grid div{background:var(--card);padding:22px 22px 18px}
-.grid b{display:block;font-size:18px;margin-bottom:4px}
-.grid p{color:var(--muted);margin:0;font-size:16px}
-.alt{background:var(--card)}
-.install{background:var(--night2);color:#eef4f2}
-.install p,.install li span{color:#cfdcd8}
-.steps{list-style:none;padding:0;margin:28px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px;counter-reset:s}
-.steps li{counter-increment:s;background:#ffffff0d;border:1px solid #ffffff1f;border-radius:18px;padding:24px}
+.plugins{background:var(--bg2)}
+.list{display:grid;gap:18px;margin-top:32px}
+.plug{--c:var(--sr);display:grid;grid-template-columns:120px minmax(0,1fr);gap:28px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:28px;position:relative;overflow:hidden}
+.plug::before{content:"";position:absolute;inset:0 auto 0 0;width:5px;background:var(--c)}
+.plug>img{width:120px;height:120px;border-radius:26px;background:var(--bg);box-shadow:0 0 0 1px #ffffff10}
+.plug .head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:2px}
+.plug h3{font-size:34px;margin:0}
+.ver{font-size:13px;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);border-radius:999px;padding:3px 10px;white-space:nowrap}
+.ver:empty{display:none}
+.tag{color:var(--c);font-weight:700;margin:0 0 8px}
+.plug p.desc{color:#c9cfd8;margin-bottom:12px}
+.plug ul{display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:0 0 16px;list-style:none}
+.plug li{font-size:14px;color:#dfe3ea;background:#ffffff0b;border:1px solid #ffffff14;border-radius:999px;padding:4px 12px}
+.links{display:flex;flex-wrap:wrap;gap:10px}
+.links a{color:#fff;text-decoration:none;font-weight:700;font-size:15px;padding:9px 16px;border-radius:10px;background:#ffffff0d;border:1px solid #ffffff1c}
+.links a.first{background:var(--c);color:#14161b;border-color:transparent}
+.links a:hover{filter:brightness(1.12)}
+@media(max-width:640px){.plug{grid-template-columns:1fr;gap:16px;padding:22px}.plug>img{width:84px;height:84px;border-radius:20px}.plug h3{font-size:28px}}
+
+.steps{list-style:none;padding:0;margin:30px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px;counter-reset:s}
+.steps li{counter-increment:s;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px}
 .steps li::before{content:counter(s);display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--hot);color:#1a1206;font-weight:700;margin-bottom:12px}
 .steps b{color:#fff;font-size:19px;display:block;margin-bottom:6px}
-.copy{display:flex;gap:8px;align-items:stretch;margin:12px 0 4px;background:#060c0e;border-radius:10px;padding:6px 6px 6px 12px}
-.copy code{background:none;color:#e6efed;font-size:14px;padding:8px 0;flex:1}
-.copy button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:0 14px;min-height:44px;font-weight:600;flex:none}
-.install details{margin-top:22px;background:#ffffff0a;border-radius:14px;padding:14px 18px}
-.install summary{cursor:pointer;font-weight:600;color:#fff}
-.install code,.install pre{background:#060c0e;color:#e6efed}
-.note{border-left:4px solid var(--hot);background:color-mix(in srgb,var(--hot) 12%,transparent);padding:14px 18px;border-radius:8px;margin:20px 0;max-width:80ch}
-.faq details{border-bottom:1px solid var(--line);padding:14px 0}
-.faq summary{cursor:pointer;font-weight:700;font-size:18px}
-.faq details p,.faq details pre{margin-top:10px}
-footer{background:var(--night);color:#b2c4bf;font-size:15px}
-footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between;align-items:center}
-footer a{color:#e6efed}
+.steps span{color:#c9cfd8}
+.copy{display:flex;gap:8px;align-items:stretch;margin:14px 0 4px;background:#0b0d11;border:1px solid var(--line);border-radius:12px;padding:6px 6px 6px 12px}
+.copy code{background:none;color:#e6ebf2;padding:8px 0;flex:1}
+.copy button{background:#2f6fe0;color:#fff;border:0;border-radius:9px;padding:0 16px;min-height:44px;font-weight:700;flex:none}
+.note{border-left:4px solid var(--hot);background:#f2b84b14;padding:16px 20px;border-radius:10px;margin:26px 0 0;max-width:86ch;color:#dfe3ea}
+.note p{margin:0}
 
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:16px;margin-top:28px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:10px}
-.card img{width:56px;height:56px;border-radius:12px}
-.card h3{margin:0;font-size:26px}
-.card p{color:var(--muted);margin:0;font-size:16px;flex:1}
-.card .links{display:flex;flex-wrap:wrap;gap:8px 16px;font-weight:600}
-.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px;margin-top:24px}
-.flow div{border-left:4px solid var(--accent);padding:6px 0 6px 16px}
-.flow b{display:block;font-size:18px}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin-top:28px}
+.flow>div{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px}
+.flow .pair{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.flow .pair img{width:46px;height:46px;border-radius:12px;background:var(--bg)}
+.flow .pair i{color:var(--muted);font-style:normal;font-size:22px}
+.flow .pair em{font-style:normal;font-weight:700;font-size:15px;color:#fff;background:#ffffff10;border-radius:10px;padding:10px 12px}
+.flow b{display:block;font-size:18px;color:#fff}
 .flow p{color:var(--muted);margin:4px 0 0;font-size:16px}
+
+.faq{background:var(--bg2)}
+.faq details{border-bottom:1px solid var(--line);padding:16px 0}
+.faq summary{cursor:pointer;font-weight:700;font-size:18px}
+.faq details p{margin:10px 0 0;color:#c9cfd8}
+footer{color:var(--muted);font-size:15px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between;align-items:center}
+footer a{color:#e6ebf2}
 </style>
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <a class="brand" href="#top">Reef</a>
+  <a class="brand" href="#top"><img src="img/reef.png" alt="">Reef</a>
   <nav class="navs" aria-label="Sections">
-    <a href="#install"><span class="l-en">Install</span><span class="l-it">Installa</span></a>
     <a href="#plugins">Plugin</a>
+    <a href="#install"><span class="l-en">Install</span><span class="l-it">Installa</span></a>
     <a href="#together"><span class="l-en">Together</span><span class="l-it">Insieme</span></a>
-    <a href="#moved"><span class="l-en">Moving over</span><span class="l-it">Passare qui</span></a>
+    <a href="#faq"><span class="l-en">Questions</span><span class="l-it">Domande</span></a>
   </nav>
   <div class="lang" role="group" aria-label="Language">
     <button id="b-en" type="button" aria-pressed="true">EN</button><button id="b-it" type="button" aria-pressed="false">IT</button>
   </div>
 </div></header>
 
-<section class="hero band" id="top"><div class="wrap" style="grid-template-columns:1fr">
+<section class="hero band" id="top"><div class="wrap">
   <div>
+    <div class="eyebrow l-en">Plugins for Jellyfin 12</div><div class="eyebrow l-it">Plugin per Jellyfin 12</div>
     <h1>Reef</h1>
-    <p class="lead l-en">Jellyfin is a jellyfish, and Reef is where it lives with its friends: <strong>five plugins for Jellyfin 12</strong> from <strong>one address</strong>. Add it once and you find them all in the Catalog, with their updates.</p>
-  <p class="lead l-it">Jellyfin è una medusa, e Reef è la barriera corallina dove vive con i suoi amici: <strong>cinque plugin per Jellyfin 12</strong> da <strong>un solo indirizzo</strong>. Lo aggiungi una volta e li trovi tutti nel Catalogo, con i loro aggiornamenti.</p>
+    <p class="lead l-en">Jellyfin is a jellyfish, and Reef is where it lives with its friends: <strong>five plugins</strong> from <strong>one address</strong>. Add it once and you find them all in the Catalog, with their updates.</p>
+    <p class="lead l-it">Jellyfin è una medusa, e Reef è la barriera corallina dove vive con i suoi amici: <strong>cinque plugin</strong> da <strong>un solo indirizzo</strong>. Lo aggiungi una volta e li trovi tutti nel Catalogo, con i loro aggiornamenti.</p>
     <div class="cta">
       <a class="btn main" href="#install"><span class="l-en">Install</span><span class="l-it">Installa</span></a>
-      <a class="btn ghost" href="https://github.com/Devengreys25/jellyfin-reef">GitHub</a>
+      <a class="btn ghost" href="#plugins"><span class="l-en">See the plugins</span><span class="l-it">Guarda i plugin</span></a>
     </div>
     <ul class="facts">
       <li>Jellyfin 12.x</li>
-      <li class="l-en">Free, MIT</li><li class="l-it">Gratis, MIT</li>
+      <li class="l-en">Free and open source</li><li class="l-it">Gratis e open source</li>
       <li class="l-en">English and Italian</li><li class="l-it">Inglese e italiano</li>
+      <li class="l-en">Everything stays on your server</li><li class="l-it">Tutto resta sul tuo server</li>
     </ul>
+  </div>
+  <nav class="tiles" aria-label="Plugins">
+    <a class="tile" href="#p-hc" style="--c:var(--hc)"><img src="healthcheck/img/logo.png" alt="">Health Check</a>
+    <a class="tile" href="#p-sr" style="--c:var(--sr)"><img src="seriesradar/img/logo.png" alt="">Series Radar</a>
+    <a class="tile" href="#p-wn" style="--c:var(--wn)"><img src="whatsnext/img/logo.png" alt="">What’s Next</a>
+    <a class="tile" href="#p-pm" style="--c:var(--pm)"><img src="popcorn-match/img/logo.png" alt="">Popcorn Match</a>
+    <a class="tile" href="#p-sc" style="--c:var(--sc)"><img src="scribe/img/logo.png" alt="">Scribe</a>
+  </nav>
+</div></section>
+
+<section class="band plugins" id="plugins"><div class="wrap">
+  <h2 class="l-en">The plugins</h2><h2 class="l-it">I plugin</h2>
+  <p class="l-en" style="color:var(--muted)">Install only the ones you want: each one works on its own.</p>
+  <p class="l-it" style="color:var(--muted)">Installa solo quelli che ti servono: ognuno funziona da solo.</p>
+  <div class="list">
+
+    <article class="plug" id="p-hc" style="--c:var(--hc)">
+      <img src="healthcheck/img/logo.png" alt="" width="120" height="120">
+      <div>
+        <div class="head"><h3>Health Check</h3><span class="ver" data-ver="Health Check"></span></div>
+        <p class="tag l-en">Find and fix broken files</p><p class="tag l-it">Trova e ripara i file rotti</p>
+        <p class="desc l-en">Finds the files that are broken, incomplete or badly tagged before you find out halfway through a film, and fixes what it can, checking the result again.</p>
+        <p class="desc l-it">Trova i file rotti, incompleti o etichettati male prima che te ne accorga a metà film, e corregge quello che può, ricontrollando il risultato.</p>
+        <ul class="l-en"><li>Quick and deep scans</li><li>Duplicates and missing episodes</li><li>Fixes checked again</li><li>Never touches a file unless you say so</li></ul>
+        <ul class="l-it"><li>Controllo veloce e approfondito</li><li>Duplicati ed episodi mancanti</li><li>Correzioni ricontrollate</li><li>Non tocca i file se non glielo dici</li></ul>
+        <div class="links"><a class="first" href="healthcheck/"><span class="l-en">Guide</span><span class="l-it">Guida</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/plugins/HealthCheck/CHANGELOG.md"><span class="l-en">What’s new</span><span class="l-it">Novità</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/tree/main/plugins/HealthCheck"><span class="l-en">Code</span><span class="l-it">Codice</span></a></div>
+      </div>
+    </article>
+
+    <article class="plug" id="p-sr" style="--c:var(--sr)">
+      <img src="seriesradar/img/logo.png" alt="" width="120" height="120">
+      <div>
+        <div class="head"><h3>Series Radar</h3><span class="ver" data-ver="Series Radar"></span></div>
+        <p class="tag l-en">What’s missing, what’s coming</p><p class="tag l-it">Cosa manca, cosa arriva</p>
+        <p class="desc l-en">Compares your series with TVmaze and tells you which episodes you’re missing, what just came out and which seasons are coming, on a Netflix-style Coming soon page.</p>
+        <p class="desc l-it">Confronta le tue serie con TVmaze e ti dice quali episodi ti mancano, cosa è appena uscito e quali stagioni arrivano, in una pagina Prossimamente in stile Netflix.</p>
+        <ul class="l-en"><li>Coming soon page and calendar</li><li>Streaming service of each show</li><li>Requests to Sonarr / Jellyseerr</li><li>No account or API key</li></ul>
+        <ul class="l-it"><li>Pagina Prossimamente e calendario</li><li>Servizio di streaming di ogni serie</li><li>Richieste a Sonarr / Jellyseerr</li><li>Nessun account né chiave API</li></ul>
+        <div class="links"><a class="first" href="seriesradar/"><span class="l-en">Guide</span><span class="l-it">Guida</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/plugins/SeriesRadar/CHANGELOG.md"><span class="l-en">What’s new</span><span class="l-it">Novità</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/tree/main/plugins/SeriesRadar"><span class="l-en">Code</span><span class="l-it">Codice</span></a></div>
+      </div>
+    </article>
+
+    <article class="plug" id="p-wn" style="--c:var(--wn)">
+      <img src="whatsnext/img/logo.png" alt="" width="120" height="120">
+      <div>
+        <div class="head"><h3>What’s Next</h3><span class="ver" data-ver="What's Next"></span></div>
+        <p class="tag l-en">Picks from your own library</p><p class="tag l-it">Consigli dalla tua libreria</p>
+        <p class="desc l-en">Tells everyone in the house what to watch next among what you already have: personal picks of unwatched titles, chosen from each user’s taste.</p>
+        <p class="desc l-it">Dice a ognuno in casa cosa guardare dopo tra quello che avete già: consigli personali di titoli non visti, scelti in base ai gusti di ogni utente.</p>
+        <ul class="l-en"><li>Email, Telegram, Discord, ntfy</li><li>Light, dark or your own colours</li><li>Your month in numbers</li><li>No external services</li></ul>
+        <ul class="l-it"><li>Email, Telegram, Discord, ntfy</li><li>Chiara, scura o con i tuoi colori</li><li>Il tuo mese in numeri</li><li>Nessun servizio esterno</li></ul>
+        <div class="links"><a class="first" href="whatsnext/"><span class="l-en">Guide</span><span class="l-it">Guida</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/plugins/WhatsNext/CHANGELOG.md"><span class="l-en">What’s new</span><span class="l-it">Novità</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/tree/main/plugins/WhatsNext"><span class="l-en">Code</span><span class="l-it">Codice</span></a></div>
+      </div>
+    </article>
+
+    <article class="plug" id="p-pm" style="--c:var(--pm)">
+      <img src="popcorn-match/img/logo.png" alt="" width="120" height="120">
+      <div>
+        <div class="head"><h3>Popcorn Match</h3><span class="ver" data-ver="Popcorn Match"></span></div>
+        <p class="tag l-en">Swipe, match, watch</p><p class="tag l-it">Swipe, match, guarda</p>
+        <p class="desc l-en">Pick what to watch by swiping, together or alone. Everyone swipes the same deck from your library, and when a title is liked by all it’s a match.</p>
+        <p class="desc l-it">Scegliete cosa guardare a colpi di swipe, insieme o da soli. Tutti scorrono lo stesso mazzo della vostra libreria e quando un titolo piace a tutti è un match.</p>
+        <ul class="l-en"><li>Matches and super likes</li><li>Join with a QR code</li><li>Play on the TV</li><li>Web, iOS and Android apps</li></ul>
+        <ul class="l-it"><li>Match e super mi piace</li><li>Ingresso con un QR</li><li>Avvio sulla TV</li><li>Web, app iOS e Android</li></ul>
+        <div class="links"><a class="first" href="popcorn-match/"><span class="l-en">Guide</span><span class="l-it">Guida</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/plugins/PopcornMatch/CHANGELOG.md"><span class="l-en">What’s new</span><span class="l-it">Novità</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/tree/main/plugins/PopcornMatch"><span class="l-en">Code</span><span class="l-it">Codice</span></a></div>
+      </div>
+    </article>
+
+    <article class="plug" id="p-sc" style="--c:var(--sc)">
+      <img src="scribe/img/logo.png" alt="" width="120" height="120">
+      <div>
+        <div class="head"><h3>Scribe</h3><span class="ver" data-ver="Scribe"></span></div>
+        <p class="tag l-en">Listens, then writes</p><p class="tag l-it">Ascolta, poi scrive</p>
+        <p class="desc l-en">Makes the subtitles a title is missing by listening to the audio, writes them like professional ones, finds the character names by itself and translates them. Only when someone asks, in the languages they choose.</p>
+        <p class="desc l-it">Crea i sottotitoli che mancano ascoltando l’audio, li scrive come quelli professionali, trova da solo i nomi dei personaggi e li traduce. Solo quando qualcuno lo chiede, nelle lingue scelte.</p>
+        <ul class="l-en"><li>Subtitles button on the title page</li><li>37 European languages</li><li>Uses the graphics card by itself</li><li>Marks scenes in other languages</li><li>The audio stays at home</li></ul>
+        <ul class="l-it"><li>Pulsante Sottotitoli nella pagina del titolo</li><li>37 lingue europee</li><li>Usa da solo la scheda video</li><li>Segnala le scene in altre lingue</li><li>L’audio resta in casa</li></ul>
+        <div class="links"><a class="first" href="scribe/"><span class="l-en">Guide</span><span class="l-it">Guida</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/plugins/Scribe/CHANGELOG.md"><span class="l-en">What’s new</span><span class="l-it">Novità</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/tree/main/plugins/Scribe"><span class="l-en">Code</span><span class="l-it">Codice</span></a></div>
+      </div>
+    </article>
+
   </div>
 </div></section>
 
-<section class="band install" id="install"><div class="wrap">
-  <h2 class="l-en">One address for all of them</h2>
-  <h2 class="l-it">Un solo indirizzo per tutti</h2>
+<section class="band" id="install"><div class="wrap">
+  <h2 class="l-en">One address for all of them</h2><h2 class="l-it">Un solo indirizzo per tutti</h2>
   <ol class="steps">
     <li>
       <b class="l-en">Add the repository</b><b class="l-it">Aggiungi il repository</b>
@@ -151,81 +240,63 @@ footer a{color:#e6efed}
     </li>
     <li>
       <b class="l-en">Pick the plugins</b><b class="l-it">Scegli i plugin</b>
-      <span class="l-en">Open the <strong>Catalog</strong>: install the ones you want, then restart Jellyfin.</span>
-      <span class="l-it">Apri il <strong>Catalogo</strong>: installa quelli che vuoi, poi riavvia Jellyfin.</span>
+      <span class="l-en">Open the <strong>Catalog</strong>, install the ones you want, then restart Jellyfin.</span>
+      <span class="l-it">Apri il <strong>Catalogo</strong>, installa quelli che vuoi, poi riavvia Jellyfin.</span>
     </li>
     <li>
       <b class="l-en">Updates</b><b class="l-it">Aggiornamenti</b>
-      <span class="l-en">New versions show up in Jellyfin like those of any other plugin.</span>
-      <span class="l-it">Le nuove versioni compaiono in Jellyfin come quelle di qualsiasi altro plugin.</span>
+      <span class="l-en">New versions show up in Jellyfin like those of any other plugin. Each guide has a “What’s new” page.</span>
+      <span class="l-it">Le nuove versioni compaiono in Jellyfin come quelle di qualsiasi altro plugin. Ogni plugin ha la sua pagina «Novità».</span>
     </li>
   </ol>
+  <div class="note">
+    <p class="l-en">Popcorn Match, Series Radar, Scribe’s Subtitles button and Health Check’s menu link add themselves to Jellyfin’s interface through the <a href="https://github.com/IAmParadox27/jellyfin-plugin-file-transformation">File Transformation</a> plugin: install it too. Without it the plugins still work from their own pages.</p>
+    <p class="l-it">Popcorn Match, Series Radar, il pulsante Sottotitoli di Scribe e la voce di menu di Health Check si aggiungono all’interfaccia di Jellyfin con il plugin <a href="https://github.com/IAmParadox27/jellyfin-plugin-file-transformation">File Transformation</a>: installa anche quello. Senza, i plugin funzionano lo stesso dalle loro pagine.</p>
+  </div>
 </div></section>
 
-<section class="band" id="plugins"><div class="wrap">
-  <h2 class="l-en">The plugins</h2>
-  <h2 class="l-it">I plugin</h2>
-  <div class="cards">
-    <div class="card">
-      <img src="popcorn-match/img/logo.png" alt="">
-      <h3>Popcorn Match</h3>
-      <p class="l-en">Pick what to watch by swiping, together or alone: matches, super likes, join by QR, play on the TV.</p><p class="l-it">Scegliete cosa guardare a colpi di swipe, insieme o da soli: match, super mi piace, ingresso con QR, avvio sulla TV.</p>
-      <div class="links"><a href="popcorn-match/"><span class="l-en">Guide</span><span class="l-it">Guida</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/tree/main/plugins/PopcornMatch"><span class="l-en">Code</span><span class="l-it">Codice</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/plugins/PopcornMatch/CHANGELOG.md"><span class="l-en">What’s new</span><span class="l-it">Novità</span></a></div>
+<section class="band" id="together" style="padding-top:0"><div class="wrap">
+  <h2 class="l-en">Better together</h2><h2 class="l-it">Meglio insieme</h2>
+  <p class="l-en" style="color:var(--muted)">Installed together, they pass each other what they know.</p>
+  <p class="l-it" style="color:var(--muted)">Installati insieme, si passano quello che sanno.</p>
+  <div class="flow">
+    <div>
+      <div class="pair"><img src="seriesradar/img/logo.png" alt="Series Radar"><i>→</i><img src="whatsnext/img/logo.png" alt="What’s Next"></div>
+      <b class="l-en">Your series in the email</b><b class="l-it">Le tue serie nell’email</b>
+      <p class="l-en">New episodes and coming seasons of the series each user watches.</p><p class="l-it">Nuovi episodi e stagioni in arrivo delle serie che ogni utente guarda.</p>
     </div>
-    <div class="card">
-      <img src="whatsnext/img/logo.png" alt="">
-      <h3>What’s Next</h3>
-      <p class="l-en">An email (or Telegram, Discord, ntfy) with what to watch next from your own library, chosen from each user’s taste.</p><p class="l-it">Un’email (o Telegram, Discord, ntfy) con cosa guardare dalla tua libreria, scelto in base ai gusti di ogni utente.</p>
-      <div class="links"><a href="whatsnext/"><span class="l-en">Guide</span><span class="l-it">Guida</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/tree/main/plugins/WhatsNext"><span class="l-en">Code</span><span class="l-it">Codice</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/plugins/WhatsNext/CHANGELOG.md"><span class="l-en">What’s new</span><span class="l-it">Novità</span></a></div>
+    <div>
+      <div class="pair"><img src="popcorn-match/img/logo.png" alt="Popcorn Match"><i>→</i><img src="whatsnext/img/logo.png" alt="What’s Next"></div>
+      <b class="l-en">Swipes count as taste</b><b class="l-it">Gli swipe contano come gusti</b>
+      <p class="l-en">A like counts as a title you enjoyed, a no as one you don’t want.</p><p class="l-it">Un like vale come un titolo che ti è piaciuto, un no come uno che non vuoi.</p>
     </div>
-    <div class="card">
-      <img src="seriesradar/img/logo.png" alt="">
-      <h3>Series Radar</h3>
-      <p class="l-en">What you’re missing, what just came out and which seasons are coming, Netflix-style, with a calendar and Sonarr / Jellyseerr requests.</p><p class="l-it">Cosa ti manca, cosa è appena uscito e quali stagioni arrivano, in stile Netflix, con calendario e richieste a Sonarr / Jellyseerr.</p>
-      <div class="links"><a href="seriesradar/"><span class="l-en">Guide</span><span class="l-it">Guida</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/tree/main/plugins/SeriesRadar"><span class="l-en">Code</span><span class="l-it">Codice</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/plugins/SeriesRadar/CHANGELOG.md"><span class="l-en">What’s new</span><span class="l-it">Novità</span></a></div>
-    </div>
-    <div class="card">
-      <img src="healthcheck/img/logo.png" alt="">
-      <h3>Health Check</h3>
-      <p class="l-en">Finds broken, incomplete and badly tagged files, duplicates and missing episodes, and fixes what it can.</p><p class="l-it">Trova i file rotti, incompleti o etichettati male, i duplicati e gli episodi mancanti, e corregge quello che può.</p>
-      <div class="links"><a href="healthcheck/"><span class="l-en">Guide</span><span class="l-it">Guida</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/tree/main/plugins/HealthCheck"><span class="l-en">Code</span><span class="l-it">Codice</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/plugins/HealthCheck/CHANGELOG.md"><span class="l-en">What’s new</span><span class="l-it">Novità</span></a></div>
-    </div>
-    <div class="card">
-      <img src="scribe/img/logo.png" alt="">
-      <h3>Scribe</h3>
-      <p class="l-en">Makes missing subtitles by listening to the audio, writes them like professional ones, finds the names by itself and translates into European languages.</p><p class="l-it">Crea i sottotitoli che mancano ascoltando l’audio, li scrive come quelli professionali, trova da solo i nomi e li traduce nelle lingue europee.</p>
-      <div class="links"><a href="scribe/"><span class="l-en">Guide</span><span class="l-it">Guida</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/tree/main/plugins/Scribe"><span class="l-en">Code</span><span class="l-it">Codice</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/plugins/Scribe/CHANGELOG.md"><span class="l-en">What’s new</span><span class="l-it">Novità</span></a></div>
+    <div>
+      <div class="pair"><img src="seriesradar/img/logo.png" alt="Series Radar"><i>→</i><em>Sonarr / Jellyseerr</em></div>
+      <b class="l-en">One click to ask</b><b class="l-it">Un clic per chiedere</b>
+      <p class="l-en">Requests the episodes you’re missing.</p><p class="l-it">Richiede gli episodi che ti mancano.</p>
     </div>
   </div>
 </div></section>
 
-<section class="band alt" id="together"><div class="wrap">
-  <h2 class="l-en">Better together</h2>
-  <h2 class="l-it">Meglio insieme</h2>
-  <p class="l-en">Each plugin works on its own. Installed together, they share what they know:</p>
-  <p class="l-it">Ogni plugin funziona da solo. Installati insieme, si passano quello che sanno:</p>
-  <div class="flow l-en">
-    <div><b>Series Radar → What’s Next</b><p>“Your series” in the email: new episodes and coming seasons of the series each user watches.</p></div>
-    <div><b>Popcorn Match → What’s Next</b><p>Your swipes count as taste: a like as a title you enjoyed, a no as one you don’t want.</p></div>
-    <div><b>Series Radar → Sonarr / Jellyseerr</b><p>One click requests the episodes you’re missing.</p></div>
+<section class="band faq" id="faq"><div class="wrap">
+  <h2 class="l-en">Questions</h2><h2 class="l-it">Domande</h2>
+  <div class="l-en">
+    <details><summary>“Error while installing the plugin”</summary><p>Jellyfin is using an old copy of the Catalog. Go to Dashboard → Plugins → Repositories, check that the address above is there exactly as written, remove any old address of these plugins, then open the Catalog again and retry.</p></details>
+    <details><summary>Coming from the old addresses?</summary><p>Each plugin used to have its own repository. Your settings and data stay as they are: the plugins are the same. Add the address above, then remove the old ones in Dashboard → Plugins → Repositories, so the Catalog doesn’t show them twice.</p></details>
+    <details><summary>Jellyfin’s icons show as odd characters</summary><p>Update Health Check, Popcorn Match, Series Radar and Scribe to the latest version from the Catalog, restart Jellyfin and reload the page with Ctrl+Shift+R.</p></details>
+    <details><summary>Does anything leave my server?</summary><p>Your files and your audio never do. Series Radar asks TVmaze about your series; Scribe downloads its engine once, looks up character names, and sends text to DeepL or LibreTranslate only if you choose them; What’s Next sends through the mail account or chat you set up. Each guide says exactly what goes out.</p></details>
   </div>
-  <div class="flow l-it">
-    <div><b>Series Radar → What’s Next</b><p>«Le tue serie» nell’email: nuovi episodi e stagioni in arrivo delle serie che ogni utente guarda.</p></div>
-    <div><b>Popcorn Match → What’s Next</b><p>I tuoi swipe contano come gusti: un like come un titolo che ti è piaciuto, un no come uno che non vuoi.</p></div>
-    <div><b>Series Radar → Sonarr / Jellyseerr</b><p>Un clic richiede gli episodi che ti mancano.</p></div>
+  <div class="l-it">
+    <details><summary>«Errore durante l’installazione del plugin»</summary><p>Jellyfin sta usando una copia vecchia del Catalogo. Vai in Pannello di controllo → Plugin → Repository, controlla che l’indirizzo qui sopra ci sia scritto esattamente così, togli eventuali indirizzi vecchi di questi plugin, poi riapri il Catalogo e riprova.</p></details>
+    <details><summary>Arrivi dagli indirizzi di prima?</summary><p>Prima ogni plugin aveva il suo repository. Impostazioni e dati restano come sono: i plugin sono gli stessi. Aggiungi l’indirizzo qui sopra, poi togli i vecchi in Pannello di controllo → Plugin → Repository, così il Catalogo non li mostra due volte.</p></details>
+    <details><summary>Le icone di Jellyfin si vedono come caratteri strani</summary><p>Aggiorna Health Check, Popcorn Match, Series Radar e Scribe all’ultima versione dal Catalogo, riavvia Jellyfin e ricarica la pagina con Ctrl+Shift+R.</p></details>
+    <details><summary>Esce qualcosa dal mio server?</summary><p>I tuoi file e il tuo audio mai. Series Radar chiede a TVmaze delle tue serie; Scribe scarica una volta il suo motore, cerca i nomi dei personaggi e manda testo a DeepL o LibreTranslate solo se li scegli; What’s Next spedisce con l’account di posta o la chat che imposti. Ogni guida dice esattamente cosa esce.</p></details>
   </div>
 </div></section>
 
-<section class="band" id="moved"><div class="wrap">
-  <h2 class="l-en">Coming from the old addresses?</h2>
-  <h2 class="l-it">Arrivi dagli indirizzi di prima?</h2>
-  <p class="l-en">Each plugin used to have its own repository. Your settings and data stay as they are: the plugins are the same. Add the address above, then remove the old ones in <strong>Dashboard → Plugins → Repositories</strong> so the Catalog doesn’t show them twice.</p>
-  <p class="l-it">Prima ogni plugin aveva il suo repository. Le impostazioni e i dati restano come sono: i plugin sono gli stessi. Aggiungi l’indirizzo qui sopra, poi togli i vecchi in <strong>Pannello di controllo → Plugin → Repository</strong>, così il Catalogo non li mostra due volte.</p>
-</div></section>
-
-<footer class="band"><div class="wrap">
-  <span class="l-en">Free software under the <a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/LICENSE">MIT license</a>. Not affiliated with Jellyfin.</span>
-  <span class="l-it">Software libero con licenza <a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/LICENSE">MIT</a>. Non affiliato a Jellyfin.</span>
+<footer class="band" style="padding-block:36px"><div class="wrap">
+  <span class="l-en">Free software (<a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/LICENSE">MIT</a>; What’s Next GPL-3.0). Not affiliated with Jellyfin.</span>
+  <span class="l-it">Software libero (<a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/LICENSE">MIT</a>; What’s Next GPL-3.0). Non affiliato a Jellyfin.</span>
   <span><a href="https://github.com/Devengreys25/jellyfin-reef">GitHub</a> · <a href="https://github.com/Devengreys25/jellyfin-reef/releases"><span class="l-en">Releases</span><span class="l-it">Versioni</span></a></span>
 </div></footer>
 <script>
@@ -235,13 +306,34 @@ footer a{color:#e6efed}
     root.lang = l;
     document.getElementById('b-en').setAttribute('aria-pressed', l === 'en');
     document.getElementById('b-it').setAttribute('aria-pressed', l === 'it');
-    try { localStorage.setItem('dp-lang', l); } catch (e) {}
+    try { localStorage.setItem('reef-lang', l); } catch (e) {}
+    showVersions();
+  };
+  let versions = null;
+  const showVersions = () => {
+    if (!versions) return;
+    document.querySelectorAll('[data-ver]').forEach(el => {
+      const v = versions[el.dataset.ver];
+      if (!v) return;
+      const day = v.when ? new Date(v.when).toLocaleDateString(root.lang === 'it' ? 'it-IT' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+      el.textContent = 'v' + v.version.replace(/\.0$/, '') + (day ? ' · ' + day : '');
+    });
   };
   let saved = null;
-  try { saved = localStorage.getItem('dp-lang'); } catch (e) {}
+  try { saved = localStorage.getItem('reef-lang'); } catch (e) {}
   setLang(saved || ((navigator.language || 'en').toLowerCase().startsWith('it') ? 'it' : 'en'));
   document.getElementById('b-en').addEventListener('click', () => setLang('en'));
   document.getElementById('b-it').addEventListener('click', () => setLang('it'));
+  fetch('https://raw.githubusercontent.com/Devengreys25/jellyfin-reef/main/manifest.json', { cache: 'no-store' })
+    .then(r => r.ok ? r.json() : [])
+    .then(list => {
+      versions = {};
+      for (const p of list) {
+        const v = (p.versions || [])[0];
+        if (v) versions[p.name] = { version: v.version, when: v.timestamp };
+      }
+      showVersions();
+    }).catch(() => {});
   document.querySelectorAll('[data-copy]').forEach(btn => btn.addEventListener('click', async () => {
     const was = btn.innerHTML, code = document.getElementById(btn.dataset.copy);
     try { await navigator.clipboard.writeText(code.textContent); btn.textContent = root.lang === 'it' ? 'Copiato' : 'Copied'; }

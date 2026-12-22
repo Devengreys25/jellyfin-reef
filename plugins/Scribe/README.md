@@ -1,5 +1,7 @@
 # Scribe for Jellyfin
 
+![Scribe](../../docs/scribe/img/social.png)
+
 *[Leggi in italiano](README.it.md)* · **[Guide with screenshots](https://devengreys25.github.io/jellyfin-reef/scribe/)** · part of [Reef](https://github.com/Devengreys25/jellyfin-reef)
 
 Scribe creates the subtitles your films and episodes are missing by **listening to the audio with Whisper**, and writes

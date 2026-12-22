@@ -1,6 +1,6 @@
 # Popcorn Match for Jellyfin
 
-![Popcorn Match](assets/banner-en.png)
+![Popcorn Match](../../docs/popcorn-match/img/social.png)
 
 *[Leggi in italiano](README.it.md)* · **[Documentation with screenshots](https://devengreys25.github.io/jellyfin-reef/popcorn-match/)**
 
