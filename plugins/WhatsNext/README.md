@@ -132,4 +132,4 @@ plugins folder (`install.sh` does it for you).
 
 ## License
 
-[GPL-3.0](LICENSE). What's Next is not affiliated with the Jellyfin project.
+[MIT](LICENSE). What's Next is not affiliated with the Jellyfin project.

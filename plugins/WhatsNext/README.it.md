@@ -128,4 +128,4 @@ dalla cartella dei plugin (`install.sh` lo fa da solo).
 
 ## Licenza
 
-[GPL-3.0](LICENSE). What's Next non è affiliato al progetto Jellyfin.
+[MIT](LICENSE). What's Next non è affiliato al progetto Jellyfin.

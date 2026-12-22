@@ -49,7 +49,5 @@ plugin) e riavvia Jellyfin. Ogni push compila anche tutti i plugin: gli zip sono
 
 Publishing a version is described in [RELEASING.md](RELEASING.md). / *La pubblicazione di una versione è in RELEASING.md.*
 
-By contributing you agree that your work is released under the licence of the plugin you change (MIT; GPL-3.0 for
-What's Next), and to follow the [code of conduct](CODE_OF_CONDUCT.md).
-*Contribuendo accetti che il tuo lavoro sia rilasciato con la licenza del plugin che modifichi (MIT; GPL-3.0 per
-What's Next) e di seguire il [codice di condotta](CODE_OF_CONDUCT.md).*
+By contributing you agree that your work is released under the MIT licence, like the rest of Reef, and to follow the [code of conduct](CODE_OF_CONDUCT.md).
+*Contribuendo accetti che il tuo lavoro sia rilasciato con la licenza MIT, come il resto di Reef e di seguire il [codice di condotta](CODE_OF_CONDUCT.md).*

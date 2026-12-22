@@ -1,6 +1,6 @@
 # Third-party notices
 
-Reef's own code is under the [MIT licence](LICENSE) (What's Next: [GPL-3.0](plugins/WhatsNext/LICENSE)).
+Reef's own code, all five plugins included, is under the [MIT licence](LICENSE).
 It also contains, or downloads when needed, the following work by others.
 
 ## Included in the plugins

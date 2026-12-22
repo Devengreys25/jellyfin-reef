@@ -1,5 +1,10 @@
 # Changelog
 
+## Licence change
+
+From the next version What's Next is under the MIT licence, like the rest of Reef. Versions already published stay under GPL-3.0.
+Dalla prossima versione What's Next ha la licenza MIT, come il resto di Reef. Le versioni già pubblicate restano GPL-3.0.
+
 ## 2.6.1.0
 
 - With **Popcorn Match** installed, the smart picks use your swipes: a like counts as a title you enjoyed, a no as
