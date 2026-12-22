@@ -52,8 +52,8 @@ public static class LanguageCheck
         foreach (var (start, end) in Suspicious(words, written))
         {
             // A long stretch can hold more than one thing (a scene in another language, then dialogue dragged along):
-            // ask about blocks of whole sentences, at most about 12 seconds each.
-            foreach (var (from, to) in Blocks(words.Where(w => w.Start >= start - 0.01 && w.Start <= end + 0.01).ToList(), 12))
+            // ask about blocks of whole sentences, at most about 8 seconds each.
+            foreach (var (from, to) in Blocks(words.Where(w => w.Start >= start - 0.01 && w.Start <= end + 0.01).ToList(), 8))
             {
                 if (asked++ >= MostChecks)
                 {
@@ -123,7 +123,27 @@ public static class LanguageCheck
     public static List<(double Start, double End)> Blocks(IReadOnlyList<Word> words, double seconds)
     {
         var blocks = new List<(double Start, double End)>();
-        foreach (var unit in Sentences(words))
+
+        // A "sentence" longer than a block is usually invented text running over several things: cut it by time.
+        var pieces = new List<List<Word>>();
+        foreach (var sentence in Sentences(words))
+        {
+            var cur = new List<Word>();
+            foreach (var w in sentence)
+            {
+                if (cur.Count > 0 && w.End - cur[0].Start > seconds)
+                {
+                    pieces.Add(cur);
+                    cur = new List<Word>();
+                }
+
+                cur.Add(w);
+            }
+
+            pieces.Add(cur);
+        }
+
+        foreach (var unit in pieces)
         {
             if (blocks.Count > 0 && unit[^1].End - blocks[^1].Start <= seconds && unit[0].Start - blocks[^1].End < 2)
             {
