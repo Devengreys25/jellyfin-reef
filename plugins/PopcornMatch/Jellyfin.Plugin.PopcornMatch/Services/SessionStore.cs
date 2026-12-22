@@ -1135,6 +1135,11 @@ public class SwipeSession
             }
 
             me.Votes[itemId] = new VoteEntry(kind, kind == VoteKind.Super ? message : null);
+            if (!me.IsGuest)
+            {
+                TasteLog.Record(me.UserId, itemId, kind);
+            }
+
             me.History.Remove(itemId);
             me.History.Add(itemId);
             while (me.History.Count > MaxUndo)
@@ -1234,6 +1239,11 @@ public class SwipeSession
             if (me.Votes.Remove(itemId, out var vote) && vote.Kind == VoteKind.Super && RoundOf(itemId) == _round)
             {
                 me.SuperLikesLeft++;
+            }
+
+            if (!me.IsGuest)
+            {
+                TasteLog.Forget(me.UserId, itemId);
             }
 
             return new UndoResultDto { ItemId = itemId, UndoLeft = me.History.Count, SuperLikesLeft = me.SuperLikesLeft };

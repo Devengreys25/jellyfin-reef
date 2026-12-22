@@ -2,7 +2,7 @@
 
 ![What's Next](images/whats-next.png)
 
-*[Read in English](README.md)* · **[Documentazione con immagini](https://devengreys25.github.io/jellyfin-plugin-whatsnext/)**
+*[Read in English](README.md)* · **[Documentazione con immagini](https://devengreys25.github.io/jellyfin-plugins/whatsnext/)**
 
 What's Next manda per email a ogni utente del tuo server Jellyfin una breve lista di **titoli già nella tua libreria
 che non ha ancora visto**, scelti in base a cosa ha guardato di recente.
@@ -35,7 +35,7 @@ Serve **Jellyfin 12.x** e un account email da cui inviare (qualsiasi provider co
 
 1. In Jellyfin vai in **Pannello di controllo → Plugin → Repository** e aggiungi:
    ```
-   https://raw.githubusercontent.com/Devengreys25/jellyfin-plugin-whatsnext/main/manifest.json
+   https://raw.githubusercontent.com/Devengreys25/jellyfin-plugins/main/manifest.json
    ```
 2. Apri il **Catalogo**, cerca **What's Next**, installalo e riavvia Jellyfin.
 
@@ -44,7 +44,7 @@ Da lì gli aggiornamenti compaiono in Jellyfin come quelli di qualsiasi altro pl
 <details>
 <summary>Installazione manuale</summary>
 
-Scarica lo zip dell'ultima [release](https://github.com/Devengreys25/jellyfin-plugin-whatsnext/releases),
+Scarica lo zip dell'ultima [release](https://github.com/Devengreys25/jellyfin-plugins/releases),
 estrailo in una cartella chiamata `What's Next_<versione>` dentro la cartella `plugins` di Jellyfin
 (`/var/lib/jellyfin/plugins` su Debian/Ubuntu, `config/plugins` con Docker) e riavvia Jellyfin.
 
@@ -56,8 +56,8 @@ estrailo in una cartella chiamata `What's Next_<versione>` dentro la cartella `p
 Con [.NET 10 SDK](https://dotnet.microsoft.com/download) (oppure Docker) sul server Jellyfin:
 
 ```bash
-git clone https://github.com/Devengreys25/jellyfin-plugin-whatsnext.git
-cd jellyfin-plugin-whatsnext
+git clone https://github.com/Devengreys25/jellyfin-plugins.git
+cd jellyfin-plugins/plugins/WhatsNext
 bash install.sh                   # oppure: bash install.sh /percorso/di/jellyfin/config/plugins
 ```
 

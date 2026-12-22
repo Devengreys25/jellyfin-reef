@@ -1,0 +1,66 @@
+name: Release
+
+# Create a release on GitHub with a tag such as seriesradar-v1.0.7 or whatsnext-v2.6.1.0:
+# this builds that plugin, attaches the zip to the release and adds the version to manifest.json,
+# the one address to add in Jellyfin's plugin repositories.
+on:
+  push:
+    tags: [ '*-v*' ]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: catalog
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Plugin and version from the tag
+        run: |
+          read SLUG VERSION < <(python3 scripts/release.py tag "$GITHUB_REF_NAME")
+          P=$(python3 -c "import json; p=[x for x in json.load(open('plugins.json')) if x['slug']=='$SLUG'][0]; print(p['dir'] + '/' + p['project'] + '|' + p['zip'] + '|' + p['name'])")
+          echo "SLUG=$SLUG" >> "$GITHUB_ENV"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "PROJECT=${P%%|*}" >> "$GITHUB_ENV"
+          REST=${P#*|}
+          echo "ZIP=${REST%%|*}_$VERSION.zip" >> "$GITHUB_ENV"
+          echo "NAME=${REST#*|}" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: >
+          dotnet publish "$PROJECT" -c Release -o out
+          -p:Version=$VERSION -p:AssemblyVersion=$VERSION -p:FileVersion=$VERSION
+
+      - name: Package
+        run: |
+          python3 scripts/release.py package "$SLUG" "$VERSION" out "$ZIP"
+          test -s "$ZIP"
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ env.ZIP }}
+          fail_on_unmatched_files: true
+
+      - name: Update the plugin catalog (manifest.json)
+        run: |
+          git fetch origin main
+          git checkout main
+          git pull --ff-only origin main
+          python3 scripts/release.py manifest "$SLUG" "$VERSION" "$ZIP" "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add manifest.json
+          git commit -m "Catalog: $NAME $VERSION" || echo "Nothing to commit"
+          git push origin main

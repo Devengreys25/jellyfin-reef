@@ -48,6 +48,7 @@ public sealed class Texts
         ReasonGenres2 = "{0} and {1}, genres you watch a lot",
         ReasonPeers = "Watched by people on this server with taste like yours",
         ReasonNew = "Just added to your library",
+        ReasonSwiped = "You liked it in Popcorn Match",
         TaskName = "Send What's Next emails",
         TaskDescription = "Emails each recipient the titles to watch next. Runs by itself on the schedule set in the plugin settings, also catching up after the server was off; run it here to send right away.",
         ErrNoSmtp = "SMTP server not configured",
@@ -148,6 +149,7 @@ public sealed class Texts
         ReasonGenres2 = "{0} e {1}, generi che guardi spesso",
         ReasonPeers = "Visto da chi su questo server ha gusti simili ai tuoi",
         ReasonNew = "Appena arrivato nella tua libreria",
+        ReasonSwiped = "Ti era piaciuto in Popcorn Match",
         TaskName = "Invia le email di What's Next",
         TaskDescription = "Manda a ogni destinatario i titoli da vedere. Parte da sola secondo le impostazioni del plugin, recuperando anche gli invii persi a server spento; avviala da qui per inviare subito.",
         ErrNoSmtp = "Server SMTP non configurato",
@@ -313,6 +315,9 @@ public sealed class Texts
 
     /// <summary>Gets the reason for a title just added to the library.</summary>
     public required string ReasonNew { get; init; }
+
+    /// <summary>Gets the reason for a title liked in Popcorn Match and not watched yet.</summary>
+    public required string ReasonSwiped { get; init; }
 
     public required string ReasonTopRated { get; init; }
 

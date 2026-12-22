@@ -34,6 +34,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets a value indicating whether solo mode is offered.</summary>
     public bool EnableSoloMode { get; set; } = true;
 
+    /// <summary>Gets or sets a value indicating whether each user's swipes are remembered as taste for other plugins (What's Next). Guests never are.</summary>
+    public bool RememberTaste { get; set; } = true;
+
     /// <summary>Gets or sets a value indicating whether the super like is offered.</summary>
     public bool EnableSuperLike { get; set; } = true;
 

@@ -180,7 +180,7 @@ public partial class NewsletterService
         List<Pick> picks;
         if (cfg.Engine == RecommendationEngine.Smart)
         {
-            picks = await SmartRecommendAsync(user, Math.Max(1, cfg.Recommendations), exclude, libs, cfg.SkipKnownSagas, t, ct).ConfigureAwait(false);
+            picks = await SmartRecommendAsync(user, Math.Max(1, cfg.Recommendations), exclude, libs, cfg.SkipKnownSagas, cfg.UsePopcornMatch, t, ct).ConfigureAwait(false);
         }
         else
         {

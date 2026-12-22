@@ -1,0 +1,51 @@
+name: CI
+
+# Every push: checks the catalog and the settings pages, then builds each plugin.
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Catalog (manifest.json and plugins.json)
+        run: python3 scripts/release.py check
+      - name: Settings pages (the script must sit inside the page block)
+        run: |
+          python3 scripts/check_page.py $(python3 -c "import json; print(' '.join(p['dir'] + '/' + x for p in json.load(open('plugins.json')) for x in p['pages']))")
+
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        plugin: [ healthcheck, seriesradar, whatsnext, popcorn-match ]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build
+        run: |
+          P=$(python3 -c "import json; p=[x for x in json.load(open('plugins.json')) if x['slug']=='${{ matrix.plugin }}'][0]; print(p['dir'] + '/' + p['project'])")
+          dotnet publish "$P" -c Release -o out
+          python3 scripts/release.py package ${{ matrix.plugin }} 0.0.0.0 out ${{ matrix.plugin }}-dev.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.plugin }}-dev
+          path: ${{ matrix.plugin }}-dev.zip
+      - name: Sample emails (What's Next)
+        if: matrix.plugin == 'whatsnext'
+        run: dotnet run --project plugins/WhatsNext/tools/EmailPreview -c Release -- email-samples
+      - uses: actions/upload-artifact@v4
+        if: matrix.plugin == 'whatsnext'
+        with:
+          name: email-samples
+          path: email-samples

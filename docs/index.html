@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Devengreys25 Plugins for Jellyfin</title>
+<meta name="description" content="Four Jellyfin 12 plugins from one address: Popcorn Match, What’s Next, Series Radar and Health Check.">
+<link rel="icon" href="seriesradar/img/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Figtree:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--night:#0b1418;--night2:#11201f;--paper:light-dark(#f8faf8,#0a1113);--card:light-dark(#ffffff,#121c1e);--ink:light-dark(#152022,#e9f1ef);--muted:light-dark(#53625f,#9fb2ae);--line:light-dark(#dfe7e4,#22302f);--accent:#7b5bd6;--accent2:light-dark(#5b3fb4,#b9a6ff);--hot:#F2B84B;--err:#e5484d;--warn:#f0a63a;--info:#5ea7ff;--code:light-dark(#eef3f1,#18252a)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.08;margin:0 0 .5em}
+h2{font-size:clamp(32px,4.4vw,48px)}h3{font-size:24px;margin-top:1.4em}
+p{margin:0 0 1em;max-width:70ch}
+a{color:var(--accent2)}
+img{max-width:100%;display:block}
+code{font:15px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code);padding:.1em .35em;border-radius:5px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--code);padding:14px 16px;border-radius:10px}
+pre code{background:none;padding:0}
+.band{padding-block:clamp(40px,6vw,88px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+html[lang=it] .l-en,html[lang=en] .l-it{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+table{border-collapse:collapse;width:100%;margin:18px 0}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.scroll{overflow-x:auto}
+.sev{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
+.sev.e{background:#e5484d22;color:var(--err)}.sev.w{background:#f0a63a26;color:light-dark(#a8650b,var(--warn))}.sev.i{background:#5ea7ff22;color:light-dark(#1f66c2,var(--info))}
+@media(max-width:640px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0!important;padding:3px 0!important}}
+
+header.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--night) 92%,transparent);backdrop-filter:blur(8px);color:#fff;border-bottom:1px solid #ffffff1a}
+header.top .wrap{display:flex;align-items:center;gap:16px;padding:10px max(5vw,16px);max-width:none}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:700;white-space:nowrap}
+.brand img{width:34px;height:34px;border-radius:8px}
+nav.navs{display:flex;gap:4px;flex:1;overflow-x:auto;scrollbar-width:none}
+nav.navs a{flex:none;color:#d2dedb;text-decoration:none;padding:10px 10px;border-radius:8px;font-size:15px;white-space:nowrap}
+nav.navs a:hover{background:#ffffff14;color:#fff}
+.lang{display:flex;border:1px solid #ffffff33;border-radius:999px;overflow:hidden;flex:none}
+.lang button{background:none;border:0;color:#d2dedb;padding:8px 12px;min-height:40px;font-weight:600}
+.lang button[aria-pressed=true]{background:#fff;color:var(--night)}
+@media(max-width:760px){header.top .wrap{flex-wrap:wrap;row-gap:2px;padding-bottom:4px}.brand{flex:1}nav.navs{order:3;flex:0 0 100%;margin-inline:-10px}}
+
+.hero{background:radial-gradient(1200px 600px at 85% -10%,#7b5bd640,transparent),var(--night);color:#eef4f2}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(24px,5vw,64px);align-items:center}
+.hero h1{font-size:clamp(44px,7vw,82px);letter-spacing:-.01em;margin-bottom:.25em}
+.hero .lead{font-size:clamp(18px,2vw,22px);color:#cfdcd8;max-width:38ch}
+.hero .lead strong{color:#fff}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0 22px}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:12px;font-weight:700;text-decoration:none;border:0}
+.btn.main{background:var(--hot);color:#1a1206}
+.btn.ghost{background:#ffffff14;color:#fff;border:1px solid #ffffff2e}
+.facts{display:flex;flex-wrap:wrap;gap:8px 18px;padding:0;margin:0;list-style:none;color:#b2c4bf;font-size:15px}
+.facts li::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:2px}
+.shot{border-radius:14px;overflow:hidden;box-shadow:0 30px 60px #0008,0 0 0 1px #ffffff1c;background:#101010}
+.shot .bar{height:28px;background:#1c1c1c;display:flex;gap:7px;align-items:center;padding-left:12px}
+.shot .bar i{width:10px;height:10px;border-radius:50%;background:#3a3a3a}
+.hero .stack2{position:relative}
+.hero .phone{position:absolute;right:-12px;bottom:-40px;width:34%;border-radius:26px;padding:6px;background:#05080a;box-shadow:0 20px 50px #000a,inset 0 0 0 2px #2c3a3c}
+.hero .phone img{border-radius:21px}
+@media(max-width:900px){.hero .wrap{grid-template-columns:1fr}.hero .phone{display:none}}
+
+figure{margin:0}
+figcaption{color:var(--muted);font-size:15px;margin-top:10px;max-width:70ch}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px;margin-top:28px;align-items:start}
+.frame{border-radius:12px;overflow:hidden;border:1px solid var(--line);box-shadow:0 14px 30px #0002;background:#101010}
+.frame.tall{max-height:620px;overflow-y:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:2px;background:var(--line);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-top:28px}
+.grid div{background:var(--card);padding:22px 22px 18px}
+.grid b{display:block;font-size:18px;margin-bottom:4px}
+.grid p{color:var(--muted);margin:0;font-size:16px}
+.alt{background:var(--card)}
+.install{background:var(--night2);color:#eef4f2}
+.install p,.install li span{color:#cfdcd8}
+.steps{list-style:none;padding:0;margin:28px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px;counter-reset:s}
+.steps li{counter-increment:s;background:#ffffff0d;border:1px solid #ffffff1f;border-radius:18px;padding:24px}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--hot);color:#1a1206;font-weight:700;margin-bottom:12px}
+.steps b{color:#fff;font-size:19px;display:block;margin-bottom:6px}
+.copy{display:flex;gap:8px;align-items:stretch;margin:12px 0 4px;background:#060c0e;border-radius:10px;padding:6px 6px 6px 12px}
+.copy code{background:none;color:#e6efed;font-size:14px;padding:8px 0;flex:1}
+.copy button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:0 14px;min-height:44px;font-weight:600;flex:none}
+.install details{margin-top:22px;background:#ffffff0a;border-radius:14px;padding:14px 18px}
+.install summary{cursor:pointer;font-weight:600;color:#fff}
+.install code,.install pre{background:#060c0e;color:#e6efed}
+.note{border-left:4px solid var(--hot);background:color-mix(in srgb,var(--hot) 12%,transparent);padding:14px 18px;border-radius:8px;margin:20px 0;max-width:80ch}
+.faq details{border-bottom:1px solid var(--line);padding:14px 0}
+.faq summary{cursor:pointer;font-weight:700;font-size:18px}
+.faq details p,.faq details pre{margin-top:10px}
+footer{background:var(--night);color:#b2c4bf;font-size:15px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between;align-items:center}
+footer a{color:#e6efed}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:20px;margin-top:28px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:10px}
+.card img{width:56px;height:56px;border-radius:12px}
+.card h3{margin:0;font-size:26px}
+.card p{color:var(--muted);margin:0;font-size:16px;flex:1}
+.card .links{display:flex;flex-wrap:wrap;gap:8px 16px;font-weight:600}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px;margin-top:24px}
+.flow div{border-left:4px solid var(--accent);padding:6px 0 6px 16px}
+.flow b{display:block;font-size:18px}
+.flow p{color:var(--muted);margin:4px 0 0;font-size:16px}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="#top">Devengreys25 Plugins</a>
+  <nav class="navs" aria-label="Sections">
+    <a href="#install"><span class="l-en">Install</span><span class="l-it">Installa</span></a>
+    <a href="#plugins">Plugin</a>
+    <a href="#together"><span class="l-en">Together</span><span class="l-it">Insieme</span></a>
+    <a href="#moved"><span class="l-en">Moving over</span><span class="l-it">Passare qui</span></a>
+  </nav>
+  <div class="lang" role="group" aria-label="Language">
+    <button id="b-en" type="button" aria-pressed="true">EN</button><button id="b-it" type="button" aria-pressed="false">IT</button>
+  </div>
+</div></header>
+
+<section class="hero band" id="top"><div class="wrap" style="grid-template-columns:1fr">
+  <div>
+    <h1 class="l-en">Plugins for Jellyfin</h1><h1 class="l-it">Plugin per Jellyfin</h1>
+    <p class="lead l-en">Four plugins for Jellyfin 12, from <strong>one address</strong>: add it once and you find them all in the Catalog, with their updates.</p>
+  <p class="lead l-it">Quattro plugin per Jellyfin 12, da <strong>un solo indirizzo</strong>: lo aggiungi una volta e li trovi tutti nel Catalogo, con i loro aggiornamenti.</p>
+    <div class="cta">
+      <a class="btn main" href="#install"><span class="l-en">Install</span><span class="l-it">Installa</span></a>
+      <a class="btn ghost" href="https://github.com/Devengreys25/jellyfin-plugins">GitHub</a>
+    </div>
+    <ul class="facts">
+      <li>Jellyfin 12.x</li>
+      <li class="l-en">Free, MIT</li><li class="l-it">Gratis, MIT</li>
+      <li class="l-en">English and Italian</li><li class="l-it">Inglese e italiano</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="band install" id="install"><div class="wrap">
+  <h2 class="l-en">One address for all of them</h2>
+  <h2 class="l-it">Un solo indirizzo per tutti</h2>
+  <ol class="steps">
+    <li>
+      <b class="l-en">Add the repository</b><b class="l-it">Aggiungi il repository</b>
+      <span class="l-en">Dashboard → Plugins → Repositories → <strong>+</strong>, name it as you like:</span>
+      <span class="l-it">Pannello di controllo → Plugin → Repository → <strong>+</strong>, con il nome che vuoi:</span>
+      <div class="copy"><code id="repo">https://raw.githubusercontent.com/Devengreys25/jellyfin-plugins/main/manifest.json</code><button type="button" data-copy="repo"><span class="l-en">Copy</span><span class="l-it">Copia</span></button></div>
+    </li>
+    <li>
+      <b class="l-en">Pick the plugins</b><b class="l-it">Scegli i plugin</b>
+      <span class="l-en">Open the <strong>Catalog</strong>: install the ones you want, then restart Jellyfin.</span>
+      <span class="l-it">Apri il <strong>Catalogo</strong>: installa quelli che vuoi, poi riavvia Jellyfin.</span>
+    </li>
+    <li>
+      <b class="l-en">Updates</b><b class="l-it">Aggiornamenti</b>
+      <span class="l-en">New versions show up in Jellyfin like those of any other plugin.</span>
+      <span class="l-it">Le nuove versioni compaiono in Jellyfin come quelle di qualsiasi altro plugin.</span>
+    </li>
+  </ol>
+</div></section>
+
+<section class="band" id="plugins"><div class="wrap">
+  <h2 class="l-en">The plugins</h2>
+  <h2 class="l-it">I plugin</h2>
+  <div class="cards">
+    <div class="card">
+      <img src="popcorn-match/img/logo.png" alt="">
+      <h3>Popcorn Match</h3>
+      <p class="l-en">Pick what to watch by swiping, together or alone: matches, super likes, join by QR, play on the TV.</p><p class="l-it">Scegliete cosa guardare a colpi di swipe, insieme o da soli: match, super mi piace, ingresso con QR, avvio sulla TV.</p>
+      <div class="links"><a href="popcorn-match/"><span class="l-en">Guide</span><span class="l-it">Guida</span></a><a href="https://github.com/Devengreys25/jellyfin-plugins/tree/main/plugins/PopcornMatch"><span class="l-en">Code</span><span class="l-it">Codice</span></a><a href="https://github.com/Devengreys25/jellyfin-plugins/blob/main/plugins/PopcornMatch/CHANGELOG.md"><span class="l-en">What’s new</span><span class="l-it">Novità</span></a></div>
+    </div>
+    <div class="card">
+      <img src="whatsnext/img/logo.png" alt="">
+      <h3>What’s Next</h3>
+      <p class="l-en">An email (or Telegram, Discord, ntfy) with what to watch next from your own library, chosen from each user’s taste.</p><p class="l-it">Un’email (o Telegram, Discord, ntfy) con cosa guardare dalla tua libreria, scelto in base ai gusti di ogni utente.</p>
+      <div class="links"><a href="whatsnext/"><span class="l-en">Guide</span><span class="l-it">Guida</span></a><a href="https://github.com/Devengreys25/jellyfin-plugins/tree/main/plugins/WhatsNext"><span class="l-en">Code</span><span class="l-it">Codice</span></a><a href="https://github.com/Devengreys25/jellyfin-plugins/blob/main/plugins/WhatsNext/CHANGELOG.md"><span class="l-en">What’s new</span><span class="l-it">Novità</span></a></div>
+    </div>
+    <div class="card">
+      <img src="seriesradar/img/logo.png" alt="">
+      <h3>Series Radar</h3>
+      <p class="l-en">What you’re missing, what just came out and which seasons are coming, Netflix-style, with a calendar and Sonarr / Jellyseerr requests.</p><p class="l-it">Cosa ti manca, cosa è appena uscito e quali stagioni arrivano, in stile Netflix, con calendario e richieste a Sonarr / Jellyseerr.</p>
+      <div class="links"><a href="seriesradar/"><span class="l-en">Guide</span><span class="l-it">Guida</span></a><a href="https://github.com/Devengreys25/jellyfin-plugins/tree/main/plugins/SeriesRadar"><span class="l-en">Code</span><span class="l-it">Codice</span></a><a href="https://github.com/Devengreys25/jellyfin-plugins/blob/main/plugins/SeriesRadar/CHANGELOG.md"><span class="l-en">What’s new</span><span class="l-it">Novità</span></a></div>
+    </div>
+    <div class="card">
+      <img src="healthcheck/img/logo.png" alt="">
+      <h3>Health Check</h3>
+      <p class="l-en">Finds broken, incomplete and badly tagged files, duplicates and missing episodes, and fixes what it can.</p><p class="l-it">Trova i file rotti, incompleti o etichettati male, i duplicati e gli episodi mancanti, e corregge quello che può.</p>
+      <div class="links"><a href="healthcheck/"><span class="l-en">Guide</span><span class="l-it">Guida</span></a><a href="https://github.com/Devengreys25/jellyfin-plugins/tree/main/plugins/HealthCheck"><span class="l-en">Code</span><span class="l-it">Codice</span></a><a href="https://github.com/Devengreys25/jellyfin-plugins/blob/main/plugins/HealthCheck/CHANGELOG.md"><span class="l-en">What’s new</span><span class="l-it">Novità</span></a></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band alt" id="together"><div class="wrap">
+  <h2 class="l-en">Better together</h2>
+  <h2 class="l-it">Meglio insieme</h2>
+  <p class="l-en">Each plugin works on its own. Installed together, they share what they know:</p>
+  <p class="l-it">Ogni plugin funziona da solo. Installati insieme, si passano quello che sanno:</p>
+  <div class="flow l-en">
+    <div><b>Series Radar → What’s Next</b><p>“Your series” in the email: new episodes and coming seasons of the series each user watches.</p></div>
+    <div><b>Popcorn Match → What’s Next</b><p>Your swipes count as taste: a like as a title you enjoyed, a no as one you don’t want.</p></div>
+    <div><b>Series Radar → Sonarr / Jellyseerr</b><p>One click requests the episodes you’re missing.</p></div>
+  </div>
+  <div class="flow l-it">
+    <div><b>Series Radar → What’s Next</b><p>«Le tue serie» nell’email: nuovi episodi e stagioni in arrivo delle serie che ogni utente guarda.</p></div>
+    <div><b>Popcorn Match → What’s Next</b><p>I tuoi swipe contano come gusti: un like come un titolo che ti è piaciuto, un no come uno che non vuoi.</p></div>
+    <div><b>Series Radar → Sonarr / Jellyseerr</b><p>Un clic richiede gli episodi che ti mancano.</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="moved"><div class="wrap">
+  <h2 class="l-en">Coming from the old addresses?</h2>
+  <h2 class="l-it">Arrivi dagli indirizzi di prima?</h2>
+  <p class="l-en">Each plugin used to have its own repository. Your settings and data stay as they are: the plugins are the same. Add the address above, then remove the old ones in <strong>Dashboard → Plugins → Repositories</strong> so the Catalog doesn’t show them twice.</p>
+  <p class="l-it">Prima ogni plugin aveva il suo repository. Le impostazioni e i dati restano come sono: i plugin sono gli stessi. Aggiungi l’indirizzo qui sopra, poi togli i vecchi in <strong>Pannello di controllo → Plugin → Repository</strong>, così il Catalogo non li mostra due volte.</p>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  <span class="l-en">Free software under the <a href="https://github.com/Devengreys25/jellyfin-plugins/blob/main/LICENSE">MIT license</a>. Not affiliated with Jellyfin.</span>
+  <span class="l-it">Software libero con licenza <a href="https://github.com/Devengreys25/jellyfin-plugins/blob/main/LICENSE">MIT</a>. Non affiliato a Jellyfin.</span>
+  <span><a href="https://github.com/Devengreys25/jellyfin-plugins">GitHub</a> · <a href="https://github.com/Devengreys25/jellyfin-plugins/releases"><span class="l-en">Releases</span><span class="l-it">Versioni</span></a></span>
+</div></footer>
+<script>
+{
+  const root = document.documentElement;
+  const setLang = l => {
+    root.lang = l;
+    document.getElementById('b-en').setAttribute('aria-pressed', l === 'en');
+    document.getElementById('b-it').setAttribute('aria-pressed', l === 'it');
+    try { localStorage.setItem('dp-lang', l); } catch (e) {}
+  };
+  let saved = null;
+  try { saved = localStorage.getItem('dp-lang'); } catch (e) {}
+  setLang(saved || ((navigator.language || 'en').toLowerCase().startsWith('it') ? 'it' : 'en'));
+  document.getElementById('b-en').addEventListener('click', () => setLang('en'));
+  document.getElementById('b-it').addEventListener('click', () => setLang('it'));
+  document.querySelectorAll('[data-copy]').forEach(btn => btn.addEventListener('click', async () => {
+    const was = btn.innerHTML, code = document.getElementById(btn.dataset.copy);
+    try { await navigator.clipboard.writeText(code.textContent); btn.textContent = root.lang === 'it' ? 'Copiato' : 'Copied'; }
+    catch (e) { const r = document.createRange(); r.selectNodeContents(code); const s = getSelection(); s.removeAllRanges(); s.addRange(r); btn.textContent = root.lang === 'it' ? 'Selezionato' : 'Selected'; }
+    setTimeout(() => { btn.innerHTML = was; }, 1800);
+  }));
+}
+</script>
+</body>
+</html>

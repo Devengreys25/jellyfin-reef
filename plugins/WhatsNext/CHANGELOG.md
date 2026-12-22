@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.6.1.0
+
+- With **Popcorn Match** installed, the smart picks use your swipes: a like counts as a title you enjoyed, a no as
+  one you don't want, and a title you liked but haven't watched yet can come back as a pick ("You liked it in Popcorn
+  Match"). It can be turned off in *Content*.
+- What's Next now lives in the [jellyfin-plugins](https://github.com/Devengreys25/jellyfin-plugins) repository,
+  with the other plugins: one address in Jellyfin for all of them.
+
 ## 2.6.0.0
 
 - **Your series**, a new section from the **Series Radar** plugin (when it is installed): new episodes of the series

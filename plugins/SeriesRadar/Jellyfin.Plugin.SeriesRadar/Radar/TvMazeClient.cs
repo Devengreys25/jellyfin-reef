@@ -271,7 +271,7 @@ public class TvMazeClient
                 var client = _http.CreateClient("SeriesRadar");
                 client.Timeout = TimeSpan.FromSeconds(30);
                 using var request = new HttpRequestMessage(HttpMethod.Get, Base + path);
-                request.Headers.UserAgent.ParseAdd("Jellyfin-SeriesRadar/1.0 (+https://github.com/Devengreys25/jellyfin-plugin-seriesradar)");
+                request.Headers.UserAgent.ParseAdd("Jellyfin-SeriesRadar/1.0 (+https://github.com/Devengreys25/jellyfin-plugins/tree/main/plugins/SeriesRadar)");
                 using var response = await client.SendAsync(request, cancellationToken).ConfigureAwait(false);
                 if (response.StatusCode == HttpStatusCode.NotFound)
                 {

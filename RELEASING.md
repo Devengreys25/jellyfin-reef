@@ -1,0 +1,24 @@
+# Releasing a version / Pubblicare una versione
+
+1. Add a section for the new version at the top of the plugin's `CHANGELOG.md` (`## 1.0.7`).
+   *Aggiungi in cima al `CHANGELOG.md` del plugin la sezione della nuova versione.*
+2. On GitHub: **Releases → Draft a new release**, create a tag made of the plugin id and the version:
+   *Su GitHub: **Releases → Draft a new release**, crea un tag fatto da id del plugin e versione:*
+
+   | Plugin | Tag |
+   |---|---|
+   | Health Check | `healthcheck-v1.0.12` |
+   | Series Radar | `seriesradar-v1.0.7` |
+   | What's Next | `whatsnext-v2.6.1.0` |
+   | Popcorn Match | `popcorn-match-v1.0.15` |
+
+   Then press **Publish release**. / *Poi premi **Publish release**.*
+3. The **Release** workflow builds that plugin, attaches the zip to the release and adds the version to
+   `manifest.json` ("Catalog: … " commit on `main`). Jellyfin servers see it at their next check.
+   *Il workflow **Release** compila quel plugin, allega lo zip e aggiunge la versione a `manifest.json`.*
+
+Versions must grow: Jellyfin compares four numbers (`1.0.7` becomes `1.0.7.0`).
+*Le versioni devono crescere: Jellyfin confronta quattro numeri.*
+
+Every push runs **CI**: catalog check, settings-page check and a build of each plugin (zips under
+*Actions → the run → Artifacts*, to try a change before releasing it).

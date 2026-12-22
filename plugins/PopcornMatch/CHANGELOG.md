@@ -2,6 +2,13 @@
 
 Tutte le modifiche rilevanti / All notable changes.
 
+## 1.0.15
+
+- I mi piace e i no di ogni utente restano anche dopo la sessione, e What's Next li usa per i suoi consigli. Gli ospiti non vengono ricordati. Si può spegnere nelle impostazioni.
+  Each user's likes and nos are kept after the session, and What's Next uses them for its picks. Guests are never remembered. It can be turned off in the settings.
+- Popcorn Match ora sta nel repository [jellyfin-plugins](https://github.com/Devengreys25/jellyfin-plugins), con gli altri plugin: un solo indirizzo in Jellyfin per tutti.
+  Popcorn Match now lives in the [jellyfin-plugins](https://github.com/Devengreys25/jellyfin-plugins) repository, with the other plugins: one address in Jellyfin for all of them.
+
 ## 1.0.14
 
 - Con più di 16 match, «Sfida a coppie» lascia decidere la ruota della fortuna, che ora accetta fino a 40 titoli (oltre 16 spicchi senza scritte).

@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Series Radar for Jellyfin</title>
+<meta name="description" content="Series Radar for Jellyfin 12: which series you’re missing episodes of, what just came out and which seasons are coming, with a Netflix-style Coming soon page, a calendar and requests to Sonarr or Jellyseerr.">
+<meta property="og:title" content="Series Radar for Jellyfin">
+<meta property="og:description" content="What’s missing, what just came out and what’s coming for the series in your Jellyfin.">
+<meta property="og:image" content="https://devengreys25.github.io/jellyfin-plugins/seriesradar/img/banner.jpg">
+<link rel="icon" href="img/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Figtree:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--night:#0b1418;--night2:#11201f;--paper:light-dark(#f8faf8,#0a1113);--card:light-dark(#ffffff,#121c1e);--ink:light-dark(#152022,#e9f1ef);--muted:light-dark(#53625f,#9fb2ae);--line:light-dark(#dfe7e4,#22302f);--accent:#E5484D;--accent2:light-dark(#b42a30,#ff8a8e);--hot:#F2B84B;--err:#e5484d;--warn:#f0a63a;--info:#5ea7ff;--code:light-dark(#eef3f1,#18252a)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.08;margin:0 0 .5em}
+h2{font-size:clamp(32px,4.4vw,48px)}h3{font-size:24px;margin-top:1.4em}
+p{margin:0 0 1em;max-width:70ch}
+a{color:var(--accent2)}
+img{max-width:100%;display:block}
+code{font:15px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code);padding:.1em .35em;border-radius:5px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--code);padding:14px 16px;border-radius:10px}
+pre code{background:none;padding:0}
+.band{padding-block:clamp(40px,6vw,88px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+html[lang=it] .l-en,html[lang=en] .l-it{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+table{border-collapse:collapse;width:100%;margin:18px 0}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.scroll{overflow-x:auto}
+.sev{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
+.sev.e{background:#e5484d22;color:var(--err)}.sev.w{background:#f0a63a26;color:light-dark(#a8650b,var(--warn))}.sev.i{background:#5ea7ff22;color:light-dark(#1f66c2,var(--info))}
+@media(max-width:640px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0!important;padding:3px 0!important}}
+
+header.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--night) 92%,transparent);backdrop-filter:blur(8px);color:#fff;border-bottom:1px solid #ffffff1a}
+header.top .wrap{display:flex;align-items:center;gap:16px;padding:10px max(5vw,16px);max-width:none}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:700;white-space:nowrap}
+.brand img{width:34px;height:34px;border-radius:8px}
+nav.navs{display:flex;gap:4px;flex:1;overflow-x:auto;scrollbar-width:none}
+nav.navs a{flex:none;color:#d2dedb;text-decoration:none;padding:10px 10px;border-radius:8px;font-size:15px;white-space:nowrap}
+nav.navs a:hover{background:#ffffff14;color:#fff}
+.lang{display:flex;border:1px solid #ffffff33;border-radius:999px;overflow:hidden;flex:none}
+.lang button{background:none;border:0;color:#d2dedb;padding:8px 12px;min-height:40px;font-weight:600}
+.lang button[aria-pressed=true]{background:#fff;color:var(--night)}
+@media(max-width:760px){header.top .wrap{flex-wrap:wrap;row-gap:2px;padding-bottom:4px}.brand{flex:1}nav.navs{order:3;flex:0 0 100%;margin-inline:-10px}}
+
+.hero{background:radial-gradient(1200px 600px at 85% -10%,#e5484d38,transparent),var(--night);color:#eef4f2}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(24px,5vw,64px);align-items:center}
+.hero h1{font-size:clamp(44px,7vw,82px);letter-spacing:-.01em;margin-bottom:.25em}
+.hero .lead{font-size:clamp(18px,2vw,22px);color:#cfdcd8;max-width:38ch}
+.hero .lead strong{color:#fff}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0 22px}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:12px;font-weight:700;text-decoration:none;border:0}
+.btn.main{background:var(--hot);color:#1a1206}
+.btn.ghost{background:#ffffff14;color:#fff;border:1px solid #ffffff2e}
+.facts{display:flex;flex-wrap:wrap;gap:8px 18px;padding:0;margin:0;list-style:none;color:#b2c4bf;font-size:15px}
+.facts li::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:2px}
+.shot{border-radius:14px;overflow:hidden;box-shadow:0 30px 60px #0008,0 0 0 1px #ffffff1c;background:#101010}
+.shot .bar{height:28px;background:#1c1c1c;display:flex;gap:7px;align-items:center;padding-left:12px}
+.shot .bar i{width:10px;height:10px;border-radius:50%;background:#3a3a3a}
+.hero .stack2{position:relative}
+.hero .phone{position:absolute;right:-12px;bottom:-40px;width:34%;border-radius:26px;padding:6px;background:#05080a;box-shadow:0 20px 50px #000a,inset 0 0 0 2px #2c3a3c}
+.hero .phone img{border-radius:21px}
+@media(max-width:900px){.hero .wrap{grid-template-columns:1fr}.hero .phone{display:none}}
+
+figure{margin:0}
+figcaption{color:var(--muted);font-size:15px;margin-top:10px;max-width:70ch}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px;margin-top:28px;align-items:start}
+.frame{border-radius:12px;overflow:hidden;border:1px solid var(--line);box-shadow:0 14px 30px #0002;background:#101010}
+.frame.tall{max-height:620px;overflow-y:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:2px;background:var(--line);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-top:28px}
+.grid div{background:var(--card);padding:22px 22px 18px}
+.grid b{display:block;font-size:18px;margin-bottom:4px}
+.grid p{color:var(--muted);margin:0;font-size:16px}
+.alt{background:var(--card)}
+.install{background:var(--night2);color:#eef4f2}
+.install p,.install li span{color:#cfdcd8}
+.steps{list-style:none;padding:0;margin:28px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px;counter-reset:s}
+.steps li{counter-increment:s;background:#ffffff0d;border:1px solid #ffffff1f;border-radius:18px;padding:24px}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--hot);color:#1a1206;font-weight:700;margin-bottom:12px}
+.steps b{color:#fff;font-size:19px;display:block;margin-bottom:6px}
+.copy{display:flex;gap:8px;align-items:stretch;margin:12px 0 4px;background:#060c0e;border-radius:10px;padding:6px 6px 6px 12px}
+.copy code{background:none;color:#e6efed;font-size:14px;padding:8px 0;flex:1}
+.copy button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:0 14px;min-height:44px;font-weight:600;flex:none}
+.install details{margin-top:22px;background:#ffffff0a;border-radius:14px;padding:14px 18px}
+.install summary{cursor:pointer;font-weight:600;color:#fff}
+.install code,.install pre{background:#060c0e;color:#e6efed}
+.note{border-left:4px solid var(--hot);background:color-mix(in srgb,var(--hot) 12%,transparent);padding:14px 18px;border-radius:8px;margin:20px 0;max-width:80ch}
+.faq details{border-bottom:1px solid var(--line);padding:14px 0}
+.faq summary{cursor:pointer;font-weight:700;font-size:18px}
+.faq details p,.faq details pre{margin-top:10px}
+footer{background:var(--night);color:#b2c4bf;font-size:15px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between;align-items:center}
+footer a{color:#e6efed}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="#top"><img src="img/logo.png" alt="">Series Radar</a>
+  <nav class="navs" aria-label="Sections">
+    <a href="../">← <span class="l-en">All plugins</span><span class="l-it">Tutti i plugin</span></a>
+    <a href="#install"><span class="l-en">Install</span><span class="l-it">Installa</span></a>
+    <a href="#soon"><span class="l-en">Coming soon</span><span class="l-it">Prossimamente</span></a>
+    <a href="#calendar"><span class="l-en">Calendar</span><span class="l-it">Calendario</span></a>
+    <a href="#series"><span class="l-en">My series</span><span class="l-it">Le mie serie</span></a>
+    <a href="#requests"><span class="l-en">Requests</span><span class="l-it">Richieste</span></a>
+    <a href="#open"><span class="l-en">Open it</span><span class="l-it">Aprirlo</span></a>
+    <a href="#settings"><span class="l-en">Settings</span><span class="l-it">Impostazioni</span></a>
+    <a href="#faq"><span class="l-en">Problems</span><span class="l-it">Problemi</span></a>
+  </nav>
+  <div class="lang" role="group" aria-label="Language">
+    <button id="b-en" type="button" aria-pressed="true">EN</button><button id="b-it" type="button" aria-pressed="false">IT</button>
+  </div>
+</div></header>
+
+<section class="hero band" id="top"><div class="wrap">
+  <div>
+    <h1>Series Radar</h1>
+    <p class="lead l-en">A Jellyfin plugin that compares the series in your libraries with <strong>TVmaze</strong> and tells you <strong>what you’re missing</strong>, <strong>what just came out</strong> and <strong>which seasons are coming</strong>, on a Netflix-style page.</p>
+  <p class="lead l-it">Un plugin per Jellyfin che confronta le serie delle tue librerie con <strong>TVmaze</strong> e ti dice <strong>cosa ti manca</strong>, <strong>cosa è appena uscito</strong> e <strong>quali stagioni stanno arrivando</strong>, in una pagina in stile Netflix.</p>
+    <div class="cta">
+      <a class="btn main" href="#install"><span class="l-en">Install in 2 minutes</span><span class="l-it">Installa in 2 minuti</span></a>
+      <a class="btn ghost" href="https://github.com/Devengreys25/jellyfin-plugins/tree/main/plugins/SeriesRadar">GitHub</a>
+    </div>
+    <ul class="facts">
+      <li>Jellyfin 12.x</li>
+      <li class="l-en">Free, MIT</li><li class="l-it">Gratis, MIT</li>
+      <li class="l-en">English and Italian</li><li class="l-it">Inglese e italiano</li>
+      <li class="l-en">No account or API key</li><li class="l-it">Nessun account né chiave API</li>
+      <li class="l-en">Streaming service of each show</li><li class="l-it">Servizio di streaming di ogni serie</li>
+    </ul>
+  </div>
+  <div class="stack2">
+    <div class="shot"><div class="bar"><i></i><i></i><i></i></div>
+      <img class="l-en" src="img/soon-en.jpg" alt="The Coming soon page: tabs, filters, and a large picture of a series with the date beside it, what came out, the plot, the streaming service and a Request link.">
+      <img class="l-it" src="img/soon-it.jpg" alt="La pagina Prossimamente: schede, filtri e una grande immagine della serie con la data a lato, cosa è uscito, la trama, il servizio di streaming e il link Richiedi.">
+    </div>
+    <div class="phone" aria-hidden="true"><img class="l-en" src="img/phone-en.jpg" alt=""><img class="l-it" src="img/phone-it.jpg" alt=""></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2 class="l-en">Your series, always up to date</h2>
+  <h2 class="l-it">Le tue serie, sempre aggiornate</h2>
+  <p class="l-en">It recognises the series in your libraries by their TheTVDB or IMDb id (or by name and year), reads episodes and dates from TVmaze, and compares them with what you have. It updates by itself every day, week or month.</p>
+  <p class="l-it">Riconosce le serie delle tue librerie dall’id TheTVDB o IMDb (o da nome e anno), legge episodi e date da TVmaze e li confronta con quello che hai. Si aggiorna da solo ogni giorno, settimana o mese.</p>
+  <div class="grid l-en"><div><b>🍿 Coming soon</b><p>Netflix-style feed: just out, coming up, announced seasons. Filters for new seasons, episodes, the ones you don’t have.</p></div><div><b>📅 Calendar</b><p>Month or list, with posters. Subscribe from your phone or computer calendar (.ics).</p></div><div><b>📚 My series</b><p>Missing episodes, new ones, next season, how many you have, season by season.</p></div><div><b>⬇ Request</b><p>One click sends the missing episodes to Sonarr or Jellyseerr / Overseerr.</p></div><div><b>▶ Where it airs</b><p>Netflix, Disney+, Apple TV+, HBO… or the TV channel and its country.</p></div><div><b>Follow what you like</b><p>Follow or ignore each series, from a season on, or only new seasons.</p></div><div><b>📅 One click away</b><p>A button in Jellyfin’s top bar and an entry in the side menu, no settings in the way.</p></div><div><b>✉ In What’s Next</b><p>With the What’s Next plugin, “Your series” lands in each user’s email.</p></div></div>
+  <div class="grid l-it"><div><b>🍿 Prossimamente</b><p>In stile Netflix: appena usciti, in arrivo, stagioni annunciate. Filtri per nuove stagioni, episodi, quelli che non hai.</p></div><div><b>📅 Calendario</b><p>Mese o elenco, con le locandine. Puoi iscriverti dal calendario del telefono o del computer (.ics).</p></div><div><b>📚 Le mie serie</b><p>Episodi mancanti, nuovi, prossima stagione, quanti ne hai, stagione per stagione.</p></div><div><b>⬇ Richiedi</b><p>Un clic manda gli episodi mancanti a Sonarr o Jellyseerr / Overseerr.</p></div><div><b>▶ Dove esce</b><p>Netflix, Disney+, Apple TV+, HBO… o il canale TV e il suo paese.</p></div><div><b>Segui quello che ti piace</b><p>Segui o ignora ogni serie, da una stagione in poi, o solo le nuove stagioni.</p></div><div><b>📅 A un clic</b><p>Un pulsante nella barra in alto di Jellyfin e una voce nel menu laterale, senza passare dalle impostazioni.</p></div><div><b>✉ In What’s Next</b><p>Con il plugin What’s Next, «Le tue serie» arriva nell’email di ogni utente.</p></div></div>
+</div></section>
+
+<section class="band install" id="install"><div class="wrap">
+  <h2 class="l-en">Install from inside Jellyfin</h2>
+  <h2 class="l-it">Installalo da dentro Jellyfin</h2>
+  <p class="l-en">You need Jellyfin 12.x and an administrator account. The top-bar button and the side-menu entry use the <a href="https://github.com/IAmParadox27/jellyfin-plugin-file-transformation" style="color:#fff">File Transformation</a> plugin; without it, Series Radar is in the dashboard and at its own address.</p>
+  <p class="l-it">Ti servono Jellyfin 12.x e un account amministratore. Il pulsante nella barra in alto e la voce nel menu laterale usano il plugin <a href="https://github.com/IAmParadox27/jellyfin-plugin-file-transformation" style="color:#fff">File Transformation</a>; senza, Series Radar è nel pannello di controllo e al suo indirizzo.</p>
+  <ol class="steps">
+    <li>
+      <b class="l-en">Add the repository</b><b class="l-it">Aggiungi il repository</b>
+      <span class="l-en">Dashboard → Plugins → Repositories → <strong>+</strong>:</span>
+      <span class="l-it">Pannello di controllo → Plugin → Repository → <strong>+</strong>:</span>
+      <div class="copy"><code id="repo">https://raw.githubusercontent.com/Devengreys25/jellyfin-plugins/main/manifest.json</code><button type="button" data-copy="repo"><span class="l-en">Copy</span><span class="l-it">Copia</span></button></div>
+    </li>
+    <li>
+      <b class="l-en">Install it</b><b class="l-it">Installalo</b>
+      <span class="l-en"><strong>Catalog → Series Radar → Install</strong>, then restart Jellyfin.</span>
+      <span class="l-it"><strong>Catalogo → Series Radar → Installa</strong>, poi riavvia Jellyfin.</span>
+    </li>
+    <li>
+      <b class="l-en">First update</b><b class="l-it">Primo aggiornamento</b>
+      <span class="l-en">Open Series Radar and press <strong>Update now</strong>. The first time takes a few minutes: TVmaze allows about 20 requests every 10 seconds.</span>
+      <span class="l-it">Apri Series Radar e premi <strong>Aggiorna ora</strong>. La prima volta ci vuole qualche minuto: TVmaze permette circa 20 richieste ogni 10 secondi.</span>
+    </li>
+  </ol>
+  <details>
+    <summary class="l-en">Install by hand</summary><summary class="l-it">Installazione a mano</summary>
+    <p class="l-en">Download the zip of the latest <a href="https://github.com/Devengreys25/jellyfin-plugins/releases" style="color:#fff">release</a>, unzip it into a folder called <code>Series Radar_&lt;version&gt;</code> inside Jellyfin’s <code>plugins</code> folder and restart Jellyfin.</p>
+  <p class="l-it">Scarica lo zip dell’ultima <a href="https://github.com/Devengreys25/jellyfin-plugins/releases" style="color:#fff">release</a>, estrailo in una cartella <code>Series Radar_&lt;versione&gt;</code> dentro la cartella <code>plugins</code> di Jellyfin e riavvia Jellyfin.</p>
+  </details>
+</div></section>
+
+<section class="band" id="soon"><div class="wrap">
+  <h2 class="l-en">🍿 Coming soon</h2>
+  <h2 class="l-it">🍿 Prossimamente</h2>
+  <p class="l-en">The main page. Each series is a large picture from your Jellyfin with the date beside it, like on Netflix: what’s coming (a new season or an episode), the plot, the streaming service and how many episodes follow. Clicking the picture opens the series in Jellyfin.</p>
+  <p class="l-it">La pagina principale. Ogni serie è una grande immagine presa dal tuo Jellyfin con la data a lato, come su Netflix: cosa arriva (una nuova stagione o un episodio), la trama, il servizio di streaming e quanti episodi seguono. Cliccando l’immagine si apre la serie in Jellyfin.</p>
+  <div class="duo">
+    <figure><div class="frame tall"><img class="l-en" src="img/soon-en.jpg" alt="The Coming soon feed with Just out on top." loading="lazy"><img class="l-it" src="img/soon-it.jpg" alt="Il feed Prossimamente con Appena usciti in cima." loading="lazy"></div>
+      <figcaption class="l-en"><strong>Just out</strong> on top, marked NEW, with “You don’t have it yet” or “You have it”. Then <strong>Coming up</strong> by date, and seasons announced without a date at the bottom.</figcaption><figcaption class="l-it">In cima gli <strong>Appena usciti</strong>, con l’etichetta NUOVO e «Non ce l’hai ancora» o «Ce l’hai». Poi <strong>In arrivo</strong> per data, e in fondo le stagioni annunciate senza data.</figcaption></figure>
+    <div>
+      <h3 class="l-en">Filters</h3>
+  <h3 class="l-it">Filtri</h3>
+      <p class="l-en"><strong>Everything</strong>, <strong>New seasons</strong>, <strong>Episodes</strong> and <strong>The ones you don’t have</strong>. The page remembers the last tab and filter you used.</p>
+  <p class="l-it"><strong>Tutto</strong>, <strong>Nuove stagioni</strong>, <strong>Episodi</strong> e <strong>Quelli che non hai</strong>. La pagina ricorda l’ultima scheda e l’ultimo filtro usati.</p>
+      <h3 class="l-en">Where it airs</h3>
+  <h3 class="l-it">Dove esce</h3>
+      <p class="l-en">▶ marks a streaming service (Netflix, Disney+, Prime Video, Apple TV+…), 📺 a TV channel with its country, as TVmaze lists them.</p>
+  <p class="l-it">▶ indica un servizio di streaming (Netflix, Disney+, Prime Video, Apple TV+…), 📺 un canale TV con il suo paese, come li riporta TVmaze.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band alt" id="calendar"><div class="wrap">
+  <h2 class="l-en">📅 Calendar</h2>
+  <h2 class="l-it">📅 Calendario</h2>
+  <p class="l-en">Every episode and premiere by day, in a month grid or a list with posters. Past days show whether you have the episode.</p>
+  <p class="l-it">Ogni episodio e ogni prima puntata per giorno, in una griglia del mese o in un elenco con le locandine. Nei giorni passati vedi se hai l’episodio.</p>
+  <div class="duo">
+    <figure><div class="frame"><img class="l-en" src="img/month-en.jpg" alt="The calendar month view with episodes on their days." loading="lazy"><img class="l-it" src="img/month-it.jpg" alt="La vista mese del calendario con gli episodi nei loro giorni." loading="lazy"></div>
+      <figcaption class="l-en">The month view. Use the arrows to move between months.</figcaption><figcaption class="l-it">La vista mese. Con le frecce passi da un mese all’altro.</figcaption></figure>
+    <div>
+      <h3 class="l-en">In your phone’s calendar</h3>
+  <h3 class="l-it">Nel calendario del telefono</h3>
+      <p class="l-en"><strong>Subscribe (.ics)</strong> gives you an address for Google Calendar, Apple Calendar or Outlook: the episodes of the series you follow show up there and stay up to date. The address has a secret in it; an administrator can make a new one, and the old one stops working.</p>
+  <p class="l-it"><strong>Iscriviti (.ics)</strong> ti dà un indirizzo per Google Calendar, Calendario di Apple o Outlook: gli episodi delle serie che segui compaiono lì e restano aggiornati. L’indirizzo contiene un codice segreto; un amministratore può crearne uno nuovo, e il vecchio smette di funzionare.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="series"><div class="wrap">
+  <h2 class="l-en">📚 My series</h2>
+  <h2 class="l-it">📚 Le mie serie</h2>
+  <p class="l-en">Every series with what’s going on: 🧩 missing episodes, 🆕 new ones, 🎬 next season, ended or cancelled, and a bar with how many episodes you have. The counters on top are filters.</p>
+  <p class="l-it">Ogni serie con cosa succede: 🧩 episodi mancanti, 🆕 nuovi, 🎬 prossima stagione, conclusa o cancellata, e una barra con quanti episodi hai. I contatori in alto sono filtri.</p>
+  <div class="duo">
+    <figure><div class="frame tall"><img class="l-en" src="img/series-en.jpg" alt="The list of series with chips and progress bars." loading="lazy"><img class="l-it" src="img/series-it.jpg" alt="L’elenco delle serie con etichette e barre di avanzamento." loading="lazy"></div>
+      <figcaption class="l-en">Search, library filter and Follow / Ignore on each series.</figcaption><figcaption class="l-it">Ricerca, filtro per libreria e Segui / Ignora su ogni serie.</figcaption></figure>
+    <div>
+      <figure><div class="frame"><img class="l-en" src="img/detail-en.jpg" alt="The details of a series: season grid coloured by have, missing, new and coming, and the TVmaze link." loading="lazy"><img class="l-it" src="img/detail-it.jpg" alt="Il dettaglio di una serie: griglia delle stagioni colorata per ce l’hai, manca, nuovo e in arrivo, e il collegamento a TVmaze." loading="lazy"></div>
+      <figcaption class="l-en"><strong>Details</strong>: every episode season by season, follow from a season on or only new seasons, and a different TVmaze match if it picked the wrong remake.</figcaption><figcaption class="l-it"><strong>Dettagli</strong>: ogni episodio stagione per stagione, segui da una stagione in poi o solo le nuove stagioni, e un altro collegamento a TVmaze se ha scelto il remake sbagliato.</figcaption></figure>
+    </div>
+  </div>
+</div></section>
+
+<section class="band alt" id="requests"><div class="wrap">
+  <h2 class="l-en">⬇ Request what you’re missing</h2>
+  <h2 class="l-it">⬇ Richiedi quello che ti manca</h2>
+  <p class="l-en">Connect <strong>Sonarr</strong> or <strong>Jellyseerr / Overseerr</strong> in the settings and a <strong>Request</strong> link appears next to what you’re missing: in My series for all the missing episodes, in the details for each season, in Coming soon for the episodes just out.</p>
+  <p class="l-it">Collega <strong>Sonarr</strong> o <strong>Jellyseerr / Overseerr</strong> nelle impostazioni e accanto a quello che ti manca compare <strong>Richiedi</strong>: in Le mie serie per tutti gli episodi mancanti, nel dettaglio per ogni stagione, in Prossimamente per gli episodi appena usciti.</p>
+  <div class="duo">
+    <figure><div class="frame"><img class="l-en" src="img/requests-en.jpg" alt="The request settings: Sonarr chosen, address, API key and a successful connection test." loading="lazy"><img class="l-it" src="img/requests-it.jpg" alt="Le impostazioni delle richieste: Sonarr scelto, indirizzo, chiave API e una prova di collegamento riuscita." loading="lazy"></div>
+      <figcaption class="l-en">Address and API key, then <strong>Test the connection</strong>.</figcaption><figcaption class="l-it">Indirizzo e chiave API, poi <strong>Prova il collegamento</strong>.</figcaption></figure>
+    <div class="scroll">
+      <table class="stack l-en"><thead><tr><th></th><th>Sonarr</th><th>Jellyseerr / Overseerr</th></tr></thead><tbody><tr><td>What happens</td><td>Monitors the missing episodes and searches for them at once</td><td>Sends a request for the seasons with missing episodes</td></tr><tr><td>Needs</td><td>The series already in Sonarr; its TheTVDB id in Jellyfin</td><td>Its TMDB id in Jellyfin</td></tr><tr><td>API key</td><td>Settings → General → Security</td><td>Settings → General → API Key</td></tr></tbody></table>
+      <table class="stack l-it"><thead><tr><th></th><th>Sonarr</th><th>Jellyseerr / Overseerr</th></tr></thead><tbody><tr><td>Cosa succede</td><td>Mette sotto controllo gli episodi mancanti e li cerca subito</td><td>Manda una richiesta per le stagioni con episodi mancanti</td></tr><tr><td>Serve</td><td>La serie già in Sonarr; il suo id TheTVDB in Jellyfin</td><td>Il suo id TMDB in Jellyfin</td></tr><tr><td>Chiave API</td><td>Impostazioni → Generali → Sicurezza</td><td>Impostazioni → Generali → Chiave API</td></tr></tbody></table>
+      <p class="l-en">By default only administrators can request; a setting lets the other profiles request too.</p>
+  <p class="l-it">Di base possono richiedere solo gli amministratori; un’impostazione lo permette anche agli altri profili.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="open"><div class="wrap">
+  <h2 class="l-en">Open it without the settings</h2>
+  <h2 class="l-it">Aprirlo senza passare dalle impostazioni</h2>
+  <div class="grid l-en"><div><b>📅 Top bar</b><p>A calendar button next to search opens Series Radar over the page. Close it with ✕ or Esc.</p></div><div><b>Side menu</b><p>A “Series Radar” entry, in both the classic and the new Jellyfin layout.</p></div><div><b>Its own address</b><p><code>http://YOUR-SERVER:8096/SeriesRadar/Page</code>: bookmark it, or add it to the home screen.</p></div><div><b>Without File Transformation</b><p>Add to Jellyfin’s <code>web/config.json</code>: <code>"menuLinks": [{"name": "Series Radar", "icon": "event", "url": "/SeriesRadar/Page"}]</code></p></div></div>
+  <div class="grid l-it"><div><b>📅 Barra in alto</b><p>Un pulsante a forma di calendario accanto alla ricerca apre Series Radar sopra la pagina. Si chiude con ✕ o Esc.</p></div><div><b>Menu laterale</b><p>Una voce «Series Radar», sia con l’aspetto classico sia con quello nuovo di Jellyfin.</p></div><div><b>Il suo indirizzo</b><p><code>http://TUO-SERVER:8096/SeriesRadar/Page</code>: salvalo tra i preferiti o nella schermata Home.</p></div><div><b>Senza File Transformation</b><p>Aggiungi al <code>web/config.json</code> di Jellyfin: <code>"menuLinks": [{"name": "Series Radar", "icon": "event", "url": "/SeriesRadar/Page"}]</code></p></div></div>
+  <p class="l-en" style="margin-top:20px">The quick view shows only the radar. The settings stay on the plugin’s page in the dashboard, for administrators.</p>
+  <p class="l-it" style="margin-top:20px">La vista veloce mostra solo il radar. Le impostazioni restano nella pagina del plugin nel pannello di controllo, per gli amministratori.</p>
+</div></section>
+
+<section class="band alt" id="settings"><div class="wrap">
+  <h2 class="l-en">Settings</h2>
+  <h2 class="l-it">Impostazioni</h2>
+  <div class="scroll">
+  <table class="stack l-en"><thead><tr><th>Setting</th><th>What it does</th></tr></thead><tbody><tr><td>Which series to follow</td><td>All except those you ignore, or only those you choose (new ones wait for you to press Follow).</td></tr><tr><td>Libraries</td><td>Untick the libraries to leave out (e.g. cartoons).</td></tr><tr><td>Update</td><td>Every day, week or month, at the hour you choose. Ended series are checked again less often.</td></tr><tr><td>“New” for… / Calendar shows…</td><td>How many days an episode counts as new, and how far ahead the calendar looks.</td></tr><tr><td>Hide ended series you have complete</td><td>Keeps the list short.</td></tr><tr><td>Specials</td><td>Whether season 0 counts.</td></tr><tr><td>Requests</td><td>Sonarr or Jellyseerr, address, key, and whether non-administrators can request.</td></tr><tr><td>Who can use it</td><td>Administrators always; tick other profiles.</td></tr></tbody></table>
+  <table class="stack l-it"><thead><tr><th>Impostazione</th><th>Cosa fa</th></tr></thead><tbody><tr><td>Quali serie seguire</td><td>Tutte tranne quelle che ignori, o solo quelle che scegli (le nuove aspettano che premi Segui).</td></tr><tr><td>Librerie</td><td>Togli la spunta alle librerie da lasciare fuori (es. i cartoni).</td></tr><tr><td>Aggiornamento</td><td>Ogni giorno, settimana o mese, all’ora che scegli. Le serie concluse vengono ricontrollate meno spesso.</td></tr><tr><td>«Nuovo» per… / Il calendario mostra…</td><td>Per quanti giorni un episodio è nuovo, e quanto avanti guarda il calendario.</td></tr><tr><td>Nascondi le serie concluse che hai complete</td><td>Tiene corta la lista.</td></tr><tr><td>Speciali</td><td>Se conta anche la stagione 0.</td></tr><tr><td>Richieste</td><td>Sonarr o Jellyseerr, indirizzo, chiave, e se possono richiedere anche i non amministratori.</td></tr><tr><td>Chi può usarlo</td><td>Gli amministratori sempre; spunta gli altri profili.</td></tr></tbody></table>
+  </div>
+</div></section>
+
+<section class="band faq" id="faq"><div class="wrap">
+  <h2 class="l-en">If something isn’t right</h2>
+  <h2 class="l-it">Se qualcosa non va</h2>
+  <details><summary class="l-en">A series is matched to the wrong show</summary><summary class="l-it">Una serie è collegata alla serie sbagliata</summary>
+    <p class="l-en">Open its <strong>Details</strong>, search TVmaze with a better title and press <strong>Use this</strong>. Remakes are told apart by year and network. Adding the TheTVDB or IMDb id in Jellyfin’s metadata avoids the problem.</p>
+  <p class="l-it">Apri i suoi <strong>Dettagli</strong>, cerca su TVmaze con un titolo migliore e premi <strong>Usa questa</strong>. I remake si distinguono per anno e canale. Aggiungere l’id TheTVDB o IMDb nei metadati di Jellyfin evita il problema.</p></details>
+  <details><summary class="l-en">I don’t see the 📅 button or the menu entry</summary><summary class="l-it">Non vedo il pulsante 📅 o la voce nel menu</summary>
+    <p class="l-en">Install the File Transformation plugin and restart Jellyfin, then reload the page with Ctrl+F5. Non-administrator profiles must be ticked in “Who can use it”.</p>
+  <p class="l-it">Installa il plugin File Transformation e riavvia Jellyfin, poi ricarica la pagina con Ctrl+F5. I profili non amministratori vanno spuntati in «Chi può usarlo».</p></details>
+  <details><summary class="l-en">“The series isn’t in Sonarr”</summary><summary class="l-it">«La serie non è in Sonarr»</summary>
+    <p class="l-en">Sonarr only searches series it knows: add it there first. Requests through Jellyseerr don’t need that.</p>
+  <p class="l-it">Sonarr cerca solo le serie che conosce: aggiungila prima lì. Con Jellyseerr non serve.</p></details>
+  <details><summary class="l-en">The first update is slow</summary><summary class="l-it">Il primo aggiornamento è lento</summary>
+    <p class="l-en">TVmaze is free and asks clients to stay under about 20 requests every 10 seconds; after the first time only what changed is read again.</p>
+  <p class="l-it">TVmaze è gratuito e chiede di stare sotto circa 20 richieste ogni 10 secondi; dopo la prima volta viene riletto solo quello che è cambiato.</p></details>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  <span class="l-en">Series Radar is free software under the <a href="https://github.com/Devengreys25/jellyfin-plugins/blob/main/plugins/SeriesRadar/LICENSE">MIT license</a>. Not affiliated with Jellyfin. Episode data from <a href="https://www.tvmaze.com">TVmaze</a> (CC BY-SA 4.0). Pictures in the screenshots are placeholders.</span>
+  <span class="l-it">Series Radar è software libero con licenza <a href="https://github.com/Devengreys25/jellyfin-plugins/blob/main/plugins/SeriesRadar/LICENSE">MIT</a>. Non è affiliato a Jellyfin. Dati degli episodi da <a href="https://www.tvmaze.com">TVmaze</a> (CC BY-SA 4.0). Le immagini negli screenshot sono segnaposto.</span>
+  <span><a href="https://github.com/Devengreys25/jellyfin-plugins/tree/main/plugins/SeriesRadar">GitHub</a> · <a href="https://github.com/Devengreys25/jellyfin-plugins/releases"><span class="l-en">Releases</span><span class="l-it">Versioni</span></a> · <a href="https://github.com/Devengreys25/jellyfin-plugins/blob/main/plugins/SeriesRadar/CHANGELOG.md">Changelog</a></span>
+</div></footer>
+
+<script>
+{
+  const root = document.documentElement;
+  const setLang = l => {
+    root.lang = l;
+    document.getElementById('b-en').setAttribute('aria-pressed', l === 'en');
+    document.getElementById('b-it').setAttribute('aria-pressed', l === 'it');
+    try { localStorage.setItem('sr-lang', l); } catch (e) {}
+  };
+  let saved = null;
+  try { saved = localStorage.getItem('sr-lang'); } catch (e) {}
+  setLang(saved || ((navigator.language || 'en').toLowerCase().startsWith('it') ? 'it' : 'en'));
+  document.getElementById('b-en').addEventListener('click', () => setLang('en'));
+  document.getElementById('b-it').addEventListener('click', () => setLang('it'));
+  document.querySelectorAll('[data-copy]').forEach(btn => btn.addEventListener('click', async () => {
+    const was = btn.innerHTML, code = document.getElementById(btn.dataset.copy);
+    try { await navigator.clipboard.writeText(code.textContent); btn.textContent = root.lang === 'it' ? 'Copiato' : 'Copied'; }
+    catch (e) { const r = document.createRange(); r.selectNodeContents(code); const s = getSelection(); s.removeAllRanges(); s.addRange(r); btn.textContent = root.lang === 'it' ? 'Selezionato' : 'Selected'; }
+    setTimeout(() => { btn.innerHTML = was; }, 1800);
+  }));
+}
+</script>
+</body>
+</html>

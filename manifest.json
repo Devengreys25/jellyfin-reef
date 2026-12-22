@@ -1,0 +1,390 @@
+[
+  {
+    "guid": "de0d1472-fc09-4d48-b424-332b0ed67fe9",
+    "versions": [
+      {
+        "version": "1.0.11.0",
+        "changelog": "- Filtro «Libreria»: solo i nomi, senza il numero tra parentesi; e trova i problemi anche per nome della libreria.\n\"Library\" filter: names only, without the number in brackets; it also matches problems by library name.\n- Durante un controllo le correzioni sono in pausa (Correggi, Scegli la lingua, Correggi automaticamente): modificherebbero i file che il controllo sta leggendo. Diagnostica e «Controlla un file» restano disponibili; il controllo completo di un file aspetta la fine di un controllo profondo. Al contrario, mentre le correzioni lavorano i controlli non partono. Lo impone anche il server.\nWhile a scan runs, fixes are paused (Fix, Choose language, Fix automatically): they would change files the scan is reading. Diagnose and \"Check one file\" stay available; a full check of one file waits for a deep scan to end. The other way round, scans don't start while fixes are working. The server enforces it too.\n- Il riquadro della diagnostica e delle correzioni ha una ✕ per chiuderlo quando ha finito; resta chiuso anche ricaricando la pagina, fino alla prossima diagnostica o correzione.\nThe diagnose and fix panel has an ✕ to close it once finished; it stays closed after reloading the page, until the next diagnose or fix.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-plugin-healthcheck/releases/download/v1.0.11/healthcheck_1.0.11.0.zip",
+        "checksum": "0122bbd788c857ac3548b4e80bd8572b",
+        "timestamp": "2026-12-20T19:38:57Z"
+      },
+      {
+        "version": "1.0.10.0",
+        "changelog": "- Filtro «Libreria»: mostra tutte le librerie controllate, ognuna con il numero di problemi (anche 0), non solo quelle con problemi.\n\"Library\" filter: lists every checked library, each with its number of problems (0 too), not only those with problems.\n- Ogni file viene assegnato alla libreria in base alle cartelle della libreria: prima alcuni episodi potevano finire sotto un'altra libreria (per esempio Movies invece di Shows). Si sistema al prossimo controllo veloce.\nEach file is assigned to its library from the library's folders: before, some episodes could end up under another library (e.g. Movies instead of Shows). It sorts itself out at the next quick scan.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-plugin-healthcheck/releases/download/v1.0.10/healthcheck_1.0.10.0.zip",
+        "checksum": "f5c98ac7487643fcd74998587ffcf37a",
+        "timestamp": "2026-12-20T17:29:57Z"
+      },
+      {
+        "version": "1.0.9.0",
+        "changelog": "- **Frequenza del controllo veloce:** ogni giorno, ogni settimana (domenica), ogni mese (la prima domenica) o mai, all'ora che scegli. Il plugin aggiorna da solo l'attività pianificata di Jellyfin; i pulsanti «Avvia» funzionano sempre.\n**Quick scan frequency:** every day, every week (Sunday), every month (first Sunday) or never, at the hour you choose. The plugin updates Jellyfin's scheduled task by itself; the Start buttons always work.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-plugin-healthcheck/releases/download/v1.0.9/healthcheck_1.0.9.0.zip",
+        "checksum": "23602137e572cedf109775291ed73d6c",
+        "timestamp": "2026-12-20T16:46:58Z"
+      },
+      {
+        "version": "1.0.8.0",
+        "changelog": "- Quando una correzione non ha il permesso di scrivere, il messaggio dice quale utente del server e quale cartella, e lo stesso finisce nel log di Jellyfin.\nWhen a fix isn't allowed to write, the message says which server user and which folder, and the same goes to Jellyfin's log.\n- **Da fare:** «📌 Da fare» su ogni problema lo mette in una lista che resta tra un controllo e l'altro, con una nota facoltativa; la casella «📌 da fare» in alto (o «Solo i da fare») mostra solo quelli, e «Metti i mostrati nei da fare» aggiunge in un colpo quelli filtrati. Escono dalla lista quando il problema sparisce. Anche nell'esportazione CSV.\n**To do:** \"📌 To do\" on each problem puts it on a list that stays between scans, with an optional note; the \"📌 to do\" box at the top (or \"Only to-dos\") shows just those, and \"Put the shown ones on the to-do list\" adds the filtered ones at once. They leave the list when the problem goes away. Also in the CSV export.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-plugin-healthcheck/releases/download/v1.0.8/healthcheck_1.0.8.0.zip",
+        "checksum": "768ebfa842aa6b75d5b17a3f301d972d",
+        "timestamp": "2026-12-20T16:40:38Z"
+      },
+      {
+        "version": "1.0.7.0",
+        "changelog": "- **Duplicati:** lo stesso film (per ID TMDb/IMDb, o titolo e anno) o lo stesso episodio presente più volte; per ogni copia mostra risoluzione, codec, audio e dimensione, con ★ sulla migliore. Le versioni che Jellyfin raggruppa apposta (Film - 1080p / Film - 4K) non contano.\n**Duplicates:** the same film (by TMDb/IMDb id, or title and year) or the same episode more than once; each copy shows resolution, codec, audio and size, with ★ on the best one. Versions Jellyfin groups on purpose (Film - 1080p / Film - 4K) don't count.\n- **Compatibilità con i dispositivi:** audio solo DTS/TrueHD/PCM, video MPEG-2/VC-1/Xvid o H.264 a 10 bit, solo sottotitoli a immagine. «Correggi» sull'audio aggiunge una traccia AAC stereo senza ricodificare il video.\n**Device compatibility:** only DTS/TrueHD/PCM audio, MPEG-2/VC-1/Xvid or 10-bit H.264 video, only picture subtitles. \"Fix\" on audio adds a stereo AAC track without re-encoding the video.\n- **Episodi mancanti:** buchi nella numerazione delle stagioni e, con «mostra episodi mancanti» attivo, episodi già andati in onda che non hai (per esempio «S02: E06–E07 · S05: E01–E16»).\n**Missing episodes:** gaps in season numbering and, with \"display missing episodes\" on, aired episodes you don't have (e.g. \"S02: E06–E07 · S05: E01–E16\").\n- **Metadati mancanti:** film e serie senza locandina, trama, anno o non riconosciuti. «Correggi» fa cercare di nuovo metadati e immagini a Jellyfin; può farlo anche da solo dopo il controllo notturno.\n**Missing metadata:** films and series without poster, plot, year or not identified. \"Fix\" makes Jellyfin look again for metadata and images; it can also do it by itself after the nightly scan.\n- Ognuno si attiva o disattiva nelle impostazioni del controllo veloce.\nEach one can be turned on or off in the quick scan settings.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-plugin-healthcheck/releases/download/v1.0.7/healthcheck_1.0.7.0.zip",
+        "checksum": "f8deec2d31325c1481c57c9a3db070fb",
+        "timestamp": "2026-12-20T13:55:52Z"
+      },
+      {
+        "version": "1.0.6.0",
+        "changelog": "- **Chi può usarlo.** Health Check resta solo per gli amministratori, a meno che un amministratore non abiliti altri profili nelle impostazioni («Chi può usare Health Check»). I profili abilitati vedono «Health Check» nel menu laterale di Jellyfin (serve il plugin File Transformation) e possono vedere i risultati, avviare i controlli e correggere i file; le impostazioni e «Ricomincia da zero» restano agli amministratori. Il server rifiuta le richieste di tutti gli altri.\n**Who can use it.** Health Check stays administrators-only unless an administrator enables other profiles in the settings (\"Who can use Health Check\"). Enabled profiles see \"Health Check\" in Jellyfin's side menu (needs the File Transformation plugin) and can see results, start scans and fix files; settings and \"Start over\" stay with administrators. The server refuses everyone else.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-plugin-healthcheck/releases/download/v1.0.6/healthcheck_1.0.6.0.zip",
+        "checksum": "f5349b56f1768812d71d8a295e2cfd83",
+        "timestamp": "2026-12-20T12:50:16Z"
+      },
+      {
+        "version": "1.0.5.0",
+        "changelog": "- «Ricomincia da zero» azzera risultati, conteggi, storico e memoria dei file già controllati, così i controlli ripartono da capo (con l'opzione di mantenere i problemi ignorati e di avviare subito il controllo veloce). Non si può usare mentre un controllo è in corso.\n\"Start over\" clears results, counts, history and the memory of files already checked, so the scans start again from the beginning (with the option to keep ignored problems and start the quick scan at once). It can't be used while a scan is running.\n- **Correzione dei problemi.** «Correggi» su ogni problema (e «Correggi automaticamente…» per tutta la lista filtrata) prova a risolverlo e poi ricontrolla il file per dire se ha funzionato: scansione della libreria per i file mancanti, rilettura del file da parte di Jellyfin (audio o durata non aggiornati), conversione in UTF-8 e riparazione delle lettere accentate dei sottotitoli, correzione di estensione/intestazione/tempi, riconoscimento della lingua dei sottotitoli dal testo (e lingua predefinita per l'unica traccia audio), ricostruzione del contenitore con ffmpeg senza ricodificare per file illeggibili o con errori (solo se lo permetti, con copia .hc-backup dell'originale).\n**Fixing problems.** \"Fix\" on each problem (and \"Fix automatically…\" for the whole filtered list) tries to solve it, then checks the file again to tell whether it worked: library scan for missing files, Jellyfin re-reading the file (stale audio or length), subtitle UTF-8 conversion and accent repair, extension/header/time fixes, subtitle language recognised from the text (and a default language for a single audio track), container rebuild with ffmpeg without re-encoding for unreadable or damaged files (only if you allow it, keeping a .hc-backup of the original).\n- **Correzione automatica** dopo il controllo notturno per i tipi che scegli (solo correzioni sicure, mai riscritture di video).\n**Automatic fixes** after the nightly scan for the kinds you choose (safe fixes only, never video rewrites).\n- **Controlla un file:** cerca un titolo e fai un controllo veloce o completo solo su quello, con un rapporto (contenitore, durata, bitrate, tracce, problemi) e i pulsanti per correggere. «Diagnostica» su ogni riga fa lo stesso.\n**Check one file:** search a title and run a quick or full check on just that one, with a report (container, length, bit rate, tracks, problems) and fix buttons. \"Diagnose\" on each row does the same.\n- ffprobe lento: il tempo scaduto ora è un problema a sé («ffprobe troppo lento»), non «illeggibile»; si può riprovare solo quel file con 10 min, 30 min, 2 ore o senza limite. Il tempo predefinito sale a 2 minuti ed è un menu (30 s – 30 min).\nSlow ffprobe: a timeout is now its own problem (\"ffprobe too slow\"), not \"unreadable\"; you can retry just that file with 10 min, 30 min, 2 hours or no limit. The default goes up to 2 minutes and is a menu (30 s – 30 min).",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-plugin-healthcheck/releases/download/v1.0.5/healthcheck_1.0.5.0.zip",
+        "checksum": "aba6ccc702f468d93dbdd52c8be7c94b",
+        "timestamp": "2026-12-20T11:47:51Z"
+      },
+      {
+        "version": "1.0.4.0",
+        "changelog": "- In «Problemi trovati» i filtri Gravità e Problema permettono di spuntare più voci insieme (per esempio Errori + Avvisi, oppure più tipi di problema); «Mostra tutti» azzera la scelta, che resta memorizzata.\nIn \"Problems found\" the Severity and Problem filters let you tick several items at once (for example Errors + Warnings, or several kinds of problem); \"Show all\" clears the choice, which is remembered.\n- Librerie nelle impostazioni: le caselle usano la disposizione standard di Jellyfin e non si sovrappongono più alle impostazioni sotto. Dopo aver salvato, i problemi delle librerie escluse spariscono subito dalla lista e dal filtro (il controllo veloce successivo li cancella del tutto).\nLibraries in the settings: the checkboxes use Jellyfin's standard layout and no longer overlap the settings below. After saving, the problems of excluded libraries disappear from the list and filter at once (the next quick scan removes them for good).",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-plugin-healthcheck/releases/download/v1.0.4/healthcheck_1.0.4.0.zip",
+        "checksum": "8623e5284da2a4ed288cc36203f2dd1c",
+        "timestamp": "2026-12-20T10:29:47Z"
+      },
+      {
+        "version": "1.0.3.0",
+        "changelog": "- Se hai cambiato le impostazioni senza salvarle, all'avvio di un controllo il plugin chiede: «Salva e avvia», «Avvia senza salvare» o «Annulla».\nIf you changed the settings without saving, starting a scan asks: \"Save and start\", \"Start without saving\" or \"Cancel\".\n- Lista più compatta: «Una riga per titolo» raggruppa i problemi dello stesso file, la tabella è divisa in pagine (25/50/100/250 righe) e «Nascondi \"Da sistemare\"» toglie le tracce senza lingua dalla vista. Le scelte restano memorizzate.\nA more compact list: \"One row per title\" groups the problems of the same file, the table is split into pages (25/50/100/250 rows) and \"Hide 'To tidy up'\" takes tracks without language out of view. The choices are remembered.\n- «Esporta la lista (CSV)» scarica i problemi mostrati (con filtri e ricerca), pronti per Excel.\n\"Export the list (CSV)\" downloads the problems shown (with filters and search), ready for Excel.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-plugin-healthcheck/releases/download/v1.0.3/healthcheck_1.0.3.0.zip",
+        "checksum": "8a5227e3226793a8883afffc82b0267f",
+        "timestamp": "2026-12-20T10:07:51Z"
+      },
+      {
+        "version": "1.0.2.0",
+        "changelog": "- Tasto «Ferma il controllo» sempre visibile accanto ai pulsanti di avvio.\nA \"Stop the scan\" button always next to the start buttons.\n- Tracce senza lingua: «Scegli la lingua» apre una finestra con ogni traccia (codec, canali, titolo) e un elenco delle lingue, con «Imposta tutte a». I sottotitoli esterni vengono rinominati (Film.ita.srt); i file MKV vengono modificati all'istante con mkvpropedit se il server lo ha; altrimenti il file viene riscritto con ffmpeg senza ricodificare, passando da una copia temporanea controllata prima di sostituire l'originale. Poi Jellyfin rilegge il titolo.\nTracks without a language: \"Choose language\" opens a window with each track (codec, channels, title) and a language list, with \"Set all to\". Separate subtitles are renamed (Film.ita.srt); MKV files are edited instantly with mkvpropedit when the server has it; otherwise the file is rewritten with ffmpeg without re-encoding, through a temporary copy checked before it replaces the original. Then Jellyfin re-reads the title.\n- Anche i sottotitoli esterni senza lingua vengono segnalati.\nSeparate subtitles without a language are reported too.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-plugin-healthcheck/releases/download/v1.0.2/healthcheck_1.0.2.0.zip",
+        "checksum": "840fb3545114fa36c67ed743cbd2f527",
+        "timestamp": "2026-12-20T09:44:02Z"
+      },
+      {
+        "version": "1.0.1.0",
+        "changelog": "- I controlli si avviano e si fermano direttamente dalla pagina del plugin, con barra di avanzamento, file in corso, problemi trovati e tempo stimato; a fine controllo i risultati si aggiornano da soli.\nScans start and stop right from the plugin page, with a progress bar, the file being checked, problems found and time left; results refresh by themselves when it ends.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-plugin-healthcheck/releases/download/v1.0.1/healthcheck_1.0.1.0.zip",
+        "checksum": "8ddf034f1a2369a45460ddd5272e03ed",
+        "timestamp": "2026-12-20T09:27:46Z"
+      },
+      {
+        "version": "1.0.0.0",
+        "changelog": "- Prima versione per Jellyfin 12. / First release for Jellyfin 12.\n- Controllo veloce (ogni notte): file mancanti o vuoti, illeggibili per ffprobe, senza audio, tracce senza lingua, durata diversa dai metadati, sottotitoli esterni illeggibili, non UTF-8, con caratteri strani o non validi.\nQuick scan (every night): missing or empty files, unreadable by ffprobe, no audio, tracks without language, length differing from metadata, external subtitles unreadable, not UTF-8, garbled or invalid.\n- Controllo profondo (su richiesta): decodifica completa con ffmpeg, solo file nuovi o modificati, limiti per file e per durata, stato salvato in SQLite.\nDeep scan (on demand): full decode with ffmpeg, only new or changed files, limits per file and per run, state kept in SQLite.\n- Pagina con riepilogo, tabella, filtri (gravità, libreria, problema, ricerca), \"Ignora\", e notifica via webhook (JSON, Discord, ntfy).\nPage with summary, table, filters (severity, library, problem, search), \"Ignore\", and webhook notification (JSON, Discord, ntfy).",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-plugin-healthcheck/releases/download/v1.0.0/healthcheck_1.0.0.0.zip",
+        "checksum": "34e34fb4a31fb46c810139052637dece",
+        "timestamp": "2026-12-20T09:19:05Z"
+      }
+    ],
+    "name": "Health Check",
+    "description": "Health Check controlla i file delle librerie (illeggibili, senza audio, tracce senza lingua, durata sbagliata, sottotitoli rotti, corruzioni, duplicati, episodi e metadati mancanti, file da transcodificare) e corregge quello che può, ricontrollando il file. Lista da fare, filtri, CSV e webhook. Health Check checks your library files (unreadable, no audio, tracks without language, wrong length, broken subtitles, damage, duplicates, missing episodes and metadata, files that need transcoding) and fixes what it can, checking the file again. To-do list, filters, CSV and webhook. Italian and English.",
+    "overview": "Trova e corregge i file rotti o etichettati male / Finds and fixes broken or badly tagged media files",
+    "owner": "Devengreys25",
+    "category": "General",
+    "imageUrl": "https://raw.githubusercontent.com/Devengreys25/jellyfin-plugins/main/plugins/HealthCheck/assets/thumb.png"
+  },
+  {
+    "guid": "b92bdf52-86ab-4bb3-9098-7d99cfebb808",
+    "versions": [
+      {
+        "version": "1.0.6.0",
+        "changelog": "- **⬇ Richiedi**: collega **Sonarr** o **Jellyseerr / Overseerr** (Impostazioni → Richieste degli episodi mancanti, con «Prova il collegamento») e accanto a quello che ti manca compare «Richiedi»: in «Le mie serie» per tutti i mancanti, nel dettaglio per ogni stagione, in Prossimamente per gli episodi appena usciti. Sonarr cerca subito gli episodi; Jellyseerr riceve la richiesta delle stagioni. Di base possono richiedere solo gli amministratori.\n**⬇ Request**: connect **Sonarr** or **Jellyseerr / Overseerr** (Settings → Requests for missing episodes, with \"Test the connection\") and \"Request\" shows next to what you're missing: in \"My series\" for all missing ones, in the details for each season, in Coming soon for episodes just out. Sonarr searches for the episodes at once; Jellyseerr gets a request for the seasons. By default only administrators can request.\n- What's Next può leggere le uscite di Series Radar e metterle nella sua email («Le tue serie»).\nWhat's Next can read Series Radar's releases and put them in its email (\"Your series\").",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-plugin-seriesradar/releases/download/v1.0.6/seriesradar_1.0.6.0.zip",
+        "checksum": "9d21641fd9898fd8ca26baafc7f2ed46",
+        "timestamp": "2026-12-22T09:23:38Z"
+      },
+      {
+        "version": "1.0.5.0",
+        "changelog": "- **Pulsante 📅 nella barra in alto** di Jellyfin, accanto alla ricerca: apre Prossimamente, Calendario e Le mie serie sopra la pagina, senza passare dalle impostazioni. La voce «Series Radar» compare anche nel menu laterale del nuovo aspetto di Jellyfin, non solo in quello classico.\n**📅 button in Jellyfin's top bar**, next to search: opens Coming soon, Calendar and My series over the page, without going through the settings. The \"Series Radar\" entry also shows in the side menu of Jellyfin's new layout, not only the classic one.\n- La vista veloce mostra solo il radar: le impostazioni restano nella pagina del plugin.\nThe quick view shows only the radar: the settings stay on the plugin's page.\n- Tolto il pulsante «Segui su Series Radar» dalle pagine delle serie e dei film, con la sua opzione. Puoi sempre seguire o ignorare una serie da «Le mie serie».\nRemoved the \"Follow on Series Radar\" button from series and film pages, with its option. You can still follow or ignore a series from \"My series\".",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-plugin-seriesradar/releases/download/v1.0.5/seriesradar_1.0.5.0.zip",
+        "checksum": "aacdcc243c4fa8d6d3f6bf3f1341f62f",
+        "timestamp": "2026-12-22T08:16:32Z"
+      },
+      {
+        "version": "1.0.4.0",
+        "changelog": "- Corretta davvero la pagina vuota nelle impostazioni di Jellyfin: un tag chiuso di troppo lasciava lo script fuori dalla pagina, e Jellyfin non lo eseguiva. Ora un controllo automatico blocca la compilazione se succede di nuovo.\nReally fixed the empty page in Jellyfin's settings: one closing tag too many left the script outside the page, and Jellyfin didn't run it. An automatic check now stops the build if it happens again.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-plugin-seriesradar/releases/download/v1.0.4/seriesradar_1.0.4.0.zip",
+        "checksum": "d1add3be2ce873df5c587534688855e7",
+        "timestamp": "2026-12-21T11:57:12Z"
+      },
+      {
+        "version": "1.0.3.0",
+        "changelog": "- Corretta la pagina vuota nelle impostazioni di Jellyfin: se Jellyfin teneva in memoria la versione precedente della pagina, i testi e i dati finivano nella copia vecchia. Ora, se qualcosa va storto, l'errore compare accanto ad «Aggiorna ora».\nFixed the empty page in Jellyfin's settings: when Jellyfin kept the previous version of the page in memory, texts and data went into the old copy. Now, if something goes wrong, the error shows next to \"Update now\".",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-plugin-seriesradar/releases/download/v1.0.3/seriesradar_1.0.3.0.zip",
+        "checksum": "58a2b023e74caaded82565532b434aa0",
+        "timestamp": "2026-12-21T11:23:58Z"
+      },
+      {
+        "version": "1.0.2.0",
+        "changelog": "- **Nuova pagina principale «🍿 Prossimamente»**, in stile Netflix: per ogni serie una grande immagine con la data a lato, cosa esce (nuova stagione o episodio), la trama, il servizio di streaming e quanti episodi seguono. In cima gli **appena usciti**, con l'avviso se non ce li hai ancora; in fondo le stagioni annunciate senza data. Filtri: Tutto, Nuove stagioni, Episodi, Quelli che non hai.\n**New main page \"🍿 Coming soon\"**, Netflix style: for each series a large picture with the date beside it, what's coming (new season or episode), the plot, the streaming service and how many episodes follow. **Just out** on top, with a note if you don't have them yet; seasons announced without a date at the bottom. Filters: Everything, New seasons, Episodes, The ones you don't have.\n- Tre schede: **Prossimamente**, **Calendario** e **Le mie serie**. La pagina riapre l'ultima scheda usata.\nThree tabs: **Coming soon**, **Calendar** and **My series**. The page reopens the last tab used.\n- **Le mie serie**: i contatori diventano filtri compatti, e ogni serie ha una barra con quanti episodi hai.\n**My series**: the counters become compact filters, and each series has a bar showing how many episodes you have.\n- Il calendario in elenco mostra le locandine.\nThe calendar list shows the posters.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-plugin-seriesradar/releases/download/v1.0.2/seriesradar_1.0.2.0.zip",
+        "checksum": "77ff1f0de1b230f56ebbbbef089ed3d5",
+        "timestamp": "2026-12-21T10:00:12Z"
+      },
+      {
+        "version": "1.0.1.0",
+        "changelog": "- Nuova immagine del plugin: un calendario delle uscite con gli episodi che hai, quelli mancanti, i nuovi e quelli in arrivo.\nNew plugin image: a release calendar with the episodes you have, the missing ones, the new ones and those coming.\n- **Calendario a mese**, con le frecce per scorrere i mesi e «Oggi»: le uscite sono segnate sui giorni con il colore dello stato (ce l'hai, nuovo, manca, in arrivo); resta anche la vista **Elenco**. Le stagioni annunciate senza data sono sotto il mese.\n**Month calendar**, with arrows to move between months and \"Today\": releases are marked on the days with the colour of their state (you have it, new, missing, coming); the **List** view stays too. Seasons announced without a date are below the month.\n- **Nel calendario del telefono:** un indirizzo .ics da aggiungere al calendario di iPhone, Android, Google o Outlook («Iscriviti», «Copia indirizzo», «Scarica .ics»); si aggiorna da solo. «Nuovo indirizzo» disattiva quello vecchio.\n**In your phone's calendar:** an .ics address to add to the iPhone, Android, Google or Outlook calendar (\"Subscribe\", \"Copy address\", \"Download .ics\"); it updates by itself. \"New address\" turns the old one off.\n- **Dove esce:** per ogni serie il servizio di streaming (▶ Netflix, Disney+, Apple TV+…) o il canale TV (📺 HBO (US)) secondo TVmaze, anche nel calendario.\n**Where it airs:** for each series the streaming service (▶ Netflix, Disney+, Apple TV+…) or TV channel (📺 HBO (US)) according to TVmaze, in the calendar too.\n- **Pulsante «Segui su Series Radar»** nella pagina delle serie in Jellyfin (con File Transformation), attivabile o disattivabile nelle impostazioni.\n**\"Follow on Series Radar\" button** on series pages in Jellyfin (with File Transformation), which you can turn on or off in the settings.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-plugin-seriesradar/releases/download/v1.0.1/seriesradar_1.0.1.0.zip",
+        "checksum": "112f41827fed1edbb0d56be14a3e1c09",
+        "timestamp": "2026-12-20T20:18:06Z"
+      },
+      {
+        "version": "1.0.0.0",
+        "changelog": "- Prima versione per Jellyfin 12. / First release for Jellyfin 12.\n- Riconosce da solo le serie delle librerie e le collega a TVmaze (ID TVDB/IMDb, poi titolo e anno; «Da verificare» quando non è sicuro).\nRecognises the series in your libraries by itself and links them to TVmaze (TVDB/IMDb ids, then title and year; \"To check\" when unsure).\n- Segnala serie incomplete, nuovi episodi usciti, prossimi episodi e stagioni in arrivo, serie concluse; griglia delle stagioni e calendario.\nReports incomplete series, new episodes out, next episodes and upcoming seasons, ended series; season grid and calendar.\n- Segui o ignora ogni serie, «Segui da stagione X», «Solo nuove stagioni»; modalità «tutte tranne quelle ignorate» o «solo quelle che scelgo».\nFollow or ignore each series, \"Follow from season X\", \"New seasons only\"; \"all except ignored\" or \"only those I choose\" mode.\n- Aggiornamento ogni giorno, settimana o mese; le serie concluse si ricontrollano più di rado.\nUpdates every day, week or month; ended series are checked less often.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-plugin-seriesradar/releases/download/v1.0.0/seriesradar_1.0.0.0.zip",
+        "checksum": "b2df0ea1d4a6fa39f7a42c26a7ea492c",
+        "timestamp": "2026-12-20T19:59:10Z"
+      }
+    ],
+    "name": "Series Radar",
+    "description": "Series Radar riconosce da solo le serie delle tue librerie e, con i dati di TVmaze, ti dice cosa ti manca, cosa è appena uscito e quali stagioni arrivano, con una pagina Prossimamente in stile Netflix, un calendario (.ics) e richieste a Sonarr o Jellyseerr. Series Radar recognises the series in your libraries by itself and, with TVmaze data, tells you what you're missing, what just came out and which seasons are coming, with a Netflix-style Coming soon page, a calendar (.ics) and requests to Sonarr or Jellyseerr. Italian and English.",
+    "overview": "Serie incomplete, nuovi episodi e stagioni in arrivo / Incomplete series, new episodes and upcoming seasons",
+    "owner": "Devengreys25",
+    "category": "General",
+    "imageUrl": "https://raw.githubusercontent.com/Devengreys25/jellyfin-plugins/main/plugins/SeriesRadar/assets/thumb.png"
+  },
+  {
+    "guid": "b4ae6f9e-d438-4dd3-8150-4de92132b06d",
+    "versions": [
+      {
+        "version": "2.6.0.0",
+        "changelog": "Version 2.6.0.0",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-plugin-whatsnext/releases/download/v2.6.0.0/whats-next_2.6.0.0.zip",
+        "checksum": "c9243ffdda4e687570946d007cc5e456",
+        "timestamp": "2026-12-22T09:23:52Z"
+      },
+      {
+        "version": "2.5.1.0",
+        "changelog": "- The inbox no longer shows the subject twice: next to it, mail apps now show the first titles recommended\n  (\"Picked for you: ...\").\n- No more emoji: none in the subject, and none in ntfy notifications.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-plugin-whatsnext/releases/download/v2.5.1.0/whats-next_2.5.1.0.zip",
+        "checksum": "3bfe438d23695748f8d31116a4702097",
+        "timestamp": "2026-12-18T22:19:32Z"
+      },
+      {
+        "version": "2.5.0.0",
+        "changelog": "- A film left halfway is no longer recommended: it only shows up in \"Pick up where you left off\". Films and series\n  started count as seen for sagas too.\n- At most one film per saga in each email (e.g. \"Paddington\" but not also \"Paddington 2\"). For a saga not started\n  yet, the first film is the one suggested. It can be turned off in the settings.\n- Top of the email in the settings: the small line above the title (your text, or hidden), the dates (shown or\n  hidden), centred or left text, text colour (white, black or your choice) and background: a shade of the main colour,\n  one colour, a shade between two colours, the background picture of the first title recommended, or a picture from a\n  web address, darkened so the text stays readable.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-plugin-whatsnext/releases/download/v2.5.0.0/whats-next_2.5.0.0.zip",
+        "checksum": "71da1c71620beb449acfaffe6bde97d6",
+        "timestamp": "2026-12-18T21:38:01Z"
+      },
+      {
+        "version": "2.4.0.0",
+        "changelog": "- The email adapts to phones: no more narrow text column next to the poster.\n- No more attachments: with the public address of Jellyfin set, posters are loaded from the server. When they are\n  attached, they are named after the title instead of \"noname\".\n- Look of the email in the settings: cards or compact list; light, dark or automatic theme (follows dark mode);\n  main colour; posters from the server, attached or none; which details each title shows (year, genres and length,\n  rating, reason, tagline, plot and its length, \"Open in Jellyfin\" button); the \"What you watched\" section and its length.\n- Your texts: subject, title, a greeting and a footer line, with {name}, {range} and {count}.\n- Sections in the order you choose, for the email and for Telegram, Discord and ntfy.\n- Sagas are recognised by title too when the metadata has no TMDB collection (e.g. \"… Part 1\" and \"…: Part 3\").",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-plugin-whatsnext/releases/download/v2.4.0.0/whats-next_2.4.0.0.zip",
+        "checksum": "1b4d0788d96f322468710212c415b9c6",
+        "timestamp": "2026-12-18T21:20:52Z"
+      },
+      {
+        "version": "2.3.0.0",
+        "changelog": "- Playlist: at every send, each user's playlist (\"What's Next\", or a name you choose) is filled with the titles just\n  recommended, so they are ready in the Jellyfin apps. A series goes in as its first unwatched episode.\n- Unsubscribe: every email has an unsubscribe link and supports the one-click \"Unsubscribe\" button of Gmail and other\n  mail apps (it needs the public address of Jellyfin). The recipient is switched off and you get an email about it.\n- Telegram, Discord and ntfy: the picks can also be sent there, besides email or instead of it. Each channel is switched\n  on in the settings, and each recipient gets their own destination. \"Send test\" tries every channel of a recipient.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-plugin-whatsnext/releases/download/v2.3.0.0/whats-next_2.3.0.0.zip",
+        "checksum": "c022e8ea30dda0d45b8b3b6e2e3c9c0f",
+        "timestamp": "2026-12-18T21:01:09Z"
+      },
+      {
+        "version": "2.2.0.0",
+        "changelog": "- Sequels, prequels and other films of a saga the user has already started are no longer recommended\n  (sagas come from the TMDB collection in the metadata). It can be turned off in the settings.\n- Themed picks: when a holiday or a film day comes before the next email, a section with up to 3 titles for it\n  is added. Christmas, Halloween and Valentine's Day (found by TMDB keywords); Star Wars Day, Back to the Future Day,\n  Groundhog Day, Back to Hogwarts, Hobbit Day and Ghostbusters Day (found by TMDB saga). Unseen titles come first,\n  seen ones are offered as a rewatch. It can be turned off in the settings.\n- Each built-in occasion can be switched off, and you can add your own occasions in the settings: a name, the days,\n  and where the titles come from (one of your collections, a genre or a TMDB keyword).\n- New section \"To finish\": films started and series with a next episode, left for a few days (how many titles and\n  after how many days can be set).\n- New \"in numbers\" summary: films, episodes, hours, favourite genres and most watched series. Once a month by default\n  (in the first email of the month, for the month before), in every email, or never; plus a year in review in the\n  first email of January.\n- New section \"Anniversaries\": films in your library that turn 10, 20, 25, 30… years before the next email.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-plugin-whatsnext/releases/download/v2.2.0.0/whats-next_2.2.0.0.zip",
+        "checksum": "630b168bcdb1c4829eb43d3d160a5de1",
+        "timestamp": "2026-12-18T18:41:59Z"
+      },
+      {
+        "version": "2.1.0.0",
+        "changelog": "- A missed email is no longer lost: if the server is off (or Jellyfin is stopped) at the scheduled time,\n  the email goes out when Jellyfin starts again. After a long time off, only one email is sent.\n- If the next regular email is less than 12 hours away, a missed one is skipped and the next one covers the whole period.\n- If sending fails (for example the mail server can't be reached), it is retried every hour until it works.\n- The email covers the time since the last one actually sent.\n- The settings page shows when the last email went out.\n- The task in Scheduled Tasks no longer has a trigger of its own: the plugin starts it on schedule.\n  Running it by hand still sends right away.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-plugin-whatsnext/releases/download/v2.1.0.0/whats-next_2.1.0.0.zip",
+        "checksum": "234b9cfd5beaaa2597df26d5222f3d4b",
+        "timestamp": "2026-12-18T18:10:28Z"
+      },
+      {
+        "version": "2.0.0.1",
+        "changelog": "Automatic updates are on by default.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-plugin-whatsnext/releases/download/v2.0.0.1/whats-next_2.0.0.1.zip",
+        "checksum": "d8df6a705e9e3adbe4fa38ca84f0556e",
+        "timestamp": "2026-12-13T00:05:45Z"
+      },
+      {
+        "version": "2.0.0.0",
+        "changelog": "First public release, under the new name **What's Next** (previously \"Newsletter settimanale\", Italian only).\n\n- English and Italian: the settings page follows the dashboard language, the emails use the language you choose.\n- Choose which libraries recommendations come from.\n- Send every week, twice a month or once a month, on the day and at the time you choose; the next date is shown.\n- The period covered runs from the previous email, and the subject adapts (\"Your week\", \"Your month\"…).\n- Half-watched series are no longer recommended.\n- Removed the Wikipedia trivia: the plugin no longer contacts any external service.\n- Settings and history are carried over from \"Newsletter settimanale\".\n- A picture for the plugin catalog.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-plugin-whatsnext/releases/download/v2.0.0.0/whats-next_2.0.0.0.zip",
+        "checksum": "b421d5fe53198cf94f350b6b14ff038d",
+        "timestamp": "2026-12-13T00:01:43Z"
+      }
+    ],
+    "name": "What's Next",
+    "description": "Emails each user the titles in your own library they haven't watched yet, chosen from their taste (everything they watched, favourites, what similar viewers on your server watched), plus what's left halfway, themed picks, anniversaries and new episodes of their series from Series Radar. Weekly, twice a month or monthly; also Telegram, Discord and ntfy. Works only on your library: no external services. Italian and English.",
+    "overview": "Personal 'what to watch next' emails from your own library",
+    "owner": "Devengreys25",
+    "category": "General",
+    "imageUrl": "https://raw.githubusercontent.com/Devengreys25/jellyfin-plugins/main/plugins/WhatsNext/images/whats-next.png"
+  },
+  {
+    "guid": "3df06303-fa29-46ac-a264-afa704ce2d3e",
+    "versions": [
+      {
+        "version": "1.0.14.0",
+        "changelog": "- Con più di 16 match, «Sfida a coppie» lascia decidere la ruota della fortuna, che ora accetta fino a 40 titoli (oltre 16 spicchi senza scritte).\nWith more than 16 matches, \"Head-to-head\" lets the wheel of fortune decide; the wheel now takes up to 40 titles (above 16 slices, without labels).\n- Sfida a coppie: torneo tra i match con tabellone casuale; due locandine alla volta, tutti votano insieme, chi vince passa al turno dopo (pareggio deciso per sorteggio) fino al vincitore. Si vede anche sullo schermo grande.\nHead-to-head: a tournament between the matches with a random bracket; two posters at a time, everyone votes together, the winner goes through (ties settled by draw) until the champion. Also shown on the big screen.\n- «Avete finito tutti!»: quando l'ultimo vota l'ultima carta, tutti ricevono l'avviso con il numero di match e le scorciatoie (ruota, match, possibili match).\n\"Everyone's done!\": when the last person votes the last card, everyone is told, with the number of matches and shortcuts (wheel, matches, possible matches).\n- Ruota della fortuna di squadra: ognuno dà la sua spinta tenendo premuto e lasciando al momento giusto; quando tutti hanno spinto il server decide e la ruota gira uguale su ogni dispositivo.\nTeam wheel of fortune: everyone gives a push by holding and letting go at the right moment; once all have pushed the server decides and the wheel spins the same on every device.\n- Schermo grande: da «Serate in corso», l'icona TV apre un tabellone per la TV con QR, chi gioca e a che punto è, i match in arrivo e la ruota.\nBig screen: from \"Sessions in progress\", the TV icon opens a board for the TV with the QR, who is playing and how far along, incoming matches and the wheel.\n- Festeggiamento sul match: popcorn e coriandoli che cadono (disattivati se il dispositivo chiede meno animazioni).\nMatch celebration: falling popcorn and confetti (off when the device asks for reduced motion).\n- Più match arrivati insieme si vedono in un'unica finestra «3 nuovi match!» invece che uno dopo l'altro.\nSeveral matches arriving together show in one \"3 new matches!\" window instead of one after another.\n- I ♥ accanto ai profili in alto contano solo il mazzo corrente; con un nuovo mazzo ognuno ritrova il suo super ♥.\nThe ♥ next to profiles at the top count the current deck only; a new deck gives everyone their super ♥ back.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/popcorn-match/releases/download/v1.0.14/popcorn-match_1.0.14.0.zip",
+        "checksum": "c154b01eeffbbff4e5f8a1c4d535a63c",
+        "timestamp": "2026-12-19T21:54:07Z"
+      },
+      {
+        "version": "1.0.13.0",
+        "changelog": "- Sala d'attesa: per ogni persona si vede se «sta scorrendo · N voti» o «non ha ancora iniziato», e arriva l'avviso «Giulia ha iniziato a scorrere».\nLobby: each person shows \"swiping · N votes\" or \"hasn't started yet\", with a \"Julia started swiping\" notice.\n- «Serate in corso» elenca anche le tue serate precedenti (comprese quelle da solo) con «Chiudi» e «Chiudi tutte le mie serate». Può chiuderle l'utente che le ha create o un amministratore.\n\"Sessions in progress\" also lists your previous sessions (solo ones included) with \"Close\" and \"Close all my sessions\". The user who created them or an administrator can close them.\n- Nell'app Jellyfin per iOS, che non segue i gruppi SyncPlay, «Guardate insieme» spiega di usare Safari e offre «Apri in Safari» e «Copia l'indirizzo».\nIn the Jellyfin iOS app, which doesn't follow SyncPlay groups, \"Watch together\" explains to use Safari and offers \"Open in Safari\" and \"Copy the address\".",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/popcorn-match/releases/download/v1.0.13/popcorn-match_1.0.13.0.zip",
+        "checksum": "c275a7681411c0413b15e2e3dcf21c29",
+        "timestamp": "2026-12-19T21:09:30Z"
+      },
+      {
+        "version": "1.0.12.0",
+        "changelog": "- SyncPlay: le richieste a SyncPlay passano dalla connessione dell'app Jellyfin stessa, così l'ingresso nel gruppo vale per quel dispositivo anche nell'app iOS (prima il telefono poteva risultare fuori dal gruppo).\nSyncPlay: SyncPlay requests go through the Jellyfin app's own connection, so joining the group counts for that very device, iOS app included (before, the phone could end up outside the group).",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/popcorn-match/releases/download/v1.0.12/popcorn-match_1.0.12.0.zip",
+        "checksum": "4232da8832c9735baca4560c83e3c364",
+        "timestamp": "2026-12-19T20:50:47Z"
+      },
+      {
+        "version": "1.0.11.0",
+        "changelog": "- SyncPlay: l'invito compare subito anche se è aperta la finestra di un match o i dettagli di un titolo; dopo «Non ora» quella finestra torna.\nSyncPlay: the invite shows at once even over a match pop-up or a title's details; after \"Not now\" that window comes back.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/popcorn-match/releases/download/v1.0.11/popcorn-match_1.0.11.0.zip",
+        "checksum": "05b145ad78403bedc9f8820c28eb9fc5",
+        "timestamp": "2026-12-19T18:52:02Z"
+      },
+      {
+        "version": "1.0.10.0",
+        "changelog": "- SyncPlay: l'invito entra da solo nel gruppo dopo 5 secondi (si può dire «Non ora»), e Popcorn Match si chiude appena il film parte sul dispositivo, così il player non resta mai nascosto dietro la lista dei match.\nSyncPlay: the invite joins the group by itself after 5 seconds (\"Not now\" is still there), and Popcorn Match closes as soon as the film starts on the device, so the player is never hidden behind the matches list.\n- Avviso alla stanza: quando qualcuno apre la lista dei match, gli altri vedono «Giulia sta guardando i match (3)».\nRoom notice: when someone opens the matches list, the others see \"Giulia is looking at the matches (3)\".\n- Il pulsante di Popcorn Match non compare più durante la riproduzione di un video, a schermo intero o sulle altre pagine (anche quando Jellyfin cambia pagina senza cambiare indirizzo).\nThe Popcorn Match button no longer shows during video playback, in fullscreen or on other pages (also when Jellyfin changes page without changing address).\n- SyncPlay: l'invito arriva anche a chi ha chiuso Popcorn Match durante una serata di gruppo.\nSyncPlay: the invite also reaches people who closed Popcorn Match during a group session.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/popcorn-match/releases/download/v1.0.10/popcorn-match_1.0.10.0.zip",
+        "checksum": "6d7cf0d1f77e148fce659d6670ec68f7",
+        "timestamp": "2026-12-19T18:21:25Z"
+      },
+      {
+        "version": "1.0.9.0",
+        "changelog": "- SyncPlay: da un match, «Guardate insieme con SyncPlay» crea un gruppo SyncPlay di Jellyfin, invita gli altri della serata (con account) e con «Avvia per tutti» fa partire il film in sincrono su ogni dispositivo. Usa i permessi SyncPlay di ogni utente.\nSyncPlay: from a match, \"Watch together with SyncPlay\" creates a Jellyfin SyncPlay group, invites the others in the session (with an account) and \"Start for everyone\" plays the film in sync on every device. Uses each user's SyncPlay permissions.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/popcorn-match/releases/download/v1.0.9/popcorn-match_1.0.9.0.zip",
+        "checksum": "d695bb4617659ea09876fe3d8e69bf85",
+        "timestamp": "2026-12-19T17:58:24Z"
+      },
+      {
+        "version": "1.0.8.0",
+        "changelog": "- Super ♥: 40 frasi per lingua, 4 pescate a caso ogni volta, più «Altre frasi» e «Sorprendimi». 20 messaggi spezza cuore per lingua.\nSuper ♥: 40 lines per language, 4 picked at random each time, plus \"More lines\" and \"Surprise me\". 20 heartbreak lines per language.\n- «Salva in una raccolta»: a fine serata tutti i match (o la lista da solo) finiscono in una raccolta di Jellyfin, nuova o già esistente. Serve il permesso di gestire le raccolte.\n\"Save to a collection\": at the end, all matches (or the solo list) go into a Jellyfin collection, new or existing. Requires permission to manage collections.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/popcorn-match/releases/download/v1.0.8/popcorn-match_1.0.8.0.zip",
+        "checksum": "f420c30e8abdaab89ce5d7f40fb95d78",
+        "timestamp": "2026-12-19T17:52:15Z"
+      },
+      {
+        "version": "1.0.7.0",
+        "changelog": "- «Serate in corso» nella schermata iniziale: le serate di gruppo aperte sul server, con «Entra» per unirsi con un tocco, senza QR né codice. Si può spegnere nelle impostazioni.\n\"Sessions in progress\" on the start screen: open group sessions on the server, with \"Join\" to hop in with one tap, no QR or code. Can be turned off in the settings.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/popcorn-match/releases/download/v1.0.7/popcorn-match_1.0.7.0.zip",
+        "checksum": "0680f6ae90bad84b5c7354736b433af5",
+        "timestamp": "2026-12-19T17:31:20Z"
+      },
+      {
+        "version": "1.0.6.0",
+        "changelog": "- Corretta la schermata nera nell'app iOS e in Safari dopo un aggiornamento: il plugin chiedeva a File Transformation di modificare ogni file il cui nome somigliava a «index.html» e, se non trovava `</body>`, aggiungeva il tag alla fine del file. Ora tocca solo il vero `index.html` e solo se è una pagina HTML.\nFixed the black screen in the iOS app and Safari after an update: the plugin asked File Transformation to change every file whose name looked like \"index.html\" and, without `</body>`, appended its tag at the end. Now only the real `index.html` is touched, and only if it is an HTML page.\n- Lo script porta il numero di versione nell'indirizzo, così dopo un aggiornamento nessun dispositivo usa una copia vecchia.\nThe script address carries the version, so after an update no device keeps an old copy.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/popcorn-match/releases/download/v1.0.6/popcorn-match_1.0.6.0.zip",
+        "checksum": "7734d0d5e18267ab49ac704af81e73c7",
+        "timestamp": "2026-12-19T16:54:44Z"
+      },
+      {
+        "version": "1.0.5.0",
+        "changelog": "Release 1.0.5",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/popcorn-match/releases/download/v1.0.5/popcorn-match_1.0.5.0.zip",
+        "checksum": "7931c3a21d32134e4ef4295ee7ecfca4",
+        "timestamp": "2026-12-19T15:23:06Z"
+      },
+      {
+        "version": "1.0.4.0",
+        "changelog": "- Ospiti senza account Jellyfin (spento di default): QR ospiti con invito da 256 bit valido un'ora, ogni ospite va approvato dall'host, l'ospite può solo fare swipe in quella serata. Solo hash lato server, limiti ai tentativi, intestazioni di sicurezza rigide, l'host può rimuovere gli ospiti.\nGuests without a Jellyfin account (off by default): guest QR with a 256-bit invite valid for an hour, each guest approved by the host, guests can only swipe in that session. Hashes only on the server, rate limits, strict security headers, the host can remove guests.\n- Fine mazzo in modalità insieme: «Possibili match» divisi in «I tuoi possibili match» (manca il ♥ di qualcuno, con chi manca) e «Piaciuti agli altri», con il pulsante «♥ Anche a me» che può far scattare il match. Disponibile anche quando ci sono già match.\nEnd of deck in group mode: \"Possible matches\" split into \"Your possible matches\" (who is still missing) and \"Liked by the others\", with a \"♥ Me too\" button that can trigger a match. Also offered when there are already matches.\n- La faccina affranta dopo un super ♥ respinto ora arriva davvero all'altra persona, che può ripensarci con un tocco.\nThe heartbroken face after a turned-down super ♥ now really reaches the other person, who can reconsider with one tap.\n- Scansione del QR: su http spiega che serve scattare la foto; dal vivo legge meglio i QR piccoli e vibra quando lo trova.\nQR scanning: on http it explains that a photo is needed; live scanning reads small QRs better and vibrates when it finds one.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/popcorn-match/releases/download/v1.0.4/popcorn-match_1.0.4.0.zip",
+        "checksum": "bb5dbb64959899e0b497bdf44088ba0d",
+        "timestamp": "2026-12-19T15:06:16Z"
+      },
+      {
+        "version": "1.0.3.0",
+        "changelog": "- Il pulsante si mette prima di tutto il gruppo di icone in alto a destra (SyncPlay, trasmetti, ricerca) invece di sovrapporsi a una di esse.\nThe button goes before the whole group of top-right icons (SyncPlay, cast, search) instead of overlapping one of them.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/popcorn-match/releases/download/v1.0.3/popcorn-match_1.0.3.0.zip",
+        "checksum": "1ab30672f35ae5e1268e5b2ac6752297",
+        "timestamp": "2026-12-19T14:33:11Z"
+      },
+      {
+        "version": "1.0.2.0",
+        "changelog": "- Più sicuro con l'app Jellyfin per iOS: il pulsante non viene più inserito dentro l'intestazione di Jellyfin (gestita da React), ma galleggia accanto alla ricerca. Inserirlo dentro poteva bloccare l'interfaccia.\nSafer with the Jellyfin iOS app: the button is no longer put inside Jellyfin's header (managed by React) but floats next to search. Putting it inside could crash the interface.\n- Il pulsante viene cercato solo all'avvio di Jellyfin (per pochi secondi), poi niente gira più in sottofondo. Cambiando pagina viene solo mostrato o nascosto: appare sulla home, mai sopra il player.\nThe button is looked for only when Jellyfin starts (for a few seconds); after that nothing runs in the background. Changing page only shows or hides it: it appears on the home screen, never over the player.\n- Su telefono la schermata non scorre più su e giù durante lo swipe: la pagina di Jellyfin sotto resta ferma e solo gli elenchi lunghi scorrono, senza trascinare tutto oltre i bordi.\nOn phones the screen no longer moves up and down while swiping: Jellyfin's page underneath stays still and only long lists scroll, without dragging everything past their ends.\n- Nuova impostazione «Mostra Popcorn Match nell'interfaccia di Jellyfin» per spegnerlo su tutti i dispositivi.\nNew setting \"Show Popcorn Match in Jellyfin's interface\" to turn it off on every device.\n- Interruttore d'emergenza per un solo browser: `?popcornmatch=off` / `?popcornmatch=on`.\nEmergency switch for one browser: `?popcornmatch=off` / `?popcornmatch=on`.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/popcorn-match/releases/download/v1.0.2/popcorn-match_1.0.2.0.zip",
+        "checksum": "c269c90a02f6790230530d9908b84b4d",
+        "timestamp": "2026-12-19T14:22:40Z"
+      },
+      {
+        "version": "1.0.1.0",
+        "changelog": "- Lo stesso profilo Jellyfin si può usare su più telefoni nella stessa serata: ognuno conta come una persona, con i suoi voti.\nOne Jellyfin profile can now be used on several phones in the same session: each phone is its own person, with its own votes.\n- Nuovo campo facoltativo «Il tuo nome nella serata» / New optional \"Your name in the session\" field.\n- Riprendendo una serata dopo aver chiuso l'app si torna come la stessa persona / Resuming a session after closing the app keeps you as the same person.\n- Virgolette inglesi nell'interfaccia in inglese / English quote marks in the English interface.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/popcorn-match/releases/download/v1.0.1/popcorn-match_1.0.1.0.zip",
+        "checksum": "3ccacb004dec710e573673dfe074c0d7",
+        "timestamp": "2026-12-19T13:45:40Z"
+      },
+      {
+        "version": "1.0.0.0",
+        "changelog": "- Prima versione per Jellyfin 12 / First release for Jellyfin 12.\n- Swipe insieme o da soli, match, quasi match, super mi piace con provocazioni e messaggio spezzacuore.\n- Swipe together or alone, matches, near matches, super likes with provocations and heartbreak messages.\n- QR a schermo e lettura del QR con la fotocamera / On-screen QR and camera scanning.\n- Dettagli del titolo, punteggio Rotten Tomatoes, playlist «Da vedere», avvio sulla TV.\n- Title details, Rotten Tomatoes score, \"Watch later\" playlist, play on TV.\n- Interfaccia in italiano e inglese / Italian and English interface.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/popcorn-match/releases/download/v1.0.0/popcorn-match_1.0.0.0.zip",
+        "checksum": "9e7b98d1e9696d03574b21642c42ef10",
+        "timestamp": "2026-12-19T10:37:10Z"
+      }
+    ],
+    "name": "Popcorn Match",
+    "description": "Popcorn Match aggiunge a Jellyfin una schermata a swipe per scegliere cosa guardare, insieme (match, super mi piace, QR per entrare) o da soli. Popcorn Match adds a swipe screen to Jellyfin to pick what to watch, together (matches, super likes, join by QR) or alone. Italian and English. Richiede / Requires: File Transformation (https://github.com/IAmParadox27/jellyfin-plugin-file-transformation).",
+    "overview": "Scegliete cosa guardare a colpi di swipe / Pick what to watch by swiping",
+    "owner": "Devengreys25",
+    "category": "General",
+    "imageUrl": "https://raw.githubusercontent.com/Devengreys25/jellyfin-plugins/main/plugins/PopcornMatch/assets/thumb.png"
+  }
+]

@@ -316,6 +316,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets how the titles to recommend are chosen.</summary>
     public RecommendationEngine Engine { get; set; } = RecommendationEngine.Smart;
 
+    /// <summary>Gets or sets a value indicating whether the smart picks also use the swipes made in Popcorn Match (when it is installed).</summary>
+    public bool UsePopcornMatch { get; set; } = true;
+
     /// <summary>Gets or sets how many titles to recommend.</summary>
     public int Recommendations { get; set; } = 6;
 

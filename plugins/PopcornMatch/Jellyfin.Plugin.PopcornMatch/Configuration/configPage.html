@@ -41,6 +41,13 @@
                 </div>
                 <div class="checkboxContainer checkboxContainer-withDescription">
                     <label class="emby-checkbox-label">
+                        <input is="emby-checkbox" type="checkbox" id="snTaste">
+                        <span data-sn="taste"></span>
+                    </label>
+                    <div class="fieldDescription checkboxFieldDescription" data-sn="tasteHelp"></div>
+                </div>
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label class="emby-checkbox-label">
                         <input is="emby-checkbox" type="checkbox" id="snSuper">
                         <span data-sn="super"></span>
                     </label>
@@ -180,6 +187,8 @@ document.head.appendChild(s);</pre>
                     maxGuests: 'Numero massimo di ospiti per serata (1-10)',
                     sectionModes: 'Modalit\u00e0',
                     solo: 'Permetti la modalit\u00e0 da solo',
+                    taste: 'Ricorda gli swipe come gusti per What\u2019s Next',
+                    tasteHelp: 'I mi piace e i no di ogni utente restano anche dopo la sessione: What\u2019s Next li usa per i suoi consigli. Gli ospiti non vengono ricordati.',
                     super: 'Permetti il super mi piace',
                     superCount: 'Super mi piace per persona a serata',
                     undo: 'Swipe che si possono annullare di fila',
@@ -226,6 +235,8 @@ document.head.appendChild(s);</pre>
                     maxGuests: 'Most guests per session (1-10)',
                     sectionModes: 'Modes',
                     solo: 'Allow solo mode',
+                    taste: 'Remember swipes as taste for What\u2019s Next',
+                    tasteHelp: 'Each user\u2019s likes and nos stay after the session: What\u2019s Next uses them for its picks. Guests are never remembered.',
                     super: 'Allow super likes',
                     superCount: 'Super likes per person per session',
                     undo: 'Swipes that can be undone in a row',
@@ -301,6 +312,7 @@ document.head.appendChild(s);</pre>
                     page.querySelector('#snMaxGuests').value = c.MaxGuestsPerSession || 4;
                     set('snSolo', c.EnableSoloMode);
                     set('snSuper', c.EnableSuperLike);
+                    set('snTaste', c.RememberTaste !== false);
                     set('snSuperCount', c.SuperLikesPerSession);
                     set('snUndo', c.MaxUndo);
                     set('snShowLikes', c.ShowOthersLikeCount);
@@ -331,6 +343,7 @@ document.head.appendChild(s);</pre>
                     c.MaxGuestsPerSession = Math.max(1, Math.min(10, num('snMaxGuests', 4)));
                     c.EnableSoloMode = page.querySelector('#snSolo').checked;
                     c.EnableSuperLike = page.querySelector('#snSuper').checked;
+                    c.RememberTaste = page.querySelector('#snTaste').checked;
                     c.SuperLikesPerSession = Math.max(0, Math.min(10, num('snSuperCount', 1)));
                     c.MaxUndo = Math.max(0, Math.min(10, num('snUndo', 3)));
                     c.ShowOthersLikeCount = page.querySelector('#snShowLikes').checked;

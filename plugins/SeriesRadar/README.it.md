@@ -1,6 +1,6 @@
 # Series Radar per Jellyfin
 
-*[Read in English](README.md)* · **[Guida con le immagini](https://devengreys25.github.io/jellyfin-plugin-seriesradar/)**
+*[Read in English](README.md)* · **[Guida con le immagini](https://devengreys25.github.io/jellyfin-plugins/seriesradar/)**
 
 Ti dice quali **serie delle tue librerie Jellyfin sono incomplete**, quali **episodi nuovi sono usciti**, quali **stagioni stanno arrivando** e quali serie **sono concluse**, con i dati gratuiti di [TVmaze](https://www.tvmaze.com).
 
@@ -18,7 +18,7 @@ Ti dice quali **serie delle tue librerie Jellyfin sono incomplete**, quali **epi
 
 1. Jellyfin → **Pannello di controllo → Plugin → Repository → +**, e aggiungi:
    ```
-   https://raw.githubusercontent.com/Devengreys25/jellyfin-plugin-seriesradar/main/manifest.json
+   https://raw.githubusercontent.com/Devengreys25/jellyfin-plugins/main/manifest.json
    ```
 2. **Catalogo → Series Radar → Installa**, poi riavvia Jellyfin.
 3. Apri **Pannello di controllo → Series Radar** e premi **Aggiorna ora**. La prima volta collega ogni serie a TVmaze, quindi con una libreria grande ci mette qualche minuto.

@@ -3,7 +3,7 @@ const pluginId = 'b4ae6f9e-d438-4dd3-8150-4de92132b06d';
 const textFields = ['SmtpHost', 'SmtpUser', 'SmtpPassword', 'FromAddress', 'FromName', 'PublicUrl', 'PlaylistName', 'AdminEmail', 'TelegramBotToken', 'NtfyServer', 'NtfyToken', 'CustomSubject', 'CustomHeading', 'Greeting', 'CustomFooter', 'CustomKicker', 'HeaderImageUrl'];
 const numberFields = ['RadarCount', 'RadarDays', 'SmtpPort', 'DaysBack', 'Recommendations', 'AvoidRepeatWeeks', 'ContinueCount', 'ContinueIdleDays', 'AnniversaryCount', 'OverviewLength', 'WatchedCount'];
 // Checkboxes that are on unless the saved settings say otherwise
-const checkFields = ['RadarSection', 'RadarOnlyWatched', 'OnePerSaga', 'ShowKicker', 'ShowRange', 'HeaderShade', 'SkipKnownSagas', 'SeasonalPicks', 'ContinueWatching', 'YearInReview', 'Anniversaries', 'UpdatePlaylist',
+const checkFields = ['UsePopcornMatch', 'RadarSection', 'RadarOnlyWatched', 'OnePerSaga', 'ShowKicker', 'ShowRange', 'HeaderShade', 'SkipKnownSagas', 'SeasonalPicks', 'ContinueWatching', 'YearInReview', 'Anniversaries', 'UpdatePlaylist',
     'ShowFacts', 'ShowRating', 'ShowReason', 'ShowTagline', 'ShowOverview', 'ShowButton', 'ShowWatched'];
 // Choice lists: field → allowed values (first = default)
 const selectFields = { Engine: ['Smart', 'Classic'], Style: ['Cards', 'List'], Theme: ['Auto', 'Light', 'Dark'], Images: ['Auto', 'Linked', 'Attached', 'None'],
@@ -60,6 +60,8 @@ const strings = {
         emailLanguage: 'Email language',
         recommendations: 'How many titles to recommend',
         avoidRepeat: 'Weeks before a title can be recommended again',
+        usePopcorn: 'Use the swipes made in Popcorn Match',
+        usePopcornHelp: 'With the Smart way and Popcorn Match installed: a like counts as a title enjoyed, a no as one not wanted, and a title liked but not watched yet can come back as a pick.',
         engine: 'How to choose the titles',
         engineSmart: 'Smart: from everything you watched',
         engineClassic: 'Classic: similar to the latest views',
@@ -259,6 +261,8 @@ const strings = {
         emailLanguage: 'Lingua dell\'email',
         recommendations: 'Quanti titoli consigliare',
         avoidRepeat: 'Settimane prima di riproporre un titolo',
+        usePopcorn: 'Usa gli swipe fatti in Popcorn Match',
+        usePopcornHelp: 'Con il modo Intelligente e Popcorn Match installato: un mi piace conta come un titolo apprezzato, un no come uno da evitare, e un titolo piaciuto ma non ancora visto può tornare come consiglio.',
         engine: 'Come scegliere i titoli',
         engineSmart: 'Intelligente: da tutto quello che hai visto',
         engineClassic: 'Classico: simili alle ultime visioni',

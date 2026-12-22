@@ -2,6 +2,8 @@
 
 ## 1.0.12
 
+- Health Check ora sta nel repository [jellyfin-plugins](https://github.com/Devengreys25/jellyfin-plugins), con gli altri plugin: un solo indirizzo in Jellyfin per tutti.
+  Health Check now lives in the [jellyfin-plugins](https://github.com/Devengreys25/jellyfin-plugins) repository, with the other plugins: one address in Jellyfin for all of them.
 - **Correggere tutto in un colpo**, in tre modi: per **categoria** («Correggi automaticamente…», con «Tutti / Nessuno»), sui **problemi selezionati** (nuove caselle su ogni problema e «Seleziona tutti i mostrati») o su **tutti i problemi trovati** senza filtri. Il pulsante dice quanti problemi correggerà.
   **Fix everything at once**, three ways: by **category** ("Fix automatically…", with "All / None"), on the **selected problems** (new tick boxes on each problem and "Select all shown") or on **every problem found** with no filters. The button says how many problems it will fix.
 - Con una selezione puoi anche metterli tutti nei **da fare** o **ignorarli**.

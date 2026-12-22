@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.7
+
+- Series Radar ora sta nel repository [jellyfin-plugins](https://github.com/Devengreys25/jellyfin-plugins), con gli altri plugin: un solo indirizzo in Jellyfin per tutti.
+  Series Radar now lives in the [jellyfin-plugins](https://github.com/Devengreys25/jellyfin-plugins) repository, with the other plugins: one address in Jellyfin for all of them.
+
 ## 1.0.6
 
 - **⬇ Richiedi**: collega **Sonarr** o **Jellyseerr / Overseerr** (Impostazioni → Richieste degli episodi mancanti, con «Prova il collegamento») e accanto a quello che ti manca compare «Richiedi»: in «Le mie serie» per tutti i mancanti, nel dettaglio per ogni stagione, in Prossimamente per gli episodi appena usciti. Sonarr cerca subito gli episodi; Jellyseerr riceve la richiesta delle stagioni. Di base possono richiedere solo gli amministratori.

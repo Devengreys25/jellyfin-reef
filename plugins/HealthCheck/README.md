@@ -2,7 +2,7 @@
 
 *[Leggi in italiano](README.it.md)*
 
-**Website and guide:** https://devengreys25.github.io/jellyfin-plugin-healthcheck/
+**Website and guide:** https://devengreys25.github.io/jellyfin-plugins/healthcheck/
 
 Finds the video files in your Jellyfin libraries that are **broken, incomplete or badly tagged**, before you find out
 halfway through a film.
@@ -36,7 +36,7 @@ priority, and never changes your files.
 
 1. Jellyfin → **Dashboard → Plugins → Repositories → +**, and add:
    ```
-   https://raw.githubusercontent.com/Devengreys25/jellyfin-plugin-healthcheck/main/manifest.json
+   https://raw.githubusercontent.com/Devengreys25/jellyfin-plugins/main/manifest.json
    ```
 2. **Catalog → Health Check → Install**, then restart Jellyfin.
 3. Open **Dashboard → Health Check** (also in the side menu). The first quick scan runs tonight, or press

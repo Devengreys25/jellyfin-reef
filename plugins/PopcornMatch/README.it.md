@@ -2,7 +2,7 @@
 
 ![Popcorn Match](assets/banner-it.png)
 
-*[Read in English](README.md)* · **[Documentazione con screenshot](https://devengreys25.github.io/popcorn-match/)**
+*[Read in English](README.md)* · **[Documentazione con screenshot](https://devengreys25.github.io/jellyfin-plugins/popcorn-match/)**
 
 Popcorn Match chiude per sempre la discussione «cosa guardiamo?». Un pulsante nell'intestazione di Jellyfin apre
 una schermata a swipe: tutti scorrono lo stesso mazzo di titoli della vostra libreria, ♥ se va bene, ✕ se no, e
@@ -46,7 +46,7 @@ web di Jellyfin).
 
 1. In Jellyfin vai su **Pannello di controllo → Plugin → Repository** e aggiungi tutti e due:
    ```
-   https://raw.githubusercontent.com/Devengreys25/popcorn-match/main/manifest.json
+   https://raw.githubusercontent.com/Devengreys25/jellyfin-plugins/main/manifest.json
    https://www.iamparadox.dev/jellyfin/plugins/manifest.json
    ```
 2. Apri il **Catalogo**, installa **File Transformation** e **Popcorn Match**, e riavvia Jellyfin.
@@ -57,7 +57,7 @@ Poi gli aggiornamenti arrivano in Jellyfin come per qualsiasi altro plugin.
 <details>
 <summary>Installazione a mano</summary>
 
-Scarica lo zip dell'ultima [release](https://github.com/Devengreys25/popcorn-match/releases), estrailo in una
+Scarica lo zip dell'ultima [release](https://github.com/Devengreys25/jellyfin-plugins/releases), estrailo in una
 cartella chiamata `Popcorn Match_<versione>` dentro la cartella `plugins` di Jellyfin
 (`/var/lib/jellyfin/plugins` su Debian/Ubuntu, `config/plugins` con Docker) e riavvia Jellyfin.
 
@@ -69,8 +69,8 @@ cartella chiamata `Popcorn Match_<versione>` dentro la cartella `plugins` di Jel
 Con il [.NET SDK 10](https://dotnet.microsoft.com/download) (o Docker) sul server Jellyfin:
 
 ```bash
-git clone https://github.com/Devengreys25/popcorn-match.git
-cd popcorn-match
+git clone https://github.com/Devengreys25/jellyfin-plugins.git
+cd jellyfin-plugins/plugins/PopcornMatch
 bash install.sh                   # oppure: bash install.sh /percorso/di/jellyfin/config/plugins
 ```
 

@@ -1,0 +1,62 @@
+[
+  {
+    "slug": "healthcheck",
+    "name": "Health Check",
+    "guid": "de0d1472-fc09-4d48-b424-332b0ed67fe9",
+    "dir": "plugins/HealthCheck",
+    "project": "Jellyfin.Plugin.HealthCheck/Jellyfin.Plugin.HealthCheck.csproj",
+    "dll": "Jellyfin.Plugin.HealthCheck.dll",
+    "zip": "healthcheck",
+    "image": "assets/thumb.png",
+    "imageName": "thumb.png",
+    "pages": ["Jellyfin.Plugin.HealthCheck/Configuration/configPage.html"],
+    "category": "General",
+    "overview": "Trova e corregge i file rotti o etichettati male / Finds and fixes broken or badly tagged media files",
+    "description": "Health Check controlla i file delle librerie (illeggibili, senza audio, tracce senza lingua, durata sbagliata, sottotitoli rotti, corruzioni, duplicati, episodi e metadati mancanti, file da transcodificare) e corregge quello che può, ricontrollando il file. Lista da fare, filtri, CSV e webhook. Health Check checks your library files (unreadable, no audio, tracks without language, wrong length, broken subtitles, damage, duplicates, missing episodes and metadata, files that need transcoding) and fixes what it can, checking the file again. To-do list, filters, CSV and webhook. Italian and English."
+  },
+  {
+    "slug": "seriesradar",
+    "name": "Series Radar",
+    "guid": "b92bdf52-86ab-4bb3-9098-7d99cfebb808",
+    "dir": "plugins/SeriesRadar",
+    "project": "Jellyfin.Plugin.SeriesRadar/Jellyfin.Plugin.SeriesRadar.csproj",
+    "dll": "Jellyfin.Plugin.SeriesRadar.dll",
+    "zip": "seriesradar",
+    "image": "assets/thumb.png",
+    "imageName": "thumb.png",
+    "pages": ["Jellyfin.Plugin.SeriesRadar/Configuration/configPage.html"],
+    "category": "General",
+    "overview": "Serie incomplete, nuovi episodi e stagioni in arrivo / Incomplete series, new episodes and upcoming seasons",
+    "description": "Series Radar riconosce da solo le serie delle tue librerie e, con i dati di TVmaze, ti dice cosa ti manca, cosa è appena uscito e quali stagioni arrivano, con una pagina Prossimamente in stile Netflix, un calendario (.ics) e richieste a Sonarr o Jellyseerr. Series Radar recognises the series in your libraries by itself and, with TVmaze data, tells you what you're missing, what just came out and which seasons are coming, with a Netflix-style Coming soon page, a calendar (.ics) and requests to Sonarr or Jellyseerr. Italian and English."
+  },
+  {
+    "slug": "whatsnext",
+    "name": "What's Next",
+    "guid": "b4ae6f9e-d438-4dd3-8150-4de92132b06d",
+    "dir": "plugins/WhatsNext",
+    "project": "Jellyfin.Plugin.WhatsNext/Jellyfin.Plugin.WhatsNext.csproj",
+    "dll": "Jellyfin.Plugin.WhatsNext.dll",
+    "zip": "whats-next",
+    "image": "images/whats-next.png",
+    "imageName": "whats-next.png",
+    "pages": ["Jellyfin.Plugin.WhatsNext/Web/config.html"],
+    "category": "General",
+    "overview": "Personal 'what to watch next' emails from your own library",
+    "description": "Emails each user the titles in your own library they haven't watched yet, chosen from their taste (everything they watched, favourites, what similar viewers on your server watched), plus what's left halfway, themed picks, anniversaries and new episodes of their series from Series Radar. Weekly, twice a month or monthly; also Telegram, Discord and ntfy. Works only on your library: no external services. Italian and English."
+  },
+  {
+    "slug": "popcorn-match",
+    "name": "Popcorn Match",
+    "guid": "3df06303-fa29-46ac-a264-afa704ce2d3e",
+    "dir": "plugins/PopcornMatch",
+    "project": "Jellyfin.Plugin.PopcornMatch/Jellyfin.Plugin.PopcornMatch.csproj",
+    "dll": "Jellyfin.Plugin.PopcornMatch.dll",
+    "zip": "popcorn-match",
+    "image": "assets/thumb.png",
+    "imageName": "thumb.png",
+    "pages": ["Jellyfin.Plugin.PopcornMatch/Configuration/configPage.html"],
+    "category": "General",
+    "overview": "Scegliete cosa guardare a colpi di swipe / Pick what to watch by swiping",
+    "description": "Popcorn Match aggiunge a Jellyfin una schermata a swipe per scegliere cosa guardare, insieme (match, super mi piace, QR per entrare) o da soli. Popcorn Match adds a swipe screen to Jellyfin to pick what to watch, together (matches, super likes, join by QR) or alone. Italian and English. Richiede / Requires: File Transformation (https://github.com/IAmParadox27/jellyfin-plugin-file-transformation)."
+  }
+]

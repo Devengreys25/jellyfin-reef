@@ -50,6 +50,10 @@
                     </select>
                     <div class="fieldDescription" data-i18n="engineHelp">Smart builds each user's taste from everything they watched (recent views, rewatches and favourites count more; titles marked "don't like" and films dropped early count against), matches it with every unwatched title by genre, keywords, director, writers, actors, studio and decade, adds what viewers with similar taste on this server watched, and keeps the list varied.</div>
                 </div>
+                <div class="checkboxContainer">
+                    <label><input is="emby-checkbox" type="checkbox" id="UsePopcornMatch" /><span data-i18n="usePopcorn">Use the swipes made in Popcorn Match</span></label>
+                    <div class="fieldDescription" data-i18n="usePopcornHelp">With the Smart way and Popcorn Match installed: a like counts as a title enjoyed, a no as one not wanted, and a title liked but not watched yet can come back as a pick.</div>
+                </div>
                 <div class="inputContainer">
                     <input is="emby-input" type="number" id="Recommendations" min="1" max="20" label="How many titles to recommend" data-i18n-label="recommendations" />
                 </div>

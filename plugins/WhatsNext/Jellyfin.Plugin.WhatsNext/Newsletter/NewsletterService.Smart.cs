@@ -45,6 +45,17 @@ public partial class NewsletterService
         public double Weight { get; set; }
 
         public DateTime Last { get; set; }
+
+        public bool Watched { get; set; } = true;
+    }
+
+    private sealed class Swipe
+    {
+        public string ItemId { get; set; } = string.Empty;
+
+        public string Kind { get; set; } = string.Empty;
+
+        public DateTime At { get; set; }
     }
 
     private sealed class Candidate
@@ -67,6 +78,8 @@ public partial class NewsletterService
 
         public double Total { get; set; }
 
+        public bool Swiped { get; set; }
+
         public string? TopTrait { get; set; }
 
         public double TopTraitScore { get; set; }
@@ -80,11 +93,13 @@ public partial class NewsletterService
         HashSet<Guid> exclude,
         Guid[] libs,
         bool skipSagas,
+        bool useSwipes,
         Texts t,
         CancellationToken ct)
     {
         var now = DateTime.UtcNow;
         var taste = TasteHistory(user, now);
+        var liked = useSwipes ? AddSwipes(user, taste, now) : [];
         if (taste.Count == 0)
         {
             return [];
@@ -119,7 +134,8 @@ public partial class NewsletterService
         }
 
         // ---- 2. candidates: unwatched films and series of the chosen libraries
-        var seen = taste.Select(x => x.Item.Id).ToHashSet();
+        // Titles liked in Popcorn Match but not watched yet stay candidates: they are good picks
+        var seen = taste.Where(x => x.Watched || x.Weight < 0).Select(x => x.Item.Id).ToHashSet();
         var pool = _library.GetItemList(new InternalItemsQuery(user)
         {
             IncludeItemTypes = [BaseItemKind.Movie, BaseItemKind.Series],
@@ -268,6 +284,11 @@ public partial class NewsletterService
         {
             c.Total = (WeightContent * c.Content / maxC) + (WeightPeers * c.Peers / maxP) + (WeightSimilar * c.Similar / maxS)
                 + (WeightQuality * c.Quality) + (WeightFresh * c.Fresh);
+            if (liked.Contains(c.Item.Id))
+            {
+                c.Swiped = true;
+                c.Total += 0.25;
+            }
         }
 
         // ---- 7. keep only what the user really hasn't started, then add variety
@@ -387,6 +408,75 @@ public partial class NewsletterService
         }
 
         return result.Values.Where(x => x.Weight != 0).ToList();
+    }
+
+    /// <summary>
+    /// Adds the user's swipes in Popcorn Match (when it is installed) to the taste: a like counts as a title enjoyed,
+    /// a no as one not wanted. Returns the titles liked and not watched yet.
+    /// </summary>
+    private HashSet<Guid> AddSwipes(User user, List<TasteItem> taste, DateTime now)
+    {
+        var liked = new HashSet<Guid>();
+        List<Swipe>? swipes;
+        try
+        {
+            System.Reflection.MethodInfo? method = null;
+            foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                if (asm.GetName().Name?.StartsWith("Jellyfin.Plugin.PopcornMatch", StringComparison.Ordinal) == true)
+                {
+                    method = asm.GetType("Jellyfin.Plugin.PopcornMatch.Services.PopcornMatchBridge", false)?.GetMethod("Swipes", [typeof(string)]);
+                    if (method is not null)
+                    {
+                        break;
+                    }
+                }
+            }
+
+            if (method?.Invoke(null, [user.Id.ToString("N")]) is not string json)
+            {
+                return liked;
+            }
+
+            swipes = System.Text.Json.JsonSerializer.Deserialize<List<Swipe>>(json);
+        }
+        catch (Exception e) when (e is System.Reflection.TargetInvocationException or System.Text.Json.JsonException or InvalidOperationException)
+        {
+            _logger.LogDebug("What's Next: Popcorn Match swipes not readable: {Message}", e.Message);
+            return liked;
+        }
+
+        var byId = taste.ToDictionary(x => x.Item.Id);
+        foreach (var s in swipes ?? [])
+        {
+            if (!Guid.TryParse(s.ItemId, out var id) || _library.GetItemById(id) is not { } item || item is not (Movie or Series))
+            {
+                continue;
+            }
+
+            var nope = s.Kind == "nope";
+            var decay = Math.Max(0.15, Math.Pow(0.5, Math.Max(0, (now - s.At).TotalDays) / HalfLifeDays));
+            if (byId.TryGetValue(id, out var known))
+            {
+                // Already watched: the swipe only says how much it was liked
+                if (known.Weight > 0)
+                {
+                    known.Weight *= nope ? 0.5 : s.Kind == "super" ? 1.5 : 1.25;
+                }
+
+                continue;
+            }
+
+            var ti = new TasteItem { Item = item, Watched = false, Last = s.At, Weight = (nope ? -0.6 : s.Kind == "super" ? 1.2 : 0.8) * decay };
+            taste.Add(ti);
+            byId[id] = ti;
+            if (!nope)
+            {
+                liked.Add(id);
+            }
+        }
+
+        return liked;
     }
 
     /// <summary>The traits read straight from a title (no database lookups), with their weight.</summary>
@@ -536,6 +626,11 @@ public partial class NewsletterService
         Dictionary<string, PersonKind> roles,
         Texts t)
     {
+        if (c.Swiped)
+        {
+            return t.ReasonSwiped;
+        }
+
         var options = new List<(double S, string Text)>();
         if (c.SimilarTo is { } like && c.Similar > 0)
         {

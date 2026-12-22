@@ -13,5 +13,5 @@
   "autoUpdate": true,
   "imagePath": "whats-next.png",
   "assemblies": [],
-  "imageUrl": "https://raw.githubusercontent.com/Devengreys25/jellyfin-plugin-whatsnext/main/images/whats-next.png"
+  "imageUrl": "https://raw.githubusercontent.com/Devengreys25/jellyfin-plugins/main/plugins/WhatsNext/images/whats-next.png"
 }

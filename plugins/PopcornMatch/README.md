@@ -2,7 +2,7 @@
 
 ![Popcorn Match](assets/banner-en.png)
 
-*[Leggi in italiano](README.it.md)* · **[Documentation with screenshots](https://devengreys25.github.io/popcorn-match/)**
+*[Leggi in italiano](README.it.md)* · **[Documentation with screenshots](https://devengreys25.github.io/jellyfin-plugins/popcorn-match/)**
 
 Popcorn Match ends the "what shall we watch?" debate. A button in the Jellyfin header opens a swipe screen:
 everyone goes through the same deck of titles from your library, ♥ if they're in, ✕ if not, and when everyone
@@ -46,7 +46,7 @@ Jellyfin's web interface).
 
 1. In Jellyfin go to **Dashboard → Plugins → Repositories** and add both:
    ```
-   https://raw.githubusercontent.com/Devengreys25/popcorn-match/main/manifest.json
+   https://raw.githubusercontent.com/Devengreys25/jellyfin-plugins/main/manifest.json
    https://www.iamparadox.dev/jellyfin/plugins/manifest.json
    ```
 2. Open the **Catalog**, install **File Transformation** and **Popcorn Match**, and restart Jellyfin.
@@ -57,7 +57,7 @@ Updates then show up in Jellyfin like those of any other plugin.
 <details>
 <summary>Manual install</summary>
 
-Download the zip of the latest [release](https://github.com/Devengreys25/popcorn-match/releases),
+Download the zip of the latest [release](https://github.com/Devengreys25/jellyfin-plugins/releases),
 unzip it into a folder called `Popcorn Match_<version>` inside Jellyfin's `plugins` folder
 (`/var/lib/jellyfin/plugins` on Debian/Ubuntu, `config/plugins` in Docker) and restart Jellyfin.
 
@@ -69,8 +69,8 @@ unzip it into a folder called `Popcorn Match_<version>` inside Jellyfin's `plugi
 With the [.NET 10 SDK](https://dotnet.microsoft.com/download) (or Docker) on the Jellyfin server:
 
 ```bash
-git clone https://github.com/Devengreys25/popcorn-match.git
-cd popcorn-match
+git clone https://github.com/Devengreys25/jellyfin-plugins.git
+cd jellyfin-plugins/plugins/PopcornMatch
 bash install.sh                   # or: bash install.sh /path/to/jellyfin/config/plugins
 ```
 
