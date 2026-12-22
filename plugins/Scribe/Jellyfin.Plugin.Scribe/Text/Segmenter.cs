@@ -55,6 +55,19 @@ public static class Segmenter
             groups.Add(cur);
         }
 
+        // A word left alone for a blink ("And" then "the Emperor…") joins the subtitle after it when they fit together.
+        for (var i = 0; i + 1 < groups.Count; i++)
+        {
+            var g = groups[i];
+            var n = groups[i + 1];
+            if (g.Count > 0 && n.Count > 0 && g.Count <= 2 && g[^1].End - g[0].Start < 0.6 && !EndsSentence(g[^1].Text)
+                && n[0].Start - g[^1].End < rules.PauseSplit && n[^1].End - g[0].Start <= rules.MaxDuration && LineBreaker.Fits(Join(g.Concat(n).ToList(), null), rules, lang))
+            {
+                groups[i + 1] = g.Concat(n).ToList();
+                groups[i] = new List<Word>();
+            }
+        }
+
         var cues = new List<Cue>();
         foreach (var g in groups.Where(g => g.Count > 0))
         {
@@ -73,7 +86,7 @@ public static class Segmenter
     public static List<Word> Clean(IReadOnlyList<Word> words)
     {
         var list = new List<Word>();
-        foreach (var raw in words)
+        foreach (var raw in WordTiming.Fix(words))
         {
             var t = raw.Text.Trim();
             if (t.Length == 0)
@@ -187,6 +200,24 @@ public static class Segmenter
     /// <param name="rules">The rules.</param>
     public static void Time(List<Cue> cues, SubtitleRules rules)
     {
+        // Two subtitles starting at (nearly) the same moment: the second waits until the first can be read, when it
+        // can spare the time; otherwise the first one would only flash.
+        for (var i = 0; i + 1 < cues.Count; i++)
+        {
+            var c = cues[i];
+            var next = cues[i + 1];
+            var needed = Math.Max(rules.MinDuration, c.Text.Length / Math.Max(1, rules.MaxCps));
+            var wanted = c.Start + needed + rules.MinGap;
+            if (next.Start < wanted)
+            {
+                var shift = Math.Min(wanted, next.End - rules.MinDuration);
+                if (shift > next.Start)
+                {
+                    next.Start = shift;
+                }
+            }
+        }
+
         for (var i = 0; i < cues.Count; i++)
         {
             var c = cues[i];
@@ -194,7 +225,7 @@ public static class Segmenter
             var chars = c.Text.Length;
             var needed = Math.Max(rules.MinDuration, chars / Math.Max(1, rules.MaxCps));
             var end = Math.Max(c.End + rules.HangTime, c.Start + needed);
-            end = Math.Min(end, c.Start + Math.Max(rules.MaxDuration, c.End - c.Start));
+            end = Math.Min(end, c.Start + Math.Max(rules.MaxDuration, Math.Min(c.End - c.Start, rules.MaxDuration * 1.5)));
             if (i + 1 < cues.Count && cues[i + 1].Start - end < rules.CloseGap)
             {
                 end = limit; // close small gaps: the next subtitle follows right away

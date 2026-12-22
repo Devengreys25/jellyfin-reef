@@ -80,6 +80,54 @@ public static class TextLanguage
         return best.Key;
     }
 
+    // The little words every sentence uses, longer lists than the ones above: used only to tell a real sentence from
+    // invented words, so they must cover nearly any line of dialogue.
+    private static readonly Dictionary<string, HashSet<string>> Little = new()
+    {
+        ["it"] = Set("a ad al allo alla ai agli alle da dal dallo dalla dai dagli dalle in nel nello nella nei negli nelle con col coi su sul sullo sulla sui sugli sulle tra fra per di del dello della dei degli delle il lo la i gli le un uno una un' l' d' e ed o ma se che chi non ne ci vi si mi ti li è e' sono sei siamo siete ho hai ha abbiamo avete hanno era eri erano questo questa questi queste quello quella quel quei mio mia miei mie tuo tua tuoi tue suo sua suoi sue nostro nostra vostro vostra loro come dove quando perché più già solo anche tutto tutti tutta molto ora qui qua lì là sì no io tu lui lei noi voi me te sé cosa così poi sta stai sto stiamo fa fai faccio fare può puoi posso devo devi deve voglio vuoi vuole c'è dell' all' nell' sull' dall' quest' quell'"),
+        ["en"] = Set("the a an and or but of to in on at for with from by as is are was were be been am i you he she it we they me him her us them my your his its our their this that these those not no yes do does did have has had will would can could should what who where when why how there here all so if just now up out don't i'm it's you're that's let's get go come"),
+        ["fr"] = Set("le la les l' un une des du de d' au aux et ou mais en dans sur sous pour par avec sans à est sont suis es sommes êtes ai as a avons avez ont je tu il elle on nous vous ils elles me te se lui leur moi toi ce c' cette ces mon ma mes ton ta tes son sa ses notre votre qui que qu' quoi ne n' pas plus non oui si tout tous bien très ici là où comment pourquoi quand j' m' t' s' y"),
+        ["es"] = Set("el la los las lo un una unos unas de del al a en con por para sin sobre y o pero que qué quien quién no sí es son soy eres somos está están estoy fue ha he has hay yo tú él ella nosotros vosotros ellos me te se le les nos mi mis tu tus su sus este esta esto ese esa como cómo donde dónde cuando cuándo porque muy más ya aquí allí todo todos bien"),
+        ["de"] = Set("der die das den dem des ein eine einen einem einer und oder aber in im an am auf aus bei mit nach von vor zu zum zur für über unter durch ist sind bin bist war waren hat habe haben hast ich du er sie es wir ihr mich dich sich mir dir ihm uns euch mein dein sein unser nicht kein keine ja nein was wer wo wie warum wann so auch nur noch schon hier da dann wenn dass doch"),
+        ["pt"] = Set("o a os as um uma uns umas de do da dos das em no na nos nas ao à com por para sem sobre e ou mas que não sim é são sou está estão estou foi tem há eu tu ele ela nós vós eles elas me te se lhe nos meu minha teu tua seu sua este esta isso esse essa como onde quando porque muito mais já aqui ali tudo todos bem"),
+        ["nl"] = Set("de het een en of maar in op aan uit bij met naar van voor te tot over door is zijn ben bent was waren heeft heb hebben ik jij je hij zij ze wij we jullie mij me hem haar ons mijn jouw zijn onze niet geen ja nee wat wie waar hoe waarom wanneer zo ook nog al hier daar dan als dat er"),
+    };
+
+    /// <summary>
+    /// Whether a sentence can't be in the expected language: five words or more and not one of its common little
+    /// words (articles, "and", "of"…), which every real sentence has. Names alone don't count.
+    /// That is how a language Whisper doesn't know shows up: invented words that look like none.
+    /// </summary>
+    /// <param name="text">The sentence.</param>
+    /// <param name="expected">The language it should be in.</param>
+    /// <returns>True when it reads like no sentence of that language.</returns>
+    public static bool LooksForeign(string text, string expected)
+    {
+        if (!Little.TryGetValue(expected, out var common) || string.IsNullOrWhiteSpace(text))
+        {
+            return false;
+        }
+
+        var all = text.Split([' ', ',', '.', '!', '?', ';', ':', '"', '«', '»', '(', ')', '…', '¿', '¡', '“', '”', '-'], StringSplitOptions.RemoveEmptyEntries)
+            .Select(w => w.Trim('\'', '’'))
+            .Where(w => w.Any(char.IsLetter))
+            .ToList();
+        var raw = all.Where(w => w.Length > 1).ToList();
+        if (raw.Count < 5)
+        {
+            return false;
+        }
+
+        var lower = all.Select(w => w.ToLowerInvariant()).ToList();
+        if (lower.Any(w => common.Contains(w) || (w.Contains('\'') && common.Contains(w[..(w.IndexOf('\'') + 1)]))))
+        {
+            return false;
+        }
+
+        // A list of names ("Paul, Chani, Stilgar, Jamis") is still the film's language.
+        return raw.Count(w => char.IsUpper(w[0])) * 2 < raw.Count;
+    }
+
     private static string Script(string text)
     {
         int letters = 0, cyr = 0, greek = 0, arabic = 0, hebrew = 0, han = 0, kana = 0, hangul = 0, deva = 0, thai = 0;

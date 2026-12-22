@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.4
+
+- I sottotitoli non restano più sullo schermo per minuti: quando Whisper allunga una parola sopra la musica o il silenzio (succedeva soprattutto nelle scene senza dialoghi), Scribe le ridà la sua durata normale, dal lato giusto. Niente più frasi spezzate in una parola lampo e il resto dopo, né sottotitoli che si sovrappongono.
+  Subtitles no longer stay on screen for minutes: when Whisper stretches a word over music or silence (mostly in scenes without dialogue), Scribe gives it back its normal length, on the right side. No more sentences split into a one-word flash and the rest, nor overlapping subtitles.
+- Le ripetizioni inventate («cacca cacca cacca…», la stessa frase dieci volte) vengono tolte: una parola o una frase ripetuta da quattro a sette volte di fila resta una volta sola, otto volte o più sparisce.
+  Invented repetitions (the same word or line over and over) are removed: four to seven times in a row is kept once, eight or more disappears.
+- Le scene in una lingua che Whisper non conosce (il chakobsa dei Fremen, per esempio) vengono riconosciute anche quando Whisper le scrive con parole inventate che sembrano italiane: niente più righe senza senso, al loro posto «[in un'altra lingua]». Più controlli per i film lunghi.
+  Scenes in a language Whisper doesn't know (the Fremen's Chakobsa, for example) are recognised even when Whisper writes them as invented words: no more nonsense lines, "[in another language]" instead. More checks for long films.
+
 ## 1.0.3
 
 - Se Jellyfin non può scrivere nella cartella del film, i sottotitoli vanno nella sua cartella dei metadati (dove Jellyfin li trova lo stesso) invece di far fallire il lavoro, e lo si scopre subito, non dopo l'ascolto. Se un lavoro fallisce, quello che è già stato ascoltato resta: chiedendo di nuovo riprende da lì. I sottotitoli nuovi compaiono subito nel lettore.

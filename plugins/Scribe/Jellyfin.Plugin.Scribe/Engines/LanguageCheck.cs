@@ -34,7 +34,7 @@ public static class LanguageCheck
     // Heard again, a stretch counts as recovered only if Whisper is fairly sure: on real speech it was 0.8-0.9,
     // on reversed speech (like an invented language) it made up an English-sounding line at 0.6.
     private const double RecoveredFrom = 0.7;
-    private const int MostChecks = 80;
+    private const int MostChecks = 150;
 
     /// <summary>Checks the words of a film.</summary>
     /// <param name="engine">whisper.cpp, to detect and listen again.</param>
@@ -83,7 +83,8 @@ public static class LanguageCheck
                         var fresh = again.Words.Select(w => w with { Start = w.Start + offset, End = w.End + offset }).ToList();
                         var lang = TextLanguage.Detect(string.Join(' ', fresh.Select(w => w.Text)), written);
                         log?.Invoke($"   again: p={(fresh.Count > 0 ? fresh.Average(w => w.P) : 0):0.00} [{lang}] " + string.Join(' ', fresh.Select(w => w.Text)));
-                        if (fresh.Count > 0 && fresh.Average(w => w.P) >= RecoveredFrom && (lang.Length == 0 || lang == written))
+                        var freshText = string.Join(' ', fresh.Select(w => w.Text));
+                        if (fresh.Count > 0 && fresh.Average(w => w.P) >= RecoveredFrom && (lang.Length == 0 || lang == written) && !TextLanguage.LooksForeign(freshText, written))
                         {
                             Replace(keep, from, to, fresh);
                             recovered++;
@@ -190,7 +191,8 @@ public static class LanguageCheck
             var lang = TextLanguage.Detect(text, written);
             var otherLanguage = (textCheck || (lang.Length == 2 && !TextLanguage.Knows(lang))) && lang.Length > 0 && lang != written;
             var unsure = unit.Count >= 3 && unit.Average(w => w.P) < UnsureBelow;
-            state[i] = otherLanguage || unsure ? 1 : lang == written ? -1 : 0;
+            var nonsense = TextLanguage.LooksForeign(text, written);
+            state[i] = otherLanguage || unsure || nonsense ? 1 : lang == written ? -1 : 0;
         }
 
         // Short sentences that can't tell ("Sa capitale est Paris.") go with the odd ones they touch.

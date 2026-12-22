@@ -40,5 +40,30 @@ var end = string.Join(' ', check.Words.Where(w => w.Start > 62).Select(w => w.Te
 var invented = check.Foreign.Any(f => f.Language.Length == 0 && f.Start < 46 && f.End > 40);
 Console.WriteLine("reversed speech marked as another language: " + invented);
 var ok = check.Foreign.Any(f => f.Language == "fr" && f.Start < 20 && f.End > 25) && end.Contains("country") && invented;
+
+// A line, a minute of music, the line again: no word may stay on screen over the music.
+File.Copy(Path.Combine(dir, "gap.wav"), Path.Combine(work, "gap.wav"), true);
+var gapHeard = await engine.TranscribeAsync(Path.Combine(work, "gap.wav"), "en", string.Empty, false, null, CancellationToken.None);
+foreach (var w in gapHeard.Words.Where(w => w.End - w.Start > WordTiming.LongestWord))
+{
+    Console.WriteLine($"  Whisper stretched '{w.Text}' over {w.Start:0.0}-{w.End:0.0}");
+}
+
+var gapCues = Segmenter.Build(Hallucinations.Remove(Segmenter.Clean(gapHeard.Words)), rules, "en");
+Console.WriteLine("=== line, music, line");
+Console.Write(SubtitleWriter.Srt(gapCues));
+var overlaps = gapCues.Zip(gapCues.Skip(1)).Count(p => p.Second.Start < p.First.End - 0.001);
+var gapOk = gapCues.All(c => c.End - c.Start <= rules.MaxDuration + 0.01) && overlaps == 0
+    && gapCues.Any(c => c.Start < 11 && c.Text.Contains("country", StringComparison.OrdinalIgnoreCase))
+    && gapCues.Any(c => c.Start > 70 && c.Text.Contains("country", StringComparison.OrdinalIgnoreCase));
+Console.WriteLine("no subtitle over the music: " + gapOk);
+
+// Loops and invented words, on text alone.
+var loop = WordTiming.RemoveLoops("he asks why so late baba baba baba baba baba baba baba baba baba I see".Split(' ').Select((w, i) => new Word(i, i + 0.5, w)).ToList());
+var loopOk = string.Join(' ', loop.Select(w => w.Text)) == "he asks why so late I see";
+var nonsenseOk = TextLanguage.LooksForeign("Zahal kaibe, rukala ikara dhikara maaika", "it") && !TextLanguage.LooksForeign("Tua strada porta alla guerra.", "it") && !TextLanguage.LooksForeign("Paul e Chani vanno avanti insieme", "it");
+Console.WriteLine($"loops removed: {loopOk}, invented words found: {nonsenseOk}");
+
+ok = ok && gapOk && loopOk && nonsenseOk;
 Console.WriteLine(ok ? "PROBE OK" : "PROBE FAILED");
 return ok ? 0 : 1;

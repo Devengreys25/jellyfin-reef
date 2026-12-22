@@ -21,3 +21,8 @@ ffmpeg -y -loglevel error -f lavfi -t 1.5 -i anullsrc=r=16000:cl=mono $f gap.wav
 ffmpeg -y -loglevel error -i a.wav -i gap.wav -i b.wav -i gap.wav -i c.wav -i gap.wav -i d.wav -i gap.wav -i a.wav \
   -filter_complex "concat=n=9:v=0:a=1" $f mixed.wav
 echo "stretches: english 0-11, french 12.5-32.5, reversed 34-45, alsatian 46.5-61.5, english 63-74"
+# A film moment: a line, a minute of music, the line again (Whisper may stretch a word over the music).
+ffmpeg -y -loglevel error -f lavfi -t 60 -i "sine=f=220:r=16000,volume=0.25" -f lavfi -t 60 -i "sine=f=330:r=16000,volume=0.2" -f lavfi -t 60 -i "anoisesrc=c=pink:r=16000:a=0.08" \
+  -filter_complex "amix=inputs=3,tremolo=f=2:d=0.6" $f music.wav
+ffmpeg -y -loglevel error -i a.wav -i music.wav -i a.wav -filter_complex "concat=n=3:v=0:a=1" $f gap.wav
+echo "gap.wav: english 0-11, music 11-71, english 71-82"

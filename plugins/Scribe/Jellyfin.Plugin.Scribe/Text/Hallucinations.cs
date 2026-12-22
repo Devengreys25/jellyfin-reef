@@ -48,7 +48,7 @@ public static class Hallucinations
     /// <returns>The words that are really spoken.</returns>
     public static List<Word> Remove(IReadOnlyList<Word> words)
     {
-        var units = Units(words);
+        var units = Units(WordTiming.RemoveLoops(words));
         var keep = new List<Word>();
         string? previous = null;
         var repeats = 0;
