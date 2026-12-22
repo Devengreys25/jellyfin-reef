@@ -8,7 +8,7 @@
 <meta name="description" content="Popcorn Match for Jellyfin: pick what to watch by swiping, together or alone. Matches, super likes, QR to join, play on TV. Install and usage guide.">
 <meta property="og:title" content="Popcorn Match for Jellyfin">
 <meta property="og:description" content="Pick what to watch by swiping, together or alone, right inside Jellyfin.">
-<meta property="og:image" content="https://devengreys25.github.io/jellyfin-plugins/popcorn-match/img/banner-en.png">
+<meta property="og:image" content="https://devengreys25.github.io/jellyfin-reef/popcorn-match/img/banner-en.png">
 <link rel="icon" href="img/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Figtree:wght@400;600;700&display=swap">
@@ -52,7 +52,7 @@ nav.scroll a:hover{background:#ffffff14;color:#fff}
 <header class="top"><div class="wrap">
   <a class="brand" href="#top"><img src="img/logo.png" alt="">Popcorn Match</a>
   <nav class="scroll" aria-label="Sections">
-    <a href="../">← <span class="l-en">All plugins</span><span class="l-it">Tutti i plugin</span></a>
+    <a href="../">← 🪸 Reef</a>
     <a href="#install"><span class="l-en">Install</span><span class="l-it">Installa</span></a>
     <a href="#together"><span class="l-en">Together</span><span class="l-it">Insieme</span></a>
     <a href="#decide"><span class="l-en">Deciding</span><span class="l-it">Decidere</span></a>
@@ -97,7 +97,7 @@ nav.scroll a:hover{background:#ffffff14;color:#fff}
       <p class="lead l-it">Un plugin per Jellyfin per <strong>scegliere cosa guardare a colpi di swipe</strong>, insieme o da soli. Tutti scorrono lo stesso mazzo della vostra libreria e quando un titolo piace a tutti è match: lo avviate sulla TV e via con i popcorn.</p>
       <div class="cta">
         <a class="btn main" href="#install"><span class="l-en">Install in 2 minutes</span><span class="l-it">Installa in 2 minuti</span></a>
-        <a class="btn ghost" href="https://github.com/Devengreys25/jellyfin-plugins/tree/main/plugins/PopcornMatch">GitHub</a>
+        <a class="btn ghost" href="https://github.com/Devengreys25/jellyfin-reef/tree/main/plugins/PopcornMatch">GitHub</a>
       </div>
       <ul class="facts">
         <li>Jellyfin 12.x</li>
@@ -173,7 +173,7 @@ nav.scroll a:hover{background:#ffffff14;color:#fff}
       <b class="l-en">Add the repositories</b><b class="l-it">Aggiungi i repository</b>
       <span class="l-en">Dashboard → Plugins → Repositories → <strong>+</strong>, once for each address:</span>
       <span class="l-it">Pannello di controllo → Plugin → Repository → <strong>+</strong>, una volta per indirizzo:</span>
-      <div class="copy"><code id="repo">https://raw.githubusercontent.com/Devengreys25/jellyfin-plugins/main/manifest.json</code><button type="button" data-copy="repo"><span class="l-en">Copy</span><span class="l-it">Copia</span></button></div>
+      <div class="copy"><code id="repo">https://raw.githubusercontent.com/Devengreys25/jellyfin-reef/main/manifest.json</code><button type="button" data-copy="repo"><span class="l-en">Copy</span><span class="l-it">Copia</span></button></div>
       <div class="copy"><code id="repoft">https://www.iamparadox.dev/jellyfin/plugins/manifest.json</code><button type="button" data-copy="repoft"><span class="l-en">Copy</span><span class="l-it">Copia</span></button></div>
     </li>
     <li>
@@ -190,15 +190,15 @@ nav.scroll a:hover{background:#ffffff14;color:#fff}
   <details>
     <summary class="l-en">Install by hand</summary>
     <summary class="l-it">Installazione a mano</summary>
-    <p class="l-en">Download the zip of the latest <a href="https://github.com/Devengreys25/jellyfin-plugins/releases">release</a>, unzip it into a folder called <code>Popcorn Match_&lt;version&gt;</code> inside Jellyfin's <code>plugins</code> folder (<code>/var/lib/jellyfin/plugins</code> on Debian/Ubuntu, <code>config/plugins</code> in Docker) and restart Jellyfin.</p>
-    <p class="l-it">Scarica lo zip dell'ultima <a href="https://github.com/Devengreys25/jellyfin-plugins/releases">release</a>, estrailo in una cartella <code>Popcorn Match_&lt;versione&gt;</code> dentro la cartella <code>plugins</code> di Jellyfin (<code>/var/lib/jellyfin/plugins</code> su Debian/Ubuntu, <code>config/plugins</code> con Docker) e riavvia Jellyfin.</p>
+    <p class="l-en">Download the zip of the latest <a href="https://github.com/Devengreys25/jellyfin-reef/releases">release</a>, unzip it into a folder called <code>Popcorn Match_&lt;version&gt;</code> inside Jellyfin's <code>plugins</code> folder (<code>/var/lib/jellyfin/plugins</code> on Debian/Ubuntu, <code>config/plugins</code> in Docker) and restart Jellyfin.</p>
+    <p class="l-it">Scarica lo zip dell'ultima <a href="https://github.com/Devengreys25/jellyfin-reef/releases">release</a>, estrailo in una cartella <code>Popcorn Match_&lt;versione&gt;</code> dentro la cartella <code>plugins</code> di Jellyfin (<code>/var/lib/jellyfin/plugins</code> su Debian/Ubuntu, <code>config/plugins</code> con Docker) e riavvia Jellyfin.</p>
   </details>
   <details>
     <summary class="l-en">Build from source</summary>
     <summary class="l-it">Compilarlo dal sorgente</summary>
     <p class="l-en">With the .NET 10 SDK:</p><p class="l-it">Con il .NET SDK 10:</p>
-<pre><code>git clone https://github.com/Devengreys25/jellyfin-plugins.git
-cd jellyfin-plugins/plugins/PopcornMatch
+<pre><code>git clone https://github.com/Devengreys25/jellyfin-reef.git
+cd jellyfin-reef/plugins/PopcornMatch
 ./install.sh</code></pre>
     <p class="l-en"><code>install.sh</code> builds the plugin, copies it into <code>/var/lib/jellyfin/plugins</code> and restarts Jellyfin.</p>
     <p class="l-it"><code>install.sh</code> compila il plugin, lo copia in <code>/var/lib/jellyfin/plugins</code> e riavvia Jellyfin.</p>
@@ -400,9 +400,9 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-bet
 footer a{color:#e6e8f2}
 </style>
 <footer class="band"><div class="wrap">
-  <span class="l-en">Popcorn Match is free software under the <a href="https://github.com/Devengreys25/jellyfin-plugins/blob/main/plugins/PopcornMatch/LICENSE">MIT license</a>. Not affiliated with Jellyfin or Rotten Tomatoes. Sample posters and titles are made up.</span>
-  <span class="l-it">Popcorn Match è software libero con licenza <a href="https://github.com/Devengreys25/jellyfin-plugins/blob/main/plugins/PopcornMatch/LICENSE">MIT</a>. Non è affiliato a Jellyfin né a Rotten Tomatoes. Locandine e titoli di esempio sono inventati.</span>
-  <span><a href="https://github.com/Devengreys25/jellyfin-plugins/tree/main/plugins/PopcornMatch">GitHub</a> · <a href="https://github.com/Devengreys25/jellyfin-plugins/releases"><span class="l-en">Releases</span><span class="l-it">Versioni</span></a> · <a href="https://github.com/Devengreys25/jellyfin-plugins/issues"><span class="l-en">Report a problem</span><span class="l-it">Segnala un problema</span></a></span>
+  <span class="l-en">Popcorn Match is free software under the <a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/plugins/PopcornMatch/LICENSE">MIT license</a>. Not affiliated with Jellyfin or Rotten Tomatoes. Sample posters and titles are made up.</span>
+  <span class="l-it">Popcorn Match è software libero con licenza <a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/plugins/PopcornMatch/LICENSE">MIT</a>. Non è affiliato a Jellyfin né a Rotten Tomatoes. Locandine e titoli di esempio sono inventati.</span>
+  <span><a href="https://github.com/Devengreys25/jellyfin-reef/tree/main/plugins/PopcornMatch">GitHub</a> · <a href="https://github.com/Devengreys25/jellyfin-reef/releases"><span class="l-en">Releases</span><span class="l-it">Versioni</span></a> · <a href="https://github.com/Devengreys25/jellyfin-reef/issues"><span class="l-en">Report a problem</span><span class="l-it">Segnala un problema</span></a></span>
 </div></footer>
 
 <script>

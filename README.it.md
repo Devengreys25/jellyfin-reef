@@ -1,21 +1,21 @@
-# Plugin di Devengreys25 per Jellyfin
+# 🪸 Reef · Plugin per Jellyfin
 
-*[Read in English](README.md)* · **[Sito con le guide](https://devengreys25.github.io/jellyfin-plugins/)**
+*[Read in English](README.md)* · **[Sito con le guide](https://devengreys25.github.io/jellyfin-reef/)**
 
-Quattro plugin per **Jellyfin 12**, da un solo indirizzo.
+Jellyfin è una medusa, e Reef è la barriera corallina dove vive con i suoi amici: quattro plugin per **Jellyfin 12**, da un solo indirizzo.
 
 | Plugin | Cosa fa | Guida |
 |---|---|---|
-| **[Popcorn Match](plugins/PopcornMatch)** | Scegliete cosa guardare a colpi di swipe, insieme o da soli: match, super mi piace, ingresso con QR, avvio sulla TV. | [Guida](https://devengreys25.github.io/jellyfin-plugins/popcorn-match/) |
-| **[What's Next](plugins/WhatsNext)** | Un'email (o Telegram, Discord, ntfy) con cosa guardare dalla tua libreria, scelto in base ai gusti di ogni utente. | [Guida](https://devengreys25.github.io/jellyfin-plugins/whatsnext/) |
-| **[Series Radar](plugins/SeriesRadar)** | Cosa ti manca, cosa è appena uscito e quali stagioni arrivano, in stile Netflix, con calendario e richieste a Sonarr / Jellyseerr. | [Guida](https://devengreys25.github.io/jellyfin-plugins/seriesradar/) |
-| **[Health Check](plugins/HealthCheck)** | Trova i file rotti, incompleti o etichettati male, i duplicati e gli episodi mancanti, e corregge quello che può. | [Guida](https://devengreys25.github.io/jellyfin-plugins/healthcheck/) |
+| **[Popcorn Match](plugins/PopcornMatch)** | Scegliete cosa guardare a colpi di swipe, insieme o da soli: match, super mi piace, ingresso con QR, avvio sulla TV. | [Guida](https://devengreys25.github.io/jellyfin-reef/popcorn-match/) |
+| **[What's Next](plugins/WhatsNext)** | Un'email (o Telegram, Discord, ntfy) con cosa guardare dalla tua libreria, scelto in base ai gusti di ogni utente. | [Guida](https://devengreys25.github.io/jellyfin-reef/whatsnext/) |
+| **[Series Radar](plugins/SeriesRadar)** | Cosa ti manca, cosa è appena uscito e quali stagioni arrivano, in stile Netflix, con calendario e richieste a Sonarr / Jellyseerr. | [Guida](https://devengreys25.github.io/jellyfin-reef/seriesradar/) |
+| **[Health Check](plugins/HealthCheck)** | Trova i file rotti, incompleti o etichettati male, i duplicati e gli episodi mancanti, e corregge quello che può. | [Guida](https://devengreys25.github.io/jellyfin-reef/healthcheck/) |
 
 ## Installazione
 
 1. In Jellyfin vai in **Pannello di controllo → Plugin → Repository**, premi **+** e aggiungi:
    ```
-   https://raw.githubusercontent.com/Devengreys25/jellyfin-plugins/main/manifest.json
+   https://raw.githubusercontent.com/Devengreys25/jellyfin-reef/main/manifest.json
    ```
 2. Apri il **Catalogo**, installa i plugin che vuoi e riavvia Jellyfin.
 

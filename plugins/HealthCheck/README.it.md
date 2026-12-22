@@ -2,7 +2,7 @@
 
 *[Read in English](README.md)*
 
-**Sito e guida:** https://devengreys25.github.io/jellyfin-plugins/healthcheck/
+**Sito e guida:** https://devengreys25.github.io/jellyfin-reef/healthcheck/
 
 Trova i file video delle librerie Jellyfin **rotti, incompleti o etichettati male**, prima che te ne accorga a metà film.
 
@@ -36,7 +36,7 @@ avvia a bassa priorità e non modifica mai i tuoi file.
 
 1. Jellyfin → **Pannello di controllo → Plugin → Repository → +**, e aggiungi:
    ```
-   https://raw.githubusercontent.com/Devengreys25/jellyfin-plugins/main/manifest.json
+   https://raw.githubusercontent.com/Devengreys25/jellyfin-reef/main/manifest.json
    ```
 2. **Catalogo → Health Check → Installa**, poi riavvia Jellyfin.
 3. Apri **Pannello di controllo → Health Check** (anche nel menu laterale). Il primo controllo veloce parte stanotte,

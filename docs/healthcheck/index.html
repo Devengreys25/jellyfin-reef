@@ -7,7 +7,7 @@
 <meta name="description" content="Health Check for Jellyfin 12: finds broken, incomplete and badly tagged media files, duplicates, missing episodes and metadata, and fixes what it can. Install and usage guide.">
 <meta property="og:title" content="Health Check for Jellyfin">
 <meta property="og:description" content="Find broken, incomplete and badly tagged files in Jellyfin, and fix them.">
-<meta property="og:image" content="https://devengreys25.github.io/jellyfin-plugins/healthcheck/img/banner-en.png">
+<meta property="og:image" content="https://devengreys25.github.io/jellyfin-reef/healthcheck/img/banner-en.png">
 <link rel="icon" href="img/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Figtree:wght@400;600;700&display=swap">
@@ -105,7 +105,7 @@ footer a{color:#e6efed}
 <header class="top"><div class="wrap">
   <a class="brand" href="#top"><img src="img/logo.png" alt="">Health Check</a>
   <nav class="navs" aria-label="Sections">
-    <a href="../">← <span class="l-en">All plugins</span><span class="l-it">Tutti i plugin</span></a>
+    <a href="../">← 🪸 Reef</a>
     <a href="#install"><span class="l-en">Install</span><span class="l-it">Installa</span></a>
     <a href="#checks"><span class="l-en">Checks</span><span class="l-it">Controlli</span></a>
     <a href="#results"><span class="l-en">Results</span><span class="l-it">Risultati</span></a>
@@ -127,7 +127,7 @@ footer a{color:#e6efed}
     <p class="lead l-it">Un plugin per Jellyfin che trova i file <strong>rotti, incompleti o etichettati male</strong> prima che te ne accorga a metà film, e <strong>corregge quello che può</strong>, ricontrollando il file dopo.</p>
     <div class="cta">
       <a class="btn main" href="#install"><span class="l-en">Install in 2 minutes</span><span class="l-it">Installa in 2 minuti</span></a>
-      <a class="btn ghost" href="https://github.com/Devengreys25/jellyfin-plugins/tree/main/plugins/HealthCheck">GitHub</a>
+      <a class="btn ghost" href="https://github.com/Devengreys25/jellyfin-reef/tree/main/plugins/HealthCheck">GitHub</a>
     </div>
     <ul class="facts">
       <li>Jellyfin 12.x</li>
@@ -183,7 +183,7 @@ footer a{color:#e6efed}
       <b class="l-en">Add the repository</b><b class="l-it">Aggiungi il repository</b>
       <span class="l-en">Dashboard → Plugins → Repositories → <strong>+</strong>:</span>
       <span class="l-it">Pannello di controllo → Plugin → Repository → <strong>+</strong>:</span>
-      <div class="copy"><code id="repo">https://raw.githubusercontent.com/Devengreys25/jellyfin-plugins/main/manifest.json</code><button type="button" data-copy="repo"><span class="l-en">Copy</span><span class="l-it">Copia</span></button></div>
+      <div class="copy"><code id="repo">https://raw.githubusercontent.com/Devengreys25/jellyfin-reef/main/manifest.json</code><button type="button" data-copy="repo"><span class="l-en">Copy</span><span class="l-it">Copia</span></button></div>
     </li>
     <li>
       <b class="l-en">Install it</b><b class="l-it">Installalo</b>
@@ -198,13 +198,13 @@ footer a{color:#e6efed}
   </ol>
   <details>
     <summary class="l-en">Install by hand</summary><summary class="l-it">Installazione a mano</summary>
-    <p class="l-en">Download the zip of the latest <a href="https://github.com/Devengreys25/jellyfin-plugins/releases" style="color:#fff">release</a>, unzip it into a folder called <code>Health Check_&lt;version&gt;</code> inside Jellyfin's <code>plugins</code> folder (<code>/var/lib/jellyfin/plugins</code> on Debian and Ubuntu), and restart Jellyfin.</p>
-    <p class="l-it">Scarica lo zip dell'ultima <a href="https://github.com/Devengreys25/jellyfin-plugins/releases" style="color:#fff">release</a>, estrailo in una cartella <code>Health Check_&lt;versione&gt;</code> dentro la cartella <code>plugins</code> di Jellyfin (<code>/var/lib/jellyfin/plugins</code> su Debian e Ubuntu) e riavvia Jellyfin.</p>
+    <p class="l-en">Download the zip of the latest <a href="https://github.com/Devengreys25/jellyfin-reef/releases" style="color:#fff">release</a>, unzip it into a folder called <code>Health Check_&lt;version&gt;</code> inside Jellyfin's <code>plugins</code> folder (<code>/var/lib/jellyfin/plugins</code> on Debian and Ubuntu), and restart Jellyfin.</p>
+    <p class="l-it">Scarica lo zip dell'ultima <a href="https://github.com/Devengreys25/jellyfin-reef/releases" style="color:#fff">release</a>, estrailo in una cartella <code>Health Check_&lt;versione&gt;</code> dentro la cartella <code>plugins</code> di Jellyfin (<code>/var/lib/jellyfin/plugins</code> su Debian e Ubuntu) e riavvia Jellyfin.</p>
   </details>
   <details>
     <summary class="l-en">Build from source</summary><summary class="l-it">Compilarlo dal sorgente</summary>
-<pre><code>git clone https://github.com/Devengreys25/jellyfin-plugins.git
-cd jellyfin-plugins/plugins/HealthCheck
+<pre><code>git clone https://github.com/Devengreys25/jellyfin-reef.git
+cd jellyfin-reef/plugins/HealthCheck
 dotnet publish Jellyfin.Plugin.HealthCheck -c Release</code></pre>
   </details>
 </div></section>
@@ -446,9 +446,9 @@ sudo systemctl restart jellyfin</code></pre>
 </div></section>
 
 <footer class="band"><div class="wrap">
-  <span class="l-en">Health Check is free software under the <a href="https://github.com/Devengreys25/jellyfin-plugins/blob/main/plugins/HealthCheck/LICENSE">MIT license</a>. Not affiliated with Jellyfin. Titles and paths in the pictures are examples.</span>
-  <span class="l-it">Health Check è software libero con licenza <a href="https://github.com/Devengreys25/jellyfin-plugins/blob/main/plugins/HealthCheck/LICENSE">MIT</a>. Non è affiliato a Jellyfin. Titoli e percorsi nelle immagini sono esempi.</span>
-  <span><a href="https://github.com/Devengreys25/jellyfin-plugins/tree/main/plugins/HealthCheck">GitHub</a> · <a href="https://github.com/Devengreys25/jellyfin-plugins/releases"><span class="l-en">Releases</span><span class="l-it">Versioni</span></a> · <a href="https://github.com/Devengreys25/jellyfin-plugins/blob/main/plugins/HealthCheck/CHANGELOG.md">Changelog</a></span>
+  <span class="l-en">Health Check is free software under the <a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/plugins/HealthCheck/LICENSE">MIT license</a>. Not affiliated with Jellyfin. Titles and paths in the pictures are examples.</span>
+  <span class="l-it">Health Check è software libero con licenza <a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/plugins/HealthCheck/LICENSE">MIT</a>. Non è affiliato a Jellyfin. Titoli e percorsi nelle immagini sono esempi.</span>
+  <span><a href="https://github.com/Devengreys25/jellyfin-reef/tree/main/plugins/HealthCheck">GitHub</a> · <a href="https://github.com/Devengreys25/jellyfin-reef/releases"><span class="l-en">Releases</span><span class="l-it">Versioni</span></a> · <a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/plugins/HealthCheck/CHANGELOG.md">Changelog</a></span>
 </div></footer>
 
 <script>

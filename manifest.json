@@ -104,7 +104,7 @@
     "overview": "Trova e corregge i file rotti o etichettati male / Finds and fixes broken or badly tagged media files",
     "owner": "Devengreys25",
     "category": "General",
-    "imageUrl": "https://raw.githubusercontent.com/Devengreys25/jellyfin-plugins/main/plugins/HealthCheck/assets/thumb.png"
+    "imageUrl": "https://raw.githubusercontent.com/Devengreys25/jellyfin-reef/main/plugins/HealthCheck/assets/thumb.png"
   },
   {
     "guid": "b92bdf52-86ab-4bb3-9098-7d99cfebb808",
@@ -171,7 +171,7 @@
     "overview": "Serie incomplete, nuovi episodi e stagioni in arrivo / Incomplete series, new episodes and upcoming seasons",
     "owner": "Devengreys25",
     "category": "General",
-    "imageUrl": "https://raw.githubusercontent.com/Devengreys25/jellyfin-plugins/main/plugins/SeriesRadar/assets/thumb.png"
+    "imageUrl": "https://raw.githubusercontent.com/Devengreys25/jellyfin-reef/main/plugins/SeriesRadar/assets/thumb.png"
   },
   {
     "guid": "b4ae6f9e-d438-4dd3-8150-4de92132b06d",
@@ -254,7 +254,7 @@
     "overview": "Personal 'what to watch next' emails from your own library",
     "owner": "Devengreys25",
     "category": "General",
-    "imageUrl": "https://raw.githubusercontent.com/Devengreys25/jellyfin-plugins/main/plugins/WhatsNext/images/whats-next.png"
+    "imageUrl": "https://raw.githubusercontent.com/Devengreys25/jellyfin-reef/main/plugins/WhatsNext/images/whats-next.png"
   },
   {
     "guid": "3df06303-fa29-46ac-a264-afa704ce2d3e",
@@ -385,6 +385,6 @@
     "overview": "Scegliete cosa guardare a colpi di swipe / Pick what to watch by swiping",
     "owner": "Devengreys25",
     "category": "General",
-    "imageUrl": "https://raw.githubusercontent.com/Devengreys25/jellyfin-plugins/main/plugins/PopcornMatch/assets/thumb.png"
+    "imageUrl": "https://raw.githubusercontent.com/Devengreys25/jellyfin-reef/main/plugins/PopcornMatch/assets/thumb.png"
   }
 ]

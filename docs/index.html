@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Devengreys25 Plugins for Jellyfin</title>
-<meta name="description" content="Four Jellyfin 12 plugins from one address: Popcorn Match, What’s Next, Series Radar and Health Check.">
-<link rel="icon" href="seriesradar/img/logo.png">
+<title>Reef · Plugins for Jellyfin</title>
+<meta name="description" content="Reef: four Jellyfin 12 plugins from one address: Popcorn Match, What’s Next, Series Radar and Health Check.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%AA%B8%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Figtree:wght@400;600;700&display=swap">
 <style>
@@ -110,7 +110,7 @@ footer a{color:#e6efed}
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <a class="brand" href="#top">Devengreys25 Plugins</a>
+  <a class="brand" href="#top"><span aria-hidden="true" style="font-size:26px">🪸</span>Reef</a>
   <nav class="navs" aria-label="Sections">
     <a href="#install"><span class="l-en">Install</span><span class="l-it">Installa</span></a>
     <a href="#plugins">Plugin</a>
@@ -124,12 +124,12 @@ footer a{color:#e6efed}
 
 <section class="hero band" id="top"><div class="wrap" style="grid-template-columns:1fr">
   <div>
-    <h1 class="l-en">Plugins for Jellyfin</h1><h1 class="l-it">Plugin per Jellyfin</h1>
-    <p class="lead l-en">Four plugins for Jellyfin 12, from <strong>one address</strong>: add it once and you find them all in the Catalog, with their updates.</p>
-  <p class="lead l-it">Quattro plugin per Jellyfin 12, da <strong>un solo indirizzo</strong>: lo aggiungi una volta e li trovi tutti nel Catalogo, con i loro aggiornamenti.</p>
+    <h1>🪸 Reef</h1>
+    <p class="lead l-en">Jellyfin is a jellyfish, and Reef is where it lives with its friends: <strong>four plugins for Jellyfin 12</strong> from <strong>one address</strong>. Add it once and you find them all in the Catalog, with their updates.</p>
+  <p class="lead l-it">Jellyfin è una medusa, e Reef è la barriera corallina dove vive con i suoi amici: <strong>quattro plugin per Jellyfin 12</strong> da <strong>un solo indirizzo</strong>. Lo aggiungi una volta e li trovi tutti nel Catalogo, con i loro aggiornamenti.</p>
     <div class="cta">
       <a class="btn main" href="#install"><span class="l-en">Install</span><span class="l-it">Installa</span></a>
-      <a class="btn ghost" href="https://github.com/Devengreys25/jellyfin-plugins">GitHub</a>
+      <a class="btn ghost" href="https://github.com/Devengreys25/jellyfin-reef">GitHub</a>
     </div>
     <ul class="facts">
       <li>Jellyfin 12.x</li>
@@ -147,7 +147,7 @@ footer a{color:#e6efed}
       <b class="l-en">Add the repository</b><b class="l-it">Aggiungi il repository</b>
       <span class="l-en">Dashboard → Plugins → Repositories → <strong>+</strong>, name it as you like:</span>
       <span class="l-it">Pannello di controllo → Plugin → Repository → <strong>+</strong>, con il nome che vuoi:</span>
-      <div class="copy"><code id="repo">https://raw.githubusercontent.com/Devengreys25/jellyfin-plugins/main/manifest.json</code><button type="button" data-copy="repo"><span class="l-en">Copy</span><span class="l-it">Copia</span></button></div>
+      <div class="copy"><code id="repo">https://raw.githubusercontent.com/Devengreys25/jellyfin-reef/main/manifest.json</code><button type="button" data-copy="repo"><span class="l-en">Copy</span><span class="l-it">Copia</span></button></div>
     </li>
     <li>
       <b class="l-en">Pick the plugins</b><b class="l-it">Scegli i plugin</b>
@@ -170,25 +170,25 @@ footer a{color:#e6efed}
       <img src="popcorn-match/img/logo.png" alt="">
       <h3>Popcorn Match</h3>
       <p class="l-en">Pick what to watch by swiping, together or alone: matches, super likes, join by QR, play on the TV.</p><p class="l-it">Scegliete cosa guardare a colpi di swipe, insieme o da soli: match, super mi piace, ingresso con QR, avvio sulla TV.</p>
-      <div class="links"><a href="popcorn-match/"><span class="l-en">Guide</span><span class="l-it">Guida</span></a><a href="https://github.com/Devengreys25/jellyfin-plugins/tree/main/plugins/PopcornMatch"><span class="l-en">Code</span><span class="l-it">Codice</span></a><a href="https://github.com/Devengreys25/jellyfin-plugins/blob/main/plugins/PopcornMatch/CHANGELOG.md"><span class="l-en">What’s new</span><span class="l-it">Novità</span></a></div>
+      <div class="links"><a href="popcorn-match/"><span class="l-en">Guide</span><span class="l-it">Guida</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/tree/main/plugins/PopcornMatch"><span class="l-en">Code</span><span class="l-it">Codice</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/plugins/PopcornMatch/CHANGELOG.md"><span class="l-en">What’s new</span><span class="l-it">Novità</span></a></div>
     </div>
     <div class="card">
       <img src="whatsnext/img/logo.png" alt="">
       <h3>What’s Next</h3>
       <p class="l-en">An email (or Telegram, Discord, ntfy) with what to watch next from your own library, chosen from each user’s taste.</p><p class="l-it">Un’email (o Telegram, Discord, ntfy) con cosa guardare dalla tua libreria, scelto in base ai gusti di ogni utente.</p>
-      <div class="links"><a href="whatsnext/"><span class="l-en">Guide</span><span class="l-it">Guida</span></a><a href="https://github.com/Devengreys25/jellyfin-plugins/tree/main/plugins/WhatsNext"><span class="l-en">Code</span><span class="l-it">Codice</span></a><a href="https://github.com/Devengreys25/jellyfin-plugins/blob/main/plugins/WhatsNext/CHANGELOG.md"><span class="l-en">What’s new</span><span class="l-it">Novità</span></a></div>
+      <div class="links"><a href="whatsnext/"><span class="l-en">Guide</span><span class="l-it">Guida</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/tree/main/plugins/WhatsNext"><span class="l-en">Code</span><span class="l-it">Codice</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/plugins/WhatsNext/CHANGELOG.md"><span class="l-en">What’s new</span><span class="l-it">Novità</span></a></div>
     </div>
     <div class="card">
       <img src="seriesradar/img/logo.png" alt="">
       <h3>Series Radar</h3>
       <p class="l-en">What you’re missing, what just came out and which seasons are coming, Netflix-style, with a calendar and Sonarr / Jellyseerr requests.</p><p class="l-it">Cosa ti manca, cosa è appena uscito e quali stagioni arrivano, in stile Netflix, con calendario e richieste a Sonarr / Jellyseerr.</p>
-      <div class="links"><a href="seriesradar/"><span class="l-en">Guide</span><span class="l-it">Guida</span></a><a href="https://github.com/Devengreys25/jellyfin-plugins/tree/main/plugins/SeriesRadar"><span class="l-en">Code</span><span class="l-it">Codice</span></a><a href="https://github.com/Devengreys25/jellyfin-plugins/blob/main/plugins/SeriesRadar/CHANGELOG.md"><span class="l-en">What’s new</span><span class="l-it">Novità</span></a></div>
+      <div class="links"><a href="seriesradar/"><span class="l-en">Guide</span><span class="l-it">Guida</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/tree/main/plugins/SeriesRadar"><span class="l-en">Code</span><span class="l-it">Codice</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/plugins/SeriesRadar/CHANGELOG.md"><span class="l-en">What’s new</span><span class="l-it">Novità</span></a></div>
     </div>
     <div class="card">
       <img src="healthcheck/img/logo.png" alt="">
       <h3>Health Check</h3>
       <p class="l-en">Finds broken, incomplete and badly tagged files, duplicates and missing episodes, and fixes what it can.</p><p class="l-it">Trova i file rotti, incompleti o etichettati male, i duplicati e gli episodi mancanti, e corregge quello che può.</p>
-      <div class="links"><a href="healthcheck/"><span class="l-en">Guide</span><span class="l-it">Guida</span></a><a href="https://github.com/Devengreys25/jellyfin-plugins/tree/main/plugins/HealthCheck"><span class="l-en">Code</span><span class="l-it">Codice</span></a><a href="https://github.com/Devengreys25/jellyfin-plugins/blob/main/plugins/HealthCheck/CHANGELOG.md"><span class="l-en">What’s new</span><span class="l-it">Novità</span></a></div>
+      <div class="links"><a href="healthcheck/"><span class="l-en">Guide</span><span class="l-it">Guida</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/tree/main/plugins/HealthCheck"><span class="l-en">Code</span><span class="l-it">Codice</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/plugins/HealthCheck/CHANGELOG.md"><span class="l-en">What’s new</span><span class="l-it">Novità</span></a></div>
     </div>
   </div>
 </div></section>
@@ -218,9 +218,9 @@ footer a{color:#e6efed}
 </div></section>
 
 <footer class="band"><div class="wrap">
-  <span class="l-en">Free software under the <a href="https://github.com/Devengreys25/jellyfin-plugins/blob/main/LICENSE">MIT license</a>. Not affiliated with Jellyfin.</span>
-  <span class="l-it">Software libero con licenza <a href="https://github.com/Devengreys25/jellyfin-plugins/blob/main/LICENSE">MIT</a>. Non affiliato a Jellyfin.</span>
-  <span><a href="https://github.com/Devengreys25/jellyfin-plugins">GitHub</a> · <a href="https://github.com/Devengreys25/jellyfin-plugins/releases"><span class="l-en">Releases</span><span class="l-it">Versioni</span></a></span>
+  <span class="l-en">Free software under the <a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/LICENSE">MIT license</a>. Not affiliated with Jellyfin.</span>
+  <span class="l-it">Software libero con licenza <a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/LICENSE">MIT</a>. Non affiliato a Jellyfin.</span>
+  <span><a href="https://github.com/Devengreys25/jellyfin-reef">GitHub</a> · <a href="https://github.com/Devengreys25/jellyfin-reef/releases"><span class="l-en">Releases</span><span class="l-it">Versioni</span></a></span>
 </div></footer>
 <script>
 {

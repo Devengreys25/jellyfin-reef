@@ -2,8 +2,8 @@
 
 ## 1.0.7
 
-- Series Radar ora sta nel repository [jellyfin-plugins](https://github.com/Devengreys25/jellyfin-plugins), con gli altri plugin: un solo indirizzo in Jellyfin per tutti.
-  Series Radar now lives in the [jellyfin-plugins](https://github.com/Devengreys25/jellyfin-plugins) repository, with the other plugins: one address in Jellyfin for all of them.
+- Series Radar ora sta nel repository [Reef](https://github.com/Devengreys25/jellyfin-reef), con gli altri plugin: un solo indirizzo in Jellyfin per tutti.
+  Series Radar now lives in the [Reef](https://github.com/Devengreys25/jellyfin-reef) repository, with the other plugins: one address in Jellyfin for all of them.
 
 ## 1.0.6
 
