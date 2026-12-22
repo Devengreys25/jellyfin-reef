@@ -65,7 +65,7 @@ public static class GlossaryFixer
 
                 var tail = TrailingPunctuation(span[^1].Text);
                 var lead = LeadingPunctuation(span[0].Text);
-                outWords.Add(new Word(span[0].Start, span[^1].End, lead + best.Term + tail));
+                outWords.Add(new Word(span[0].Start, span[^1].End, lead + best.Term + tail, span.Average(w => w.P)));
                 fixes++;
                 i += n;
                 done = true;

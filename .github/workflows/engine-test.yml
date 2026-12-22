@@ -7,7 +7,11 @@ on:
     branches: [ main ]
     paths:
       - '.github/workflows/engine-test.yml'
+      - '.github/scripts/echo-mixed.sh'
       - 'plugins/Echo/Jellyfin.Plugin.Echo/Engines/WhisperCppEngine.cs'
+      - 'plugins/Echo/Jellyfin.Plugin.Echo/Engines/LanguageCheck.cs'
+      - 'plugins/Echo/Jellyfin.Plugin.Echo/Text/**'
+      - 'plugins/Echo/tests/**'
   workflow_dispatch:
 
 jobs:
@@ -51,50 +55,16 @@ jobs:
           $B -m tiny.bin -f jfk.wav -l en -t 2 -oj -of out-tr -ml 1 -sow -np -tr -bs 3 -bo 3 -tpi 0.4 -mc 64 -ng 2> err-tr.txt || { cat err-tr.txt; exit 1; }
           grep -qi "country" out-tr.json
 
-  # Calibration for foreign-language detection: English speech with French, reversed speech (like an invented
-  # language) and Alsatian in between, heard as English the way Echo does. Prints each word's confidence and what
-  # language detection says on each stretch.
-  foreign:
+  # Echo's own code (engine, language check, cutting, labels) on English with French, reversed speech and
+  # Alsatian in between: the French scene must be marked and the English after it must come back as English.
+  probe:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-      - name: Engine, model and recordings
-        run: |
-          V=$(tr -d '[:space:]' < engine/whispercpp.version)
-          mkdir e && cd e
-          curl -sSfL https://github.com/${{ github.repository }}/releases/download/engine-whispercpp-$V/whisper-cli-linux-x64.tar.gz | tar xz
-          curl -sSfL -o turbo.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin
-          curl -sSfL -o vad.bin https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin
-          curl -sSfL -o jfk.wav https://raw.githubusercontent.com/ggml-org/whisper.cpp/master/samples/jfk.wav
-          curl -sSfL -A "Reef-Echo-test/1.0 (github.com/Devengreys25/jellyfin-reef)" -o fr.ogg "https://commons.wikimedia.org/wiki/Special:FilePath/France_wikipedia_article_french.ogg"
-          curl -sSfL -A "Reef-Echo-test/1.0 (github.com/Devengreys25/jellyfin-reef)" -o als.ogg "https://commons.wikimedia.org/wiki/Special:FilePath/Als-Elsass_Cola-Artikel.ogg"
-          sudo apt-get install -y -qq ffmpeg > /dev/null
-          f="-ac 1 -ar 16000 -c:a pcm_s16le"
-          ffmpeg -loglevel error -i jfk.wav $f a.wav
-          ffmpeg -loglevel error -ss 30 -t 20 -i fr.ogg $f b.wav
-          ffmpeg -loglevel error -i jfk.wav -af areverse $f c.wav
-          ffmpeg -loglevel error -ss 20 -t 15 -i als.ogg $f d.wav
-          ffmpeg -loglevel error -f lavfi -t 1.5 -i anullsrc=r=16000:cl=mono $f gap.wav
-          ffmpeg -loglevel error -i a.wav -i gap.wav -i b.wav -i gap.wav -i c.wav -i gap.wav -i d.wav -i gap.wav -i a.wav \
-            -filter_complex "concat=n=9:v=0:a=1" $f mixed.wav
-          echo "stretches: english 0-11, french 12.5-32.5, reversed 34-45, alsatian 46.5-61.5, english 63-74"
-      - name: Heard as English, word confidence
-        working-directory: e
-        run: |
-          ./whisper-cli -m turbo.bin -f mixed.wav -l en -t 4 -ojf -of mixed -ml 1 -sow -np -bs 3 -bo 3 -tpi 0.4 -mc 64 -ng --vad -vm vad.bin
-          python3 - <<'PY'
-          import json
-          d = json.load(open('mixed.json'))
-          for seg in d['transcription']:
-              toks = [t for t in seg.get('tokens', []) if not t['text'].startswith('[_')]
-              p = sum(t['p'] for t in toks) / len(toks) if toks else 0
-              print(f"{seg['offsets']['from']/1000:6.2f} {p:5.2f} {seg['text']!r}")
-          print('keys of a token:', list(d['transcription'][1].get('tokens', [{}])[0].keys()))
-          PY
-      - name: Language detection on each stretch
-        working-directory: e
-        run: |
-          for x in a b c d; do
-            echo "=== $x"
-            ./whisper-cli -m turbo.bin -f $x.wav -dl -t 4 -ng 2>&1 | grep -iE "detected|language" | head -5
-          done
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Engine, model and mixed recording
+        run: .github/scripts/echo-mixed.sh
+      - name: Run Echo's listening code
+        run: dotnet run --project plugins/Echo/tests/EchoProbe -c Release -- "$PWD/e"

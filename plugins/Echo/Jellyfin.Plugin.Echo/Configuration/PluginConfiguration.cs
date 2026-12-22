@@ -39,6 +39,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets whether subtitles already present in the spoken language are translated instead of listening again.</summary>
     public bool ReuseSubtitles { get; set; } = true;
 
+    /// <summary>Gets or sets a value indicating whether stretches in another language are marked ("[in French]") instead of written.</summary>
+    public bool MarkForeign { get; set; } = true;
+
     /// <summary>Gets or sets the address of the speech server (asr / openai engines).</summary>
     public string EngineUrl { get; set; } = string.Empty;
 

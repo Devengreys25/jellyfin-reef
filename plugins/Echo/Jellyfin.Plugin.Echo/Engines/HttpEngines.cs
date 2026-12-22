@@ -172,7 +172,7 @@ public sealed class OpenAiEngine : ISpeechEngine
         {
             foreach (var w in top.EnumerateArray())
             {
-                words.Add(new Word(Num(w, "start"), Num(w, "end"), Str(w, "word")));
+                words.Add(new Word(Num(w, "start"), Num(w, "end"), Str(w, "word"), w.TryGetProperty("probability", out var pr) && pr.ValueKind == JsonValueKind.Number ? pr.GetDouble() : 1));
             }
         }
         else if (root.TryGetProperty("segments", out var segs) && segs.ValueKind == JsonValueKind.Array)
@@ -183,7 +183,7 @@ public sealed class OpenAiEngine : ISpeechEngine
                 {
                     foreach (var w in ws.EnumerateArray())
                     {
-                        words.Add(new Word(Num(w, "start"), Num(w, "end"), Str(w, "word")));
+                        words.Add(new Word(Num(w, "start"), Num(w, "end"), Str(w, "word"), w.TryGetProperty("probability", out var pr) && pr.ValueKind == JsonValueKind.Number ? pr.GetDouble() : 1));
                     }
                 }
                 else

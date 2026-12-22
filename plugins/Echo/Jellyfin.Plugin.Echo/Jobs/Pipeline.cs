@@ -211,10 +211,12 @@ public sealed class Pipeline
                 entry.Resumed = english.Resumed;
                 entry.Skipped = english.Skipped;
                 entry.AudioSeconds = english.Seconds;
+                var spokenLang = audioLang ?? english.Lang;
+                var (checkedWords, foreignEn) = await CheckLanguagesAsync(english, spokenLang, "en", c, work, entry, progress, ct).ConfigureAwait(false);
                 progress.Report(new JobProgress("writing", "en", 0.95));
-                var words = GlossaryFixer.Fix(Hallucinations.Remove(english.Words), dossier.AllTerms, out var fixes);
+                var words = GlossaryFixer.Fix(Hallucinations.Remove(checkedWords), dossier.AllTerms, out var fixes);
                 entry.NameFixes = fixes;
-                var cues = Segmenter.Build(words, rules, "en");
+                var cues = WithLabels(Segmenter.Build(words, rules, "en"), foreignEn, "en", rules);
                 if (cues.Count == 0)
                 {
                     throw new InvalidOperationException("No speech found in the audio.");
@@ -242,12 +244,15 @@ public sealed class Pipeline
                 entry.AudioSeconds = heard.Seconds;
                 audioLang ??= string.IsNullOrEmpty(heard.Lang) ? targets[0] : heard.Lang;
 
-                // 2. Clean what was invented, fix the names, cut by the rules.
+                // 2. Stretches in another language: marked, or heard again when Whisper was dragged into it.
+                var (checkedWords, foreign) = await CheckLanguagesAsync(heard, audioLang, audioLang, c, work, entry, progress, ct).ConfigureAwait(false);
+
+                // 3. Clean what was invented, fix the names, cut by the rules.
                 progress.Report(new JobProgress("writing", audioLang, 0.78));
-                var words = Hallucinations.Remove(heard.Words);
+                var words = Hallucinations.Remove(checkedWords);
                 words = GlossaryFixer.Fix(words, dossier.AllTerms, out var fixes);
                 entry.NameFixes = fixes;
-                source = Segmenter.Build(words, rules, audioLang);
+                source = WithLabels(Segmenter.Build(words, rules, audioLang), foreign, audioLang, rules);
                 if (source.Count == 0)
                 {
                     throw new InvalidOperationException("No speech found in the audio.");
@@ -320,7 +325,8 @@ public sealed class Pipeline
                         engine ??= await EngineAsync(c, ct).ConfigureAwait(false);
                         var english = await ListenAsync(item, audio, c, engine, audioLang, prompt, true, work, from, 0.15, progress, ct).ConfigureAwait(false);
                         engine = english.Engine;
-                        results[to] = Segmenter.Build(GlossaryFixer.Fix(Hallucinations.Remove(english.Words), dossier.AllTerms, out _), rules, "en");
+                        var (checkedEn, foreignEn) = await CheckLanguagesAsync(english, audioLang, "en", c, work, null, progress, ct).ConfigureAwait(false);
+                        results[to] = WithLabels(Segmenter.Build(GlossaryFixer.Fix(Hallucinations.Remove(checkedEn), dossier.AllTerms, out _), rules, "en"), foreignEn, "en", rules);
                     }
                     else
                     {
@@ -558,6 +564,46 @@ public sealed class Pipeline
         var words = heard.SelectMany(h => h ?? new List<Word>()).ToList();
         return new Heard(detected ?? string.Empty, Segmenter.Clean(words), wav.Seconds, resumed, skipped, engine);
     }
+
+    /// <summary>
+    /// Finds stretches where Whisper wrote another language or was very unsure, asks the audio which language is
+    /// spoken there, and either hears them again (the film's language: Whisper was dragged along by a scene before)
+    /// or takes them out to mark them. Only with whisper.cpp, which can say how sure it is and detect the language.
+    /// </summary>
+    private async Task<(List<Word> Words, List<ForeignStretch> Foreign)> CheckLanguagesAsync(Heard heard, string spoken, string written, PluginConfiguration c, string work, HistoryEntry? entry, IProgress<JobProgress> progress, CancellationToken ct)
+    {
+        var full = Path.Combine(work, "audio.wav");
+        if (heard.Engine is not WhisperCppEngine whisper || !File.Exists(full) || string.IsNullOrEmpty(spoken))
+        {
+            return (heard.Words, new List<ForeignStretch>());
+        }
+
+        progress.Report(new JobProgress("checking_languages", written, 0.76));
+        try
+        {
+            var r = await LanguageCheck.RunAsync(whisper, full, heard.Words, spoken, written, c.MarkForeign, work, ct).ConfigureAwait(false);
+            if (entry is not null)
+            {
+                entry.Foreign = r.Foreign.Count;
+                entry.Recovered = r.Recovered;
+            }
+
+            if (r.Foreign.Count > 0 || r.Recovered > 0)
+            {
+                _logger.LogInformation("Echo: {Foreign} stretches in another language, {Recovered} heard again", r.Foreign.Count, r.Recovered);
+            }
+
+            return (r.Words, r.Foreign);
+        }
+        catch (Exception e) when (e is InvalidOperationException or IOException or System.ComponentModel.Win32Exception)
+        {
+            _logger.LogWarning("Echo: language check skipped: {Message}", e.Message);
+            return (heard.Words, new List<ForeignStretch>());
+        }
+    }
+
+    private static List<Cue> WithLabels(List<Cue> cues, List<ForeignStretch> foreign, string subtitleLanguage, SubtitleRules rules)
+        => foreign.Count == 0 ? cues : ForeignLabels.Insert(cues, foreign.Select(f => (f.Start, f.End, ForeignLabels.Text(subtitleLanguage, f.Language))), rules);
 
     /// <summary>Whether someone is watching with transcoding right now (Whisper then leaves them processors).</summary>
     private bool Busy(PluginConfiguration c)

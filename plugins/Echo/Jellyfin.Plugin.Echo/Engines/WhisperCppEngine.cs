@@ -100,9 +100,94 @@ public sealed class WhisperCppEngine : ISpeechEngine
     }
 
     /// <inheritdoc />
-    public async Task<Transcript> TranscribeAsync(string audioPath, string? language, string prompt, bool toEnglish, IProgress<double>? progress, CancellationToken ct)
+    public Task<Transcript> TranscribeAsync(string audioPath, string? language, string prompt, bool toEnglish, IProgress<double>? progress, CancellationToken ct)
+        => ListenAsync(audioPath, language, prompt, toEnglish, fresh: false, progress, ct);
+
+    /// <summary>
+    /// Listens to a short stretch again from scratch: the language forced, no memory of the text before and no hint.
+    /// After a scene in another language Whisper can go on writing in that language over normal dialogue; heard
+    /// on its own, the stretch comes out in the right language.
+    /// </summary>
+    /// <param name="audioPath">The stretch.</param>
+    /// <param name="language">The language to write.</param>
+    /// <param name="toEnglish">Translate into English.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>The words.</returns>
+    public Task<Transcript> ListenFreshAsync(string audioPath, string language, bool toEnglish, CancellationToken ct)
+        => ListenAsync(audioPath, language, string.Empty, toEnglish, fresh: true, null, ct);
+
+    /// <summary>Which language a stretch of audio is in, as Whisper hears it.</summary>
+    /// <param name="audioPath">The stretch (16 kHz mono WAV).</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>The language code and how sure Whisper is (0 to 1); empty code if it couldn't tell.</returns>
+    public async Task<(string Code, double P)> DetectLanguageAsync(string audioPath, CancellationToken ct)
+    {
+        var args = new List<string> { "-m", _model, "-f", audioPath, "-dl", "-t", _threads.ToString(CultureInfo.InvariantCulture) };
+        if (!_gpu)
+        {
+            args.Add("-ng");
+        }
+
+        var (_, log, _) = await RunAsync(args, null, null, ct).ConfigureAwait(false);
+        return DetectedLanguage(log);
+    }
+
+    /// <summary>Reads "auto-detected language: fr (p = 0.998919)" from whisper-cli's log.</summary>
+    /// <param name="log">The log.</param>
+    /// <returns>Code and probability; empty code if not found.</returns>
+    public static (string Code, double P) DetectedLanguage(string log)
+    {
+        var m = System.Text.RegularExpressions.Regex.Match(log, @"auto-detected language:\s*([a-z]{2,3})\s*\(p\s*=\s*([0-9.]+)\)");
+        return m.Success && double.TryParse(m.Groups[2].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var pr) ? (m.Groups[1].Value, pr) : (string.Empty, 0);
+    }
+
+    private async Task<Transcript> ListenAsync(string audioPath, string? language, string prompt, bool toEnglish, bool fresh, IProgress<double>? progress, CancellationToken ct)
     {
         var outBase = Path.Combine(Path.GetDirectoryName(audioPath)!, Path.GetFileNameWithoutExtension(audioPath) + ".whisper");
+        var beam = _beam.ToString(CultureInfo.InvariantCulture);
+
+        // large-v3-turbo was trained without translation: for English use a model that can, when it is there.
+        var model = toEnglish && _model.Contains("turbo", StringComparison.OrdinalIgnoreCase) && _translateModel is not null ? _translateModel : _model;
+
+        // -ojf: full JSON, with how sure Whisper is of every token (used to find stretches in other languages).
+        var args = new List<string> { "-m", model, "-f", audioPath, "-l", string.IsNullOrEmpty(language) ? "auto" : language, "-t", _threads.ToString(CultureInfo.InvariantCulture), "-ojf", "-of", outBase, "-ml", "1", "-sow", "-np", "-pp", "-bs", beam, "-bo", beam };
+        args.AddRange(fresh ? ["-mc", "0"] : Retries(_speed));
+        if (!_gpu)
+        {
+            args.Add("-ng");
+        }
+
+        if (!fresh && !string.IsNullOrWhiteSpace(prompt))
+        {
+            args.Add("--prompt");
+            args.Add(prompt);
+        }
+
+        if (toEnglish)
+        {
+            args.Add("-tr");
+        }
+
+        if (!string.IsNullOrEmpty(_vadModel) && File.Exists(_vadModel))
+        {
+            args.Add("--vad");
+            args.Add("-vm");
+            args.Add(_vadModel);
+        }
+
+        var (code, log, json) = await RunAsync(args, progress, outBase + ".json", ct).ConfigureAwait(false);
+        if (code != 0 || json is null)
+        {
+            throw new InvalidOperationException("whisper.cpp failed (" + code + "): " + Last(log));
+        }
+
+        return Parse(json);
+    }
+
+    /// <summary>Runs whisper-cli at low priority.</summary>
+    /// <returns>Exit code, the last lines of its log, and the JSON it wrote (if asked and written).</returns>
+    private async Task<(int Code, string Log, string? Json)> RunAsync(IEnumerable<string> args, IProgress<double>? progress, string? jsonPath, CancellationToken ct)
+    {
         var psi = new ProcessStartInfo(_binary)
         {
             RedirectStandardError = true,
@@ -111,40 +196,9 @@ public sealed class WhisperCppEngine : ISpeechEngine
             CreateNoWindow = true,
             WorkingDirectory = Path.GetDirectoryName(_binary) ?? string.Empty,
         };
-        var beam = _beam.ToString(CultureInfo.InvariantCulture);
-        // large-v3-turbo was trained without translation: for English use a model that can, when it is there.
-        var model = toEnglish && _model.Contains("turbo", StringComparison.OrdinalIgnoreCase) && _translateModel is not null ? _translateModel : _model;
-        foreach (var a in new[] { "-m", model, "-f", audioPath, "-l", string.IsNullOrEmpty(language) ? "auto" : language, "-t", _threads.ToString(CultureInfo.InvariantCulture), "-oj", "-of", outBase, "-ml", "1", "-sow", "-np", "-pp", "-bs", beam, "-bo", beam })
+        foreach (var a in args)
         {
             psi.ArgumentList.Add(a);
-        }
-
-        foreach (var a in Retries(_speed))
-        {
-            psi.ArgumentList.Add(a);
-        }
-
-        if (!_gpu)
-        {
-            psi.ArgumentList.Add("-ng");
-        }
-
-        if (!string.IsNullOrWhiteSpace(prompt))
-        {
-            psi.ArgumentList.Add("--prompt");
-            psi.ArgumentList.Add(prompt);
-        }
-
-        if (toEnglish)
-        {
-            psi.ArgumentList.Add("-tr");
-        }
-
-        if (!string.IsNullOrEmpty(_vadModel) && File.Exists(_vadModel))
-        {
-            psi.ArgumentList.Add("--vad");
-            psi.ArgumentList.Add("-vm");
-            psi.ArgumentList.Add(_vadModel);
         }
 
         using var p = new Process { StartInfo = psi };
@@ -165,7 +219,7 @@ public sealed class WhisperCppEngine : ISpeechEngine
             lock (err)
             {
                 err.Enqueue(e.Data);
-                if (err.Count > 20)
+                if (err.Count > 40)
                 {
                     err.Dequeue();
                 }
@@ -201,26 +255,20 @@ public sealed class WhisperCppEngine : ISpeechEngine
             throw;
         }
 
-        var json = outBase + ".json";
-        if (p.ExitCode != 0 || !File.Exists(json))
+        string log;
+        lock (err)
         {
-            string tail;
-            lock (err)
-            {
-                tail = string.Join('\n', err);
-            }
-
-            throw new InvalidOperationException("whisper.cpp failed (" + p.ExitCode + "): " + Last(tail));
+            log = string.Join('\n', err);
         }
 
-        try
+        string? json = null;
+        if (jsonPath is not null && File.Exists(jsonPath))
         {
-            return Parse(await File.ReadAllTextAsync(json, ct).ConfigureAwait(false));
+            json = await File.ReadAllTextAsync(jsonPath, ct).ConfigureAwait(false);
+            File.Delete(jsonPath);
         }
-        finally
-        {
-            File.Delete(json);
-        }
+
+        return (p.ExitCode, log, json);
     }
 
     /// <summary>Reads whisper.cpp's JSON output (one segment per word, with -ml 1 -sow).</summary>
@@ -249,7 +297,25 @@ public sealed class WhisperCppEngine : ISpeechEngine
                     continue;
                 }
 
-                words.Add(new Word(from, to, text.Trim()));
+                // How sure Whisper is of the word: the mean of its text tokens (special ones like [_BEG_] left out).
+                double sum = 0;
+                var count = 0;
+                if (seg.TryGetProperty("tokens", out var tokens) && tokens.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var tk in tokens.EnumerateArray())
+                    {
+                        var tt = tk.TryGetProperty("text", out var tx) ? tx.GetString() ?? string.Empty : string.Empty;
+                        if (tt.StartsWith("[_", StringComparison.Ordinal) || !tk.TryGetProperty("p", out var pv) || pv.ValueKind != JsonValueKind.Number)
+                        {
+                            continue;
+                        }
+
+                        sum += pv.GetDouble();
+                        count++;
+                    }
+                }
+
+                words.Add(new Word(from, to, text.Trim(), count > 0 ? sum / count : 1));
             }
         }
 

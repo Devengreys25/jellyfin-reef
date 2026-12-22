@@ -1,0 +1,237 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Jellyfin.Plugin.Echo.Text;
+
+namespace Jellyfin.Plugin.Echo.Engines;
+
+/// <summary>A stretch of the film spoken in another language.</summary>
+/// <param name="Start">Start, in seconds.</param>
+/// <param name="End">End, in seconds.</param>
+/// <param name="Language">The language heard there, or empty if Whisper couldn't tell.</param>
+public sealed record ForeignStretch(double Start, double End, string Language);
+
+/// <summary>What the check found and did.</summary>
+/// <param name="Words">The words to keep (stretches in another language taken out, recovered ones put back).</param>
+/// <param name="Foreign">Stretches in another language.</param>
+/// <param name="Recovered">Stretches written in the wrong language and heard again correctly.</param>
+public sealed record LanguageCheckResult(List<Word> Words, List<ForeignStretch> Foreign, int Recovered);
+
+/// <summary>
+/// Finds the stretches of a film where Whisper wrote another language, or was very unsure, and asks the audio itself
+/// which language is spoken there. Measured on real speech: forced to English, Whisper still writes a French scene
+/// in French (and very sure of it), may go on in French over the English that follows, and invents text over a
+/// language it doesn't know. So: written in another language or very unsure, then the audio decides:
+/// the film's language (Whisper was dragged along: listen again from scratch) or another one (mark it).
+/// </summary>
+public static class LanguageCheck
+{
+    private const double UnsureBelow = 0.45;
+    private const int MostChecks = 80;
+
+    /// <summary>Checks the words of a film.</summary>
+    /// <param name="engine">whisper.cpp, to detect and listen again.</param>
+    /// <param name="audio">The film's audio (16 kHz mono WAV).</param>
+    /// <param name="words">The words heard.</param>
+    /// <param name="spoken">The film's language.</param>
+    /// <param name="written">The language the words should be in (the spoken one, or English when translating).</param>
+    /// <param name="mark">Take stretches in other languages out (to mark them); otherwise only recover the dragged ones.</param>
+    /// <param name="work">A folder for the short slices.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>What was found.</returns>
+    public static async Task<LanguageCheckResult> RunAsync(WhisperCppEngine engine, string audio, List<Word> words, string spoken, string written, bool mark, string work, CancellationToken ct)
+    {
+        var wav = WavAudio.Read(audio);
+        var keep = words.ToList();
+        var foreign = new List<ForeignStretch>();
+        var recovered = 0;
+        var asked = 0;
+        foreach (var (start, end) in Suspicious(words, written))
+        {
+            // A long stretch can hold more than one thing (a scene in another language, then dialogue dragged along):
+            // ask about blocks of whole sentences, at most about 12 seconds each.
+            foreach (var (from, to) in Blocks(words.Where(w => w.Start >= start - 0.01 && w.Start <= end + 0.01).ToList(), 12))
+            {
+                if (asked++ >= MostChecks)
+                {
+                    break;
+                }
+
+                ct.ThrowIfCancellationRequested();
+                var offset = Math.Max(0, from - 0.3);
+                var slice = Path.Combine(work, "check.wav");
+                WavAudio.WriteSlice(audio, wav, offset, Math.Min(wav.Seconds, to + 0.3), slice);
+                try
+                {
+                    var (heard, p) = await engine.DetectLanguageAsync(slice, ct).ConfigureAwait(false);
+                    if (heard == spoken && p >= 0.5)
+                    {
+                        // The film's own language, written wrong: hear it again on its own.
+                        var again = await engine.ListenFreshAsync(slice, spoken, written != spoken, ct).ConfigureAwait(false);
+                        var fresh = again.Words.Select(w => w with { Start = w.Start + offset, End = w.End + offset }).ToList();
+                        var lang = TextLanguage.Detect(string.Join(' ', fresh.Select(w => w.Text)), written);
+                        if (fresh.Count > 0 && fresh.Average(w => w.P) >= UnsureBelow && (lang.Length == 0 || lang == written))
+                        {
+                            Replace(keep, from, to, fresh);
+                            recovered++;
+                            continue;
+                        }
+
+                        heard = string.Empty;
+                    }
+
+                    if (mark)
+                    {
+                        Replace(keep, from, to, null);
+                        var label = p >= 0.8 && heard != spoken ? heard : string.Empty;
+                        if (foreign.Count > 0 && foreign[^1].Language == label && from - foreign[^1].End < 3)
+                        {
+                            foreign[^1] = foreign[^1] with { End = to };
+                        }
+                        else
+                        {
+                            foreign.Add(new ForeignStretch(from, to, label));
+                        }
+                    }
+                }
+                finally
+                {
+                    File.Delete(slice);
+                }
+            }
+        }
+
+        return new LanguageCheckResult(keep.OrderBy(w => w.Start).ToList(), foreign, recovered);
+    }
+
+    private static void Replace(List<Word> words, double from, double to, List<Word>? with)
+    {
+        words.RemoveAll(w => w.Start >= from - 0.01 && w.Start <= to + 0.01);
+        if (with is not null)
+        {
+            words.AddRange(with);
+        }
+    }
+
+    /// <summary>Groups whole sentences into blocks of at most about <paramref name="seconds"/>.</summary>
+    /// <param name="words">The words of a stretch.</param>
+    /// <param name="seconds">Longest block.</param>
+    /// <returns>Start and end of each block.</returns>
+    public static List<(double Start, double End)> Blocks(IReadOnlyList<Word> words, double seconds)
+    {
+        var blocks = new List<(double Start, double End)>();
+        foreach (var unit in Sentences(words))
+        {
+            if (blocks.Count > 0 && unit[^1].End - blocks[^1].Start <= seconds && unit[0].Start - blocks[^1].End < 2)
+            {
+                blocks[^1] = (blocks[^1].Start, unit[^1].End);
+            }
+            else
+            {
+                blocks.Add((unit[0].Start, unit[^1].End));
+            }
+        }
+
+        return blocks;
+    }
+
+    /// <summary>The stretches to check: sentences written in another language, or heard with very little confidence.</summary>
+    /// <param name="words">The words.</param>
+    /// <param name="written">The language they should be in.</param>
+    /// <returns>Start and end of each stretch, in time order.</returns>
+    public static List<(double Start, double End)> Suspicious(IReadOnlyList<Word> words, string written)
+    {
+        var textCheck = TextLanguage.Knows(written);
+        var units = Sentences(words);
+
+        // 1 = odd (another language, or very unsure), 0 = can't tell, -1 = fine.
+        var state = new int[units.Count];
+        for (var i = 0; i < units.Count; i++)
+        {
+            var unit = units[i];
+            var text = string.Join(' ', unit.Select(w => w.Text));
+            var lang = TextLanguage.Detect(text, written);
+            var otherLanguage = (textCheck || (lang.Length == 2 && !TextLanguage.Knows(lang))) && lang.Length > 0 && lang != written;
+            var unsure = unit.Count >= 3 && unit.Average(w => w.P) < UnsureBelow;
+            state[i] = otherLanguage || unsure ? 1 : lang == written ? -1 : 0;
+        }
+
+        // Short sentences that can't tell ("Sa capitale est Paris.") go with the odd ones they touch.
+        for (var changed = true; changed;)
+        {
+            changed = false;
+            for (var i = 0; i < units.Count; i++)
+            {
+                if (state[i] != 0)
+                {
+                    continue;
+                }
+
+                var left = i > 0 && state[i - 1] == 1 && units[i][0].Start - units[i - 1][^1].End < 2;
+                var right = i + 1 < units.Count && state[i + 1] == 1 && units[i + 1][0].Start - units[i][^1].End < 2;
+                if (left || right)
+                {
+                    state[i] = 1;
+                    changed = true;
+                }
+            }
+        }
+
+        var odd = new List<(double Start, double End)>();
+        for (var i = 0; i < units.Count; i++)
+        {
+            if (state[i] == 1)
+            {
+                odd.Add((units[i][0].Start, units[i][^1].End));
+            }
+        }
+
+        // Neighbouring odd sentences make one stretch; very short ones aren't worth a label.
+        var merged = new List<(double Start, double End)>();
+        foreach (var s in odd)
+        {
+            if (merged.Count > 0 && s.Start - merged[^1].End < 3)
+            {
+                merged[^1] = (merged[^1].Start, Math.Max(merged[^1].End, s.End));
+            }
+            else
+            {
+                merged.Add(s);
+            }
+        }
+
+        return merged.Where(s => s.End - s.Start >= 1.2).ToList();
+    }
+
+    private static List<List<Word>> Sentences(IReadOnlyList<Word> words)
+    {
+        var units = new List<List<Word>>();
+        var cur = new List<Word>();
+        foreach (var w in words)
+        {
+            if (cur.Count > 0 && w.Start - cur[^1].End > 1.0)
+            {
+                units.Add(cur);
+                cur = new List<Word>();
+            }
+
+            cur.Add(w);
+            var t = w.Text.TrimEnd('"', '»', '”', ')');
+            if (t.EndsWith('.') || t.EndsWith('!') || t.EndsWith('?') || t.EndsWith('…') || t.EndsWith('。'))
+            {
+                units.Add(cur);
+                cur = new List<Word>();
+            }
+        }
+
+        if (cur.Count > 0)
+        {
+            units.Add(cur);
+        }
+
+        return units;
+    }
+}

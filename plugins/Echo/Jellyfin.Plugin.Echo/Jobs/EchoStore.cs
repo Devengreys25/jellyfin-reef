@@ -54,6 +54,12 @@ public sealed class HistoryEntry
 
     /// <summary>Gets or sets the parts skipped because Jellyfin knows them as intro or credits, in seconds.</summary>
     public double Skipped { get; set; }
+
+    /// <summary>Gets or sets how many stretches in another language were marked.</summary>
+    public int Foreign { get; set; }
+
+    /// <summary>Gets or sets how many stretches written in the wrong language were heard again correctly.</summary>
+    public int Recovered { get; set; }
 }
 
 /// <summary>Echo's memory: what was done, and the requests still waiting.</summary>

@@ -96,7 +96,7 @@ public static class Segmenter
                 end = Math.Max(start, end);
             }
 
-            list.Add(new Word(start, end, t));
+            list.Add(new Word(start, end, t, raw.P));
         }
 
         return list;

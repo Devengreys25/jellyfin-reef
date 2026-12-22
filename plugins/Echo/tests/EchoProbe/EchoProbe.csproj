@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Runs Echo's own listening code (no Jellyfin) on a real recording, for the engine tests. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Jellyfin.Plugin.Echo/Text/*.cs" />
+    <Compile Include="../../Jellyfin.Plugin.Echo/Engines/SpeechEngine.cs" />
+    <Compile Include="../../Jellyfin.Plugin.Echo/Engines/WhisperCppEngine.cs" />
+    <Compile Include="../../Jellyfin.Plugin.Echo/Engines/LanguageCheck.cs" />
+  </ItemGroup>
+</Project>

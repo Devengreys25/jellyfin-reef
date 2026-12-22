@@ -7,7 +7,8 @@ namespace Jellyfin.Plugin.Echo.Text;
 /// <param name="Start">Start, in seconds.</param>
 /// <param name="End">End, in seconds.</param>
 /// <param name="Text">The word, with the punctuation attached to it.</param>
-public sealed record Word(double Start, double End, string Text);
+/// <param name="P">How sure the engine is of it, 0 to 1 (1 when the engine doesn't say).</param>
+public sealed record Word(double Start, double End, string Text, double P = 1);
 
 /// <summary>One subtitle on screen.</summary>
 public sealed class Cue
