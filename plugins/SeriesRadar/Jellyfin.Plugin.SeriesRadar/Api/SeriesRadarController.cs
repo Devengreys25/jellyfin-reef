@@ -317,7 +317,7 @@ public class SeriesRadarController : ControllerBase
     public ActionResult<object> Me()
     {
         RadarAccessAttribute.Who(HttpContext, out var admin, out var allowed);
-        return new { Allowed = allowed, Admin = admin, Language = Plugin.Instance?.Configuration.Language ?? "auto", FollowButton = Plugin.Instance?.Configuration.ShowFollowButton ?? true };
+        return new { Allowed = allowed, Admin = admin, Language = Plugin.Instance?.Configuration.Language ?? "auto" };
     }
 
     /// <summary>The settings the page needs, for profiles that can't read the plugin settings.</summary>

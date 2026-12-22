@@ -240,10 +240,7 @@
                 <div class="checkboxContainer">
                     <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="srSpecials"><span data-sr="specials"></span></label>
                 </div>
-                <div class="checkboxContainer checkboxContainer-withDescription">
-                    <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="srFollowBtn"><span data-sr="followBtn"></span></label>
-                    <div class="fieldDescription checkboxFieldDescription" data-sr="followBtnHelp"></div>
-                </div>
+                
 
                 <h4 data-sr="secUsers"></h4>
                 <div class="fieldDescription" data-sr="usersHelp"></div>
@@ -293,7 +290,6 @@
                     endedDays: 'Ricontrolla le serie concluse ogni (giorni)', newDays: 'Un episodio \u00e8 \u00abnuovo\u00bb per (giorni)', calDays: 'Il calendario mostra i prossimi (giorni)',
                     hideEnded: 'Nascondi le serie concluse che hai complete', specials: 'Conta anche gli speciali (stagione 0)',
                     secUsers: 'Chi pu\u00f2 usare Series Radar', usersHelp: 'Gli amministratori sempre. Spunta gli altri profili: trovano Series Radar nel menu laterale (serve il plugin File Transformation). Le impostazioni restano agli amministratori.', usersNone: 'Non ci sono altri profili.',
-                    followBtn: 'Pulsante \u00abSegui su Series Radar\u00bb nella pagina delle serie in Jellyfin', followBtnHelp: 'Compare accanto a Riproduci per chi pu\u00f2 usare Series Radar. Serve il plugin File Transformation.',
                     today: 'Oggi', calMonthView: 'Mese', calListView: 'Elenco', lgHave: 'ce l\u2019hai', lgNew: 'nuovo', lgMissing: 'manca', lgFuture: 'in arrivo', calNoDate: 'Stagioni annunciate senza data',
                     icsTitle: '\ud83d\udcc6 Nel calendario del telefono', icsHelp: 'Aggiungi questo indirizzo al calendario di iPhone, Android, Google o Outlook: le uscite si aggiornano da sole. Chi ha l\u2019indirizzo vede le serie che segui, quindi non condividerlo.',
                     icsSub: 'Iscriviti', icsCopy: 'Copia indirizzo', icsDl: 'Scarica .ics', icsReset: 'Nuovo indirizzo', icsCopied: 'Indirizzo copiato.', icsResetAsk: 'Il vecchio indirizzo smetter\u00e0 di funzionare. Continuare?',
@@ -329,7 +325,6 @@
                     endedDays: 'Check ended series again every (days)', newDays: 'An episode is "new" for (days)', calDays: 'The calendar shows the next (days)',
                     hideEnded: 'Hide ended series you have complete', specials: 'Count specials too (season 0)',
                     secUsers: 'Who can use Series Radar', usersHelp: 'Administrators always. Tick other profiles: they find Series Radar in the side menu (needs the File Transformation plugin). Settings stay with administrators.', usersNone: 'There are no other profiles.',
-                    followBtn: '"Follow on Series Radar" button on series pages in Jellyfin', followBtnHelp: 'Shows next to Play for those who can use Series Radar. Needs the File Transformation plugin.',
                     today: 'Today', calMonthView: 'Month', calListView: 'List', lgHave: 'you have it', lgNew: 'new', lgMissing: 'missing', lgFuture: 'coming', calNoDate: 'Seasons announced without a date',
                     icsTitle: '\ud83d\udcc6 In your phone\u2019s calendar', icsHelp: 'Add this address to the iPhone, Android, Google or Outlook calendar: releases update by themselves. Anyone with the address sees the series you follow, so don\u2019t share it.',
                     icsSub: 'Subscribe', icsCopy: 'Copy address', icsDl: 'Download .ics', icsReset: 'New address', icsCopied: 'Address copied.', icsResetAsk: 'The old address will stop working. Continue?',
@@ -837,8 +832,7 @@
                     set('srCalDays', c.CalendarDays || 60);
                     set('srHideEnded', c.HideEndedComplete !== false);
                     set('srSpecials', !!c.IncludeSpecials);
-                    set('srFollowBtn', c.ShowFollowButton !== false);
-                    if (window.SR_STANDALONE && !(window.SR_ME && window.SR_ME.Admin)) page.querySelector('#SeriesRadarForm').style.display = 'none';
+                    if (window.SR_STANDALONE) page.querySelector('#SeriesRadarForm').style.display = 'none';
                     translate();
                     renderUsers();
                     return loadAll();
@@ -859,7 +853,6 @@
                     c.CalendarDays = Math.max(7, Math.min(730, num('srCalDays', 60)));
                     c.HideEndedComplete = page.querySelector('#srHideEnded').checked;
                     c.IncludeSpecials = page.querySelector('#srSpecials').checked;
-                    c.ShowFollowButton = page.querySelector('#srFollowBtn').checked;
                     c.ExcludedLibraries = [].slice.call(page.querySelectorAll('[data-lib]')).filter(function (x) { return !x.checked; }).map(function (x) { return x.getAttribute('data-lib'); });
                     if (page.querySelector('#srUsers [data-user]') || page.querySelector('#srUsers .sr-small')) {
                         c.AllowedUserIds = [].slice.call(page.querySelectorAll('[data-user]')).filter(function (x) { return x.checked; }).map(function (x) { return x.getAttribute('data-user'); });

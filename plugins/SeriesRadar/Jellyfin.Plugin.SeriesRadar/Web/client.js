@@ -1,4 +1,5 @@
-// Series Radar: adds "Series Radar" to Jellyfin's side menu for administrators and the profiles they enabled.
+// Series Radar: adds a calendar button to Jellyfin's top bar and "Series Radar" to its side menu,
+// for administrators and the profiles they enabled. Both open the radar over the page, without the settings.
 (function () {
   'use strict';
   if (window.__seriesRadarMenu) return;
@@ -29,27 +30,70 @@
     state.checking = true;
     fetch(root + '/SeriesRadar/Me', { headers: { 'Authorization': 'MediaBrowser Token="' + tok + '"' } })
       .then(function (r) { return r.ok ? r.json() : { Allowed: false }; })
-      .then(function (me) { state.user = uid; state.allowed = !!(me && me.Allowed); state.button = !!(me && me.Allowed && me.FollowButton); if (state.allowed) addLink(); else removeLink(); followButton(); })
+      .then(function (me) { state.user = uid; state.allowed = !!(me && me.Allowed); if (state.allowed) addLink(); else removeLink(); })
       .catch(function () { /* try again later */ })
       .then(function () { state.checking = false; });
   }
 
   function removeLink() {
-    var l = document.getElementById('srMenuLink');
-    if (l) l.remove();
+    ['srMenuLink', 'srMenuLink2', 'srTopBtn'].forEach(function (id) { var l = document.getElementById(id); if (l) l.remove(); });
+  }
+
+  function title() { return italian() ? 'Series Radar: prossime uscite' : 'Series Radar: coming soon'; }
+
+  // Top bar: next to the search button, in both the classic and the new Jellyfin layout.
+  function addTopButton() {
+    if (document.getElementById('srTopBtn')) return;
+    var search = [].slice.call(document.querySelectorAll('.headerSearchButton, a[href$="#/search"], a[href*="#/search?"], a[href$="/search"]'))
+      .filter(function (x) { return x.offsetParent; })[0];
+    if (!search) return;
+    var b = document.createElement('button');
+    b.id = 'srTopBtn';
+    b.type = 'button';
+    b.title = title();
+    b.setAttribute('aria-label', title());
+    b.className = search.classList.contains('headerSearchButton') ? 'headerButton headerButtonRight paper-icon-button-light' : '';
+    b.style.cssText = 'background:none;border:0;color:inherit;cursor:pointer;width:48px;height:48px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;padding:0;margin:0 2px;';
+    b.innerHTML = '<span class="material-icons event" aria-hidden="true" style="font-size:24px">event</span>';
+    b.addEventListener('mouseenter', function () { b.style.background = 'rgba(255,255,255,.08)'; });
+    b.addEventListener('mouseleave', function () { b.style.background = 'none'; });
+    b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); open(); });
+    search.parentNode.insertBefore(b, search);
   }
 
   function addLink() {
-    if (document.getElementById('srMenuLink')) return;
-    var host = document.querySelector('.mainDrawer .customMenuOptions') || document.querySelector('.mainDrawer .libraryMenuOptions');
-    if (!host) return;
-    var a = document.createElement('a');
-    a.id = 'srMenuLink';
-    a.href = '#';
-    a.className = 'navMenuOption lnkMediaFolder emby-button';
-    a.innerHTML = '<span class="material-icons navMenuOptionIcon live_tv" aria-hidden="true"></span><span class="sectionName navMenuOptionText">Series Radar</span>';
-    a.addEventListener('click', function (e) { e.preventDefault(); open(); });
-    host.appendChild(a);
+    addTopButton();
+    // classic layout
+    if (!document.getElementById('srMenuLink')) {
+      var host = document.querySelector('.mainDrawer .customMenuOptions') || document.querySelector('.mainDrawer .libraryMenuOptions');
+      if (host) {
+        var a = document.createElement('a');
+        a.id = 'srMenuLink';
+        a.href = '#';
+        a.className = 'navMenuOption lnkMediaFolder emby-button';
+        a.innerHTML = '<span class="material-icons navMenuOptionIcon event" aria-hidden="true"></span><span class="sectionName navMenuOptionText">Series Radar</span>';
+        a.addEventListener('click', function (e) { e.preventDefault(); open(); });
+        host.appendChild(a);
+      }
+    }
+    // new layout: copy the look of the "Favorites" entry of the drawer
+    if (!document.getElementById('srMenuLink2')) {
+      var fav = document.querySelector('.MuiDrawer-root a[href$="#/home?tab=1"], .MuiDrawer-root a[href$="/home?tab=1"]');
+      var li = fav && fav.closest('li');
+      if (li && li.parentNode) {
+        var copy = li.cloneNode(true);
+        copy.id = 'srMenuLink2';
+        var link = copy.querySelector('a');
+        link.setAttribute('href', '#');
+        link.classList.remove('Mui-selected');
+        var icon = copy.querySelector('svg');
+        if (icon) { var m = document.createElement('span'); m.className = 'material-icons'; m.textContent = 'event'; m.setAttribute('aria-hidden', 'true'); icon.parentNode.replaceChild(m, icon); }
+        var text = copy.querySelector('.MuiListItemText-primary, .MuiTypography-root');
+        if (text) text.textContent = 'Series Radar';
+        link.addEventListener('click', function (e) { e.preventDefault(); open(); });
+        li.parentNode.appendChild(copy);
+      }
+    }
   }
 
   function close() {
@@ -83,53 +127,6 @@
     document.body.appendChild(o);
     document.documentElement.style.overflow = 'hidden';
   }
-
-  // ---- "Follow" button on a series page (optional, from the settings)
-  var shown = null;
-  function seriesIdFromUrl() {
-    var m = /[?&]id=([0-9a-f]{32}|[0-9a-f-]{36})/i.exec(location.hash || location.search || '');
-    return m ? m[1].replace(/-/g, '').toLowerCase() : null;
-  }
-  function headers() { return { 'Authorization': 'MediaBrowser Token="' + token() + '"', 'Content-Type': 'application/json' }; }
-  function label(s) {
-    var it = italian();
-    return s.Followed && s.Follow !== 0 ? (it ? '\ud83d\udce1 Segui gi\u00e0 \u00b7 Smetti' : '\ud83d\udce1 Following \u00b7 Stop') : (it ? '\ud83d\udce1 Segui su Series Radar' : '\ud83d\udce1 Follow on Series Radar');
-  }
-  function paint(btn, s) {
-    btn.textContent = label(s);
-    btn.title = s.Next && s.Next.Airs ? (italian() ? 'Prossimo episodio: ' : 'Next episode: ') + new Date(s.Next.Airs).toLocaleDateString() : '';
-  }
-  function followButton() {
-    var old = document.getElementById('srFollowBtn');
-    var id = state.button && token() ? seriesIdFromUrl() : null;
-    if (!id || !/details/i.test(location.hash || location.pathname)) { if (old) old.remove(); shown = null; return; }
-    if (old && shown === id && document.body.contains(old)) return;
-    if (old) old.remove();
-    shown = id;
-    fetch(root + '/SeriesRadar/Series/' + id, { headers: headers() }).then(function (r) { return r.ok ? r.json() : null; }).then(function (s) {
-      if (!s || shown !== id || seriesIdFromUrl() !== id) return;
-      var host = [].slice.call(document.querySelectorAll('.mainDetailButtons, .detailButtons')).filter(function (x) { return x.offsetParent; })[0]
-        || [].slice.call(document.querySelectorAll('.detailPagePrimaryContent, .detailPageContent')).filter(function (x) { return x.offsetParent; })[0];
-      if (!host || document.getElementById('srFollowBtn')) return;
-      var b = document.createElement('button');
-      b.id = 'srFollowBtn';
-      b.type = 'button';
-      b.style.cssText = 'margin:6px 8px;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(110,169,255,.18);color:inherit;font:inherit;cursor:pointer;';
-      paint(b, s);
-      b.addEventListener('click', function () {
-        var on = !(s.Followed && s.Follow !== 0);
-        b.disabled = true;
-        fetch(root + '/SeriesRadar/Series/' + id + '/Follow', { method: 'POST', headers: headers(), body: JSON.stringify({ Follow: on ? 1 : 0, FromSeason: s.FromSeason, SeasonsOnly: s.SeasonsOnly }) })
-          .then(function (r) { return r.ok ? r.json() : null; })
-          .then(function (n) { if (n) { s = n; paint(b, s); } })
-          .catch(function () { /* ignore */ })
-          .then(function () { b.disabled = false; });
-      });
-      host.appendChild(b);
-    }).catch(function () { /* not a series, or no access */ });
-  }
-  window.addEventListener('hashchange', function () { setTimeout(followButton, 600); });
-  setInterval(followButton, 2500);
 
   window.addEventListener('hashchange', close);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });

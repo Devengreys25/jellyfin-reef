@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.5
+
+- **Pulsante 📅 nella barra in alto** di Jellyfin, accanto alla ricerca: apre Prossimamente, Calendario e Le mie serie sopra la pagina, senza passare dalle impostazioni. La voce «Series Radar» compare anche nel menu laterale del nuovo aspetto di Jellyfin, non solo in quello classico.
+  **📅 button in Jellyfin's top bar**, next to search: opens Coming soon, Calendar and My series over the page, without going through the settings. The "Series Radar" entry also shows in the side menu of Jellyfin's new layout, not only the classic one.
+- La vista veloce mostra solo il radar: le impostazioni restano nella pagina del plugin.
+  The quick view shows only the radar: the settings stay on the plugin's page.
+- Tolto il pulsante «Segui su Series Radar» dalle pagine delle serie e dei film, con la sua opzione. Puoi sempre seguire o ignorare una serie da «Le mie serie».
+  Removed the "Follow on Series Radar" button from series and film pages, with its option. You can still follow or ignore a series from "My series".
+
 ## 1.0.4
 
 - Corretta davvero la pagina vuota nelle impostazioni di Jellyfin: un tag chiuso di troppo lasciava lo script fuori dalla pagina, e Jellyfin non lo eseguiva. Ora un controllo automatico blocca la compilazione se succede di nuovo.
