@@ -100,8 +100,10 @@ public static class TextLanguage
     /// </summary>
     /// <param name="text">The sentence.</param>
     /// <param name="expected">The language it should be in.</param>
+    /// <param name="known">Optional: the words of that language and how often they are used in subtitles. A sentence
+    /// most of whose words are in it is a real one ("Presto, corri, scappa, andiamo, subito!"), little words or not.</param>
     /// <returns>True when it reads like no sentence of that language.</returns>
-    public static bool LooksForeign(string text, string expected)
+    public static bool LooksForeign(string text, string expected, IReadOnlyDictionary<string, int>? known = null)
     {
         if (!Little.TryGetValue(expected, out var common) || string.IsNullOrWhiteSpace(text))
         {
@@ -125,7 +127,22 @@ public static class TextLanguage
         }
 
         // A list of names ("Paul, Chani, Stilgar, Jamis") is still the film's language.
-        return raw.Count(w => char.IsUpper(w[0])) * 2 < raw.Count;
+        if (raw.Count(w => char.IsUpper(w[0])) * 2 >= raw.Count)
+        {
+            return false;
+        }
+
+        // Real words of the language, only none of the little ones: still the film's language.
+        if (known is not null)
+        {
+            var real = raw.Select(w => w.ToLowerInvariant()).Count(w => known.ContainsKey(w) || (w.Contains('\'') && known.ContainsKey(w[(w.IndexOf('\'') + 1)..])));
+            if (real * 2 >= raw.Count)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static string Script(string text)

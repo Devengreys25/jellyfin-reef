@@ -673,7 +673,8 @@ public sealed class Pipeline
         progress.Report(new JobProgress("checking_languages", written, 0.76));
         try
         {
-            var r = await LanguageCheck.RunAsync(whisper, full, heard.Words, spoken, written, c.MarkForeign, work, ct).ConfigureAwait(false);
+            var known = await _setup.WordsAsync(written, ct).ConfigureAwait(false);
+            var r = await LanguageCheck.RunAsync(whisper, full, heard.Words, spoken, written, c.MarkForeign, work, ct, null, known).ConfigureAwait(false);
             if (entry is not null)
             {
                 entry.Foreign = r.Foreign.Count;

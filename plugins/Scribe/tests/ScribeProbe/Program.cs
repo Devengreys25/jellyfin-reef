@@ -61,7 +61,8 @@ Console.WriteLine("no subtitle over the music: " + gapOk);
 // Loops and invented words, on text alone.
 var loop = WordTiming.RemoveLoops("he asks why so late baba baba baba baba baba baba baba baba baba I see".Split(' ').Select((w, i) => new Word(i, i + 0.5, w)).ToList());
 var loopOk = string.Join(' ', loop.Select(w => w.Text)) == "he asks why so late I see";
-var nonsenseOk = TextLanguage.LooksForeign("Zahal kaibe, rukala ikara dhikara maaika", "it") && !TextLanguage.LooksForeign("Tua strada porta alla guerra.", "it") && !TextLanguage.LooksForeign("Paul e Chani vanno avanti insieme", "it");
+var tinyIt = new System.Collections.Generic.Dictionary<string, int> { ["presto"] = 900, ["corri"] = 300, ["scappa"] = 200, ["andiamo"] = 5000, ["subito"] = 4000 };
+var nonsenseOk = TextLanguage.LooksForeign("Presto, corri, scappa, andiamo, subito!", "it") && !TextLanguage.LooksForeign("Presto, corri, scappa, andiamo, subito!", "it", tinyIt) && TextLanguage.LooksForeign("Zahal kaibe, rukala ikara dhikara maaika", "it", tinyIt) && TextLanguage.LooksForeign("Zahal kaibe, rukala ikara dhikara maaika", "it") && !TextLanguage.LooksForeign("Tua strada porta alla guerra.", "it") && !TextLanguage.LooksForeign("Paul e Chani vanno avanti insieme", "it");
 Console.WriteLine($"loops removed: {loopOk}, invented words found: {nonsenseOk}");
 
 // Names: misheard ones fixed, the words around them left alone.

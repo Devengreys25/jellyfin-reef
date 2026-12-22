@@ -46,15 +46,16 @@ public static class LanguageCheck
     /// <param name="work">A folder for the short slices.</param>
     /// <param name="ct">Cancellation.</param>
     /// <param name="log">Optional log of each decision.</param>
+    /// <param name="known">Optional words of the written language, so real lines are never taken for invented ones.</param>
     /// <returns>What was found.</returns>
-    public static async Task<LanguageCheckResult> RunAsync(WhisperCppEngine engine, string audio, List<Word> words, string spoken, string written, bool mark, string work, CancellationToken ct, Action<string>? log = null)
+    public static async Task<LanguageCheckResult> RunAsync(WhisperCppEngine engine, string audio, List<Word> words, string spoken, string written, bool mark, string work, CancellationToken ct, Action<string>? log = null, IReadOnlyDictionary<string, int>? known = null)
     {
         var wav = WavAudio.Read(audio);
         var keep = words.ToList();
         var foreign = new List<ForeignStretch>();
         var recovered = 0;
         var asked = 0;
-        foreach (var (start, end) in Suspicious(words, written))
+        foreach (var (start, end) in Suspicious(words, written, known))
         {
             // A long stretch can hold more than one thing (a scene in another language, then dialogue dragged along):
             // ask about blocks of whole sentences, at most about 8 seconds each.
@@ -84,7 +85,7 @@ public static class LanguageCheck
                 var origText = string.Join(' ', inBlock.Select(w => w.Text));
                 var origLang = TextLanguage.Detect(origText, written);
                 var origP = inBlock.Count > 0 ? inBlock.Average(w => w.P) : 0;
-                var onlyUnsure = inBlock.Count > 0 && (origLang.Length == 0 || origLang == written) && !TextLanguage.LooksForeign(origText, written);
+                var onlyUnsure = inBlock.Count > 0 && (origLang.Length == 0 || origLang == written) && !TextLanguage.LooksForeign(origText, written, known);
                 try
                 {
                     var (heard, p) = await engine.DetectLanguageAsync(slice, limit.Token).ConfigureAwait(false);
@@ -98,7 +99,7 @@ public static class LanguageCheck
                         var lang = TextLanguage.Detect(freshText, written);
                         var freshP = fresh.Count > 0 ? fresh.Average(w => w.P) : 0;
                         log?.Invoke($"   again: p={freshP:0.00} [{lang}] " + freshText);
-                        var freshOk = fresh.Count > 0 && (lang.Length == 0 || lang == written) && !TextLanguage.LooksForeign(freshText, written);
+                        var freshOk = fresh.Count > 0 && (lang.Length == 0 || lang == written) && !TextLanguage.LooksForeign(freshText, written, known);
                         if (freshOk && (freshP >= RecoveredFrom || (onlyUnsure && freshP > origP + 0.05)))
                         {
                             Replace(keep, from, to, Segmenter.Clean(fresh));
@@ -202,8 +203,9 @@ public static class LanguageCheck
     /// <summary>The stretches to check: sentences written in another language, or heard with very little confidence.</summary>
     /// <param name="words">The words.</param>
     /// <param name="written">The language they should be in.</param>
+    /// <param name="known">Optional words of the written language.</param>
     /// <returns>Start and end of each stretch, in time order.</returns>
-    public static List<(double Start, double End)> Suspicious(IReadOnlyList<Word> words, string written)
+    public static List<(double Start, double End)> Suspicious(IReadOnlyList<Word> words, string written, IReadOnlyDictionary<string, int>? known = null)
     {
         var textCheck = TextLanguage.Knows(written);
         var units = Sentences(words);
@@ -217,7 +219,7 @@ public static class LanguageCheck
             var lang = TextLanguage.Detect(text, written);
             var otherLanguage = (textCheck || (lang.Length == 2 && !TextLanguage.Knows(lang))) && lang.Length > 0 && lang != written;
             var unsure = unit.Count >= 3 && unit.Average(w => w.P) < UnsureBelow;
-            var nonsense = TextLanguage.LooksForeign(text, written);
+            var nonsense = TextLanguage.LooksForeign(text, written, known);
             state[i] = otherLanguage || unsure || nonsense ? 1 : lang == written ? -1 : 0;
         }
 

@@ -4,6 +4,8 @@
 
 - Niente punto alla fine delle righe, come in molti sottotitoli: l'andare a capo dice già che la frase è finita. Punti interrogativi, esclamativi e puntini restano. Si può rimettere (Sottotitoli → Senza punto a fine riga).
   No full stop at the end of lines, as many subtitles do; question marks, exclamation marks and dots stay. Can be turned back on.
+- Le battute italiane senza paroline comuni («Presto, corri, scappa, andiamo, subito!») non vengono più segnate come «in un'altra lingua»: Scribe controlla le parole sul dizionario della lingua. Le lingue inventate restano segnate.
+  Real lines without the usual little words are no longer marked as another language: Scribe checks the words against the language's dictionary. Invented languages are still marked.
 
 ## 1.0.8
 
