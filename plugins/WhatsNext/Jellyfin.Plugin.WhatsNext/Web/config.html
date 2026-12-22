@@ -43,6 +43,13 @@
                         <option value="it">Italiano</option>
                     </select>
                 </div>
+                <div class="selectContainer">
+                    <select is="emby-select" id="Engine" label="How to choose the titles" data-i18n-label="engine">
+                        <option value="Smart" data-i18n="engineSmart">Smart: from everything you watched</option>
+                        <option value="Classic" data-i18n="engineClassic">Classic: similar to the latest views</option>
+                    </select>
+                    <div class="fieldDescription" data-i18n="engineHelp">Smart builds each user's taste from everything they watched (recent views, rewatches and favourites count more; titles marked "don't like" and films dropped early count against), matches it with every unwatched title by genre, keywords, director, writers, actors, studio and decade, adds what viewers with similar taste on this server watched, and keeps the list varied.</div>
+                </div>
                 <div class="inputContainer">
                     <input is="emby-input" type="number" id="Recommendations" min="1" max="20" label="How many titles to recommend" data-i18n-label="recommendations" />
                 </div>

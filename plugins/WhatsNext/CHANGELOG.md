@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.6.0.0
+
+- **Smart recommendations**, a new way to choose the titles (on by default, *Content → How to choose the titles*):
+  - each user's **taste** comes from everything they watched, not just the last week: recent views, rewatches,
+    favourites and series followed for many episodes count more; titles marked "don't like" and films dropped early
+    count against;
+  - every unwatched film and series in the chosen libraries is matched with that taste by **genre, keywords,
+    director, writers, main actors, studio and decade**; rare traits weigh more than common ones, so "Cyberpunk" says
+    more than "Drama";
+  - it adds what **viewers with similar taste on this server** watched (no names shown), Jellyfin's similar titles
+    of the latest views, the rating and titles **just added** to the library;
+  - the list is kept **varied**, so it doesn't hold six films of the same kind;
+  - new reasons under each title: "Science Fiction and Thriller, genres you watch a lot", "Written by …",
+    "Watched by people on this server with taste like yours", "Just added to your library".
+- It works even for a user who watched nothing in the period: their whole history is used.
+- The previous way is still there as *Classic*.
+
 ## 2.5.1.0
 
 - The inbox no longer shows the subject twice: next to it, mail apps now show the first titles recommended

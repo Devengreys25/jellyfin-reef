@@ -29,6 +29,16 @@ public enum StatsFrequency
     Monthly,
 }
 
+/// <summary>How the titles to recommend are chosen.</summary>
+public enum RecommendationEngine
+{
+    /// <summary>A taste profile from everything watched, matched against every unwatched title, with variety.</summary>
+    Smart,
+
+    /// <summary>Jellyfin's similar titles and the same director or actors of the latest views.</summary>
+    Classic,
+}
+
 /// <summary>How each title is laid out in the email.</summary>
 public enum EmailStyle
 {
@@ -302,6 +312,9 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Gets or sets the number of days of history, when <see cref="AutoHistory"/> is off.</summary>
     public int DaysBack { get; set; } = 7;
+
+    /// <summary>Gets or sets how the titles to recommend are chosen.</summary>
+    public RecommendationEngine Engine { get; set; } = RecommendationEngine.Smart;
 
     /// <summary>Gets or sets how many titles to recommend.</summary>
     public int Recommendations { get; set; } = 6;

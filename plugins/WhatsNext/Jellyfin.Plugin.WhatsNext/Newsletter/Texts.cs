@@ -43,6 +43,11 @@ public sealed class Texts
         ReasonDirector = "Same director as “{0}”: {1}",
         ReasonActor = "Stars {1}, whom you saw in “{0}”",
         ReasonTopRated = "One of the best-rated titles in your library you haven't seen yet",
+        ReasonWriter = "Written by {1}, like “{0}”",
+        ReasonGenres1 = "{0}, a genre you watch a lot",
+        ReasonGenres2 = "{0} and {1}, genres you watch a lot",
+        ReasonPeers = "Watched by people on this server with taste like yours",
+        ReasonNew = "Just added to your library",
         TaskName = "Send What's Next emails",
         TaskDescription = "Emails each recipient the titles to watch next. Runs by itself on the schedule set in the plugin settings, also catching up after the server was off; run it here to send right away.",
         ErrNoSmtp = "SMTP server not configured",
@@ -128,6 +133,11 @@ public sealed class Texts
         ReasonDirector = "Stesso regista di «{0}»: {1}",
         ReasonActor = "C'è {1}, che hai visto in «{0}»",
         ReasonTopRated = "Tra i titoli più apprezzati della tua libreria che non hai ancora visto",
+        ReasonWriter = "Scritto da {1}, come «{0}»",
+        ReasonGenres1 = "{0}, un genere che guardi spesso",
+        ReasonGenres2 = "{0} e {1}, generi che guardi spesso",
+        ReasonPeers = "Visto da chi su questo server ha gusti simili ai tuoi",
+        ReasonNew = "Appena arrivato nella tua libreria",
         TaskName = "Invia le email di What's Next",
         TaskDescription = "Manda a ogni destinatario i titoli da vedere. Parte da sola secondo le impostazioni del plugin, recuperando anche gli invii persi a server spento; avviala da qui per inviare subito.",
         ErrNoSmtp = "Server SMTP non configurato",
@@ -238,6 +248,21 @@ public sealed class Texts
 
     /// <summary>Gets the reason text; {0} = the watched title, {1} = the actor.</summary>
     public required string ReasonActor { get; init; }
+
+    /// <summary>Gets the reason for a title by a writer the user likes: {0} = a title they watched, {1} = the writer.</summary>
+    public required string ReasonWriter { get; init; }
+
+    /// <summary>Gets the reason for a title of a genre the user watches a lot: {0} = the genre.</summary>
+    public required string ReasonGenres1 { get; init; }
+
+    /// <summary>Gets the reason for a title of two genres the user watches a lot.</summary>
+    public required string ReasonGenres2 { get; init; }
+
+    /// <summary>Gets the reason for a title watched by users with similar taste.</summary>
+    public required string ReasonPeers { get; init; }
+
+    /// <summary>Gets the reason for a title just added to the library.</summary>
+    public required string ReasonNew { get; init; }
 
     public required string ReasonTopRated { get; init; }
 

@@ -105,6 +105,7 @@ public partial class NewsletterService
     private readonly ITVSeriesManager _tv;
     private readonly IPlaylistManager _playlists;
     private readonly IHttpClientFactory _http;
+    private readonly IUserManager _users;
     private readonly ILogger<NewsletterService> _logger;
 
     public NewsletterService(
@@ -115,6 +116,7 @@ public partial class NewsletterService
         ITVSeriesManager tv,
         IPlaylistManager playlists,
         IHttpClientFactory http,
+        IUserManager users,
         ILogger<NewsletterService> logger)
     {
         _library = library;
@@ -124,6 +126,7 @@ public partial class NewsletterService
         _tv = tv;
         _playlists = playlists;
         _http = http;
+        _users = users;
         _logger = logger;
     }
 
@@ -171,9 +174,17 @@ public partial class NewsletterService
 
         var exclude = await LoadExcludedAsync(user.Id, cfg.AvoidRepeatWeeks).ConfigureAwait(false);
         var libs = SelectedLibraries(cfg);
-        var picks = titles.Count > 0
-            ? await RecommendAsync(user, titles, Math.Max(1, cfg.Recommendations), exclude, libs, cfg.SkipKnownSagas, t, ct).ConfigureAwait(false)
-            : new List<Pick>();
+        List<Pick> picks;
+        if (cfg.Engine == RecommendationEngine.Smart)
+        {
+            picks = await SmartRecommendAsync(user, Math.Max(1, cfg.Recommendations), exclude, libs, cfg.SkipKnownSagas, t, ct).ConfigureAwait(false);
+        }
+        else
+        {
+            picks = titles.Count > 0
+                ? await RecommendAsync(user, titles, Math.Max(1, cfg.Recommendations), exclude, libs, cfg.SkipKnownSagas, t, ct).ConfigureAwait(false)
+                : new List<Pick>();
+        }
         if (cfg.OnePerSaga)
         {
             picks = OnePerSagaPicks(picks);

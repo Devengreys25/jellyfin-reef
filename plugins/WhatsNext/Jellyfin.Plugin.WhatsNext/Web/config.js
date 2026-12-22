@@ -6,7 +6,7 @@ const numberFields = ['SmtpPort', 'DaysBack', 'Recommendations', 'AvoidRepeatWee
 const checkFields = ['OnePerSaga', 'ShowKicker', 'ShowRange', 'HeaderShade', 'SkipKnownSagas', 'SeasonalPicks', 'ContinueWatching', 'YearInReview', 'Anniversaries', 'UpdatePlaylist',
     'ShowFacts', 'ShowRating', 'ShowReason', 'ShowTagline', 'ShowOverview', 'ShowButton', 'ShowWatched'];
 // Choice lists: field → allowed values (first = default)
-const selectFields = { Style: ['Cards', 'List'], Theme: ['Auto', 'Light', 'Dark'], Images: ['Auto', 'Linked', 'Attached', 'None'],
+const selectFields = { Engine: ['Smart', 'Classic'], Style: ['Cards', 'List'], Theme: ['Auto', 'Light', 'Dark'], Images: ['Auto', 'Linked', 'Attached', 'None'],
     HeaderBackground: ['Accent', 'Solid', 'Gradient', 'Backdrop', 'Image'], HeaderText: ['White', 'Black', 'Custom'] };
 // Colour pickers: field → default
 const colourFields = { AccentColor: '#7b5bd6', HeaderColor1: '#7b5bd6', HeaderColor2: '#1f1a3a', HeaderTextColor: '#ffffff' };
@@ -60,6 +60,10 @@ const strings = {
         emailLanguage: 'Email language',
         recommendations: 'How many titles to recommend',
         avoidRepeat: 'Weeks before a title can be recommended again',
+        engine: 'How to choose the titles',
+        engineSmart: 'Smart: from everything you watched',
+        engineClassic: 'Classic: similar to the latest views',
+        engineHelp: 'Smart builds each user\'s taste from everything they watched (recent views, rewatches and favourites count more; titles marked "don\'t like" and films dropped early count against), matches it with every unwatched title by genre, keywords, director, writers, actors, studio and decade, adds what viewers with similar taste on this server watched, and keeps the list varied.',
         onePerSaga: 'At most one film per saga in each email',
         onePerSagaHelp: 'E.g. "Paddington" but not also "Paddington 2". For a saga not started yet, the first film is the one suggested.',
         skipSagas: 'Don\'t recommend sequels or other films of a saga already started',
@@ -248,6 +252,10 @@ const strings = {
         emailLanguage: 'Lingua dell\'email',
         recommendations: 'Quanti titoli consigliare',
         avoidRepeat: 'Settimane prima di riproporre un titolo',
+        engine: 'Come scegliere i titoli',
+        engineSmart: 'Intelligente: da tutto quello che hai visto',
+        engineClassic: 'Classico: simili alle ultime visioni',
+        engineHelp: 'Intelligente ricava i gusti di ogni utente da tutto quello che ha visto (contano di più le visioni recenti, quelle ripetute e i preferiti; i titoli segnati «non mi piace» e i film lasciati all\'inizio contano contro), li confronta con ogni titolo non visto per genere, parole chiave, regista, sceneggiatori, attori, studio e decennio, aggiunge cosa hanno visto gli utenti di questo server con gusti simili e tiene la lista varia.',
         onePerSaga: 'Al massimo un film per saga in ogni email',
         onePerSagaHelp: 'Es. "Paddington" ma non anche "Paddington 2". Per una saga non ancora iniziata viene proposto il primo film.',
         skipSagas: 'Non consigliare seguiti o altri film di una saga già iniziata',
