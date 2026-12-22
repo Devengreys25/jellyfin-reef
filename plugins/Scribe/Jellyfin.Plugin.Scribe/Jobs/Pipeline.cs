@@ -178,6 +178,9 @@ public sealed class Pipeline
         var audioLang = Languages.Find(audio?.Language)?.Code;
         var work = Path.Combine(_setup.Temp, item.Id.ToString("N"));
         Directory.CreateDirectory(work);
+
+        // Where the subtitles will go: checked now, not after hours of listening.
+        var outDir = OutputFolder(item, entry);
         var stopped = false;
         ISpeechEngine? engine = null;
         try
@@ -222,7 +225,7 @@ public sealed class Pipeline
                     throw new InvalidOperationException("No speech found in the audio.");
                 }
 
-                Write(item, "en", cues, c, dossier.Glossary.Title);
+                Write(item, outDir, "en", cues, c, dossier.Glossary.Title);
                 entry.Languages.Add("en");
                 entry.Cues = cues.Count;
                 entry.Ok = true;
@@ -265,7 +268,7 @@ public sealed class Pipeline
 
             if (targets.Contains(audioLang))
             {
-                Write(item, audioLang, source, c, dossier.Glossary.Title);
+                Write(item, outDir, audioLang, source, c, dossier.Glossary.Title);
                 entry.Languages.Add(audioLang);
                 entry.Cues = source.Count;
             }
@@ -339,7 +342,7 @@ public sealed class Pipeline
             {
                 if (results.TryGetValue(to, out var cues) && cues is { Count: > 0 })
                 {
-                    Write(item, to, cues, c, dossier.Glossary.Title);
+                    Write(item, outDir, to, cues, c, dossier.Glossary.Title);
                     entry.Languages.Add(to);
                     entry.Cues = Math.Max(entry.Cues, cues.Count);
                 }
@@ -368,7 +371,9 @@ public sealed class Pipeline
         finally
         {
             entry.Seconds = watch.Elapsed.TotalSeconds;
-            Tidy(work, stopped);
+
+            // Keep what was heard unless the job went through: asking again goes on from there.
+            Tidy(work, stopped || !entry.Ok);
         }
     }
 
@@ -379,11 +384,60 @@ public sealed class Pipeline
     public static List<string> Wanted(PluginConfiguration c, IReadOnlyCollection<string>? wanted)
         => ((wanted is { Count: > 0 } ? wanted : c.Targets) ?? Array.Empty<string>()).Select(t => Languages.Find(t)?.Code).OfType<string>().Distinct().ToList();
 
+    // A full refresh reads the file's streams again, so the new subtitles show at once; nothing already there is replaced.
     private void Refresh(BaseItem item) => _providers.QueueRefresh(item.Id, new MetadataRefreshOptions(new DirectoryService(_fileSystem))
     {
-        MetadataRefreshMode = MetadataRefreshMode.Default,
-        ImageRefreshMode = MetadataRefreshMode.None,
+        MetadataRefreshMode = MetadataRefreshMode.FullRefresh,
+        ImageRefreshMode = MetadataRefreshMode.ValidationOnly,
+        ReplaceAllMetadata = false,
+        ReplaceAllImages = false,
     }, RefreshPriority.High);
+
+    /// <summary>
+    /// The folder the subtitles go in: next to the video when Jellyfin may write there, otherwise Jellyfin's own
+    /// metadata folder for the title (where it keeps downloaded subtitles too, and finds them the same way).
+    /// </summary>
+    private string OutputFolder(BaseItem item, HistoryEntry entry)
+    {
+        var media = Path.GetDirectoryName(item.Path!)!;
+        if (CanWrite(media))
+        {
+            return media;
+        }
+
+        var meta = item.GetInternalMetadataPath();
+        try
+        {
+            Directory.CreateDirectory(meta);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+        }
+
+        if (CanWrite(meta))
+        {
+            _logger.LogWarning("Scribe: Jellyfin can't write in {Folder}; the subtitles of {Name} go in its metadata folder", media, item.Name);
+            entry.SavedIn = "metadata";
+            return meta;
+        }
+
+        throw new InvalidOperationException("Jellyfin can't write in " + media + " nor in its metadata folder: give it write access to the film's folder.");
+    }
+
+    private static bool CanWrite(string folder)
+    {
+        var probe = Path.Combine(folder, ".scribe-" + Guid.NewGuid().ToString("N")[..8] + ".tmp");
+        try
+        {
+            File.WriteAllText(probe, string.Empty);
+            File.Delete(probe);
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            return false;
+        }
+    }
 
     /// <summary>The subtitle rules from the settings.</summary>
     /// <param name="c">Settings.</param>
@@ -762,7 +816,7 @@ public sealed class Pipeline
         }
     }
 
-    /// <summary>After a job: keep what was heard if it was stopped (to go on later), delete everything otherwise.</summary>
+    /// <summary>After a job: keep what was heard if it stopped or failed (to go on later), delete everything otherwise.</summary>
     private static void Tidy(string work, bool stopped)
     {
         try
@@ -836,19 +890,24 @@ public sealed class Pipeline
         return audio.FirstOrDefault(s => s.IsDefault) ?? audio.FirstOrDefault();
     }
 
-    private void Write(BaseItem item, string lang, List<Cue> cues, PluginConfiguration c, string title)
+    private void Write(BaseItem item, string dir, string lang, List<Cue> cues, PluginConfiguration c, string title)
     {
-        var dir = Path.GetDirectoryName(item.Path!)!;
         var name = Path.GetFileNameWithoutExtension(item.Path!);
         var basePath = Path.Combine(dir, name + "." + lang + ".scribe");
 
         // Subtitles made when Scribe was called Echo: replaced by the new ones, not left beside them.
         foreach (var ext in new[] { ".srt", ".ass" })
         {
-            var old = Path.Combine(dir, name + "." + lang + ".echo" + ext);
-            if (File.Exists(old))
+            try
             {
-                File.Delete(old);
+                var old = Path.Combine(Path.GetDirectoryName(item.Path!)!, name + "." + lang + ".echo" + ext);
+                if (File.Exists(old))
+                {
+                    File.Delete(old);
+                }
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
             }
         }
         if (c.Format is "srt" or "both")

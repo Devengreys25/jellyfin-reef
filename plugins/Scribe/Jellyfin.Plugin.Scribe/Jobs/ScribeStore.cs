@@ -55,6 +55,9 @@ public sealed class HistoryEntry
     /// <summary>Gets or sets the parts skipped because Jellyfin knows them as intro or credits, in seconds.</summary>
     public double Skipped { get; set; }
 
+    /// <summary>Gets or sets where the subtitles went: empty (next to the video) or "metadata" (Jellyfin's metadata folder).</summary>
+    public string SavedIn { get; set; } = string.Empty;
+
     /// <summary>Gets or sets how many stretches in another language were marked.</summary>
     public int Foreign { get; set; }
 

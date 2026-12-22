@@ -82,8 +82,8 @@
             <!-- STATUS -->
             <div data-pane="status">
                 <div class="ec-card" id="ecEngineWarn" style="display:none"></div>
-                <div class="ec-card">
-                    <h3 data-ec="nowTitle"></h3>
+                <div class="ec-card" id="ecNowCard">
+                    <h3 id="ecNowTitle"></h3>
                     <div id="ecNow"></div>
                 </div>
                 <div class="ec-card">
@@ -477,7 +477,7 @@
                 it: {
                     intro: 'Crea i sottotitoli che mancano ascoltando l\u2019audio, con le regole dei sottotitolatori professionisti, e li traduce nelle lingue europee.',
                     tabStatus: 'Stato', tabEngine: 'Motore', tabLangs: 'Lingue', tabRules: 'Sottotitoli', tabLook: 'Stile a video', tabRequests: 'Richieste',
-                    nowTitle: 'In corso', idle: 'Nessun lavoro in corso.', stop: 'Ferma', elapsed: 'da {t}', left: 'mancano circa {t}', by: 'chiesto da {n}',
+                    nowTitle: 'In corso', lastOk: 'Ultimo lavoro: fatto', inMetadata: 'salvati nella cartella dei metadati di Jellyfin (la cartella del film non \u00e8 scrivibile)', lastKo: 'Ultimo lavoro: non riuscito', putAway: 'Ok', idle: 'Nessun lavoro in corso.', stop: 'Ferma', elapsed: 'da {t}', left: 'mancano circa {t}', by: 'chiesto da {n}',
                     advTitle: 'Consiglio per questo server', advHelp: 'Scribe guarda processore, memoria e scheda video del computer dove gira Jellyfin e propone le impostazioni giuste. Puoi applicarle con un clic e cambiarle quando vuoi.',
                     advAnalyze: 'Analizza il server', advAnalyzing: 'Analizzo\u2026 (se c\u2019\u00e8 il motore per la scheda video, provo anche quella)', advApply: 'Applica il consiglio', advApplied: 'Impostazioni applicate e salvate.', advInstallNow: 'Ora premi \u00abInstalla / aggiorna\u00bb qui sotto.',
                     lv_great: 'ottimo', lv_good: 'buono', lv_slow: 'lento', lv_server: 'meglio un altro computer',
@@ -554,7 +554,7 @@
                 en: {
                     intro: 'Creates the missing subtitles by listening to the audio, with the rules of professional subtitlers, and translates them into European languages.',
                     tabStatus: 'Status', tabEngine: 'Engine', tabLangs: 'Languages', tabRules: 'Subtitles', tabLook: 'On-screen look', tabRequests: 'Requests',
-                    nowTitle: 'Now', idle: 'Nothing running.', stop: 'Stop', elapsed: 'for {t}', left: 'about {t} left', by: 'asked by {n}',
+                    nowTitle: 'Now', lastOk: 'Last job: done', inMetadata: 'saved in Jellyfin\u2019s metadata folder (the film\u2019s folder isn\u2019t writable)', lastKo: 'Last job: failed', putAway: 'OK', idle: 'Nothing running.', stop: 'Stop', elapsed: 'for {t}', left: 'about {t} left', by: 'asked by {n}',
                     advTitle: 'Advice for this server', advHelp: 'Scribe looks at the processor, memory and graphics card of the computer Jellyfin runs on and suggests the right settings. Apply them with one click and change them whenever you like.',
                     advAnalyze: 'Analyse the server', advAnalyzing: 'Analysing\u2026 (if the graphics card engine is there, trying the card too)', advApply: 'Apply the advice', advApplied: 'Settings applied and saved.', advInstallNow: 'Now press "Install / update" below.',
                     lv_great: 'great', lv_good: 'good', lv_slow: 'slow', lv_server: 'better another computer',
@@ -680,8 +680,12 @@
             // ---- status
             function status() {
                 return api('Status').then(function (s) {
-                    var now = page.querySelector('#ecNow');
+                    var now = page.querySelector('#ecNow'), card = page.querySelector('#ecNowCard'), title = page.querySelector('#ecNowTitle');
+                    var last = (s.History || [])[0], seen = null;
+                    try { seen = localStorage.getItem('scribe.seen'); } catch (e) { /* ignore */ }
+                    card.style.display = '';
                     if (s.Current) {
+                        title.textContent = t('nowTitle');
                         var c = s.Current, pct = Math.round((c.Fraction || 0) * 100);
                         var stage = t('st_' + (c.Stage || 'starting'), { d: c.Stage === 'translating' ? langName(c.Detail) : (c.Detail || '') });
                         var spent = c.Started ? (Date.now() - new Date(c.Started).getTime()) / 1000 : 0;
@@ -691,8 +695,14 @@
                         now.innerHTML = '<div class="ec-row"><b>' + esc(c.Name) + '</b> <span class="ec-small">' + esc(reqInfo(c)) + '</span></div>' +
                             '<div class="ec-bar"><i style="width:' + pct + '%"></i></div><div class="ec-row"><span class="ec-small">' + esc(stage) + ' \u00b7 ' + pct + '% \u00b7 ' + esc(since) + '</span>' +
                             '<button type="button" class="ec-btn" data-act="stop">' + esc(t('stop')) + '</button></div>';
+                    } else if (last && last.At !== seen && Date.now() - new Date(last.At).getTime() < 12 * 3600 * 1000) {
+                        // Just finished: show how it went, until it is put away.
+                        title.textContent = t(last.Ok ? 'lastOk' : 'lastKo');
+                        now.innerHTML = '<div class="ec-list">' + historyRow(last) + '</div><div class="ec-row" style="margin-top:6px"><button type="button" class="ec-btn" data-act="seen" data-id="' + esc(last.At) + '">' + esc(t('putAway')) + '</button></div>';
                     } else {
-                        now.innerHTML = '<span class="ec-small">' + esc(t('idle')) + '</span>';
+                        // Nothing running and nothing new: no empty box.
+                        card.style.display = 'none';
+                        now.innerHTML = '';
                     }
                     var warn = page.querySelector('#ecEngineWarn');
                     warn.style.display = s.Engine && !s.Engine.Ready ? '' : 'none';
@@ -701,22 +711,23 @@
                         return '<div><span class="grow">' + esc(q.Name) + '<br><span class="ec-small">' + esc(reqInfo(q)) + '</span></span>' +
                             '<button type="button" class="ec-btn" data-act="unqueue" data-id="' + esc(q.ItemId) + '">' + esc(t('remove')) + '</button></div>';
                     }).join('') + (s.Queue.length > 100 ? '<div class="ec-small">+' + (s.Queue.length - 100) + '</div>' : '') : '<div class="ec-small">' + esc(t('queueEmpty')) + '</div>';
-                    page.querySelector('#ecHistory').innerHTML = (s.History || []).length ? s.History.map(function (h) {
-                        var msg = (h.Message || '').split('; ').filter(Boolean).map(function (m) {
-                            if (m.indexOf('audio_is:') === 0) return t('m_audio_is', { l: langName(m.slice(9)) });
-                            var parts = m.split(': ');
-                            if (parts.length === 2 && T.en['m_' + parts[1]]) return langName(parts[0]) + ': ' + t('m_' + parts[1]);
-                            return T.en['m_' + m] ? t('m_' + m) : m;
-                        }).join(' \u00b7 ');
-                        var info = h.Ok ? [h.Languages.map(langName).join(', '), t('cues', { n: h.Cues }), h.NameFixes ? t('fixes', { n: h.NameFixes }) : '', h.AudioSeconds ? t('took', { t: dur(h.Seconds), a: dur(h.AudioSeconds) }) : '', h.Source === 'subtitles' ? t('fromSubs') : deviceText(h.Device), h.Resumed > 0.02 ? t('resumed', { p: Math.round(h.Resumed * 100) }) : '', h.Skipped > 0 ? t('skipped', { t: dur(h.Skipped) }) : '', h.Foreign > 0 ? t('foreignN', { n: h.Foreign }) : '', h.Recovered > 0 ? t('recoveredN', { n: h.Recovered }) : ''].filter(Boolean).join(' \u00b7 ') : '';
-                        if (h.By) info = [info, t('by', { n: h.By })].filter(Boolean).join(' \u00b7 ');
-                        return '<div><span class="ec-tag ' + (h.Ok ? 'ok' : 'ko') + '">' + (h.Ok ? '\u2713' : '\u2717') + '</span><span class="grow"><b>' + esc(h.Name) + '</b><br><span class="ec-small">' + esc(when(h.At)) +
-                            (info ? ' \u00b7 ' + esc(info) : '') + (msg ? ' \u00b7 <span class="' + (h.Ok ? '' : 'ec-ko') + '">' + esc(msg) + '</span>' : '') + '</span></span>' +
-                            '<button type="button" class="ec-btn" data-act="glossary" data-id="' + esc(h.ItemId) + '">' + esc(t('gloss')) + '</button></div>';
-                    }).join('') : '<div class="ec-small">' + esc(t('historyEmpty')) + '</div>';
+                    page.querySelector('#ecHistory').innerHTML = (s.History || []).length ? s.History.map(historyRow).join('') : '<div class="ec-small">' + esc(t('historyEmpty')) + '</div>';
                     engineFiles(s.Engine);
                     return s;
                 }, function () { /* ignore */ });
+            }
+            function historyRow(h) {
+                var msg = (h.Message || '').split('; ').filter(Boolean).map(function (m) {
+                    if (m.indexOf('audio_is:') === 0) return t('m_audio_is', { l: langName(m.slice(9)) });
+                    var parts = m.split(': ');
+                    if (parts.length === 2 && T.en['m_' + parts[1]]) return langName(parts[0]) + ': ' + t('m_' + parts[1]);
+                    return T.en['m_' + m] ? t('m_' + m) : m;
+                }).join(' \u00b7 ');
+                var info = h.Ok ? [h.Languages.map(langName).join(', '), t('cues', { n: h.Cues }), h.NameFixes ? t('fixes', { n: h.NameFixes }) : '', h.AudioSeconds ? t('took', { t: dur(h.Seconds), a: dur(h.AudioSeconds) }) : '', h.Source === 'subtitles' ? t('fromSubs') : deviceText(h.Device), h.Resumed > 0.02 ? t('resumed', { p: Math.round(h.Resumed * 100) }) : '', h.Skipped > 0 ? t('skipped', { t: dur(h.Skipped) }) : '', h.Foreign > 0 ? t('foreignN', { n: h.Foreign }) : '', h.Recovered > 0 ? t('recoveredN', { n: h.Recovered }) : '', h.SavedIn === 'metadata' ? t('inMetadata') : ''].filter(Boolean).join(' \u00b7 ') : '';
+                if (h.By) info = [info, t('by', { n: h.By })].filter(Boolean).join(' \u00b7 ');
+                return '<div><span class="ec-tag ' + (h.Ok ? 'ok' : 'ko') + '">' + (h.Ok ? '\u2713' : '\u2717') + '</span><span class="grow"><b>' + esc(h.Name) + '</b><br><span class="ec-small">' + esc(when(h.At)) +
+                    (info ? ' \u00b7 ' + esc(info) : '') + (msg ? ' \u00b7 <span class="' + (h.Ok ? '' : 'ec-ko') + '">' + esc(msg) + '</span>' : '') + '</span></span>' +
+                    '<button type="button" class="ec-btn" data-act="glossary" data-id="' + esc(h.ItemId) + '">' + esc(t('gloss')) + '</button></div>';
             }
             function deviceText(d) {
                 if (!d) return '';
@@ -757,6 +768,7 @@
                 if (!a) return;
                 var act = a.getAttribute('data-act'), id = a.getAttribute('data-id');
                 if (act === 'stop') api('Stop', 'POST').then(status);
+                if (act === 'seen') { try { localStorage.setItem('scribe.seen', id); } catch (err) { /* ignore */ } status(); }
                 if (act === 'unqueue') api('Queue/Remove', 'POST', { ItemId: id }).then(status);
                 if (act === 'make') openPicker(a, id);
                 if (act === 'go' || act === 'redo') {
