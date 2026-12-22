@@ -31,14 +31,14 @@
   var it = /^it/i.test(document.documentElement.lang || navigator.language || '');
   var T = it ? {
     button: 'Sottotitoli', title: 'Sottotitoli con Scribe', has: 'Ci sono gi\u00e0: {l}', hasNone: 'Non ci sono ancora sottotitoli.', episodes: '{n} episodi: Scribe li fa uno dopo l\u2019altro.',
-    pick: 'Lingue da creare', more: 'Aggiungi una lingua\u2026', go: 'Crea', redo: 'Rifai anche quelle presenti', close: 'Chiudi', none: 'Scegli almeno una lingua.',
+    pick: 'Lingue da creare', more: 'Aggiungi una lingua\u2026', go: 'Crea', redo: 'Rifai anche quelle presenti', lastSame: 'Queste lingue c\u2019erano gi\u00e0: niente di nuovo. Per crearle di nuovo premi \u00abRifai anche quelle presenti\u00bb.', close: 'Chiudi', none: 'Scegli almeno una lingua.',
     notReady: 'Scribe non \u00e8 ancora pronto: un amministratore deve installare il motore nelle impostazioni di Scribe.', noTr: 'Senza traduttore Scribe crea solo la lingua parlata nel film (e l\u2019inglese).',
     left: 'mancano circa {t}', queued: 'In coda: {n} titoli prima di questo.', queuedNow: 'In coda, parte subito.', queuedEp: '{n} episodi in coda.', working: 'Al lavoro: {s} \u00b7 {p}%', stop: 'Ferma',
     lastOk: 'Ultimo lavoro: fatto ({l}).', lastKo: 'Ultimo lavoro non riuscito: {m}', sent: 'Richiesta inviata.',
     st: { starting: 'preparo', dossier: 'cerco trama e nomi', reading_subtitles: 'leggo i sottotitoli esistenti', reading_audio: 'leggo l\u2019audio', checking_languages: 'controllo le altre lingue', listening: 'ascolto ({d})', english: 'inglese ({d})', writing: 'scrivo', translating: 'traduco', done: 'fatto' }
   } : {
     button: 'Subtitles', title: 'Subtitles with Scribe', has: 'Already there: {l}', hasNone: 'No subtitles yet.', episodes: '{n} episodes: Scribe does them one after another.',
-    pick: 'Languages to make', more: 'Add a language\u2026', go: 'Make', redo: 'Redo those present too', close: 'Close', none: 'Choose at least one language.',
+    pick: 'Languages to make', more: 'Add a language\u2026', go: 'Make', redo: 'Redo those present too', lastSame: 'These languages were already there: nothing new. To make them again press "Redo those present too".', close: 'Close', none: 'Choose at least one language.',
     notReady: 'Scribe isn\u2019t ready yet: an administrator has to install the engine in Scribe\u2019s settings.', noTr: 'Without a translator Scribe makes only the language spoken in the film (and English).',
     left: 'about {t} left', queued: 'Queued: {n} titles before this one.', queuedNow: 'Queued, starting now.', queuedEp: '{n} episodes queued.', working: 'Working: {s} \u00b7 {p}%', stop: 'Stop',
     lastOk: 'Last job: done ({l}).', lastKo: 'Last job failed: {m}', sent: 'Request sent.',
@@ -125,7 +125,8 @@
         }
         if (st.Queued > 0) html += '<div class="small">' + esc(st.Episodes ? f(T.queuedEp, { n: st.Queued }) : (st.Ahead > 0 ? f(T.queued, { n: st.Ahead }) : T.queuedNow)) + '</div>';
         if (!st.Working && !st.Queued && st.Last) {
-          html += st.Last.Ok ? '<div class="small ok">' + esc(f(T.lastOk, { l: (st.Last.Languages || []).map(langName).join(', ') })) + '</div>'
+          if (st.Last.Ok && st.Last.Message === 'nothing_missing') html += '<div class="small">' + esc(T.lastSame) + '</div>';
+          else html += st.Last.Ok ? '<div class="small ok">' + esc(f(T.lastOk, { l: (st.Last.Languages || []).map(langName).join(', ') })) + '</div>'
             : '<div class="small ko">' + esc(f(T.lastKo, { m: st.Last.Message || '' })) + '</div>';
         }
         el.innerHTML = html;
@@ -145,7 +146,10 @@
         var langs = [].slice.call(box.querySelectorAll('[data-pl]')).filter(function (x) { return x.checked; }).map(function (x) { return x.getAttribute('data-pl'); });
         if (!langs.length) { alert(T.none); return; }
         b.disabled = true;
-        api('Queue', 'POST', { ItemId: id, Force: a === 'redo', Languages: langs }).then(function () {
+        // Every chosen language is already there: making them is what was asked, so they are made again.
+        var have = s.Have || [];
+        var allThere = langs.every(function (l) { return have.indexOf(l) >= 0; });
+        api('Queue', 'POST', { ItemId: id, Force: a === 'redo' || allThere, Languages: langs }).then(function () {
           b.disabled = false;
           return api('Item/' + id);
         }).then(showState, function () { b.disabled = false; });

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.6
+
+- Nella finestra Sottotitoli, se scegli solo lingue che ci sono già e premi «Crea», Scribe ora le rifà invece di non fare niente. Prima il lavoro finiva subito con «non mancava niente» e restava il file vecchio.
+  In the Subtitles dialog, choosing only languages that are already there and pressing "Make" now makes them again instead of doing nothing.
+- Se l'ultimo lavoro non ha fatto niente perché le lingue c'erano già, la finestra lo dice e indica il pulsante «Rifai anche quelle presenti».
+  When the last job did nothing because the languages were already there, the dialog says so and points to "Redo those present too".
+
 ## 1.0.5
 
 - I nomi capiti male si correggono molto più spesso: anche senza apostrofi o trattini («Muadib» diventa «Muad'Dib», «benegesserit» «Bene Gesserit») e quando cambiano le vocali, come succede con il doppiaggio («Fade Rotha» diventa «Feyd-Rautha», «Garniallek» «Gurney Halleck»). Un nome non si mangia più le parole vicine («i Fremen» resta così).
