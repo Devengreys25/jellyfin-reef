@@ -37,6 +37,8 @@ foreach (var lang in new[] { "en", "it" })
 
 // What must hold: the French scene is marked, and the English at the end is English again.
 var end = string.Join(' ', check.Words.Where(w => w.Start > 62).Select(w => w.Text)).ToLowerInvariant();
-var ok = check.Foreign.Any(f => f.Language == "fr" && f.Start < 20 && f.End > 25) && end.Contains("country");
+var invented = check.Foreign.Any(f => f.Language.Length == 0 && f.Start < 46 && f.End > 40);
+Console.WriteLine("reversed speech marked as another language: " + invented);
+var ok = check.Foreign.Any(f => f.Language == "fr" && f.Start < 20 && f.End > 25) && end.Contains("country") && invented;
 Console.WriteLine(ok ? "PROBE OK" : "PROBE FAILED");
 return ok ? 0 : 1;

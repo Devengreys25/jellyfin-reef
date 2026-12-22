@@ -30,6 +30,10 @@ public sealed record LanguageCheckResult(List<Word> Words, List<ForeignStretch> 
 public static class LanguageCheck
 {
     private const double UnsureBelow = 0.45;
+
+    // Heard again, a stretch counts as recovered only if Whisper is fairly sure: on real speech it was 0.8-0.9,
+    // on reversed speech (like an invented language) it made up an English-sounding line at 0.6.
+    private const double RecoveredFrom = 0.7;
     private const int MostChecks = 80;
 
     /// <summary>Checks the words of a film.</summary>
@@ -79,7 +83,7 @@ public static class LanguageCheck
                         var fresh = again.Words.Select(w => w with { Start = w.Start + offset, End = w.End + offset }).ToList();
                         var lang = TextLanguage.Detect(string.Join(' ', fresh.Select(w => w.Text)), written);
                         log?.Invoke($"   again: p={(fresh.Count > 0 ? fresh.Average(w => w.P) : 0):0.00} [{lang}] " + string.Join(' ', fresh.Select(w => w.Text)));
-                        if (fresh.Count > 0 && fresh.Average(w => w.P) >= UnsureBelow && (lang.Length == 0 || lang == written))
+                        if (fresh.Count > 0 && fresh.Average(w => w.P) >= RecoveredFrom && (lang.Length == 0 || lang == written))
                         {
                             Replace(keep, from, to, fresh);
                             recovered++;
