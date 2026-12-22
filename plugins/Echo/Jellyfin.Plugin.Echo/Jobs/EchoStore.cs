@@ -48,9 +48,15 @@ public sealed class HistoryEntry
 
     /// <summary>Gets or sets how much of the audio had already been heard before an earlier stop (0 to 1).</summary>
     public double Resumed { get; set; }
+
+    /// <summary>Gets or sets who asked for it.</summary>
+    public string By { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the parts skipped because Jellyfin knows them as intro or credits, in seconds.</summary>
+    public double Skipped { get; set; }
 }
 
-/// <summary>Echo's memory: what was done and what failed.</summary>
+/// <summary>Echo's memory: what was done, and the requests still waiting.</summary>
 public sealed class EchoStore
 {
     private readonly string _path;
@@ -82,14 +88,24 @@ public sealed class EchoStore
         }
     }
 
-    /// <summary>How many times automatic work failed on a title (so it isn't retried forever).</summary>
-    /// <param name="itemId">The item id.</param>
-    /// <returns>The count.</returns>
-    public int Failures(string itemId)
+    /// <summary>The requests saved before Jellyfin last stopped.</summary>
+    /// <returns>The queue.</returns>
+    public List<QueueEntry> SavedQueue()
     {
         lock (_lock)
         {
-            return _state.Failures.GetValueOrDefault(itemId);
+            return _state.Queue.ToList();
+        }
+    }
+
+    /// <summary>Saves the requests, so they go on after a restart.</summary>
+    /// <param name="queue">The queue.</param>
+    public void SaveQueue(IEnumerable<QueueEntry> queue)
+    {
+        lock (_lock)
+        {
+            _state.Queue = queue.ToList();
+            Save();
         }
     }
 
@@ -105,25 +121,6 @@ public sealed class EchoStore
                 _state.History.RemoveRange(300, _state.History.Count - 300);
             }
 
-            if (e.Ok)
-            {
-                _state.Failures.Remove(e.ItemId);
-            }
-            else
-            {
-                _state.Failures[e.ItemId] = _state.Failures.GetValueOrDefault(e.ItemId) + 1;
-            }
-
-            Save();
-        }
-    }
-
-    /// <summary>Forgets failures, so automatic work tries those titles again.</summary>
-    public void ClearFailures()
-    {
-        lock (_lock)
-        {
-            _state.Failures.Clear();
             Save();
         }
     }
@@ -138,6 +135,6 @@ public sealed class EchoStore
     {
         public List<HistoryEntry> History { get; set; } = new();
 
-        public Dictionary<string, int> Failures { get; set; } = new();
+        public List<QueueEntry> Queue { get; set; } = new();
     }
 }

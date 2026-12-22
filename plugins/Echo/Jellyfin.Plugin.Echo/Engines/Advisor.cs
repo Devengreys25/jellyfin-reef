@@ -42,12 +42,6 @@ public sealed class Advice
     /// <summary>Gets or sets the processor threads (0: half).</summary>
     public int Threads { get; set; }
 
-    /// <summary>Gets or sets how many titles a night.</summary>
-    public int MaxPerNight { get; set; } = 4;
-
-    /// <summary>Gets or sets which titles the night work covers: recent or all.</summary>
-    public string Scope { get; set; } = "recent";
-
     /// <summary>Gets or sets the shortest expected time for a 2-hour film, in minutes.</summary>
     public int MinutesLow { get; set; }
 
@@ -140,12 +134,10 @@ public static class Advisor
 
     /// <summary>Suggests the settings.</summary>
     /// <param name="hw">The hardware.</param>
-    /// <param name="nightHours">Hours of night work (0: all day).</param>
     /// <returns>The advice.</returns>
-    public static Advice Suggest(Hardware hw, int nightHours)
+    public static Advice Suggest(Hardware hw)
     {
         var a = new Advice();
-        var hours = nightHours <= 0 ? 24 : nightHours;
 
         // macOS: whisper.cpp from Homebrew uses the Apple graphics (Metal) and is very fast on Apple silicon.
         if (hw.Os == "macos")
@@ -157,9 +149,6 @@ public static class Advisor
             (a.MinutesLow, a.MinutesHigh) = hw.Arm ? (5, 15) : (60, 150);
             a.Reasons.Add("hw|" + hw.Cores + "|" + hw.RamGb.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture));
             a.Reasons.Add("mac");
-            a.MaxPerNight = Math.Clamp((int)(hours * 60 / Math.Max(1, a.MinutesHigh)), 1, 30);
-            a.Scope = a.MinutesHigh <= 30 ? "all" : "recent";
-            a.Reasons.Add(a.Scope == "all" ? "scopeAll" : "scopeRecent");
             a.Reasons.Add("reuse");
             return a;
         }
@@ -173,7 +162,6 @@ public static class Advisor
             a.Reasons.Add("useServer");
             a.MinutesLow = 5;
             a.MinutesHigh = 120;
-            a.MaxPerNight = 6;
             a.Reasons.Add("reuse");
             return a;
         }
@@ -227,9 +215,13 @@ public static class Advisor
                 a.Level = "good";
                 a.Model = "large-v3-turbo-q5_0";
                 a.Speed = "balanced";
-                a.Threads = Math.Clamp(hw.Cores - 2, 4, 8);
-                (a.MinutesLow, a.MinutesHigh) = hw.Cores >= 12 ? (45, 90) : (60, 120);
+                a.Threads = hw.Cores >= 16 ? 0 : Math.Clamp(hw.Cores - 2, 4, 8);
+                (a.MinutesLow, a.MinutesHigh) = hw.Cores >= 16 ? (35, 70) : hw.Cores >= 12 ? (45, 90) : (60, 120);
                 a.Reasons.Add("cpuGood");
+                if (hw.Cores >= 16)
+                {
+                    a.Reasons.Add("parallel");
+                }
             }
             else if (hw.Cores >= 4)
             {
@@ -263,10 +255,6 @@ public static class Advisor
             a.Reasons.Add("lowRam");
         }
 
-        // As many titles as fit in the night, counting the slow end of the estimate.
-        a.MaxPerNight = Math.Clamp((int)(hours * 60 / Math.Max(1, a.MinutesHigh)), 1, 30);
-        a.Scope = a.MinutesHigh <= 30 ? "all" : "recent";
-        a.Reasons.Add(a.Scope == "all" ? "scopeAll" : "scopeRecent");
         a.Reasons.Add("reuse");
         return a;
     }

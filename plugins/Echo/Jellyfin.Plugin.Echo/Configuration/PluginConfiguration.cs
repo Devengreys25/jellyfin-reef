@@ -104,28 +104,19 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets an optional TMDB API key (v3) for the full cast of films and episodes.</summary>
     public string TmdbKey { get; set; } = string.Empty;
 
-    // ---- when
+    // ---- requests (Echo works only when someone asks: nothing runs on a schedule)
 
-    /// <summary>Gets or sets a value indicating whether Echo works by itself on the schedule.</summary>
-    public bool Automatic { get; set; } = true;
+    /// <summary>Gets or sets a value indicating whether the title page shows a "Subtitles" button to ask for them.</summary>
+    public bool ShowButton { get; set; } = true;
 
-    /// <summary>Gets or sets the hour automatic work starts (0-23).</summary>
-    public int FromHour { get; set; } = 1;
+    /// <summary>Gets or sets the users (ids) who may ask from the title page, besides administrators.</summary>
+    public string[] AllowedUsers { get; set; } = Array.Empty<string>();
 
-    /// <summary>Gets or sets the hour automatic work stops (0-23).</summary>
-    public int ToHour { get; set; } = 7;
+    /// <summary>Gets or sets a value indicating whether Whisper gets fewer processors while someone watches with transcoding.</summary>
+    public bool YieldToPlayback { get; set; } = true;
 
-    /// <summary>Gets or sets the most titles per night (0: no limit).</summary>
-    public int MaxPerNight { get; set; } = 10;
-
-    /// <summary>Gets or sets which titles: recent (added in the last <see cref="RecentDays"/> days) or all.</summary>
-    public string Scope { get; set; } = "recent";
-
-    /// <summary>Gets or sets how many days count as recent.</summary>
-    public int RecentDays { get; set; } = 30;
-
-    /// <summary>Gets or sets the libraries to leave out (ids).</summary>
-    public string[] ExcludedLibraries { get; set; } = Array.Empty<string>();
+    /// <summary>Gets or sets a value indicating whether intros and end credits Jellyfin knows about are skipped.</summary>
+    public bool SkipIntros { get; set; } = true;
 
     // ---- look
 

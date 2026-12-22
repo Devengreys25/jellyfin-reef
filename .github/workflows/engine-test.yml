@@ -1,0 +1,52 @@
+name: Engine test
+
+# Listens to a real recording with the published engine and exactly the options Echo passes for each speed,
+# so a change in Echo's whisper.cpp options is proven before it ships. No build: it uses the engine release.
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - '.github/workflows/engine-test.yml'
+      - 'plugins/Echo/Jellyfin.Plugin.Echo/Engines/WhisperCppEngine.cs'
+  workflow_dispatch:
+
+jobs:
+  speeds:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-22.04, name: linux-x64 }
+          - { os: ubuntu-22.04-arm, name: linux-arm64 }
+          - { os: windows-latest, name: windows-x64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Engine, models and recording
+        shell: bash
+        run: |
+          V=$(tr -d '[:space:]' < engine/whispercpp.version)
+          mkdir e && cd e
+          base=https://github.com/${{ github.repository }}/releases/download/engine-whispercpp-$V
+          if [[ "${{ matrix.name }}" == windows* ]]; then curl -sSfL -o w.zip $base/whisper-cli-${{ matrix.name }}.zip && 7z x -bso0 w.zip; else curl -sSfL $base/whisper-cli-${{ matrix.name }}.tar.gz | tar xz; fi
+          curl -sSfL -o tiny.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.bin
+          curl -sSfL -o vad.bin https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin
+          curl -sSfL -o jfk.wav https://raw.githubusercontent.com/ggml-org/whisper.cpp/master/samples/jfk.wav
+      - name: Every speed, like Echo
+        shell: bash
+        working-directory: e
+        run: |
+          B=./whisper-cli; [[ "${{ matrix.name }}" == windows* ]] && B=./whisper-cli.exe
+          # Keep in step with WhisperCppEngine.Beam and WhisperCppEngine.Retries.
+          declare -A extra=( [fast]="-bs 1 -bo 1 -nf -mc 64" [balanced]="-bs 3 -bo 3 -tpi 0.4 -mc 64" [accurate]="-bs 5 -bo 5 -mc 128" )
+          for s in fast balanced accurate; do
+            echo "=== $s"
+            start=$(date +%s%N)
+            $B -m tiny.bin -f jfk.wav -l auto -t 2 -oj -of out-$s -ml 1 -sow -np -pp ${extra[$s]} -ng --prompt "Kennedy, America" --vad -vm vad.bin 2> err-$s.txt || { cat err-$s.txt; exit 1; }
+            echo "ms $(( ($(date +%s%N) - start) / 1000000 ))"
+            grep -qi "country" out-$s.json
+            grep -o '"text": "[^"]*"' out-$s.json | tr -d '\n' | head -c 400; echo
+          done
+          echo "=== English from Italian-like path (-tr)"
+          $B -m tiny.bin -f jfk.wav -l en -t 2 -oj -of out-tr -ml 1 -sow -np -tr -bs 3 -bo 3 -tpi 0.4 -mc 64 -ng 2> err-tr.txt || { cat err-tr.txt; exit 1; }
+          grep -qi "country" out-tr.json

@@ -208,6 +208,28 @@ public static class WavAudio
         }
     }
 
+    /// <summary>Replaces a stretch of the audio with silence, in place (the times of everything else stay the same).</summary>
+    /// <param name="path">The file.</param>
+    /// <param name="w">Its header.</param>
+    /// <param name="start">Start, in seconds.</param>
+    /// <param name="end">End, in seconds.</param>
+    public static void Silence(string path, WavInfo w, double start, double end)
+    {
+        var block = w.Channels * 2;
+        var from = Math.Clamp((long)(start * w.SampleRate) * block, 0, w.DataLength);
+        var to = Math.Clamp((long)(end * w.SampleRate) * block, from, w.DataLength);
+        using var f = new FileStream(path, FileMode.Open, FileAccess.Write);
+        f.Position = w.DataOffset + from;
+        var zeros = new byte[1 << 16];
+        var left = to - from;
+        while (left > 0)
+        {
+            var n = (int)Math.Min(zeros.Length, left);
+            f.Write(zeros, 0, n);
+            left -= n;
+        }
+    }
+
     /// <summary>Writes a quiet WAV file (16 kHz mono), to try an engine without any media.</summary>
     /// <param name="target">The file.</param>
     /// <param name="seconds">Its length.</param>

@@ -35,7 +35,13 @@ public sealed class EchoOpenAttribute : Attribute
 {
 }
 
-/// <summary>Only administrators may use Echo's endpoints.</summary>
+/// <summary>Marks an endpoint the users allowed in the settings may call too (asking for subtitles from a title page).</summary>
+[AttributeUsage(AttributeTargets.Method)]
+public sealed class EchoRequestAttribute : Attribute
+{
+}
+
+/// <summary>Only administrators may use Echo's endpoints (and, where marked, the users allowed to ask).</summary>
 [AttributeUsage(AttributeTargets.Class)]
 public sealed class EchoAdminAttribute : ActionFilterAttribute
 {
@@ -49,7 +55,21 @@ public sealed class EchoAdminAttribute : ActionFilterAttribute
 
         var value = context.HttpContext.User.FindFirst("Jellyfin-UserId")?.Value;
         var user = Guid.TryParse(value, out var id) ? context.HttpContext.RequestServices.GetRequiredService<IUserManager>().GetUserById(id) : null;
-        if (user is null || !user.HasPermission(PermissionKind.IsAdministrator))
+        if (user is null)
+        {
+            context.Result = new StatusCodeResult(403);
+            return;
+        }
+
+        if (user.HasPermission(PermissionKind.IsAdministrator))
+        {
+            return;
+        }
+
+        var allowed = Plugin.Instance?.Configuration.AllowedUsers ?? Array.Empty<string>();
+        var mayAsk = context.ActionDescriptor.EndpointMetadata.OfType<EchoRequestAttribute>().Any()
+            && allowed.Any(a => Guid.TryParse(a, out var g) && g == user.Id);
+        if (!mayAsk)
         {
             context.Result = new StatusCodeResult(403);
         }
@@ -106,10 +126,8 @@ public class EchoController : ControllerBase
         var p = _worker.Progress;
         return new
         {
-            Current = cur is null ? null : new { ItemId = cur.ItemId.ToString("N"), cur.Name, cur.Manual, Stage = p?.Stage, Detail = p?.Detail, Fraction = p?.Fraction ?? 0, Started = _worker.StartedAt },
-            Queue = _worker.Queue().Select(q => new { ItemId = q.ItemId.ToString("N"), q.Name, q.Manual }).ToList(),
-            _worker.Waiting,
-            InHours = EchoWorker.InHours(c, DateTime.Now),
+            Current = cur is null ? null : new { ItemId = cur.ItemId.ToString("N"), cur.Name, cur.Languages, cur.By, Stage = p?.Stage, Detail = p?.Detail, Fraction = p?.Fraction ?? 0, Started = _worker.StartedAt },
+            Queue = _worker.Queue().Where(q => cur is null || q.ItemId != cur.ItemId).Select(q => new { ItemId = q.ItemId.ToString("N"), q.Name, q.Languages, q.By }).ToList(),
             History = _store.History().Take(60),
             Engine = new
             {
@@ -138,12 +156,8 @@ public class EchoController : ControllerBase
     /// <summary>The European languages.</summary>
     /// <returns>Code, names, whether DeepL supports it.</returns>
     [HttpGet("Languages")]
+    [EchoRequest]
     public ActionResult<object> AllLanguages() => Text.Languages.All.Select(l => new { l.Code, l.NameEn, l.NameIt, l.Native, DeepL = !string.IsNullOrEmpty(l.DeepL) }).ToList();
-
-    /// <summary>Looks now for titles without subtitles.</summary>
-    /// <returns>How many were queued.</returns>
-    [HttpPost("Scan")]
-    public ActionResult<object> Scan() => new { Added = _worker.Scan() };
 
     /// <summary>Body of a queue request.</summary>
     public sealed class QueueBody
@@ -151,14 +165,18 @@ public class EchoController : ControllerBase
         /// <summary>Gets or sets the item id (film, episode, season or series).</summary>
         public string ItemId { get; set; } = string.Empty;
 
-        /// <summary>Gets or sets a value indicating whether every chosen language is made again.</summary>
+        /// <summary>Gets or sets a value indicating whether the languages are made again even if present.</summary>
         public bool Force { get; set; }
+
+        /// <summary>Gets or sets the languages wanted; empty for the default ones in the settings.</summary>
+        public List<string>? Languages { get; set; }
     }
 
     /// <summary>Makes subtitles for a title now.</summary>
     /// <param name="body">What to make.</param>
     /// <returns>How many titles were queued.</returns>
     [HttpPost("Queue")]
+    [EchoRequest]
     public ActionResult<object> Queue([FromBody] QueueBody body)
     {
         if (!Guid.TryParse(body.ItemId, out var id) || _library.GetItemById(id) is not { } item)
@@ -166,7 +184,48 @@ public class EchoController : ControllerBase
             return NotFound();
         }
 
-        return new { Added = _worker.Enqueue(item, true, body.Force) };
+        var by = User.FindFirst(System.Security.Claims.ClaimTypes.Name)?.Value ?? string.Empty;
+        return new { Added = _worker.Enqueue(item, body.Force, body.Languages, by) };
+    }
+
+    /// <summary>What a title has and what Echo is doing for it, for the "Subtitles" button on its page.</summary>
+    /// <param name="itemId">Film, episode, season or series.</param>
+    /// <returns>The state.</returns>
+    [HttpGet("Item/{itemId}")]
+    [EchoRequest]
+    public ActionResult<object> ItemState([FromRoute] string itemId)
+    {
+        if (!Guid.TryParse(itemId, out var id) || _library.GetItemById(id) is not { } item)
+        {
+            return NotFound();
+        }
+
+        var c = Config;
+        var cur = _worker.Current;
+        var p = _worker.Progress;
+        var queue = _worker.Queue();
+        var episodes = item is Series or Season;
+        var ids = episodes
+            ? _library.GetItemList(new InternalItemsQuery { AncestorIds = [item.Id], IncludeItemTypes = [BaseItemKind.Episode], Recursive = true, IsVirtualItem = false }).Select(e => e.Id).ToHashSet()
+            : new HashSet<Guid> { item.Id };
+        var last = _store.History().FirstOrDefault(h => Guid.TryParse(h.ItemId, out var g) && ids.Contains(g));
+        return new
+        {
+            ItemId = item.Id.ToString("N"),
+            Name = Pipeline.Title(item),
+            Kind = item.GetBaseItemKind().ToString(),
+            Button = c.ShowButton,
+            Episodes = episodes ? ids.Count : 0,
+            Have = episodes ? new List<string>() : (item.GetMediaStreams() ?? new List<MediaStream>()).Where(s => s.Type == MediaStreamType.Subtitle && !s.IsForced).Select(s => Text.Languages.Find(s.Language)?.Code).OfType<string>().Distinct().ToList(),
+            Defaults = c.Targets ?? Array.Empty<string>(),
+            Ready = c.Engine is "asr" or "openai" ? !string.IsNullOrWhiteSpace(c.EngineUrl) : _setup.State(c).Binary && _setup.State(c).Model,
+            Translator = TranslatorFactory.Create(_http, c) is not null,
+            Working = cur is not null && ids.Contains(cur.ItemId) ? new { cur.Name, Stage = p?.Stage, Detail = p?.Detail, Fraction = p?.Fraction ?? 0 } : null,
+            Queued = queue.Count(q => ids.Contains(q.ItemId) && (cur is null || q.ItemId != cur.ItemId)),
+            Ahead = queue.TakeWhile(q => !ids.Contains(q.ItemId)).Count(),
+            Last = last,
+            CanStop = User.IsInRole("Administrator"),
+        };
     }
 
     /// <summary>Removes a title from the queue.</summary>
@@ -183,14 +242,21 @@ public class EchoController : ControllerBase
         return NoContent();
     }
 
-    /// <summary>Empties the automatic part of the queue.</summary>
+    /// <summary>Empties the queue.</summary>
     /// <returns>No content.</returns>
-    [HttpPost("Queue/ClearAutomatic")]
-    public ActionResult ClearAutomatic()
+    [HttpPost("Queue/Clear")]
+    public ActionResult ClearQueue()
     {
-        _worker.ClearAutomatic();
+        _worker.Clear();
         return NoContent();
     }
+
+    /// <summary>The users, to choose who may ask from the title page.</summary>
+    /// <returns>Id and name of each user who is not an administrator.</returns>
+    [HttpGet("Users")]
+    public ActionResult<object> Users() => HttpContext.RequestServices.GetRequiredService<IUserManager>().GetUsers()
+        .Where(u => !u.HasPermission(PermissionKind.IsAdministrator))
+        .Select(u => new { Id = u.Id.ToString("N"), Name = u.Username }).ToList();
 
     /// <summary>Stops the current job.</summary>
     /// <returns>No content.</returns>
@@ -198,15 +264,6 @@ public class EchoController : ControllerBase
     public ActionResult Stop()
     {
         _worker.StopCurrent();
-        return NoContent();
-    }
-
-    /// <summary>Lets automatic work try again the titles that failed.</summary>
-    /// <returns>No content.</returns>
-    [HttpPost("Failures/Clear")]
-    public ActionResult ClearFailures()
-    {
-        _store.ClearFailures();
         return NoContent();
     }
 
@@ -255,11 +312,10 @@ public class EchoController : ControllerBase
         }
 
         var hw = Engines.Advisor.Detect(EngineSetup.Platform, gpu);
-        var hours = c.FromHour == c.ToHour ? 0 : ((c.ToHour - c.FromHour) + 24) % 24;
         return new
         {
             Hardware = hw,
-            Advice = Engines.Advisor.Suggest(hw, c.Automatic ? hours : 0),
+            Advice = Engines.Advisor.Suggest(hw),
             EngineReady = System.IO.File.Exists(_setup.BundledBinary) && System.IO.File.Exists(model),
             GpuBuildReady = System.IO.File.Exists(_setup.VulkanBinary),
         };

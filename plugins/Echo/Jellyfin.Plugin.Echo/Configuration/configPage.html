@@ -26,6 +26,8 @@
         #EchoConfigPage .ec-tag { display: inline-block; padding: 1px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; background: rgba(255,255,255,.1); }
         #EchoConfigPage .ec-tag.ok { background: rgba(63,174,106,.25); color: #8fe0ad; }
         #EchoConfigPage .ec-tag.ko { background: rgba(229,72,77,.25); color: #ff9a9d; }
+        #EchoConfigPage .ec-pick { margin: -2px 0 10px; padding: 10px 12px; border-radius: 8px; background: rgba(255,255,255,.05); display: grid; gap: 8px; }
+        #EchoConfigPage .ec-pick select { max-width: 260px; }
         #EchoConfigPage .ec-adv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 10px 0; }
         #EchoConfigPage .ec-adv dt { opacity: .7; }
         #EchoConfigPage .ec-adv dd { margin: 0; font-weight: 600; }
@@ -72,7 +74,7 @@
                 <button type="button" data-tab="langs" data-ec="tabLangs"></button>
                 <button type="button" data-tab="rules" data-ec="tabRules"></button>
                 <button type="button" data-tab="look" data-ec="tabLook"></button>
-                <button type="button" data-tab="when" data-ec="tabWhen"></button>
+                <button type="button" data-tab="requests" data-ec="tabRequests"></button>
             </div>
 
             <!-- STATUS -->
@@ -90,13 +92,10 @@
                 </div>
                 <div class="ec-card">
                     <h3 data-ec="queueTitle"></h3>
-                    <div class="ec-row" style="margin-bottom:8px">
-                        <button type="button" class="ec-btn" id="ecScan" data-ec="scan"></button>
-                        <button type="button" class="ec-btn" id="ecClearAuto" data-ec="clearAuto"></button>
-                        <button type="button" class="ec-btn" id="ecRetry" data-ec="retry"></button>
-                    </div>
-                    <div class="ec-small" id="ecQueueNote"></div>
                     <div class="ec-list" id="ecQueue"></div>
+                    <div class="ec-row" style="margin-top:8px">
+                        <button type="button" class="ec-btn" id="ecClearQueue" data-ec="clearQueue"></button>
+                    </div>
                 </div>
                 <div class="ec-card">
                     <h3 data-ec="historyTitle"></h3>
@@ -402,44 +401,28 @@
                     </div>
                 </div>
 
-                <!-- WHEN -->
-                <div data-pane="when" style="display:none">
+                <!-- REQUESTS -->
+                <div data-pane="requests" style="display:none">
                     <div class="ec-card">
-                        <h3 data-ec="whenTitle"></h3>
-                        <div class="checkboxContainer checkboxContainer-withDescription">
-                            <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="ecAuto"><span data-ec="automatic"></span></label>
-                            <div class="fieldDescription checkboxFieldDescription" data-ec="automaticHelp"></div>
+                        <h3 data-ec="reqTitle"></h3>
+                        <div class="ec-small" data-ec="reqHelp"></div>
+                        <div class="checkboxContainer checkboxContainer-withDescription" style="margin-top:10px">
+                            <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="ecShowButton"><span data-ec="showButton"></span></label>
+                            <div class="fieldDescription checkboxFieldDescription" data-ec="showButtonHelp"></div>
                         </div>
-                        <div class="ec-grid2">
-                            <div class="selectContainer">
-                                <label class="selectLabel" for="ecFrom" data-ec="fromHour"></label>
-                                <select is="emby-select" id="ecFrom"></select>
-                            </div>
-                            <div class="selectContainer">
-                                <label class="selectLabel" for="ecTo" data-ec="toHour"></label>
-                                <select is="emby-select" id="ecTo"></select>
-                            </div>
-                            <div class="inputContainer">
-                                <label class="inputLabel inputLabelUnfocused" for="ecMax" data-ec="maxPerNight"></label>
-                                <input is="emby-input" type="number" id="ecMax" min="0" max="500">
-                            </div>
-                        </div>
-                        <div class="ec-small" data-ec="hoursHelp"></div>
+                        <div class="ec-small" data-ec="usersHelp"></div>
+                        <div class="ec-langs" id="ecUsers" style="margin-top:6px"></div>
                     </div>
                     <div class="ec-card">
-                        <h3 data-ec="whichTitle"></h3>
-                        <div class="selectContainer">
-                            <select is="emby-select" id="ecScope">
-                                <option value="recent" data-ec="scopeRecent"></option>
-                                <option value="all" data-ec="scopeAll"></option>
-                            </select>
+                        <h3 data-ec="whileTitle"></h3>
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="ecYield"><span data-ec="yield"></span></label>
+                            <div class="fieldDescription checkboxFieldDescription" data-ec="yieldHelp"></div>
                         </div>
-                        <div class="inputContainer">
-                            <label class="inputLabel inputLabelUnfocused" for="ecRecent" data-ec="recentDays"></label>
-                            <input is="emby-input" type="number" id="ecRecent" min="1" max="3650">
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="ecSkipIntros"><span data-ec="skipIntros"></span></label>
+                            <div class="fieldDescription checkboxFieldDescription" data-ec="skipIntrosHelp"></div>
                         </div>
-                        <div class="ec-small" data-ec="libsHelp"></div>
-                        <div class="ec-langs" id="ecLibs" style="margin-top:6px"></div>
                     </div>
                     <div class="ec-card">
                         <div class="selectContainer">
@@ -484,12 +467,12 @@
             var T = {
                 it: {
                     intro: 'Crea i sottotitoli che mancano ascoltando l\u2019audio, con le regole dei sottotitolatori professionisti, e li traduce nelle lingue europee.',
-                    tabStatus: 'Stato', tabEngine: 'Motore', tabLangs: 'Lingue', tabRules: 'Sottotitoli', tabLook: 'Stile a video', tabWhen: 'Quando',
-                    nowTitle: 'In corso', idle: 'Nessun lavoro in corso.', stop: 'Ferma', elapsed: 'da {t}', manualTag: 'richiesto', autoTag: 'automatico',
+                    tabStatus: 'Stato', tabEngine: 'Motore', tabLangs: 'Lingue', tabRules: 'Sottotitoli', tabLook: 'Stile a video', tabRequests: 'Richieste',
+                    nowTitle: 'In corso', idle: 'Nessun lavoro in corso.', stop: 'Ferma', elapsed: 'da {t}', by: 'chiesto da {n}',
                     advTitle: 'Consiglio per questo server', advHelp: 'Echo guarda processore, memoria e scheda video del computer dove gira Jellyfin e propone le impostazioni giuste. Puoi applicarle con un clic e cambiarle quando vuoi.',
                     advAnalyze: 'Analizza il server', advAnalyzing: 'Analizzo\u2026 (se c\u2019\u00e8 il motore per la scheda video, provo anche quella)', advApply: 'Applica il consiglio', advApplied: 'Impostazioni applicate e salvate.', advInstallNow: 'Ora premi \u00abInstalla / aggiorna\u00bb qui sotto.',
                     lv_great: 'ottimo', lv_good: 'buono', lv_slow: 'lento', lv_server: 'meglio un altro computer',
-                    advHw: 'Questo server', advEngine: 'Motore', advModel: 'Modello', advSpeed: 'Velocit\u00e0', advGpu: 'Scheda video', advThreads: 'Processori', advNight: 'Titoli per notte', advScope: 'Quali titoli', advTime: 'Film di 2 ore',
+                    advHw: 'Questo server', advEngine: 'Motore', advModel: 'Modello', advSpeed: 'Velocit\u00e0', advGpu: 'Scheda video', advThreads: 'Processori', advTime: 'Film di 2 ore',
                     advTimeVal: 'circa {a}\u2013{b}', advAllThreads: 'la met\u00e0', advHwVal: '{c} processori \u00b7 {r} GB',
                     r_hw: 'Ha {0} processori e {1} GB di memoria.', r_gpu: 'Ha una scheda video ({0}): Echo la usa e pu\u00f2 permettersi la massima precisione.', r_igpu: 'La scheda video \u00e8 integrata nel processore ({0}): aiuta, ma meno di una scheda a parte.',
                     r_gpuUnchecked: 'Il sistema mostra una scheda video {0}: premi \u00abInstalla\u00bb e poi analizza di nuovo, cos\u00ec Echo prova se pu\u00f2 usarla.', r_gpuUncheckedNone: 'Nessuna scheda video vista finora: se ne hai una, premi \u00abInstalla\u00bb e analizza di nuovo.',
@@ -498,18 +481,20 @@
                     r_arm: 'Processore ARM (per esempio Raspberry Pi): funziona, ma lentamente.', r_tryServer: 'Se hai un altro PC con una scheda video, un server Whisper l\u00ec (Whisper ASR Webservice in Docker) \u00e8 molto pi\u00f9 veloce.',
                     r_lowRam: 'Poca memoria: il modello small occupa meno.', r_noAvx2: 'Il processore non ha AVX2, che serve al motore pronto: usa un server Whisper su un altro computer.', r_noPlatform: 'Per questo sistema non c\u2019\u00e8 un motore pronto.', r_useServer: 'Consiglio: Whisper ASR Webservice in Docker su un computer con scheda video, e qui il suo indirizzo.',
                     r_mac: 'Su Mac installa whisper.cpp con Homebrew (brew install whisper-cpp): usa la grafica Apple ed \u00e8 molto veloce. Poi scegli \u00abgi\u00e0 installato\u00bb.',
-                    r_scopeAll: 'Abbastanza veloce per sistemare tutta la libreria, notte dopo notte.', r_scopeRecent: 'Meglio partire dai titoli aggiunti di recente.', r_reuse: 'Dove ci sono gi\u00e0 sottotitoli nella lingua parlata, Echo li traduce senza ascoltare: lascia attiva l\u2019opzione nella scheda Lingue.',
+                    r_parallel: 'Con tanti processori Echo ascolta due pezzi del film alla volta.', r_reuse: 'Dove ci sono gi\u00e0 sottotitoli nella lingua parlata, Echo li traduce senza ascoltare: lascia attiva l\u2019opzione nella scheda Lingue.',
+                    reqTitle: 'Chi pu\u00f2 chiedere', reqHelp: 'Echo non lavora mai da solo: crea sottotitoli solo quando qualcuno li chiede, da qui o dalla pagina del titolo.', showButton: 'Pulsante \u00abSottotitoli\u00bb nella pagina di film ed episodi', showButtonHelp: 'Nel lettore web e nelle app desktop. Serve il plugin File Transformation.', usersHelp: 'Oltre agli amministratori, possono chiedere dalla pagina del titolo:', noUsers: 'Non ci sono altri utenti.',
+                    whileTitle: 'Mentre lavora', yield: 'Lascia processori a chi guarda', yieldHelp: 'Se qualcuno guarda con transcodifica, Echo usa met\u00e0 dei processori per il pezzo successivo, cos\u00ec il video non scatta.', skipIntros: 'Salta sigle e titoli di coda', skipIntrosHelp: 'Le parti che Jellyfin conosce come intro e titoli di coda (per esempio con Intro Skipper) non vengono ascoltate: pi\u00f9 veloce e niente testi di canzoni inventati.',
                     st_starting: 'Preparo\u2026', st_dossier: 'Cerco trama e nomi dei personaggi', st_listening: 'Ascolto l\u2019audio ({d})', st_reading_audio: 'Leggo l\u2019audio del film', st_reading_subtitles: 'Leggo i sottotitoli che ci sono gi\u00e0', st_english: 'Inglese dal motore ({d})', st_writing: 'Divido le battute e scrivo i sottotitoli', st_translating: 'Traduco in {d}', st_done: 'Fatto',
-                    makeTitle: 'Crea i sottotitoli per un titolo', makeHelp: 'Cerca un film, una serie o un episodio: parte subito, a qualsiasi ora. Per una serie mette in coda tutti gli episodi.', searchPh: 'Cerca un titolo\u2026',
+                    makeTitle: 'Crea i sottotitoli per un titolo', makeHelp: 'Echo lavora solo quando glielo chiedi: cerca un film, una serie o un episodio, scegli le lingue e parte subito. Per una serie mette in coda tutti gli episodi. Si pu\u00f2 chiedere anche dalla pagina del titolo.', searchPh: 'Cerca un titolo\u2026',
                     make: 'Crea', redo: 'Rifai tutte le lingue', gloss: 'Glossario', has: 'ha: {l}', lacks: 'mancano: {l}', none: 'nessuno', series: 'serie',
-                    queueTitle: 'Coda', scan: 'Cerca ora i titoli senza sottotitoli', clearAuto: 'Svuota la coda automatica', retry: 'Riprova quelli falliti', queueEmpty: 'La coda \u00e8 vuota.', remove: 'Togli',
-                    waitingHours: 'I titoli automatici aspettano l\u2019orario consentito ({f}:00\u2013{t}:00).', scanned: 'Aggiunti alla coda: {n}.',
+                    queueTitle: 'In attesa', clearQueue: 'Svuota', queueEmpty: 'Nessuna richiesta in attesa.', remove: 'Togli',
+                    pickHelp: 'Lingue da creare:', pickMore: 'Aggiungi una lingua\u2026', pickGo: 'Crea', pickRedo: 'Rifai anche quelle presenti', pickNone: 'Scegli almeno una lingua.', queued: 'Richiesta aggiunta: {n} titoli.', skipped: '{t} di sigle saltate',
                     historyTitle: 'Ultimi lavori', historyEmpty: 'Ancora niente.', took: '{t} per {a} di audio', fixes: '{n} nomi corretti', cues: '{n} battute',
-                    m_nothing_missing: 'non mancava niente', m_no_translator: 'nessun traduttore impostato', m_stopped: 'fermato', m_audio_is: 'l\u2019audio \u00e8 in {l}, non tra le lingue scelte',
+                    m_nothing_missing: 'non mancava niente', m_no_translator: 'nessun traduttore impostato', m_stopped: 'fermato (chiedi di nuovo per continuare da dove era)', m_cancelled: 'interrotto', m_audio_is: 'l\u2019audio \u00e8 in {l}, non tra le lingue scelte',
                     engineWarn: 'Il motore non \u00e8 pronto: vai in \u00abMotore\u00bb.',
                     engineTitle: 'Motore di trascrizione', engineWhich: 'Cosa usa Echo per ascoltare',
                     engBundled: 'whisper.cpp scaricato da Echo (consigliato, nessuna installazione)', engLocal: 'whisper.cpp gi\u00e0 installato sul server', engAsr: 'Whisper ASR Webservice (Docker, CPU o scheda video)', engOpenai: 'Server compatibile OpenAI (Speaches, LocalAI, Groq, OpenAI)',
-                    bundledHelp: 'Echo scarica whisper.cpp e il modello sul server: funziona con Linux (anche in Docker, x64 e ARM) e Windows. Usa la scheda video se ne trova una, altrimenti il processore: in quel caso un film richiede ore, per questo lavora di notte e riprende da dove si era fermato.',
+                    bundledHelp: 'Echo scarica whisper.cpp e il modello sul server: funziona con Linux (anche in Docker, x64 e ARM) e Windows. Usa la scheda video se ne trova una, altrimenti il processore. Se un lavoro si ferma, anche per un riavvio di Jellyfin, riprende da dove era.',
                     localHelp: 'Indica dove si trova whisper-cli (per esempio installato con il gestore pacchetti o compilato con supporto alla scheda video).',
                     whisperPath: 'Percorso di whisper-cli', modelPath: 'Percorso del modello (vuoto: quello scaricato da Echo)',
                     model: 'Modello', mTurbo: 'large-v3-turbo (consigliato: ottimo e veloce, 0,6 GB)', mLarge: 'large-v3 (il migliore, lento, 1,1 GB)', mMedium: 'medium (buono, 0,5 GB)', mSmall: 'small (veloce, meno preciso, 0,5 GB)', mBase: 'base (velocissimo, per prove, 0,15 GB)',
@@ -526,7 +511,7 @@
                     openaiHelp: 'Per esempio <b>Speaches</b> in Docker (<code>http://IP:8000/v1</code>, modello <code>Systran/faster-whisper-large-v3</code>), <b>Groq</b> (<code>https://api.groq.com/openai/v1</code>, modello <code>whisper-large-v3-turbo</code>) o <b>OpenAI</b> (<code>https://api.openai.com/v1</code>, <code>whisper-1</code>). Con un servizio online l\u2019audio esce dal tuo server.',
                     engineUrl: 'Indirizzo', engineKey: 'Chiave API (se serve)', engineModel: 'Nome del modello',
                     testEngine: 'Prova il motore', testing: 'Provo\u2026', testOk: '\u2713 Funziona ({s} s)', testKo: '\u2717 {m}', testSaveFirst: 'La prova salva prima le impostazioni.',
-                    targetsTitle: 'Lingue dei sottotitoli', targetsHelp: 'Echo crea i sottotitoli in queste lingue. Quella dell\u2019audio viene trascritta, le altre tradotte.',
+                    targetsTitle: 'Lingue predefinite', targetsHelp: 'Quelle proposte a ogni richiesta (puoi sceglierne altre ogni volta). La lingua dell\u2019audio viene trascritta, le altre tradotte.',
                     evenIfPresent: 'Creali anche se il titolo ha gi\u00e0 sottotitoli in quella lingua',
                     audioTitle: 'Audio da ascoltare', audioHelp: 'Se un titolo ha pi\u00f9 tracce audio, preferisci queste lingue. Nessuna spunta: la traccia predefinita.',
                     trTitle: 'Traduzione', trHelp: 'Per le lingue diverse da quella dell\u2019audio. Echo traduce per scene, con il glossario dei nomi.',
@@ -552,21 +537,18 @@
                     customTitle: 'Stile personalizzato', font: 'Carattere', size: 'Dimensione', color: 'Colore del testo', bold: 'Grassetto', outlineColor: 'Colore del contorno', outline: 'Contorno', shadow: 'Ombra', box: 'Riquadro dietro il testo', boxColor: 'Colore del riquadro', boxOpacity: 'Opacit\u00e0 del riquadro', bottom: 'Distanza dal basso',
                     whereTitle: 'Dove si vede', styleWeb: 'Applica lo stile nel lettore web', styleWebHelp: 'Browser, app desktop e Jellyfin Media Player. Serve il plugin <a href="https://github.com/IAmParadox27/jellyfin-plugin-file-transformation" target="_blank" rel="noopener">File Transformation</a>; i sottotitoli funzionano comunque ovunque.',
                     devicesHelp: 'Sulle app per <b>TV e telefono</b> lo stile si sceglie nelle impostazioni dei sottotitoli dell\u2019app. I sottotitoli doppi (due lingue insieme) si attivano nel lettore con \u00abSottotitoli secondari\u00bb.',
-                    whenTitle: 'Lavoro automatico', automatic: 'Crea da solo i sottotitoli che mancano', automaticHelp: 'Ogni giorno cerca i titoli senza sottotitoli e li prepara negli orari scelti. Quelli che chiedi tu partono subito.',
-                    fromHour: 'Dalle', toHour: 'Alle', maxPerNight: 'Titoli al massimo per notte (0 = nessun limite)', hoursHelp: 'Fuori orario il lavoro automatico si ferma e riprende la notte dopo.',
-                    whichTitle: 'Quali titoli', scopeRecent: 'Solo quelli aggiunti di recente', scopeAll: 'Tutta la libreria (anche i vecchi)', recentDays: 'Giorni considerati recenti', libsHelp: 'Librerie da controllare:',
                     pageLang: 'Lingua di questa pagina', langAuto: 'Automatica', save: 'Salva', saved: 'Salvato.', close: 'Chiudi',
                     glFoundHelp: 'Trovati da Echo (tocca per togliere o rimettere):', glAddedHelp: 'Aggiunti da te, uno per riga (nomi, soprannomi, luoghi, parole inventate):', glRefresh: 'Cerca di nuovo', glSources: 'Fonti: {s} \u00b7 aggiornato {d}', glNone: 'Ancora nessun glossario: si crea al primo lavoro, o premi \u00abCerca di nuovo\u00bb.',
                     credit: 'Echo usa <a href="https://github.com/ggml-org/whisper.cpp" target="_blank" rel="noopener">whisper.cpp</a> e i modelli Whisper di OpenAI (MIT), e cerca dati su <a href="https://www.tvmaze.com" target="_blank" rel="noopener">TVmaze</a> e Wikipedia (CC BY-SA).'
                 },
                 en: {
                     intro: 'Creates the missing subtitles by listening to the audio, with the rules of professional subtitlers, and translates them into European languages.',
-                    tabStatus: 'Status', tabEngine: 'Engine', tabLangs: 'Languages', tabRules: 'Subtitles', tabLook: 'On-screen look', tabWhen: 'When',
-                    nowTitle: 'Now', idle: 'Nothing running.', stop: 'Stop', elapsed: 'for {t}', manualTag: 'requested', autoTag: 'automatic',
+                    tabStatus: 'Status', tabEngine: 'Engine', tabLangs: 'Languages', tabRules: 'Subtitles', tabLook: 'On-screen look', tabRequests: 'Requests',
+                    nowTitle: 'Now', idle: 'Nothing running.', stop: 'Stop', elapsed: 'for {t}', by: 'asked by {n}',
                     advTitle: 'Advice for this server', advHelp: 'Echo looks at the processor, memory and graphics card of the computer Jellyfin runs on and suggests the right settings. Apply them with one click and change them whenever you like.',
                     advAnalyze: 'Analyse the server', advAnalyzing: 'Analysing\u2026 (if the graphics card engine is there, trying the card too)', advApply: 'Apply the advice', advApplied: 'Settings applied and saved.', advInstallNow: 'Now press "Install / update" below.',
                     lv_great: 'great', lv_good: 'good', lv_slow: 'slow', lv_server: 'better another computer',
-                    advHw: 'This server', advEngine: 'Engine', advModel: 'Model', advSpeed: 'Speed', advGpu: 'Graphics card', advThreads: 'Processor threads', advNight: 'Titles a night', advScope: 'Which titles', advTime: 'A 2-hour film',
+                    advHw: 'This server', advEngine: 'Engine', advModel: 'Model', advSpeed: 'Speed', advGpu: 'Graphics card', advThreads: 'Processor threads', advTime: 'A 2-hour film',
                     advTimeVal: 'about {a}\u2013{b}', advAllThreads: 'half', advHwVal: '{c} threads \u00b7 {r} GB',
                     r_hw: 'It has {0} processor threads and {1} GB of memory.', r_gpu: 'It has a graphics card ({0}): Echo uses it and can afford the best accuracy.', r_igpu: 'The graphics are built into the processor ({0}): they help, but less than a separate card.',
                     r_gpuUnchecked: 'The system shows a {0} graphics card: press "Install" and analyse again, so Echo tries whether it can use it.', r_gpuUncheckedNone: 'No graphics card seen so far: if you have one, press "Install" and analyse again.',
@@ -575,18 +557,20 @@
                     r_arm: 'ARM processor (a Raspberry Pi, for example): it works, but slowly.', r_tryServer: 'If you have another PC with a graphics card, a Whisper server there (Whisper ASR Webservice in Docker) is much faster.',
                     r_lowRam: 'Little memory: the small model uses less.', r_noAvx2: 'The processor has no AVX2, which the ready-made engine needs: use a Whisper server on another computer.', r_noPlatform: 'There is no ready-made engine for this system.', r_useServer: 'Advice: Whisper ASR Webservice in Docker on a computer with a graphics card, and its address here.',
                     r_mac: 'On a Mac install whisper.cpp with Homebrew (brew install whisper-cpp): it uses Apple graphics and is very fast. Then choose "already installed".',
-                    r_scopeAll: 'Fast enough to fix the whole library, night after night.', r_scopeRecent: 'Better start with recently added titles.', r_reuse: 'Where there are subtitles in the spoken language already, Echo translates them without listening: keep that option on in the Languages tab.',
+                    r_parallel: 'With many processor threads Echo listens to two pieces of the film at once.', r_reuse: 'Where there are subtitles in the spoken language already, Echo translates them without listening: keep that option on in the Languages tab.',
+                    reqTitle: 'Who can ask', reqHelp: 'Echo never works by itself: it makes subtitles only when someone asks, here or from the title page.', showButton: '"Subtitles" button on film and episode pages', showButtonHelp: 'In the web player and desktop apps. Needs the File Transformation plugin.', usersHelp: 'Besides administrators, these users can ask from the title page:', noUsers: 'There are no other users.',
+                    whileTitle: 'While it works', yield: 'Leave processors to people watching', yieldHelp: 'If someone watches with transcoding, Echo uses half the processors for the next piece, so the video doesn\u2019t stutter.', skipIntros: 'Skip intros and end credits', skipIntrosHelp: 'Parts Jellyfin knows as intro and credits (with Intro Skipper, for example) are not listened to: faster, and no invented song lyrics.',
                     st_starting: 'Getting ready\u2026', st_dossier: 'Looking up the plot and character names', st_listening: 'Listening to the audio ({d})', st_reading_audio: 'Reading the film\u2019s audio', st_reading_subtitles: 'Reading the subtitles already there', st_english: 'English from the engine ({d})', st_writing: 'Cutting lines and writing subtitles', st_translating: 'Translating into {d}', st_done: 'Done',
-                    makeTitle: 'Make subtitles for a title', makeHelp: 'Search a film, series or episode: it starts at once, at any hour. A series queues all its episodes.', searchPh: 'Search a title\u2026',
+                    makeTitle: 'Make subtitles for a title', makeHelp: 'Echo works only when you ask: search a film, series or episode, choose the languages and it starts at once. A series queues all its episodes. You can also ask from the title page.', searchPh: 'Search a title\u2026',
                     make: 'Make', redo: 'Redo every language', gloss: 'Glossary', has: 'has: {l}', lacks: 'missing: {l}', none: 'none', series: 'series',
-                    queueTitle: 'Queue', scan: 'Look now for titles without subtitles', clearAuto: 'Empty the automatic queue', retry: 'Retry the failed ones', queueEmpty: 'The queue is empty.', remove: 'Remove',
-                    waitingHours: 'Automatic titles wait for the allowed hours ({f}:00\u2013{t}:00).', scanned: 'Added to the queue: {n}.',
+                    queueTitle: 'Waiting', clearQueue: 'Empty', queueEmpty: 'No requests waiting.', remove: 'Remove',
+                    pickHelp: 'Languages to make:', pickMore: 'Add a language\u2026', pickGo: 'Make', pickRedo: 'Redo those present too', pickNone: 'Choose at least one language.', queued: 'Request added: {n} titles.', skipped: '{t} of intros skipped',
                     historyTitle: 'Latest jobs', historyEmpty: 'Nothing yet.', took: '{t} for {a} of audio', fixes: '{n} names fixed', cues: '{n} subtitles',
-                    m_nothing_missing: 'nothing was missing', m_no_translator: 'no translator set', m_stopped: 'stopped', m_audio_is: 'the audio is in {l}, not among the chosen languages',
+                    m_nothing_missing: 'nothing was missing', m_no_translator: 'no translator set', m_stopped: 'stopped (ask again to go on from where it was)', m_cancelled: 'interrupted', m_audio_is: 'the audio is in {l}, not among the chosen languages',
                     engineWarn: 'The engine is not ready: go to "Engine".',
                     engineTitle: 'Speech engine', engineWhich: 'What Echo uses to listen',
                     engBundled: 'whisper.cpp downloaded by Echo (recommended, nothing to install)', engLocal: 'whisper.cpp already installed on the server', engAsr: 'Whisper ASR Webservice (Docker, CPU or graphics card)', engOpenai: 'OpenAI-compatible server (Speaches, LocalAI, Groq, OpenAI)',
-                    bundledHelp: 'Echo downloads whisper.cpp and the model to the server: works on Linux (Docker too, x64 and ARM) and Windows. It uses the graphics card if it finds one, otherwise the processor: then a film takes hours, so it works at night and goes on where it stopped.',
+                    bundledHelp: 'Echo downloads whisper.cpp and the model to the server: works on Linux (Docker too, x64 and ARM) and Windows. It uses the graphics card if it finds one, otherwise the processor. If a job stops, even for a Jellyfin restart, it goes on from where it was.',
                     localHelp: 'Tell Echo where whisper-cli is (e.g. installed with the package manager, or built with graphics card support).',
                     whisperPath: 'Path of whisper-cli', modelPath: 'Path of the model (empty: the one Echo downloads)',
                     model: 'Model', mTurbo: 'large-v3-turbo (recommended: great and fast, 0.6 GB)', mLarge: 'large-v3 (the best, slow, 1.1 GB)', mMedium: 'medium (good, 0.5 GB)', mSmall: 'small (fast, less accurate, 0.5 GB)', mBase: 'base (very fast, for tests, 0.15 GB)',
@@ -603,7 +587,7 @@
                     openaiHelp: 'For example <b>Speaches</b> in Docker (<code>http://IP:8000/v1</code>, model <code>Systran/faster-whisper-large-v3</code>), <b>Groq</b> (<code>https://api.groq.com/openai/v1</code>, model <code>whisper-large-v3-turbo</code>) or <b>OpenAI</b> (<code>https://api.openai.com/v1</code>, <code>whisper-1</code>). With an online service the audio leaves your server.',
                     engineUrl: 'Address', engineKey: 'API key (if needed)', engineModel: 'Model name',
                     testEngine: 'Test the engine', testing: 'Testing\u2026', testOk: '\u2713 It works ({s} s)', testKo: '\u2717 {m}', testSaveFirst: 'Testing saves the settings first.',
-                    targetsTitle: 'Subtitle languages', targetsHelp: 'Echo makes subtitles in these languages. The language of the audio is transcribed, the others translated.',
+                    targetsTitle: 'Default languages', targetsHelp: 'Offered with every request (you can choose others each time). The language of the audio is transcribed, the others translated.',
                     evenIfPresent: 'Make them even if the title already has subtitles in that language',
                     audioTitle: 'Audio to listen to', audioHelp: 'When a title has several audio tracks, prefer these languages. None ticked: the default track.',
                     trTitle: 'Translation', trHelp: 'For languages other than the audio\u2019s. Echo translates scene by scene, with the glossary of names.',
@@ -629,9 +613,6 @@
                     customTitle: 'Custom look', font: 'Font', size: 'Size', color: 'Text colour', bold: 'Bold', outlineColor: 'Outline colour', outline: 'Outline', shadow: 'Shadow', box: 'Box behind the text', boxColor: 'Box colour', boxOpacity: 'Box opacity', bottom: 'Distance from the bottom',
                     whereTitle: 'Where it shows', styleWeb: 'Apply the look in the web player', styleWebHelp: 'Browser, desktop apps and Jellyfin Media Player. Needs the <a href="https://github.com/IAmParadox27/jellyfin-plugin-file-transformation" target="_blank" rel="noopener">File Transformation</a> plugin; subtitles work everywhere anyway.',
                     devicesHelp: 'On <b>TV and phone apps</b> the look is chosen in the app\u2019s subtitle settings. Dual subtitles (two languages at once) are switched on in the player with "Secondary subtitles".',
-                    whenTitle: 'Automatic work', automatic: 'Make the missing subtitles by itself', automaticHelp: 'Every day it looks for titles without subtitles and makes them in the chosen hours. Titles you ask for start at once.',
-                    fromHour: 'From', toHour: 'To', maxPerNight: 'Most titles per night (0 = no limit)', hoursHelp: 'Outside these hours automatic work stops and resumes the next night.',
-                    whichTitle: 'Which titles', scopeRecent: 'Only recently added ones', scopeAll: 'The whole library (old ones too)', recentDays: 'Days that count as recent', libsHelp: 'Libraries to check:',
                     pageLang: 'Language of this page', langAuto: 'Automatic', save: 'Save', saved: 'Saved.', close: 'Close',
                     glFoundHelp: 'Found by Echo (tap to remove or put back):', glAddedHelp: 'Added by you, one per line (names, nicknames, places, invented words):', glRefresh: 'Search again', glSources: 'Sources: {s} \u00b7 updated {d}', glNone: 'No glossary yet: it is made at the first job, or press "Search again".',
                     credit: 'Echo uses <a href="https://github.com/ggml-org/whisper.cpp" target="_blank" rel="noopener">whisper.cpp</a> and OpenAI\u2019s Whisper models (MIT), and looks up data on <a href="https://www.tvmaze.com" target="_blank" rel="noopener">TVmaze</a> and Wikipedia (CC BY-SA).'
@@ -693,7 +674,7 @@
                         var c = s.Current, pct = Math.round((c.Fraction || 0) * 100);
                         var stage = t('st_' + (c.Stage || 'starting'), { d: c.Stage === 'translating' ? langName(c.Detail) : (c.Detail || '') });
                         var since = c.Started ? t('elapsed', { t: dur((Date.now() - new Date(c.Started).getTime()) / 1000) }) : '';
-                        now.innerHTML = '<div class="ec-row"><b>' + esc(c.Name) + '</b> <span class="ec-tag ' + (c.Manual ? 'man' : '') + '">' + esc(c.Manual ? t('manualTag') : t('autoTag')) + '</span></div>' +
+                        now.innerHTML = '<div class="ec-row"><b>' + esc(c.Name) + '</b> <span class="ec-small">' + esc(reqInfo(c)) + '</span></div>' +
                             '<div class="ec-bar"><i style="width:' + pct + '%"></i></div><div class="ec-row"><span class="ec-small">' + esc(stage) + ' \u00b7 ' + pct + '% \u00b7 ' + esc(since) + '</span>' +
                             '<button type="button" class="ec-btn" data-act="stop">' + esc(t('stop')) + '</button></div>';
                     } else {
@@ -702,9 +683,8 @@
                     var warn = page.querySelector('#ecEngineWarn');
                     warn.style.display = s.Engine && !s.Engine.Ready ? '' : 'none';
                     warn.innerHTML = '<span class="ec-ko">' + esc(t('engineWarn')) + '</span>';
-                    page.querySelector('#ecQueueNote').textContent = s.Waiting && config ? t('waitingHours', { f: config.FromHour, t: config.ToHour }) : '';
                     page.querySelector('#ecQueue').innerHTML = (s.Queue || []).length ? s.Queue.slice(0, 100).map(function (q) {
-                        return '<div><span class="grow">' + esc(q.Name) + '</span><span class="ec-tag ' + (q.Manual ? 'man' : '') + '">' + esc(q.Manual ? t('manualTag') : t('autoTag')) + '</span>' +
+                        return '<div><span class="grow">' + esc(q.Name) + '<br><span class="ec-small">' + esc(reqInfo(q)) + '</span></span>' +
                             '<button type="button" class="ec-btn" data-act="unqueue" data-id="' + esc(q.ItemId) + '">' + esc(t('remove')) + '</button></div>';
                     }).join('') + (s.Queue.length > 100 ? '<div class="ec-small">+' + (s.Queue.length - 100) + '</div>' : '') : '<div class="ec-small">' + esc(t('queueEmpty')) + '</div>';
                     page.querySelector('#ecHistory').innerHTML = (s.History || []).length ? s.History.map(function (h) {
@@ -714,7 +694,8 @@
                             if (parts.length === 2 && T.en['m_' + parts[1]]) return langName(parts[0]) + ': ' + t('m_' + parts[1]);
                             return T.en['m_' + m] ? t('m_' + m) : m;
                         }).join(' \u00b7 ');
-                        var info = h.Ok ? [h.Languages.map(langName).join(', '), t('cues', { n: h.Cues }), h.NameFixes ? t('fixes', { n: h.NameFixes }) : '', h.AudioSeconds ? t('took', { t: dur(h.Seconds), a: dur(h.AudioSeconds) }) : '', h.Source === 'subtitles' ? t('fromSubs') : deviceText(h.Device), h.Resumed > 0.02 ? t('resumed', { p: Math.round(h.Resumed * 100) }) : ''].filter(Boolean).join(' \u00b7 ') : '';
+                        var info = h.Ok ? [h.Languages.map(langName).join(', '), t('cues', { n: h.Cues }), h.NameFixes ? t('fixes', { n: h.NameFixes }) : '', h.AudioSeconds ? t('took', { t: dur(h.Seconds), a: dur(h.AudioSeconds) }) : '', h.Source === 'subtitles' ? t('fromSubs') : deviceText(h.Device), h.Resumed > 0.02 ? t('resumed', { p: Math.round(h.Resumed * 100) }) : '', h.Skipped > 0 ? t('skipped', { t: dur(h.Skipped) }) : ''].filter(Boolean).join(' \u00b7 ') : '';
+                        if (h.By) info = [info, t('by', { n: h.By })].filter(Boolean).join(' \u00b7 ');
                         return '<div><span class="ec-tag ' + (h.Ok ? 'ok' : 'ko') + '">' + (h.Ok ? '\u2713' : '\u2717') + '</span><span class="grow"><b>' + esc(h.Name) + '</b><br><span class="ec-small">' + esc(when(h.At)) +
                             (info ? ' \u00b7 ' + esc(info) : '') + (msg ? ' \u00b7 <span class="' + (h.Ok ? '' : 'ec-ko') + '">' + esc(msg) + '</span>' : '') + '</span></span>' +
                             '<button type="button" class="ec-btn" data-act="glossary" data-id="' + esc(h.ItemId) + '">' + esc(t('gloss')) + '</button></div>';
@@ -732,6 +713,10 @@
                 if (!e.GpuBuild) return t('gpuNoBuild');
                 if (e.GpuName === null || e.GpuName === undefined) return t('gpuUnchecked');
                 return e.GpuName ? t('gpuUses', { n: e.GpuName }) : t('gpuNone');
+            }
+            function reqInfo(q) {
+                var langs = (q.Languages && q.Languages.length ? q.Languages : (config && config.Targets) || []).map(langName).join(', ');
+                return [langs, q.By ? t('by', { n: q.By }) : ''].filter(Boolean).join(' \u00b7 ');
             }
             function engineFiles(e) {
                 if (!e) return;
@@ -753,9 +738,17 @@
                 var act = a.getAttribute('data-act'), id = a.getAttribute('data-id');
                 if (act === 'stop') api('Stop', 'POST').then(status);
                 if (act === 'unqueue') api('Queue/Remove', 'POST', { ItemId: id }).then(status);
-                if (act === 'make' || act === 'redo') {
+                if (act === 'make') openPicker(a, id);
+                if (act === 'go' || act === 'redo') {
+                    var box = a.closest('.ec-pick');
+                    var langs = [].slice.call(box.querySelectorAll('[data-pl]')).filter(function (x) { return x.checked; }).map(function (x) { return x.getAttribute('data-pl'); });
+                    if (!langs.length) { Dashboard.alert(t('pickNone')); return; }
                     a.disabled = true;
-                    api('Queue', 'POST', { ItemId: id, Force: act === 'redo' }).then(function () { status(); a.disabled = false; });
+                    api('Queue', 'POST', { ItemId: id, Force: act === 'redo', Languages: langs }).then(function (r) {
+                        box.remove();
+                        Dashboard.alert(t('queued', { n: r && r.Added !== undefined ? r.Added : 0 }));
+                        status();
+                    }, function () { a.disabled = false; });
                 }
                 if (act === 'glossary') openGlossary(id);
             });
@@ -772,17 +765,36 @@
                             var info = i.Type === 'Series' ? t('series') : [t('has', { l: i.Subtitles.length ? i.Subtitles.map(langName).join(', ') : t('none') }), i.Missing.length ? t('lacks', { l: i.Missing.map(langName).join(', ') }) : ''].filter(Boolean).join(' \u00b7 ');
                             return '<div><span class="grow"><b>' + esc(i.Name) + '</b><br><span class="ec-small">' + esc(info) + '</span></span>' +
                                 '<button type="button" class="ec-btn main" data-act="make" data-id="' + esc(i.ItemId) + '">' + esc(t('make')) + '</button>' +
-                                '<button type="button" class="ec-btn" data-act="redo" data-id="' + esc(i.ItemId) + '">' + esc(t('redo')) + '</button>' +
                                 '<button type="button" class="ec-btn" data-act="glossary" data-id="' + esc(i.ItemId) + '">' + esc(t('gloss')) + '</button></div>';
                         }).join('');
                     });
                 }, 300);
             });
-            page.querySelector('#ecScan').addEventListener('click', function () {
-                api('Scan', 'POST', {}).then(function (r) { Dashboard.alert(t('scanned', { n: r && r.Added !== undefined ? r.Added : 0 })); status(); });
-            });
-            page.querySelector('#ecClearAuto').addEventListener('click', function () { api('Queue/ClearAutomatic', 'POST').then(status); });
-            page.querySelector('#ecRetry').addEventListener('click', function () { api('Failures/Clear', 'POST').then(function () { return api('Scan', 'POST', {}); }).then(status); });
+            page.querySelector('#ecClearQueue').addEventListener('click', function () { api('Queue/Clear', 'POST').then(status); });
+            function openPicker(button, id) {
+                var row = button.closest('div');
+                var old = row.parentNode.querySelector('.ec-pick[data-for-item="' + id + '"]');
+                if (old) { old.remove(); return; }
+                var defaults = (config && config.Targets) || [];
+                var chips = function (codes) { return codes.map(function (c) { return '<label><input type="checkbox" data-pl="' + esc(c) + '" checked> ' + esc(langName(c)) + '</label>'; }).join(''); };
+                var others = languages.filter(function (l) { return defaults.indexOf(l.Code) < 0; });
+                var box = document.createElement('div');
+                box.className = 'ec-pick';
+                box.setAttribute('data-for-item', id);
+                box.innerHTML = '<div class="ec-small">' + esc(t('pickHelp')) + '</div><div class="ec-langs ec-picked">' + chips(defaults) + '</div>' +
+                    '<div class="ec-row"><select is="emby-select" class="ec-more"><option value="">' + esc(t('pickMore')) + '</option>' +
+                    others.map(function (l) { return '<option value="' + esc(l.Code) + '">' + esc(langName(l.Code)) + '</option>'; }).join('') + '</select>' +
+                    '<button type="button" class="ec-btn main" data-act="go" data-id="' + esc(id) + '">' + esc(t('pickGo')) + '</button>' +
+                    '<button type="button" class="ec-btn" data-act="redo" data-id="' + esc(id) + '">' + esc(t('pickRedo')) + '</button></div>';
+                row.parentNode.insertBefore(box, row.nextSibling);
+                box.querySelector('.ec-more').addEventListener('change', function () {
+                    if (!this.value) return;
+                    var picked = box.querySelector('.ec-picked');
+                    if (!picked.querySelector('[data-pl="' + this.value + '"]')) picked.insertAdjacentHTML('beforeend', chips([this.value]));
+                    this.querySelector('option[value="' + this.value + '"]').remove();
+                    this.value = '';
+                });
+            }
 
             // ---- glossary
             function openGlossary(id) {
@@ -839,8 +851,6 @@
                     if (a.Engine === 'bundled' && (h.Platform === 'linux-x64' || h.Platform === 'windows-x64')) rows.push([t('advGpu'), optText('ecGpu', a.Gpu)]);
                     rows.push([t('advThreads'), a.Threads ? String(a.Threads) : t('advAllThreads')]);
                 }
-                rows.push([t('advNight'), String(a.MaxPerNight)]);
-                rows.push([t('advScope'), optText('ecScope', a.Scope)]);
                 rows.push([t('advTime'), t('advTimeVal', { a: minutes(a.MinutesLow), b: minutes(a.MinutesHigh) })]);
                 page.querySelector('#ecAdvice').innerHTML = '<div style="margin-top:10px"><span class="ec-tag ' + esc(a.Level) + '">' + esc(t('lv_' + a.Level)) + '</span></div>' +
                     '<dl class="ec-adv">' + rows.map(function (x) { return '<dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('') + '</dl>' +
@@ -858,7 +868,7 @@
                 set('ecEngine', a.Engine);
                 if (a.Engine === 'bundled' || a.Engine === 'local') { set('ecModel', a.Model); set('ecSpeed', a.Speed); set('ecGpu', a.Gpu); set('ecThreads', a.Threads); }
                 if (a.WhisperPath && !page.querySelector('#ecWhisperPath').value) set('ecWhisperPath', a.WhisperPath);
-                set('ecMax', a.MaxPerNight); set('ecScope', a.Scope); set('ecReuse', true);
+                set('ecReuse', true);
                 showEngineFields();
                 save().then(function () {
                     return api('Status');
@@ -994,21 +1004,13 @@
             }
             page.querySelector('#ecPrevImg').addEventListener('click', previewImage);
 
-            // ---- hours & libraries
-            function fillHours() {
-                ['#ecFrom', '#ecTo'].forEach(function (id) {
-                    var sel = page.querySelector(id);
-                    if (sel.options.length) return;
-                    for (var h = 0; h < 24; h++) { var o = document.createElement('option'); o.value = String(h); o.textContent = String(h).padStart(2, '0') + ':00'; sel.appendChild(o); }
-                });
-            }
-            function renderLibs() {
-                ApiClient.getVirtualFolders().then(function (folders) {
-                    var ex = (config.ExcludedLibraries || []).map(function (x) { return x.replace(/-/g, '').toLowerCase(); });
-                    page.querySelector('#ecLibs').innerHTML = (folders || []).map(function (f) {
-                        var id = String(f.ItemId).replace(/-/g, '').toLowerCase();
-                        return '<label><input type="checkbox" data-lib="' + esc(id) + '"' + (ex.indexOf(id) >= 0 ? '' : ' checked') + '> ' + esc(f.Name) + '</label>';
-                    }).join('');
+            // ---- who can ask
+            function renderUsers() {
+                api('Users').then(function (users) {
+                    var allowed = ((config && config.AllowedUsers) || []).map(function (x) { return x.replace(/-/g, '').toLowerCase(); });
+                    page.querySelector('#ecUsers').innerHTML = (users || []).length ? users.map(function (u) {
+                        return '<label><input type="checkbox" data-user="' + esc(u.Id) + '"' + (allowed.indexOf(u.Id) >= 0 ? ' checked' : '') + '> ' + esc(u.Name) + '</label>';
+                    }).join('') : '<span class="ec-small">' + esc(t('noUsers')) + '</span>';
                 });
             }
 
@@ -1029,12 +1031,11 @@
                     set('ecTvMaze', c.UseTvMaze !== false); set('ecWiki', c.UseWikipedia !== false); set('ecTmdb', c.TmdbKey);
                     set('ecChars', c.MaxCharsPerLine || 42); set('ecCps', c.MaxCps || 17); set('ecMaxDur', c.MaxDuration || 7); set('ecFormat', c.Format || 'srt');
                     set('ecStyleWeb', c.StyleWeb !== false);
-                    set('ecAuto', c.Automatic !== false); fillHours(); set('ecFrom', String(c.FromHour === undefined ? 1 : c.FromHour)); set('ecTo', String(c.ToHour === undefined ? 7 : c.ToHour));
-                    set('ecMax', c.MaxPerNight === undefined ? 10 : c.MaxPerNight); set('ecScope', c.Scope || 'recent'); set('ecRecent', c.RecentDays || 30);
+                    set('ecShowButton', c.ShowButton !== false); set('ecYield', c.YieldToPlayback !== false); set('ecSkipIntros', c.SkipIntros !== false);
                     setStyle(c.Style || {});
                     choosePreset(c.StylePreset || 'netflix', true);
                     renderLanguages();
-                    renderLibs();
+                    renderUsers();
                     showEngineFields();
                     previewImage();
                     return status();
@@ -1055,9 +1056,8 @@
                     c.MaxCharsPerLine = Math.round(Math.min(60, Math.max(20, num('ecChars', 42)))); c.MaxCps = Math.min(30, Math.max(8, num('ecCps', 17))); c.MaxDuration = Math.min(12, Math.max(3, num('ecMaxDur', 7)));
                     c.Format = page.querySelector('#ecFormat').value;
                     c.StylePreset = preset; c.Style = currentStyle(); c.StyleWeb = page.querySelector('#ecStyleWeb').checked;
-                    c.Automatic = page.querySelector('#ecAuto').checked; c.FromHour = parseInt(page.querySelector('#ecFrom').value, 10); c.ToHour = parseInt(page.querySelector('#ecTo').value, 10);
-                    c.MaxPerNight = Math.max(0, Math.round(num('ecMax', 10))); c.Scope = page.querySelector('#ecScope').value; c.RecentDays = Math.max(1, Math.round(num('ecRecent', 30)));
-                    if (page.querySelector('[data-lib]')) c.ExcludedLibraries = [].slice.call(page.querySelectorAll('[data-lib]')).filter(function (x) { return !x.checked; }).map(function (x) { return x.getAttribute('data-lib'); });
+                    c.ShowButton = page.querySelector('#ecShowButton').checked; c.YieldToPlayback = page.querySelector('#ecYield').checked; c.SkipIntros = page.querySelector('#ecSkipIntros').checked;
+                    if (page.querySelector('[data-user]')) c.AllowedUsers = [].slice.call(page.querySelectorAll('[data-user]')).filter(function (x) { return x.checked; }).map(function (x) { return x.getAttribute('data-user'); });
                     return ApiClient.updatePluginConfiguration(pluginId, c).then(function (r) { config = c; return r; });
                 });
             }
@@ -1074,7 +1074,7 @@
                     translate();
                     var saved = null;
                     try { saved = localStorage.getItem('echo.tab'); } catch (e) { /* ignore */ }
-                    showTab(saved || 'status');
+                    showTab(saved && page.querySelector('[data-tab="' + saved + '"]') ? saved : 'status');
                     load();
                     clearInterval(poll);
                     poll = setInterval(function () { if (document.visibilityState === 'visible' && page.offsetParent !== null) status(); }, 3000);

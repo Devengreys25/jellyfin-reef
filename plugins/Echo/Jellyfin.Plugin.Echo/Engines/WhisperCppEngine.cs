@@ -19,6 +19,8 @@ public sealed class WhisperCppEngine : ISpeechEngine
     private readonly int _threads;
     private readonly int _beam;
     private readonly bool _gpu;
+    private readonly string _speed;
+    private readonly string? _translateModel;
 
     /// <summary>Initializes a new instance of the <see cref="WhisperCppEngine"/> class.</summary>
     /// <param name="binary">Path of whisper-cli.</param>
@@ -27,16 +29,41 @@ public sealed class WhisperCppEngine : ISpeechEngine
     /// <param name="threads">Threads (0: half of the processors).</param>
     /// <param name="speed">fast, balanced or accurate.</param>
     /// <param name="device">"cpu", or "gpu:&lt;name&gt;" when this binary runs on a graphics card.</param>
-    public WhisperCppEngine(string binary, string model, string? vadModel, int threads, string speed, string device)
+    /// <param name="translateModel">A model that can translate into English (turbo can't), if downloaded.</param>
+    public WhisperCppEngine(string binary, string model, string? vadModel, int threads, string speed, string device, string? translateModel = null)
     {
         _binary = binary;
         _model = model;
         _vadModel = vadModel;
         _threads = threads > 0 ? threads : Math.Max(1, Environment.ProcessorCount / 2);
+        _speed = speed ?? "balanced";
         _beam = Beam(speed);
+        _translateModel = translateModel;
         Device = device;
         _gpu = device.StartsWith("gpu", StringComparison.Ordinal);
     }
+
+    /// <summary>Gets the processor threads it uses.</summary>
+    public int Threads => _threads;
+
+    /// <summary>The same engine with another number of threads.</summary>
+    /// <param name="threads">Threads.</param>
+    /// <returns>The engine.</returns>
+    public WhisperCppEngine WithThreads(int threads) => new(_binary, _model, _vadModel, Math.Max(1, threads), _speed, Device, _translateModel);
+
+    /// <summary>
+    /// How hard Whisper tries again on a sentence it isn't sure of (music, noise). It can repeat a sentence up to five
+    /// times at higher "temperature", and a long memory of the text before can lock it into repeating itself.
+    /// Fast: no retries; balanced: fewer, larger steps; accurate: whisper.cpp's own way. All keep a shorter memory.
+    /// </summary>
+    /// <param name="speed">fast, balanced or accurate.</param>
+    /// <returns>Extra whisper-cli options.</returns>
+    public static string[] Retries(string? speed) => speed switch
+    {
+        "fast" => ["-nf", "-mc", "64"],
+        "accurate" => ["-mc", "128"],
+        _ => ["-tpi", "0.4", "-mc", "64"],
+    };
 
     /// <inheritdoc />
     public string AudioFormat => "wav";
@@ -85,7 +112,14 @@ public sealed class WhisperCppEngine : ISpeechEngine
             WorkingDirectory = Path.GetDirectoryName(_binary) ?? string.Empty,
         };
         var beam = _beam.ToString(CultureInfo.InvariantCulture);
-        foreach (var a in new[] { "-m", _model, "-f", audioPath, "-l", string.IsNullOrEmpty(language) ? "auto" : language, "-t", _threads.ToString(CultureInfo.InvariantCulture), "-oj", "-of", outBase, "-ml", "1", "-sow", "-np", "-pp", "-bs", beam, "-bo", beam })
+        // large-v3-turbo was trained without translation: for English use a model that can, when it is there.
+        var model = toEnglish && _model.Contains("turbo", StringComparison.OrdinalIgnoreCase) && _translateModel is not null ? _translateModel : _model;
+        foreach (var a in new[] { "-m", model, "-f", audioPath, "-l", string.IsNullOrEmpty(language) ? "auto" : language, "-t", _threads.ToString(CultureInfo.InvariantCulture), "-oj", "-of", outBase, "-ml", "1", "-sow", "-np", "-pp", "-bs", beam, "-bo", beam })
+        {
+            psi.ArgumentList.Add(a);
+        }
+
+        foreach (var a in Retries(_speed))
         {
             psi.ArgumentList.Add(a);
         }

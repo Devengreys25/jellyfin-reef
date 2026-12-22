@@ -20,6 +20,9 @@ namespace Jellyfin.Plugin.Echo.Engines;
 /// <summary>Where Echo keeps its files, and the download of whisper.cpp and its models.</summary>
 public sealed class EngineSetup
 {
+    /// <summary>The model used to translate into English while listening (large-v3-turbo can't translate).</summary>
+    public const string TranslateModel = "medium-q5_0";
+
     /// <summary>The whisper.cpp version Echo downloads.</summary>
     public const string WhisperVersion = "1.9.5";
 
@@ -150,6 +153,19 @@ public sealed class EngineSetup
             if (c.Engine is "bundled" or "local" && !(c.Engine == "local" && !string.IsNullOrWhiteSpace(c.ModelPath)) && !File.Exists(ModelFile(c.Model)))
             {
                 await FetchAsync(Models + "ggml-" + Clean(c.Model) + ".bin", ModelFile(c.Model), "model " + c.Model, ct).ConfigureAwait(false);
+            }
+
+            // English straight from Whisper with no translator: the turbo model can't translate, so fetch one that can.
+            if (c.Engine is "bundled" or "local" && c.EnglishFromEngine && c.Translator == "none" && (c.Model ?? string.Empty).Contains("turbo", StringComparison.Ordinal) && !File.Exists(ModelFile(TranslateModel)))
+            {
+                try
+                {
+                    await FetchAsync(Models + "ggml-" + TranslateModel + ".bin", ModelFile(TranslateModel), "model " + TranslateModel + " (English)", ct).ConfigureAwait(false);
+                }
+                catch (Exception e) when (e is HttpRequestException or IOException)
+                {
+                    _logger.LogWarning("Echo: model for English not downloaded ({Message})", e.Message);
+                }
             }
 
             if (c.Engine is "bundled" or "local" && !File.Exists(VadModel))
