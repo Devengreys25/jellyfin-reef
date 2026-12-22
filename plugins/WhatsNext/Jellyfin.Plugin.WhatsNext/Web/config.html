@@ -99,6 +99,22 @@
                     </div>
                 </div>
 
+                <div class="checkboxContainer">
+                    <label><input is="emby-checkbox" type="checkbox" id="RadarSection" /><span data-i18n="radar">Your series: new episodes and coming seasons, from Series Radar</span></label>
+                    <div class="fieldDescription"><span data-i18n="radarHelp">New episodes of the series each user watches (ready to watch, or not in your library yet) and the next episode or season coming, with the streaming service.</span> <b id="wpRadarState"></b></div>
+                </div>
+                <div id="wpRadarBox" style="padding-left:2.2em;">
+                    <div class="checkboxContainer">
+                        <label><input is="emby-checkbox" type="checkbox" id="RadarOnlyWatched" /><span data-i18n="radarOnlyWatched">Only the series the user watches (or marked as favourite)</span></label>
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="number" id="RadarCount" min="1" max="20" label="How many series at most" data-i18n-label="radarCount" />
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="number" id="RadarDays" min="1" max="180" label="Days ahead for what's coming" data-i18n-label="radarDays" />
+                    </div>
+                </div>
+
                 <div class="selectContainer">
                     <select is="emby-select" id="Stats" label="Summary in numbers" data-i18n-label="stats">
                         <option value="Monthly" data-i18n="statsMonthly">Once a month (in the first email of the month, for the month before)</option>

@@ -81,6 +81,9 @@ public sealed class NewsletterContent
     /// <summary>Gets or sets the films and series left halfway.</summary>
     public List<ContinueTitle> Continue { get; set; } = [];
 
+    /// <summary>Gets or sets "Your series": new episodes and coming seasons, from Series Radar.</summary>
+    public List<ContinueTitle> Radar { get; set; } = [];
+
     /// <summary>Gets or sets the address of the unsubscribe page for this recipient, or null when there is none.</summary>
     public string? UnsubscribeUrl { get; set; }
 
@@ -209,6 +212,11 @@ public partial class NewsletterService
         if (cfg.ContinueWatching)
         {
             AddContinue(user, cfg, content);
+        }
+
+        if (cfg.RadarSection)
+        {
+            AddRadar(user, cfg, content, since);
         }
 
         if (content.Continue.Count > 0)

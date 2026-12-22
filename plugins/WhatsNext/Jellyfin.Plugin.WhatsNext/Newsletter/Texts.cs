@@ -70,6 +70,16 @@ public sealed class Texts
         CustomIntro = "For the occasion, from your library.",
         ContinueTitle = "To finish",
         ContinueIntro = "Left halfway: pick up where you stopped.",
+        RadarTitle = "Your series",
+        RadarIntro = "What came out and what's coming, from Series Radar.",
+        RadarNewOne = "New: {0} · {1}",
+        RadarNewMany = "New: {0} · {1}",
+        RadarReadyOne = "ready to watch",
+        RadarReadyMany = "ready to watch",
+        RadarMissing = "not in your library yet",
+        RadarSeason = "Season {0} from {1}",
+        RadarSeasonTba = "Season {0} announced",
+        RadarEpisode = "{0} on {1}",
         NextEpisode = "Next: {0}",
         StoppedAt = "Stopped at {0}",
         StoppedAtOf = "Stopped at {0} of {1}",
@@ -160,6 +170,16 @@ public sealed class Texts
         CustomIntro = "Per l'occasione, dalla tua libreria.",
         ContinueTitle = "Da finire",
         ContinueIntro = "Lasciati a metà: riprendi da dove eri rimasto.",
+        RadarTitle = "Le tue serie",
+        RadarIntro = "Cosa è uscito e cosa sta per arrivare, da Series Radar.",
+        RadarNewOne = "Nuovo: {0} · {1}",
+        RadarNewMany = "Nuovi: {0} · {1}",
+        RadarReadyOne = "pronto da guardare",
+        RadarReadyMany = "pronti da guardare",
+        RadarMissing = "non ancora nella tua libreria",
+        RadarSeason = "Stagione {0} dal {1}",
+        RadarSeasonTba = "Stagione {0} annunciata",
+        RadarEpisode = "{0} il {1}",
         NextEpisode = "Prossimo: {0}",
         StoppedAt = "Fermo a {0}",
         StoppedAtOf = "Fermo a {0} su {1}",
@@ -248,6 +268,36 @@ public sealed class Texts
 
     /// <summary>Gets the reason text; {0} = the watched title, {1} = the actor.</summary>
     public required string ReasonActor { get; init; }
+
+    /// <summary>Gets the title of the "Your series" section.</summary>
+    public required string RadarTitle { get; init; }
+
+    /// <summary>Gets the line under it.</summary>
+    public required string RadarIntro { get; init; }
+
+    /// <summary>Gets one new episode: {0} = the episode, {1} = ready or missing.</summary>
+    public required string RadarNewOne { get; init; }
+
+    /// <summary>Gets several new episodes: {0} = the range, {1} = ready or missing.</summary>
+    public required string RadarNewMany { get; init; }
+
+    /// <summary>Gets one new episode the user has.</summary>
+    public required string RadarReadyOne { get; init; }
+
+    /// <summary>Gets new episodes the user has.</summary>
+    public required string RadarReadyMany { get; init; }
+
+    /// <summary>Gets new episodes not in the library yet.</summary>
+    public required string RadarMissing { get; init; }
+
+    /// <summary>Gets a season coming: {0} = number, {1} = date.</summary>
+    public required string RadarSeason { get; init; }
+
+    /// <summary>Gets a season announced without a date: {0} = number.</summary>
+    public required string RadarSeasonTba { get; init; }
+
+    /// <summary>Gets an episode coming: {0} = the episode, {1} = date.</summary>
+    public required string RadarEpisode { get; init; }
 
     /// <summary>Gets the reason for a title by a writer the user likes: {0} = a title they watched, {1} = the writer.</summary>
     public required string ReasonWriter { get; init; }

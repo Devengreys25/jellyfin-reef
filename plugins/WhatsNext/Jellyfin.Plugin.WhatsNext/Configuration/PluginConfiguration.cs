@@ -346,6 +346,18 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets a value indicating whether to add the "to finish" section (films and series left halfway).</summary>
     public bool ContinueWatching { get; set; } = true;
 
+    /// <summary>Gets or sets a value indicating whether to add "Your series" from Series Radar (when it is installed).</summary>
+    public bool RadarSection { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether "Your series" only holds series the user watches (or marked favourite).</summary>
+    public bool RadarOnlyWatched { get; set; } = true;
+
+    /// <summary>Gets or sets how many days ahead "Your series" looks.</summary>
+    public int RadarDays { get; set; } = 30;
+
+    /// <summary>Gets or sets how many series "Your series" shows at most.</summary>
+    public int RadarCount { get; set; } = 6;
+
     /// <summary>Gets or sets how many titles the "to finish" section shows.</summary>
     public int ContinueCount { get; set; } = 4;
 

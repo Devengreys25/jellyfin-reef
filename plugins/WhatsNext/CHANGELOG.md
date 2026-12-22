@@ -2,6 +2,11 @@
 
 ## 2.6.0.0
 
+- **Your series**, a new section from the **Series Radar** plugin (when it is installed): new episodes of the series
+  each user watches, "ready to watch" or "not in your library yet", and the next episode or season coming, with the
+  streaming service (e.g. "Season 3 from 14 January · Apple TV+"). Only the series the user watches or marked as
+  favourite; how many and how many days ahead in the settings. Also in Telegram, Discord and ntfy, and it can be moved
+  like the other sections.
 - **Smart recommendations**, a new way to choose the titles (on by default, *Content → How to choose the titles*):
   - each user's **taste** comes from everything they watched, not just the last week: recent views, rewatches,
     favourites and series followed for many episodes count more; titles marked "don't like" and films dropped early

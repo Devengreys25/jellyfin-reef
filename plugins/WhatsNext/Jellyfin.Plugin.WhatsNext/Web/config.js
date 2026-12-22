@@ -1,16 +1,16 @@
 const pluginId = 'b4ae6f9e-d438-4dd3-8150-4de92132b06d';
 
 const textFields = ['SmtpHost', 'SmtpUser', 'SmtpPassword', 'FromAddress', 'FromName', 'PublicUrl', 'PlaylistName', 'AdminEmail', 'TelegramBotToken', 'NtfyServer', 'NtfyToken', 'CustomSubject', 'CustomHeading', 'Greeting', 'CustomFooter', 'CustomKicker', 'HeaderImageUrl'];
-const numberFields = ['SmtpPort', 'DaysBack', 'Recommendations', 'AvoidRepeatWeeks', 'ContinueCount', 'ContinueIdleDays', 'AnniversaryCount', 'OverviewLength', 'WatchedCount'];
+const numberFields = ['RadarCount', 'RadarDays', 'SmtpPort', 'DaysBack', 'Recommendations', 'AvoidRepeatWeeks', 'ContinueCount', 'ContinueIdleDays', 'AnniversaryCount', 'OverviewLength', 'WatchedCount'];
 // Checkboxes that are on unless the saved settings say otherwise
-const checkFields = ['OnePerSaga', 'ShowKicker', 'ShowRange', 'HeaderShade', 'SkipKnownSagas', 'SeasonalPicks', 'ContinueWatching', 'YearInReview', 'Anniversaries', 'UpdatePlaylist',
+const checkFields = ['RadarSection', 'RadarOnlyWatched', 'OnePerSaga', 'ShowKicker', 'ShowRange', 'HeaderShade', 'SkipKnownSagas', 'SeasonalPicks', 'ContinueWatching', 'YearInReview', 'Anniversaries', 'UpdatePlaylist',
     'ShowFacts', 'ShowRating', 'ShowReason', 'ShowTagline', 'ShowOverview', 'ShowButton', 'ShowWatched'];
 // Choice lists: field → allowed values (first = default)
 const selectFields = { Engine: ['Smart', 'Classic'], Style: ['Cards', 'List'], Theme: ['Auto', 'Light', 'Dark'], Images: ['Auto', 'Linked', 'Attached', 'None'],
     HeaderBackground: ['Accent', 'Solid', 'Gradient', 'Backdrop', 'Image'], HeaderText: ['White', 'Black', 'Custom'] };
 // Colour pickers: field → default
 const colourFields = { AccentColor: '#7b5bd6', HeaderColor1: '#7b5bd6', HeaderColor2: '#1f1a3a', HeaderTextColor: '#ffffff' };
-const defaultOrder = ['watched', 'stats', 'continue', 'picks', 'themed', 'anniversaries'];
+const defaultOrder = ['watched', 'stats', 'continue', 'series', 'picks', 'themed', 'anniversaries'];
 // Channels: off unless switched on
 const channelFields = ['TelegramEnabled', 'DiscordEnabled', 'NtfyEnabled'];
 const statsValues = ['Off', 'EveryEmail', 'Monthly'];
@@ -93,6 +93,13 @@ const strings = {
         continueCount: 'How many titles',
         continueIdle: 'Days without watching before a title counts as left halfway',
         continueIdleHelp: 'So what someone is watching right now doesn\'t show up.',
+        radar: 'Your series: new episodes and coming seasons, from Series Radar',
+        radarHelp: 'New episodes of the series each user watches (ready to watch, or not in your library yet) and the next episode or season coming, with the streaming service.',
+        radarOnlyWatched: 'Only the series the user watches (or marked as favourite)',
+        radarCount: 'How many series at most',
+        radarDays: 'Days ahead for what\'s coming',
+        radarOn: 'Series Radar found.',
+        radarOff: 'Series Radar is not installed: the section stays empty.',
         stats: 'Summary in numbers',
         statsMonthly: 'Once a month (in the first email of the month, for the month before)',
         statsEvery: 'In every email, for its period',
@@ -201,7 +208,7 @@ const strings = {
         orderTitle: 'Order of the sections',
         moveUp: 'Move up',
         moveDown: 'Move down',
-        sectionNames: { watched: 'What you watched', stats: 'In numbers', continue: 'To finish', picks: 'Up next (the picks)', themed: 'Themed (occasions)', anniversaries: 'Anniversaries' },
+        sectionNames: { watched: 'What you watched', stats: 'In numbers', continue: 'To finish', series: 'Your series (Series Radar)', picks: 'Up next (the picks)', themed: 'Themed (occasions)', anniversaries: 'Anniversaries' },
         textsTitle: 'Your texts',
         textsHelp: 'Leave empty for the default ones. You can use {name} (the user\'s name), {range} (the dates covered) and {count} (how many titles).',
         customSubject: 'Subject',
@@ -285,6 +292,13 @@ const strings = {
         continueCount: 'Quanti titoli',
         continueIdle: 'Giorni senza guardarlo prima che un titolo conti come lasciato a metà',
         continueIdleHelp: 'Così non compare quello che si sta guardando in questi giorni.',
+        radar: 'Le tue serie: nuovi episodi e stagioni in arrivo, da Series Radar',
+        radarHelp: 'I nuovi episodi delle serie che ogni utente guarda (pronti da guardare, o non ancora nella libreria) e il prossimo episodio o stagione in arrivo, con il servizio di streaming.',
+        radarOnlyWatched: 'Solo le serie che l\'utente guarda (o ha tra i preferiti)',
+        radarCount: 'Quante serie al massimo',
+        radarDays: 'Giorni avanti per quello in arrivo',
+        radarOn: 'Series Radar trovato.',
+        radarOff: 'Series Radar non è installato: la sezione resta vuota.',
         stats: 'Riepilogo in numeri',
         statsMonthly: 'Una volta al mese (nella prima email del mese, per il mese prima)',
         statsEvery: 'In ogni email, per il suo periodo',
@@ -393,7 +407,7 @@ const strings = {
         orderTitle: 'Ordine delle sezioni',
         moveUp: 'Sposta su',
         moveDown: 'Sposta giù',
-        sectionNames: { watched: 'Cosa hai guardato', stats: 'In numeri', continue: 'Da finire', picks: 'Da vedere (i consigli)', themed: 'A tema (occasioni)', anniversaries: 'Anniversari' },
+        sectionNames: { watched: 'Cosa hai guardato', stats: 'In numeri', continue: 'Da finire', series: 'Le tue serie (Series Radar)', picks: 'Da vedere (i consigli)', themed: 'A tema (occasioni)', anniversaries: 'Anniversari' },
         textsTitle: 'I tuoi testi',
         textsHelp: 'Lascia vuoto per usare quelli predefiniti. Puoi usare {nome} (il nome dell\'utente), {periodo} (le date) e {numero} (quanti titoli).',
         customSubject: 'Oggetto',
@@ -494,6 +508,8 @@ function loadStatus(view) {
     ApiClient.ajax({ type: 'GET', url: ApiClient.getUrl('WhatsNext/Status'), dataType: 'json' }).then(st => {
         const last = st.LastSentUtc || st.lastSentUtc;
         const overdue = st.Overdue ?? st.overdue;
+        const radar = view.querySelector('#wpRadarState');
+        if (radar) radar.textContent = (st.SeriesRadar ?? st.seriesRadar) ? S.radarOn : S.radarOff;
         let text;
         if (last) {
             const d = new Date(last);
@@ -585,6 +601,7 @@ function toggleBoxes(view) {
     view.querySelector('#wpOverviewBox').style.display = view.querySelector('#ShowOverview').checked ? '' : 'none';
     view.querySelector('#wpWatchedBox').style.display = view.querySelector('#ShowWatched').checked ? '' : 'none';
     view.querySelector('#wpContinueBox').style.display = view.querySelector('#ContinueWatching').checked ? '' : 'none';
+    view.querySelector('#wpRadarBox').style.display = view.querySelector('#RadarSection').checked ? '' : 'none';
     view.querySelector('#wpAnniversaryBox').style.display = view.querySelector('#Anniversaries').checked ? '' : 'none';
     view.querySelector('#wpOccasionsBox').style.display = view.querySelector('#SeasonalPicks').checked ? '' : 'none';
     view.querySelector('#wpPlaylistBox').style.display = view.querySelector('#UpdatePlaylist').checked ? '' : 'none';
@@ -836,7 +853,7 @@ export default function (view) {
 
     ['#Frequency', '#SendDay', '#SendHour'].forEach(id => view.querySelector(id).addEventListener('change', () => updateNextSend(view)));
     view.querySelector('#AutoHistory').addEventListener('change', () => updateHistoryBox(view));
-    ['#ShowKicker', '#HeaderBackground', '#HeaderText', '#ContinueWatching', '#Anniversaries', '#SeasonalPicks', '#UpdatePlaylist', '#TelegramEnabled', '#DiscordEnabled', '#NtfyEnabled', '#ShowOverview', '#ShowWatched']
+    ['#ShowKicker', '#HeaderBackground', '#HeaderText', '#ContinueWatching', '#RadarSection', '#Anniversaries', '#SeasonalPicks', '#UpdatePlaylist', '#TelegramEnabled', '#DiscordEnabled', '#NtfyEnabled', '#ShowOverview', '#ShowWatched']
         .forEach(id => view.querySelector(id).addEventListener('change', () => toggleBoxes(view)));
 
     // Order of the sections: move a row up or down

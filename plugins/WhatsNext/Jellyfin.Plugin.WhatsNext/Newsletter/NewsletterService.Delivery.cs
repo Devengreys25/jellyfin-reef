@@ -339,6 +339,9 @@ public partial class NewsletterService
                 case "continue" when c.Continue.Count > 0:
                     blocks.Add(new ChatBlock(section, t.ContinueTitle, c.Continue.Select(x => (x.Item, (string?)x.Detail)).ToList()));
                     break;
+                case "series" when c.Radar.Count > 0:
+                    blocks.Add(new ChatBlock(section, t.RadarTitle, c.Radar.Select(x => (x.Item, (string?)x.Detail)).ToList()));
+                    break;
                 case "picks" when c.Picks.Count > 0:
                     blocks.Add(new ChatBlock(section, t.PicksTitle, Picks(c.Picks)));
                     break;

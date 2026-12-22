@@ -54,6 +54,7 @@ public class WhatsNextController : ControllerBase
             LastSentUtc = st.LastSentUtc,
             Overdue = SendScheduler.IsDue(cfg, st, DateTime.UtcNow, now),
             NextUtc = Schedule.NextSend(now, cfg).ToUniversalTime(),
+            SeriesRadar = NewsletterService.RadarAvailable,
         });
     }
 

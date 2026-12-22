@@ -19,7 +19,7 @@ namespace Jellyfin.Plugin.WhatsNext.Newsletter;
 public static partial class EmailLayout
 {
     /// <summary>The sections, in the default order.</summary>
-    public static readonly string[] DefaultOrder = ["watched", "stats", "continue", "picks", "themed", "anniversaries"];
+    public static readonly string[] DefaultOrder = ["watched", "stats", "continue", "series", "picks", "themed", "anniversaries"];
 
     /// <summary>The order chosen in the settings; sections it leaves out follow in the default order.</summary>
     public static IReadOnlyList<string> Order(PluginConfiguration cfg)
@@ -460,6 +460,17 @@ public static class HtmlRenderer
                     sb.Append("</table>");
                     break;
 
+                case "series" when c.Radar.Count > 0:
+                    sb.Append(H2(t.RadarTitle, t.RadarIntro, Top()));
+                    sb.Append("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\">");
+                    foreach (var item in c.Radar)
+                    {
+                        await SmallRowAsync(item.Item, item.Detail, null, cfg.ShowButton ? JellyfinLink(cfg, item.Item) : null).ConfigureAwait(false);
+                    }
+
+                    sb.Append("</table>");
+                    break;
+
                 case "picks":
                     sb.Append(H2(t.PicksTitle, t.PicksIntro, Top()));
                     if (c.Picks.Count == 0)
@@ -566,6 +577,15 @@ public static class HtmlRenderer
                 case "continue" when c.Continue.Count > 0:
                     sb.AppendLine(t.ContinueTitle.ToUpperInvariant());
                     foreach (var item in c.Continue)
+                    {
+                        sb.AppendLine($"- {item.Item.Name}: {item.Detail}");
+                    }
+
+                    sb.AppendLine();
+                    break;
+                case "series" when c.Radar.Count > 0:
+                    sb.AppendLine(t.RadarTitle.ToUpperInvariant());
+                    foreach (var item in c.Radar)
                     {
                         sb.AppendLine($"- {item.Item.Name}: {item.Detail}");
                     }

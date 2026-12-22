@@ -107,6 +107,11 @@ NewsletterContent Sample(Texts t)
         new ContinueTitle { Item = Show("Breaking Bad", 2008, G("Drama|Dramma", "Crime|Crime"), 9.5f, string.Empty), Detail = string.Format(t.NextEpisode, "S3·E7 – " + L("One Minute", "Un minuto")), LastPlayed = DateTime.UtcNow },
         new ContinueTitle { Item = Film(L("Gladiator", "Il gladiatore"), 2000, G("Action|Azione", "Drama|Dramma"), 155, 8.5f, string.Empty), Detail = string.Format(t.StoppedAtOf, "1h 05m", "2h 35m"), LastPlayed = DateTime.UtcNow },
     ];
+    c.Radar =
+    [
+        new ContinueTitle { Item = Show("Stranger Things", 2016, G("Science fiction|Fantascienza", "Horror|Horror"), 8.7f, string.Empty), Detail = string.Format(t.RadarNewMany, "S05E05–E07", t.RadarReadyMany) + " · Netflix", LastPlayed = DateTime.UtcNow },
+        new ContinueTitle { Item = Show("Breaking Bad", 2008, G("Drama|Dramma", "Crime|Crime"), 9.5f, string.Empty), Detail = string.Format(t.RadarSeason, 6, "14 " + t.Months[0]) + " · AMC", LastPlayed = DateTime.UtcNow },
+    ];
     c.Picks =
     [
         P(prestige, string.Format(t.ReasonDirector, interstellar, "Christopher Nolan")),
