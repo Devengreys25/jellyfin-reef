@@ -103,6 +103,14 @@
     "guid": "5f4a5630-6733-4461-b0be-19a821c2a6f8",
     "versions": [
       {
+        "version": "1.0.11.0",
+        "changelog": "- Una X per togliere il messaggio dell'ultimo lavoro dalla finestra del film (resta nella cronologia), una X su ogni riga della cronologia nella scheda Stato e un pulsante «Svuota la cronologia». I sottotitoli creati non vengono toccati.\nAn X to close the last job's message on the title's page, an X on each history row and an \"Empty the history\" button. Subtitles made are not touched.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-reef/releases/download/scribe-v1.0.11/scribe_1.0.11.0.zip",
+        "checksum": "fad9c8b5a245fbb7d6f26898701112df",
+        "timestamp": "2026-12-23T09:24:24Z"
+      },
+      {
         "version": "1.0.10.0",
         "changelog": "- Corretto «ffmpeg could not read the audio: Stream map '' matches no streams»: la traccia audio ora si sceglie per posizione tra le tracce audio, non con il numero di Jellyfin, che su alcuni file non coincide con quello di ffmpeg. Se la traccia non si trova, Scribe usa la prima invece di fermarsi.\nFixed \"Stream map '' matches no streams\": the audio track is now picked by its place among the audio tracks, not by Jellyfin's stream number; if it can't be found, the first one is used.",
         "targetAbi": "12.0.0.0",
