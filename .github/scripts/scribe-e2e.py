@@ -62,7 +62,18 @@ plugins = call("GET", "/Plugins")
 expect("Scribe is loaded", any(p["Name"] == "Scribe" and p.get("Status") == "Active" for p in plugins), ", ".join(f'{p["Name"]}:{p.get("Status")}' for p in plugins))
 
 call("POST", "/Library/VirtualFolders?name=Films&collectionType=movies&refreshLibrary=true", {"LibraryOptions": {"PathInfos": [{"Path": "/media"}]}})
-item = wait("the film in the library", lambda: (call("GET", "/Items?Recursive=true&IncludeItemTypes=Movie&Fields=MediaStreams,Path").get("Items") or [None])[0], 240)
+# A first scan sometimes doesn't start or misses the file: ask for one again every 45 s while waiting.
+last_refresh = [time.time()]
+
+
+def film():
+    if time.time() - last_refresh[0] > 45:
+        call("POST", "/Library/Refresh")
+        last_refresh[0] = time.time()
+    return (call("GET", "/Items?Recursive=true&IncludeItemTypes=Movie&Fields=MediaStreams,Path").get("Items") or [None])[0]
+
+
+item = wait("the film in the library", film, 480)
 iid = item["Id"]
 print("film:", item.get("Name"), item.get("Path"))
 
