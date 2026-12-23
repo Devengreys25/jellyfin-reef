@@ -43,4 +43,9 @@
     <EmbeddedResource Include="Web\guest.html" />
   </ItemGroup>
 
+  <!-- What the Reef plugins have in common, compiled into each one. -->
+  <ItemGroup>
+    <Compile Include="..\..\Shared\*.cs" LinkBase="Shared" />
+  </ItemGroup>
+
 </Project>

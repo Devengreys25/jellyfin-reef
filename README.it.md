@@ -49,6 +49,7 @@ Reef è un progetto personale: di solito le risposte arrivano entro una settiman
 ## Per sviluppatori
 
 - `plugins/<Nome>/`: ogni plugin, con il suo README, CHANGELOG e progetto.
+- `plugins/Shared/`: il codice che i plugin hanno in comune, compilato dentro ognuno.
 - `plugins.json`: l'elenco dei plugin (id, progetto, immagine, testi del catalogo).
 - `manifest.json`: il catalogo che Jellyfin legge. GitHub lo aggiorna a ogni release.
 - `scripts/release.py` e `scripts/check_page.py`: pacchetti, catalogo e controllo delle pagine delle impostazioni.

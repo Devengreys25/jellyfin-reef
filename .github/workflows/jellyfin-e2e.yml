@@ -8,8 +8,10 @@ on:
     branches: [ main ]
     paths:
       - 'plugins/Scribe/Jellyfin.Plugin.Scribe/**'
+      - 'plugins/Shared/**'
       - '.github/workflows/jellyfin-e2e.yml'
       - '.github/scripts/scribe-e2e*.py'
+      - '.github/scripts/reef_test.py'
   workflow_dispatch:
 
 permissions:

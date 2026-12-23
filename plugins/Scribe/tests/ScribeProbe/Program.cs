@@ -234,6 +234,26 @@ var languageOk = labelled.Language("it") == "en" && new FilmVoices([], [new("en"
 var windowsOk = whole && backOk && echoOk && languageOk;
 Console.WriteLine($"windows: whole stretches {whole} ({stretches.Count} in {packed.Count} windows), words in their place {backOk}, echoes out {echoOk}, language {languageOk} -> {windowsOk}");
 
-ok = ok && windowsOk && gapOk && fillOk && wordsOk && syncOk && loopOk && nonsenseOk && fireOk && namesOk && focusOk && spellOk;
+// Downloads: the expected file is kept, a changed one is refused and leaves nothing behind.
+var download = Path.Combine(work, "download.bin");
+var bytes = System.Text.Encoding.UTF8.GetBytes("the engine");
+var sha = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes));
+await EngineFiles.SaveAsync(new MemoryStream(bytes), download, sha, null, CancellationToken.None);
+var kept = File.Exists(download);
+File.Delete(download);
+var refused = false;
+try
+{
+    await EngineFiles.SaveAsync(new MemoryStream(System.Text.Encoding.UTF8.GetBytes("another engine")), download, sha, null, CancellationToken.None);
+}
+catch (InvalidDataException)
+{
+    refused = !File.Exists(download) && !File.Exists(download + ".part");
+}
+
+var downloadsOk = kept && refused;
+Console.WriteLine($"downloads: the right file kept {kept}, a changed one refused {refused} -> {downloadsOk}");
+
+ok = ok && downloadsOk && windowsOk && gapOk && fillOk && wordsOk && syncOk && loopOk && nonsenseOk && fireOk && namesOk && focusOk && spellOk;
 Console.WriteLine(ok ? "PROBE OK" : "PROBE FAILED");
 return ok ? 0 : 1;

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.20
+
+- Il motore di ascolto e i modelli scaricati vengono controllati prima di usarli: se un file non è quello previsto (arrivato rovinato o cambiato sulla sua pagina), Scribe lo scarta e lo dice, senza avviarlo.
+  The listening engine and the models are checked after the download and before use: a file that isn't the expected one (damaged on the way, or changed on its page) is discarded, never run, and Scribe says so.
+
 ## 1.0.19
 
 - Ascolto rifatto. Il filtro della voce dentro Whisper tagliava le frasi troppo strette e incollava scene lontane tra loro: prime lettere perse, parole finite nella scena sbagliata, battute saltate sotto la musica. Ora Scribe trova le voci da solo, anche quelle deboli, e dà a Whisper tratti interi del film, tagliati nelle pause, con i nomi della trama in ogni mezzo minuto. Ogni parola torna nel tratto in cui è stata detta.

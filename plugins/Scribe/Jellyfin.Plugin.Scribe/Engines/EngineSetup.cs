@@ -27,11 +27,9 @@ public sealed class EngineSetup
     public const string AccurateModel = "large-v3-q5_0";
 
     /// <summary>The whisper.cpp version Scribe downloads.</summary>
-    public const string WhisperVersion = "1.9.5";
+    public const string WhisperVersion = EngineFiles.WhisperVersion;
 
-    private const string ReefReleases = "https://github.com/Devengreys25/jellyfin-reef/releases/download/engine-whispercpp-" + WhisperVersion + "/";
-    private const string Models = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/";
-    private const string VadUrl = "https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin";
+    private const string VoiceFile = "ggml-silero-v5.1.2.bin";
 
     private readonly IHttpClientFactory _http;
     private readonly ILogger<EngineSetup> _logger;
@@ -105,7 +103,7 @@ public sealed class EngineSetup
     public static string? VulkanPlatform => Platform is "linux-x64" or "windows-x64" ? Platform + "-vulkan" : null;
 
     /// <summary>Gets the path of the voice detection model.</summary>
-    public string VadModel => Path.Combine(Root, "models", "ggml-silero-v5.1.2.bin");
+    public string VadModel => Path.Combine(Root, "models", VoiceFile);
 
     /// <summary>The path of a downloaded model.</summary>
     /// <param name="model">Model name, e.g. large-v3-turbo-q5_0.</param>
@@ -173,7 +171,7 @@ public sealed class EngineSetup
 
             if (c.Engine is "bundled" or "local" && !(c.Engine == "local" && !string.IsNullOrWhiteSpace(c.ModelPath)) && !File.Exists(ModelFile(c.Model)))
             {
-                await FetchAsync(Models + "ggml-" + Clean(c.Model) + ".bin", ModelFile(c.Model), "model " + c.Model, ct).ConfigureAwait(false);
+                await FetchAsync(EngineFiles.Models, "ggml-" + Clean(c.Model) + ".bin", ModelFile(c.Model), "model " + c.Model, ct).ConfigureAwait(false);
             }
 
             // English straight from Whisper with no translator: the turbo model can't translate, so fetch one that can.
@@ -181,9 +179,9 @@ public sealed class EngineSetup
             {
                 try
                 {
-                    await FetchAsync(Models + "ggml-" + TranslateModel + ".bin", ModelFile(TranslateModel), "model " + TranslateModel + " (English)", ct).ConfigureAwait(false);
+                    await FetchAsync(EngineFiles.Models, "ggml-" + TranslateModel + ".bin", ModelFile(TranslateModel), "model " + TranslateModel + " (English)", ct).ConfigureAwait(false);
                 }
-                catch (Exception e) when (e is HttpRequestException or IOException)
+                catch (Exception e) when (e is HttpRequestException or IOException or InvalidDataException)
                 {
                     _logger.LogWarning("Scribe: model for English not downloaded ({Message})", e.Message);
                 }
@@ -194,9 +192,9 @@ public sealed class EngineSetup
             {
                 try
                 {
-                    await FetchAsync(Models + "ggml-" + AccurateModel + ".bin", ModelFile(AccurateModel), "model " + AccurateModel + " (accurate)", ct).ConfigureAwait(false);
+                    await FetchAsync(EngineFiles.Models, "ggml-" + AccurateModel + ".bin", ModelFile(AccurateModel), "model " + AccurateModel + " (accurate)", ct).ConfigureAwait(false);
                 }
-                catch (Exception e) when (e is HttpRequestException or IOException)
+                catch (Exception e) when (e is HttpRequestException or IOException or InvalidDataException)
                 {
                     _logger.LogWarning("Scribe: accurate model not downloaded ({Message}); using {Model}", e.Message, c.Model);
                 }
@@ -206,9 +204,9 @@ public sealed class EngineSetup
             {
                 try
                 {
-                    await FetchAsync(VadUrl, VadModel, "voice detection", ct).ConfigureAwait(false);
+                    await FetchAsync(EngineFiles.Voice, VoiceFile, VadModel, "voice detection", ct).ConfigureAwait(false);
                 }
-                catch (Exception e) when (e is HttpRequestException or IOException)
+                catch (Exception e) when (e is HttpRequestException or IOException or InvalidDataException)
                 {
                     _logger.LogWarning("Scribe: voice detection model not downloaded ({Message}); working without it", e.Message);
                 }
@@ -404,7 +402,7 @@ public sealed class EngineSetup
         Directory.CreateDirectory(folder);
         var ext = platform.StartsWith("windows", StringComparison.Ordinal) ? ".zip" : ".tar.gz";
         var archive = Path.Combine(Temp, "engine-" + platform + ext);
-        await FetchAsync(ReefReleases + "whisper-cli-" + platform + ext, archive, what, ct).ConfigureAwait(false);
+        await FetchAsync(EngineFiles.Engine, "whisper-cli-" + platform + ext, archive, what, ct).ConfigureAwait(false);
         Unpack(archive, folder);
         File.Delete(archive);
         if (!File.Exists(binary))
@@ -453,7 +451,7 @@ public sealed class EngineSetup
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
                 using var client = _http.CreateClient("Scribe");
                 client.Timeout = TimeSpan.FromMinutes(5);
-                var url = "https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/" + lang + "/" + lang + "_full.txt";
+                var url = EngineFiles.Words + lang + "/" + lang + "_full.txt";
                 using var res = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
                 if (!res.IsSuccessStatusCode)
                 {
@@ -490,32 +488,21 @@ public sealed class EngineSetup
         }
     }
 
-    private async Task FetchAsync(string url, string target, string what, CancellationToken ct)
+    // Downloads a file Scribe knows and keeps it only if its fingerprint is the expected one.
+    private async Task FetchAsync(string folder, string name, string target, string what, CancellationToken ct)
     {
+        var sha256 = EngineFiles.Fingerprint(name);
         Downloading = what;
         Progress = 0;
-        _logger.LogInformation("Scribe: downloading {What} from {Url}", what, url);
+        _logger.LogInformation("Scribe: downloading {What} from {Url}", what, folder + name);
         using var client = _http.CreateClient("Scribe");
         client.Timeout = TimeSpan.FromHours(2);
-        using var res = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+        using var res = await client.GetAsync(folder + name, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
         res.EnsureSuccessStatusCode();
         var total = res.Content.Headers.ContentLength ?? 0;
-        var part = target + ".part";
-        await using (var src = await res.Content.ReadAsStreamAsync(ct).ConfigureAwait(false))
-        await using (var dst = File.Create(part))
-        {
-            var buffer = new byte[1 << 16];
-            long done = 0;
-            int n;
-            while ((n = await src.ReadAsync(buffer, ct).ConfigureAwait(false)) > 0)
-            {
-                await dst.WriteAsync(buffer.AsMemory(0, n), ct).ConfigureAwait(false);
-                done += n;
-                Progress = total > 0 ? (double)done / total : 0;
-            }
-        }
-
-        File.Move(part, target, true);
+        await using var src = await res.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
+        await EngineFiles.SaveAsync(src, target, sha256, done => Progress = total > 0 ? (double)done / total : 0, ct).ConfigureAwait(false);
+        _logger.LogInformation("Scribe: {What} downloaded, fingerprint checked", what);
     }
 
     private static void Unpack(string archive, string folder)

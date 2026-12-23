@@ -3,60 +3,13 @@
 copy" (2.5 s early), asks Scribe for Italian with "Make with Scribe", and checks what happened on disk and through the
 API: the copy in the look is written and put back in time, the original is untouched, the dialog lists the files, and
 the bin deletes the copy. Usage: scribe-e2e.py <base url> <media folder>"""
-import json, os, re, sys, time, urllib.request, urllib.error
+import json, os, re, sys, time, urllib.request
+
+from reef_test import Server
 
 BASE, MEDIA = sys.argv[1].rstrip("/"), sys.argv[2]
-AUTH = 'MediaBrowser Client="Reef e2e", Device="ci", DeviceId="reef-e2e", Version="1.0"'
-token = None
-
-
-def call(method, path, body=None, ok=(200, 204)):
-    data = None if body is None else json.dumps(body).encode()
-    req = urllib.request.Request(BASE + path, data=data, method=method)
-    req.add_header("Content-Type", "application/json")
-    req.add_header("Authorization", AUTH + (f', Token="{token}"' if token else ""))
-    try:
-        with urllib.request.urlopen(req, timeout=60) as r:
-            raw = r.read()
-            if r.status not in ok:
-                raise SystemExit(f"{method} {path}: {r.status}")
-            return json.loads(raw) if raw else None
-    except urllib.error.HTTPError as e:
-        raise SystemExit(f"{method} {path}: {e.code} {e.read()[:500]!r}")
-
-
-def wait(what, check, seconds=180):
-    end = time.time() + seconds
-    while time.time() < end:
-        try:
-            got = check()
-            if got:
-                return got
-        except SystemExit:
-            pass
-        except (urllib.error.URLError, ConnectionError, OSError):
-            pass
-        time.sleep(3)
-    raise SystemExit("timed out waiting for " + what)
-
-
-failures = []
-
-
-def expect(name, cond, detail=""):
-    print(("PASS " if cond else "FAIL ") + name + (f"  ({detail})" if detail else ""))
-    if not cond:
-        failures.append(name)
-
-
-wait("Jellyfin", lambda: call("GET", "/System/Info/Public"))
-# The server answers "starting" (503) for a while after its first page is up: wait for the setup wizard itself.
-wait("the setup wizard", lambda: call("POST", "/Startup/Configuration", {"UICulture": "en-US", "MetadataCountryCode": "US", "PreferredMetadataLanguage": "en"}) or True, 240)
-call("GET", "/Startup/User")
-call("POST", "/Startup/User", {"Name": "reef", "Password": "reef-e2e"})
-call("POST", "/Startup/Complete")
-auth = call("POST", "/Users/AuthenticateByName", {"Username": "reef", "Pw": "reef-e2e"})
-token = auth["AccessToken"]
+server = Server(BASE).first_run()
+call, wait, expect = server.call, server.wait, server.expect
 
 plugins = call("GET", "/Plugins")
 expect("Scribe is loaded", any(p["Name"] == "Scribe" and p.get("Status") == "Active" for p in plugins), ", ".join(f'{p["Name"]}:{p.get("Status")}' for p in plugins))
@@ -136,7 +89,7 @@ expect("message closed", call("GET", f"/Scribe/Item/{iid}").get("Last") is None)
 voices = os.path.join(MEDIA, "voices", "voices.mkv")
 if os.path.exists(voices):
     said = json.load(open(os.path.join(MEDIA, "..", "voices.json"), encoding="utf-8"))
-    call("POST", "/Scribe/Engine/Install", ok=(200, 202, 204))
+    call("POST", "/Scribe/Engine/Install")
     engine = wait("the engine and the model", lambda: (lambda e: e if e.get("Ready") and not e.get("Downloading") else None)(call("GET", "/Scribe/Status")["Engine"]), 900)
     expect("engine and voice detection installed", bool(engine.get("Binary") and engine.get("Model") and engine.get("Vad")), str(engine.get("ModelPath")))
     vid = wait("the film with voices", lambda: next((i for i in call("GET", "/Items?Recursive=true&IncludeItemTypes=Movie&Fields=MediaStreams,Path")["Items"] if i.get("Path", "").endswith("voices.mkv") and len([s for s in i.get("MediaStreams") or [] if s["Type"] == "Audio"]) == 2), None), 300)["Id"]
@@ -161,8 +114,4 @@ if os.path.exists(voices):
     off = [min((abs(x - s["start"]) for x in starts), default=99) for s in said]
     expect("lines start where they are said", max(off) < 1.5, ", ".join(f"{o:.2f}" for o in off))
 
-print()
-if failures:
-    print("E2E FAILED:", ", ".join(failures))
-    sys.exit(1)
-print("E2E OK")
+Server.finish()

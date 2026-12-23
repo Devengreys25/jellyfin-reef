@@ -16,6 +16,7 @@ on:
       - 'plugins/Scribe/Jellyfin.Plugin.Scribe/Engines/LanguageCheck.cs'
       - 'plugins/Scribe/Jellyfin.Plugin.Scribe/Engines/GapFill.cs'
       - 'plugins/Scribe/Jellyfin.Plugin.Scribe/Engines/FilmVoices.cs'
+      - 'plugins/Scribe/Jellyfin.Plugin.Scribe/Engines/EngineFiles.cs'
       - 'plugins/Scribe/Jellyfin.Plugin.Scribe/Text/**'
       - 'plugins/Scribe/tests/**'
   workflow_dispatch:

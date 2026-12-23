@@ -17,10 +17,10 @@ jobs:
       - uses: actions/checkout@v7
       - name: Catalog (manifest.json and plugins.json)
         run: python3 scripts/release.py check
-      - name: Scribe downloads the whisper.cpp version that is built
-        run: |
-          V=$(tr -d '[:space:]' < engine/whispercpp.version)
-          grep -q "WhisperVersion = \"$V\"" plugins/Scribe/Jellyfin.Plugin.Scribe/Engines/EngineSetup.cs || { echo "EngineSetup.WhisperVersion is not $V"; exit 1; }
+      - name: Scribe's downloads match the published files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/check_engine.py
       - name: Settings pages (the script must sit inside the page block)
         run: |
           python3 scripts/check_page.py $(python3 -c "import json; print(' '.join(p['dir'] + '/' + x for p in json.load(open('plugins.json')) for x in p['pages']))")

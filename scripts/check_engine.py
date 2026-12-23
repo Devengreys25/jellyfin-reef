@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+"""Compares the fingerprints Scribe checks its downloads against (EngineFiles.cs) with those of the published files:
+the engine on this repository's releases and the models on Hugging Face. A difference would stop every new install.
+Usage: check_engine.py  (GH_TOKEN optional, for GitHub's limits)"""
+import json, os, re, sys, urllib.error, urllib.request
+
+SOURCE = "plugins/Scribe/Jellyfin.Plugin.Scribe/Engines/EngineFiles.cs"
+text = open(SOURCE, encoding="utf-8").read()
+known = dict(re.findall(r'\["([^"]+)"\] = "([0-9a-f]{64})"', text))
+version = re.search(r'WhisperVersion = "([^"]+)"', text).group(1)
+built = open("engine/whispercpp.version", encoding="utf-8").read().strip()
+errors = []
+if version != built:
+    errors.append(f"EngineFiles.WhisperVersion is {version}, engine/whispercpp.version is {built}")
+
+
+def get(url, headers=None):
+    return json.load(urllib.request.urlopen(urllib.request.Request(url, headers=headers or {}), timeout=60))
+
+
+def compare(where, published, wanted):
+    for name in wanted:
+        if name not in published:
+            errors.append(f"{where}: {name} is not there")
+        elif published[name] != known[name]:
+            errors.append(f"{where}: {name} is {published[name]}, Scribe expects {known[name]}")
+        else:
+            print(f"ok  {name}")
+
+
+token = os.environ.get("GH_TOKEN")
+repo = re.search(r"github\.com/([^/]+/[^/]+)/releases", text).group(1)
+release = get(f"https://api.github.com/repos/{repo}/releases/tags/engine-whispercpp-{version}", {"Authorization": f"Bearer {token}"} if token else None)
+compare("engine release", {a["name"]: (a.get("digest") or "").removeprefix("sha256:") for a in release["assets"]}, [n for n in known if n.startswith("whisper-cli-")])
+
+for model_repo, revision in re.findall(r"huggingface\.co/([^/]+/[^/]+)/resolve/([0-9a-f]{40})/", text):
+    try:
+        files = {f["path"]: (f.get("lfs") or {}).get("oid") for f in get(f"https://huggingface.co/api/models/{model_repo}/tree/{revision}")}
+    except (urllib.error.URLError, TimeoutError) as e:
+        # Hugging Face not answering is no fault of a push here.
+        print(f"skipped  {model_repo}: {e}")
+        continue
+    compare(model_repo, files, [n for n in known if n.startswith("ggml-") and ("silero" in n) == ("vad" in model_repo)])
+
+if errors:
+    print("\n".join("ERROR  " + e for e in errors))
+    sys.exit(1)
+print("Scribe's downloads match the published files.")

@@ -1,0 +1,60 @@
+name: Plugins test
+
+# Every plugin on a real Jellyfin 12 in Docker, installed together: Health Check, Series Radar, What's Next and
+# Popcorn Match each do the thing they are for, on a small library made for it (see .github/scripts/plugins-e2e.py).
+# Scribe has a longer test of its own (jellyfin-e2e.yml).
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'plugins/**'
+      - '!plugins/**/*.md'
+      - 'plugins.json'
+      - 'scripts/release.py'
+      - '.github/workflows/plugins-e2e.yml'
+      - '.github/scripts/plugins-e2e*.py'
+      - '.github/scripts/reef_test.py'
+  pull_request:
+    paths: [ 'plugins/**', '!plugins/**/*.md' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plugins-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plugins:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build every plugin and put it in a fresh Jellyfin config
+        run: |
+          VERSION=1.0.99.0
+          mkdir -p e2e/config/plugins e2e/media e2e/cache
+          python3 -c "import json; [print(p['slug'], p['dir'] + '/' + p['project']) for p in json.load(open('plugins.json'))]" | while read -r SLUG PROJECT; do
+            dotnet publish "$PROJECT" -c Release -o "out/$SLUG" -v quiet -p:Version=$VERSION -p:AssemblyVersion=$VERSION -p:FileVersion=$VERSION < /dev/null
+            python3 scripts/release.py package "$SLUG" $VERSION "out/$SLUG" "$SLUG.zip"
+            unzip -q "$SLUG.zip" -d "e2e/config/plugins/${SLUG}_$VERSION"
+          done
+          ls e2e/config/plugins
+      - name: Make the library
+        run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg > /dev/null
+          python3 .github/scripts/plugins-e2e-media.py e2e/media
+          chmod -R a+rwX e2e
+      - name: Start Jellyfin 12
+        run: |
+          docker run -d --name jellyfin -p 8096:8096 --user "$(id -u):$(id -g)" --add-host host.docker.internal:host-gateway \
+            -v "$PWD/e2e/config:/config" -v "$PWD/e2e/cache:/cache" -v "$PWD/e2e/media:/media" jellyfin/jellyfin:12
+      - name: Every plugin end to end
+        run: python3 -u .github/scripts/plugins-e2e.py http://localhost:8096 e2e/media jellyfin
+      - name: Jellyfin log
+        if: always()
+        run: docker logs jellyfin 2>&1 | grep -iE "reef|health check|series radar|what's next|popcorn|scribe|transformation|\[ERR\]|exception" | tail -n 120 || true

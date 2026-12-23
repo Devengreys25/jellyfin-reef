@@ -15,5 +15,6 @@
     <Compile Include="../../Jellyfin.Plugin.Scribe/Engines/LanguageCheck.cs" />
     <Compile Include="../../Jellyfin.Plugin.Scribe/Engines/GapFill.cs" />
     <Compile Include="../../Jellyfin.Plugin.Scribe/Engines/FilmVoices.cs" />
+    <Compile Include="../../Jellyfin.Plugin.Scribe/Engines/EngineFiles.cs" />
   </ItemGroup>
 </Project>
