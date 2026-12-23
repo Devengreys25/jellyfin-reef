@@ -73,6 +73,9 @@ public sealed class HistoryEntry
     /// <summary>Gets the languages looked for online and not found (only when downloading alone was asked).</summary>
     public List<string> NotFound { get; init; } = new();
 
+    /// <summary>Gets the copies put back in time with the film ("it: +2.5 s").</summary>
+    public List<string> Synced { get; init; } = new();
+
     /// <summary>Gets the languages given a copy in the chosen look.</summary>
     public List<string> Styled { get; init; } = new();
 

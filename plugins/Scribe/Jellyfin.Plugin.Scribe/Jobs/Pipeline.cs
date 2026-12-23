@@ -191,8 +191,7 @@ public sealed class Pipeline
             var cues = await ExistingAsync(item, lang, styleWork, ct, original: true).ConfigureAwait(false);
             if (cues is { Count: > 0 })
             {
-                WriteStyledCopy(item, OutputFolder(item, entry), lang, cues, c);
-                entry.Styled.Add(lang);
+                await StyledCopyAsync(item, entry, lang, cues, c, styleWork, progress, ct).ConfigureAwait(false);
             }
         }
 
@@ -222,8 +221,7 @@ public sealed class Pipeline
                         var cues = await ReadAnyAsync(file.Data, file.Format, styleWork, ct).ConfigureAwait(false);
                         if (cues.Count > 0)
                         {
-                            WriteStyledCopy(item, OutputFolder(item, entry), lang, cues, c);
-                            entry.Styled.Add(lang);
+                            await StyledCopyAsync(item, entry, lang, cues, c, styleWork, progress, ct).ConfigureAwait(false);
                         }
                     }
 
@@ -634,21 +632,14 @@ public sealed class Pipeline
     /// <param name="Engine">The engine that finished the work (the processor if the graphics card failed).</param>
     private sealed record Heard(string Lang, List<Word> Words, double Seconds, double Resumed, double Skipped, ISpeechEngine Engine, string AudioPath);
 
-    private async Task<Heard> ListenAsync(BaseItem item, MediaStream? audio, PluginConfiguration c, ISpeechEngine engine, string? lang, string prompt, bool toEnglish, string work, double from, double span, IProgress<JobProgress> progress, CancellationToken ct)
+    /// <summary>
+    /// The audio of the whole film (16 kHz mono: about 115 MB an hour), read once and kept while the job lasts, so
+    /// going on later doesn't read a big video file again. With "dialogue only", the centre speaker of a 5.1 mix (or
+    /// the voices pulled out of a stereo one): far less music and noise under the words. If ffmpeg can't do that for
+    /// this track, the whole mix.
+    /// </summary>
+    private async Task<string> AudioFileAsync(BaseItem item, MediaStream? audio, PluginConfiguration c, string work, IProgress<JobProgress> progress, double from, CancellationToken ct)
     {
-        var gpu = engine.Device.StartsWith("gpu", StringComparison.Ordinal);
-        var pieceSeconds = gpu ? PieceSecondsGpu : PieceSecondsCpu;
-
-        // Everything heard is kept in a folder named after what was asked: other audio, engine, model or piece length starts afresh.
-        var info = new FileInfo(item.Path!);
-        var what = string.Join('|', info.Length, info.LastWriteTimeUtc.Ticks, audio?.Index ?? -1, c.Engine, c.Model, c.EngineUrl, c.EngineModel, toEnglish, pieceSeconds, c.SkipIntros, c.DialogueFocus, c.Speed);
-        var dir = Path.Combine(work, (toEnglish ? "en-" : "src-") + Hash(what));
-        Directory.CreateDirectory(dir);
-
-        // 1. The audio of the whole film, once (16 kHz mono: about 115 MB an hour). Kept if the job stops,
-        //    so going on later doesn't read a big video file again.
-        //    With "dialogue only", the centre speaker of a 5.1 mix (or the voices pulled out of a stereo one): far less
-        //    music and noise under the words. If ffmpeg can't do that for this track, the whole mix as before.
         var focus = c.DialogueFocus ? AudioFocus.Filter(audio?.Channels) : null;
         var full = Path.Combine(work, "audio-" + Hash((audio?.Index ?? -1) + "|" + focus) + ".wav");
         if (!File.Exists(full))
@@ -692,6 +683,23 @@ public sealed class Pipeline
 
             File.Move(full + ".part", full, true);
         }
+
+        return full;
+    }
+
+    private async Task<Heard> ListenAsync(BaseItem item, MediaStream? audio, PluginConfiguration c, ISpeechEngine engine, string? lang, string prompt, bool toEnglish, string work, double from, double span, IProgress<JobProgress> progress, CancellationToken ct)
+    {
+        var gpu = engine.Device.StartsWith("gpu", StringComparison.Ordinal);
+        var pieceSeconds = gpu ? PieceSecondsGpu : PieceSecondsCpu;
+
+        // Everything heard is kept in a folder named after what was asked: other audio, engine, model or piece length starts afresh.
+        var info = new FileInfo(item.Path!);
+        var what = string.Join('|', info.Length, info.LastWriteTimeUtc.Ticks, audio?.Index ?? -1, c.Engine, c.Model, c.EngineUrl, c.EngineModel, toEnglish, pieceSeconds, c.SkipIntros, c.DialogueFocus, c.Speed);
+        var dir = Path.Combine(work, (toEnglish ? "en-" : "src-") + Hash(what));
+        Directory.CreateDirectory(dir);
+
+        // 1. The audio of the whole film, once.
+        var full = await AudioFileAsync(item, audio, c, work, progress, from, ct).ConfigureAwait(false);
 
         var wav = WavAudio.Read(full);
         if (wav.Seconds < 1)
@@ -877,6 +885,20 @@ public sealed class Pipeline
             }
         }
 
+        // Words Whisper placed seconds after they were said, where there is no voice: put back after the word before.
+        try
+        {
+            words = WordPlacement.Fix(words, WavAudio.Energy(full, WavAudio.Read(full)), out var moved);
+            if (moved > 0)
+            {
+                _logger.LogInformation("Scribe: {Moved} words put back where they were said", moved);
+            }
+        }
+        catch (Exception e) when (e is IOException or InvalidOperationException)
+        {
+            _logger.LogDebug("Scribe: word places not checked: {Message}", e.Message);
+        }
+
         progress.Report(new JobProgress("checking_languages", written, 0.76));
         try
         {
@@ -1051,6 +1073,34 @@ public sealed class Pipeline
     /// Writes a copy of others' subtitles in the chosen look (.styled.ass), for the apps that don't take the web
     /// player's look (TVs). The text and times are those of the original, untouched.
     /// </summary>
+    /// <summary>The copy with the look, its times first put in step with this copy of the film when they clearly
+    /// aren't (see <see cref="SyncFix"/>).</summary>
+    private async Task StyledCopyAsync(BaseItem item, HistoryEntry entry, string lang, List<Cue> cues, PluginConfiguration c, string work, IProgress<JobProgress> progress, CancellationToken ct)
+    {
+        if (c.SyncCopies)
+        {
+            try
+            {
+                progress.Report(new JobProgress("syncing", lang, 0.02));
+                var audioFile = await AudioFileAsync(item, PickAudio(item, c, null), c, work, progress, 0.02, ct).ConfigureAwait(false);
+                var r = SyncFix.Find(cues, WavAudio.Energy(audioFile, WavAudio.Read(audioFile)));
+                if (r.Sure)
+                {
+                    cues = SyncFix.Apply(cues, r);
+                    entry.Synced.Add(lang + ": " + r.Shift.ToString("+0.0;-0.0", CultureInfo.InvariantCulture) + " s" + (r.Drift != 0 ? " (fps)" : string.Empty));
+                    _logger.LogInformation("Scribe: {Lang} subtitles of {Name} moved by {Shift:0.0} s (speed {Drift:0.0000})", lang, item.Name, r.Shift, r.Drift);
+                }
+            }
+            catch (Exception e) when (e is IOException or InvalidOperationException)
+            {
+                _logger.LogWarning("Scribe: could not check the timing of the {Lang} subtitles: {Message}", lang, e.Message);
+            }
+        }
+
+        WriteStyledCopy(item, OutputFolder(item, entry), lang, cues, c);
+        entry.Styled.Add(lang);
+    }
+
     private void WriteStyledCopy(BaseItem item, string dir, string lang, List<Cue> cues, PluginConfiguration c)
     {
         var name = Path.GetFileNameWithoutExtension(item.Path!);

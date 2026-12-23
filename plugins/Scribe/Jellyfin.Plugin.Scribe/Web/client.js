@@ -31,18 +31,18 @@
   var it = /^it/i.test(document.documentElement.lang || navigator.language || '');
   var T = it ? {
     button: 'Sottotitoli', title: 'Sottotitoli con Scribe', has: 'Ci sono gi\u00e0: {l}', hasNone: 'Non ci sono ancora sottotitoli.', episodes: '{n} episodi: Scribe li fa uno dopo l\u2019altro.',
-    pick: 'Lingue da creare', more: 'Aggiungi una lingua\u2026', web: 'Cerca su internet', go: 'Crea con Scribe', redo: 'Rifai anche quelle presenti', notFound: 'Non trovati su internet: {l}. Puoi crearli con \u00abCrea con Scribe\u00bb.', lastSame: 'Queste lingue c\u2019erano gi\u00e0: niente di nuovo. Per crearle di nuovo premi \u00abRifai anche quelle presenti\u00bb.', close: 'Chiudi', dismiss: 'Togli il messaggio', files: 'File di Scribe:', fromNet: '(scaricati da internet: {l})', styledMsg: '(copia con lo stile per le TV: {l})', styledKind: 'copia con lo stile', inMedia: 'cartella del film', inMeta: 'cartella di Jellyfin', del: 'Elimina questo file', delAsk: 'Eliminare {n}? Il file viene cancellato dal disco.', delFail: 'Non riesco a eliminarlo: controlla i permessi della cartella.', twoFiles: 'Ce n\u2019\u00e8 pi\u00f9 di uno: di solito basta tenere il pi\u00f9 recente.', stale: 'Jellyfin mostra ancora un sottotitolo di Scribe il cui file non c\u2019\u00e8 pi\u00f9.', reread: 'Aggiorna la lista', rereadDone: 'Fatto, ricarica la pagina tra poco', none: 'Scegli almeno una lingua.',
+    pick: 'Lingue da creare', more: 'Aggiungi una lingua\u2026', web: 'Cerca su internet', lookIs: 'Stile dei sottotitoli: {n}', sample1: 'Cos\u00ec appariranno', sample2: 'i sottotitoli sullo schermo.', looks: { netflix: 'Netflix', cinema: 'Cinema', large: 'Grande', contrast: 'Contrasto', custom: 'personalizzato' }, go: 'Crea con Scribe', redo: 'Rifai anche quelle presenti', notFound: 'Non trovati su internet: {l}. Puoi crearli con \u00abCrea con Scribe\u00bb.', lastSame: 'Queste lingue c\u2019erano gi\u00e0: niente di nuovo. Per crearle di nuovo premi \u00abRifai anche quelle presenti\u00bb.', close: 'Chiudi', dismiss: 'Togli il messaggio', files: 'File di Scribe:', fromNet: '(scaricati da internet: {l})', styledMsg: '(copia con lo stile per le TV: {l})', styledKind: 'copia con lo stile', inMedia: 'cartella del film', inMeta: 'cartella di Jellyfin', del: 'Elimina questo file', delAsk: 'Eliminare {n}? Il file viene cancellato dal disco.', delFail: 'Non riesco a eliminarlo: controlla i permessi della cartella.', twoFiles: 'Ce n\u2019\u00e8 pi\u00f9 di uno: di solito basta tenere il pi\u00f9 recente.', stale: 'Jellyfin mostra ancora un sottotitolo di Scribe il cui file non c\u2019\u00e8 pi\u00f9.', reread: 'Aggiorna la lista', rereadDone: 'Fatto, ricarica la pagina tra poco', none: 'Scegli almeno una lingua.',
     notReady: 'Scribe non \u00e8 ancora pronto: un amministratore deve installare il motore nelle impostazioni di Scribe.', noTr: 'Senza traduttore Scribe crea solo la lingua parlata nel film (e l\u2019inglese).',
     left: 'mancano circa {t}', queued: 'In coda: {n} titoli prima di questo.', queuedNow: 'In coda, parte subito.', queuedEp: '{n} episodi in coda.', working: 'Al lavoro: {s} \u00b7 {p}%', stop: 'Ferma',
     lastOk: 'Ultimo lavoro: fatto ({l}).', lastKo: 'Ultimo lavoro non riuscito: {m}', sent: 'Richiesta inviata.',
-    st: { styling: 'applico lo stile', downloading: 'cerco sottotitoli su internet', filling_gaps: 'riascolto i silenzi', starting: 'preparo', dossier: 'cerco trama e nomi', reading_subtitles: 'leggo i sottotitoli esistenti', reading_audio: 'leggo l\u2019audio', checking_languages: 'controllo le altre lingue', listening: 'ascolto ({d})', english: 'inglese ({d})', writing: 'scrivo', translating: 'traduco', done: 'fatto' }
+    st: { syncing: 'controllo i tempi', styling: 'applico lo stile', downloading: 'cerco sottotitoli su internet', filling_gaps: 'riascolto i silenzi', starting: 'preparo', dossier: 'cerco trama e nomi', reading_subtitles: 'leggo i sottotitoli esistenti', reading_audio: 'leggo l\u2019audio', checking_languages: 'controllo le altre lingue', listening: 'ascolto ({d})', english: 'inglese ({d})', writing: 'scrivo', translating: 'traduco', done: 'fatto' }
   } : {
     button: 'Subtitles', title: 'Subtitles with Scribe', has: 'Already there: {l}', hasNone: 'No subtitles yet.', episodes: '{n} episodes: Scribe does them one after another.',
-    pick: 'Languages to make', more: 'Add a language\u2026', web: 'Look online', go: 'Make with Scribe', redo: 'Redo those present too', notFound: 'Not found online: {l}. You can make them with "Make with Scribe".', lastSame: 'These languages were already there: nothing new. To make them again press "Redo those present too".', close: 'Close', dismiss: 'Remove the message', files: 'Scribe\u2019s files:', fromNet: '(downloaded: {l})', styledMsg: '(copy in the look for TVs: {l})', styledKind: 'copy in the look', inMedia: 'film folder', inMeta: 'Jellyfin folder', del: 'Delete this file', delAsk: 'Delete {n}? The file is removed from disk.', delFail: 'Could not delete it: check the folder permissions.', twoFiles: 'There is more than one: keeping the newest is usually enough.', stale: 'Jellyfin still lists a Scribe subtitle whose file is gone.', reread: 'Refresh the list', rereadDone: 'Done, reload the page shortly', none: 'Choose at least one language.',
+    pick: 'Languages to make', more: 'Add a language\u2026', web: 'Look online', lookIs: 'Subtitle look: {n}', sample1: 'This is how subtitles', sample2: 'will look on screen.', looks: { netflix: 'Netflix', cinema: 'Cinema', large: 'Large', contrast: 'Contrast', custom: 'custom' }, go: 'Make with Scribe', redo: 'Redo those present too', notFound: 'Not found online: {l}. You can make them with "Make with Scribe".', lastSame: 'These languages were already there: nothing new. To make them again press "Redo those present too".', close: 'Close', dismiss: 'Remove the message', files: 'Scribe\u2019s files:', fromNet: '(downloaded: {l})', styledMsg: '(copy in the look for TVs: {l})', styledKind: 'copy in the look', inMedia: 'film folder', inMeta: 'Jellyfin folder', del: 'Delete this file', delAsk: 'Delete {n}? The file is removed from disk.', delFail: 'Could not delete it: check the folder permissions.', twoFiles: 'There is more than one: keeping the newest is usually enough.', stale: 'Jellyfin still lists a Scribe subtitle whose file is gone.', reread: 'Refresh the list', rereadDone: 'Done, reload the page shortly', none: 'Choose at least one language.',
     notReady: 'Scribe isn\u2019t ready yet: an administrator has to install the engine in Scribe\u2019s settings.', noTr: 'Without a translator Scribe makes only the language spoken in the film (and English).',
     left: 'about {t} left', queued: 'Queued: {n} titles before this one.', queuedNow: 'Queued, starting now.', queuedEp: '{n} episodes queued.', working: 'Working: {s} \u00b7 {p}%', stop: 'Stop',
     lastOk: 'Last job: done ({l}).', lastKo: 'Last job failed: {m}', sent: 'Request sent.',
-    st: { styling: 'applying the look', downloading: 'looking for subtitles online', filling_gaps: 'listening again to silences', starting: 'getting ready', dossier: 'looking up plot and names', reading_subtitles: 'reading existing subtitles', reading_audio: 'reading the audio', checking_languages: 'checking other languages', listening: 'listening ({d})', english: 'English ({d})', writing: 'writing', translating: 'translating', done: 'done' }
+    st: { syncing: 'checking the timing', styling: 'applying the look', downloading: 'looking for subtitles online', filling_gaps: 'listening again to silences', starting: 'getting ready', dossier: 'looking up plot and names', reading_subtitles: 'reading existing subtitles', reading_audio: 'reading the audio', checking_languages: 'checking other languages', listening: 'listening ({d})', english: 'English ({d})', writing: 'writing', translating: 'translating', done: 'done' }
   };
   function dur(sec) {
     var m = Math.round(sec / 60);
@@ -82,6 +82,7 @@
     '.scribeDlg button{border:0;border-radius:6px;padding:8px 14px;cursor:pointer;background:#333;color:#eee;font:inherit}.scribeDlg button.main{background:#00a4dc;color:#fff}' +
     '.scribeDlg .bar{height:6px;background:#333;border-radius:3px;overflow:hidden;margin:6px 0}.scribeDlg .bar i{display:block;height:100%;background:#00a4dc}' +
     '.scribeDlg .ko{color:#ff9a9d}.scribeDlg .ok{color:#8fe0ad}' +
+    '.scribeDlg .pv{position:relative;width:384px;max-width:100%;margin-top:4px;border-radius:6px;overflow:hidden;background:linear-gradient(160deg,#3b4a5e 0%,#1e2836 45%,#47392c 100%)}' +
     '.scribeDlg .files{margin-top:12px}.scribeDlg .file{display:flex;align-items:center;gap:8px;padding:4px 0;border-top:1px solid #333}' +
     '.scribeDlg .file span{flex:1;font-size:.9em}.scribeDlg button.bin{padding:4px 8px;min-width:0;background:transparent;color:#ff9a9d}' +
     '.scribeDlg button.bin .material-icons{font-size:20px;vertical-align:middle}' +
@@ -90,6 +91,21 @@
   document.head.appendChild(css);
 
   var dlgTimer = null;
+  // A frame of film with a sample line in the chosen look, at the size it has on screen (a share of the picture's height).
+  function preview(look, name) {
+    if (!look) return '';
+    var h = 216;
+    var px = Math.max(11, look.SizePercent / 100 * h);
+    var o = Math.max(0.6, look.OutlinePercent / 100 * h);
+    var oc = look.OutlineColor || '#000';
+    var shadow = look.Box ? 'none' : [o + 'px 0 0 ' + oc, -o + 'px 0 0 ' + oc, '0 ' + o + 'px 0 ' + oc, '0 ' + -o + 'px 0 ' + oc, o + 'px ' + o + 'px 0 ' + oc, -o + 'px ' + -o + 'px 0 ' + oc, '0 ' + Math.max(1, look.ShadowPercent / 100 * h * 1.5) + 'px 3px rgba(0,0,0,.6)'].join(',');
+    var hex = (look.BoxColor || '#000000').replace('#', '');
+    var box = look.Box ? 'rgba(' + parseInt(hex.slice(0, 2), 16) + ',' + parseInt(hex.slice(2, 4), 16) + ',' + parseInt(hex.slice(4, 6), 16) + ',' + (look.BoxOpacity / 100) + ')' : 'transparent';
+    var style = 'font-family:\'' + String(look.Font || 'Arial').replace(/["'<>]/g, '') + '\',Helvetica,Arial,sans-serif;font-size:' + px.toFixed(1) + 'px;font-weight:' + (look.Bold ? 700 : 500) + ';color:' + look.Color + ';text-shadow:' + shadow + ';background:' + box + ';padding:' + (look.Box ? '.1em .45em' : '0') + ';border-radius:.15em;line-height:1.25';
+    return '<div class="small" style="margin-top:10px">' + esc(f(T.lookIs, { n: T.looks[name] || name })) + '</div>' +
+      '<div class="pv" style="height:' + h + 'px"><span style="position:absolute;left:0;right:0;bottom:' + look.BottomPercent + '%;text-align:center;font-size:' + px.toFixed(1) + 'px;line-height:1.3"><span style="' + style + '">' + esc(T.sample1) + '<br>' + esc(T.sample2) + '</span></span></div>';
+  }
+
   function openDialog(id) {
     var dlg = document.createElement('div');
     dlg.className = 'scribeDlg';
@@ -108,6 +124,7 @@
         '<div class="small">' + esc(s.Episodes ? f(T.episodes, { n: s.Episodes }) : (s.Have && s.Have.length ? f(T.has, { l: s.Have.map(langName).join(', ') }) : T.hasNone)) + '</div>' +
         (s.Ready ? '' : '<div class="small ko">' + esc(T.notReady) + '</div>') +
         (s.Translator ? '' : '<div class="small">' + esc(T.noTr) + '</div>') +
+        preview(s.Look, s.LookName) +
         '<div class="state"></div>' +
         '<div class="small" style="margin-top:10px">' + esc(T.pick) + '</div><div class="langs">' + chips(defaults) + '</div>' +
         '<select class="more"><option value="">' + esc(T.more) + '</option>' + others.map(function (l) { return '<option value="' + esc(l.Code) + '">' + esc(langName(l.Code)) + '</option>'; }).join('') + '</select>' +

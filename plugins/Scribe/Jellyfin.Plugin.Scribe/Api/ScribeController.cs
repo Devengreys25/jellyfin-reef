@@ -246,6 +246,8 @@ public class ScribeController : ControllerBase
             Ahead = queue.TakeWhile(q => !ids.Contains(q.ItemId)).Count(),
             Last = last is { Hidden: false } ? last : null,
             CanStop = User.IsInRole("Administrator"),
+            Look = c.StylePreset == "off" ? null : StylePresets.Resolve(c),
+            LookName = c.StylePreset,
             Files = episodes ? new List<object>() : ScribeFiles.Find(item).Select(f => (object)new { f.Name, f.Where, f.Language, f.Format, f.Kind, Modified = f.Modified.ToString("o", CultureInfo.InvariantCulture) }).ToList(),
 
             // Jellyfin still lists one of Scribe's tracks whose file is gone: its list needs reading again.

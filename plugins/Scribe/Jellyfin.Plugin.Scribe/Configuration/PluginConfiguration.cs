@@ -73,6 +73,10 @@ public class PluginConfiguration : BasePluginConfiguration
     /// downloaded or already there, for the apps that don't take the web player's look.</summary>
     public bool StyledCopy { get; set; } = true;
 
+    /// <summary>Gets or sets a value indicating whether the copy with the look is put back in time with the film when
+    /// its times are clearly shifted (subtitles made for another copy of the film).</summary>
+    public bool SyncCopies { get; set; } = true;
+
     /// <summary>Gets or sets a value indicating whether to listen to the original-language track when there is one and a translator is set.</summary>
     public bool PreferOriginal { get; set; }
 

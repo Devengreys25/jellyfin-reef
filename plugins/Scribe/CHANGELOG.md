@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.17
+
+- La copia con lo stile viene rimessa a tempo con il film quando i sottotitoli sono chiaramente in anticipo, in ritardo o scivolano piano (fatti per un'altra copia o con un altro frame rate). Scribe confronta i tempi con l'audio dei dialoghi e corregge solo se lo spostamento è chiaro e uguale nelle tre parti del film. L'originale non viene toccato. Si può spegnere.
+  The copy in the look is put back in time with the film when the subtitles are clearly early, late or slowly sliding (another copy or frame rate), only when the shift is clear and the same across the film. The original is untouched.
+- Parole messe in ritardo: una parola che Whisper ha collocato secondi dopo, dove non c'è voce, torna subito dopo la parola precedente quando lì c'è voce e la frase non era finita. Negli altri casi resta dov'è.
+  Late words: a word Whisper placed seconds later, where there is no voice, goes back right after the word before when there is voice there and the sentence wasn't finished.
+- Nella finestra del titolo c'è un'anteprima dello stile scelto, con una riga di esempio nelle proporzioni dello schermo.
+  The title dialog shows a preview of the chosen look.
+
 ## 1.0.16
 
 - Nella finestra del titolo scegli tu: «Cerca su internet» scarica i sottotitoli che esistono già (e dice quali non ha trovato), «Crea con Scribe» li crea ascoltando l'audio. In entrambi i casi i sottotitoli fatti da altri ricevono la copia con lo stile. Dalla pagina delle impostazioni, dove non si sceglie, vale l'opzione «Quando non scegli, prima cerca su internet».

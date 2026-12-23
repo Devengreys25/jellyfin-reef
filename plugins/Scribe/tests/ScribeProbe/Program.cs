@@ -176,6 +176,19 @@ var wordsOk = strayCues.Count == 3 && strayCues[0].Text.Contains("per vedere", S
     && TextLanguage.LooksForeign("Fashoor rikazim", "it", tinyWords) && !TextLanguage.LooksForeign("Vieni qui", "it", tinyWords) && !TextLanguage.LooksForeign("Paul Muadib Usul", "it", tinyWords);
 Console.WriteLine($"stray pieces, names, glued words, short foreign lines: {wordsOk} ({strayCues.Count} cues, names '{names}', split {split})");
 
-ok = ok && gapOk && fillOk && wordsOk && loopOk && nonsenseOk && fireOk && namesOk && focusOk && spellOk;
+// Timing: subtitles 2.5 s early against the voice are found and moved back; a word placed over silence goes back.
+var syncRnd = new Random(7);
+var truthCues = new System.Collections.Generic.List<Cue>();
+for (double t = 30; t < 3000; t += 4 + (syncRnd.NextDouble() * 6)) { truthCues.Add(new Cue { Start = t, End = t + 1.5 + (syncRnd.NextDouble() * 2), Lines = new() { "x" } }); }
+var syncEnergy = new float[31000];
+for (var i = 0; i < syncEnergy.Length; i++) { syncEnergy[i] = (float)(0.003 + (syncRnd.NextDouble() * 0.01)); }
+foreach (var cue in truthCues) { for (var i = (int)(cue.Start * 10); i < (int)(cue.End * 10) && i < syncEnergy.Length; i++) { syncEnergy[i] = (float)(0.05 + (syncRnd.NextDouble() * 0.1)); } }
+var early = truthCues.Select(cue => new Cue { Start = cue.Start - 2.5, End = cue.End - 2.5, Lines = cue.Lines }).ToList();
+var sync = SyncFix.Find(early, syncEnergy);
+var inStep = SyncFix.Find(truthCues, syncEnergy);
+var syncOk = sync.Sure && Math.Abs(sync.Shift - 2.5) < 0.15 && !inStep.Sure;
+Console.WriteLine($"timing: shift found {sync.Shift:0.00} s (sure {sync.Sure}), in-step subtitles left alone: {!inStep.Sure} -> {syncOk}");
+
+ok = ok && gapOk && fillOk && wordsOk && syncOk && loopOk && nonsenseOk && fireOk && namesOk && focusOk && spellOk;
 Console.WriteLine(ok ? "PROBE OK" : "PROBE FAILED");
 return ok ? 0 : 1;
