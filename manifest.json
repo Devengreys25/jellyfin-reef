@@ -103,6 +103,14 @@
     "guid": "5f4a5630-6733-4461-b0be-19a821c2a6f8",
     "versions": [
       {
+        "version": "1.0.10.0",
+        "changelog": "- Corretto «ffmpeg could not read the audio: Stream map '' matches no streams»: la traccia audio ora si sceglie per posizione tra le tracce audio, non con il numero di Jellyfin, che su alcuni file non coincide con quello di ffmpeg. Se la traccia non si trova, Scribe usa la prima invece di fermarsi.\nFixed \"Stream map '' matches no streams\": the audio track is now picked by its place among the audio tracks, not by Jellyfin's stream number; if it can't be found, the first one is used.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-reef/releases/download/scribe-v1.0.10/scribe_1.0.10.0.zip",
+        "checksum": "a0d3c1e8630feb5479c21cf54c45113b",
+        "timestamp": "2026-12-23T09:04:51Z"
+      },
+      {
         "version": "1.0.9.0",
         "changelog": "- Niente punto alla fine delle righe, come in molti sottotitoli: l'andare a capo dice già che la frase è finita. Punti interrogativi, esclamativi e puntini restano. Si può rimettere (Sottotitoli → Senza punto a fine riga).\nNo full stop at the end of lines, as many subtitles do; question marks, exclamation marks and dots stay. Can be turned back on.\n- Le battute italiane senza paroline comuni («Presto, corri, scappa, andiamo, subito!») non vengono più segnate come «in un'altra lingua»: Scribe controlla le parole sul dizionario della lingua. Le lingue inventate restano segnate.\nReal lines without the usual little words are no longer marked as another language: Scribe checks the words against the language's dictionary. Invented languages are still marked.",
         "targetAbi": "12.0.0.0",
