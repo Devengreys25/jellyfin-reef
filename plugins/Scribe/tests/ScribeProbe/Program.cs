@@ -158,6 +158,24 @@ var spellOut = string.Join(' ', SpellFix.Fix(spelt, counts, new[] { "Chani" }, o
 Console.WriteLine($"spelling: {spellOut} ({spellN} fixed)");
 var spellOk = spellOut == "vileno il veleno e lusingata reverende Vileno dell'acqua" && spellN == 1;
 
-ok = ok && gapOk && fillOk && loopOk && nonsenseOk && fireOk && namesOk && focusOk && spellOk;
+// Stray pieces join their sentence; a capitalised word that is no word of the language may be a misheard name;
+// two words heard as one are split only between common words; a short line with no real word is foreign.
+System.Collections.Generic.List<Word> Line(double t, string text)
+{
+    var r = new System.Collections.Generic.List<Word>();
+    foreach (var x in text.Split(' ')) { r.Add(new Word(t, t + 0.3, x, 0.9)); t += 0.35; }
+    return r;
+}
+var stray = Line(10, "Ci vuole un profeta"); stray.AddRange(Line(19, "per vedere")); stray.AddRange(Line(30, "Vieni qui.")); stray.AddRange(Line(36, "Sì."));
+var strayCues = Segmenter.Build(stray, rules, "it");
+var tinyWords = new System.Collections.Generic.Dictionary<string, int> { ["gianni"] = 900, ["perché"] = 90000, ["non"] = 500000, ["vieni"] = 20000, ["qui"] = 90000 };
+var names = string.Join(' ', GlossaryFixer.Fix(new[] { new Word(0, 1, "Cianni,", 0.9), new Word(1, 2, "Gianni.", 0.9) }, new[] { "Chani" }, out _, tinyWords).Select(w => w.Text));
+var split = SpellFix.Split("perchénon", tinyWords);
+var wordsOk = strayCues.Count == 3 && strayCues[0].Text.Contains("per vedere", StringComparison.Ordinal)
+    && names == "Chani, Gianni." && split is ("perché", "non")
+    && TextLanguage.LooksForeign("Fashoor rikazim", "it", tinyWords) && !TextLanguage.LooksForeign("Vieni qui", "it", tinyWords) && !TextLanguage.LooksForeign("Paul Muadib Usul", "it", tinyWords);
+Console.WriteLine($"stray pieces, names, glued words, short foreign lines: {wordsOk} ({strayCues.Count} cues, names '{names}', split {split})");
+
+ok = ok && gapOk && fillOk && wordsOk && loopOk && nonsenseOk && fireOk && namesOk && focusOk && spellOk;
 Console.WriteLine(ok ? "PROBE OK" : "PROBE FAILED");
 return ok ? 0 : 1;

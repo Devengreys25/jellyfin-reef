@@ -83,14 +83,17 @@ public static class GapFill
     /// <returns>All the words, and how many lines were found.</returns>
     /// <param name="known">Optional words of the language: a line heard in a gap must be mostly real words.</param>
     /// <param name="terms">Optional names from the plot (Stilgar, Muad'Dib), counted as real words.</param>
-    public static async Task<(List<Word> Words, int Found)> RunAsync(WhisperCppEngine engine, string audio, List<Word> words, string language, bool toEnglish, string work, CancellationToken ct, Action<string>? log = null, IReadOnlyDictionary<string, int>? known = null, IEnumerable<string>? terms = null)
+    /// <param name="memory">Optional: records where lines were found; when it already holds an earlier listen of the
+    /// same film (the English one after the film's language), only those stretches are heard again.</param>
+    public static async Task<(List<Word> Words, int Found)> RunAsync(WhisperCppEngine engine, string audio, List<Word> words, string language, bool toEnglish, string work, CancellationToken ct, Action<string>? log = null, IReadOnlyDictionary<string, int>? known = null, IEnumerable<string>? terms = null, GapMemory? memory = null)
     {
         var wav = WavAudio.Read(audio);
         var energy = WavAudio.Energy(audio, wav, Frame);
         var names = Names(terms);
         var heardLines = new List<(int Gap, List<Word> Line)>();
         var gapIndex = 0;
-        foreach (var (from, to) in Gaps(words, energy))
+        var slices = memory is { Done: true } ? memory.Hits.ToList() : Gaps(words, energy);
+        foreach (var (from, to) in slices)
         {
             ct.ThrowIfCancellationRequested();
             var slice = Path.Combine(work, "silence-slice-" + Guid.NewGuid().ToString("N")[..8] + ".wav");
@@ -132,6 +135,12 @@ public static class GapFill
         }
 
         var all = words.Concat(keptLines.SelectMany(h => h.Line)).OrderBy(w => w.Start).ToList();
+        if (memory is { Done: false })
+        {
+            memory.Hits.AddRange(keptLines.Select(h => h.Gap).Distinct().Select(g => slices[g]));
+            memory.Done = true;
+        }
+
         return (all, keptLines.Count);
     }
 
@@ -271,4 +280,14 @@ public static class GapFill
 
         return best * frameSeconds;
     }
+}
+
+/// <summary>Where the first listen of a film found lines in its silences, so a second listen hears only those.</summary>
+public sealed class GapMemory
+{
+    /// <summary>Gets the stretches where lines were found.</summary>
+    public List<(double Start, double End)> Hits { get; } = new();
+
+    /// <summary>Gets or sets a value indicating whether the first listen is done.</summary>
+    public bool Done { get; set; }
 }

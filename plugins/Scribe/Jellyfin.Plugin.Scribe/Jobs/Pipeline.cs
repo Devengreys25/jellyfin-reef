@@ -15,6 +15,8 @@ using Jellyfin.Plugin.Scribe.Engines;
 using Jellyfin.Plugin.Scribe.Text;
 using Jellyfin.Plugin.Scribe.Translation;
 using MediaBrowser.Controller.Entities;
+using MediaBrowser.Controller.Subtitles;
+using MediaBrowser.Model.Providers;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.MediaEncoding;
 using MediaBrowser.Controller.MediaSegments;
@@ -55,6 +57,7 @@ public sealed class Pipeline
     private readonly ISessionManager _sessions;
     private readonly IMediaSegmentManager _segments;
     private readonly ILibraryManager _library;
+    private readonly ISubtitleManager _subtitles;
 
     /// <summary>Initializes a new instance of the <see cref="Pipeline"/> class.</summary>
     /// <param name="encoder">Jellyfin's ffmpeg.</param>
@@ -67,8 +70,9 @@ public sealed class Pipeline
     /// <param name="sessions">Who is watching (to leave them processors).</param>
     /// <param name="segments">Intros and credits Jellyfin knows about.</param>
     /// <param name="library">Library.</param>
-    public Pipeline(IMediaEncoder encoder, IHttpClientFactory http, EngineSetup setup, DossierBuilder dossiers, IProviderManager providers, IFileSystem fileSystem, ILogger<Pipeline> logger, ISessionManager sessions, IMediaSegmentManager segments, ILibraryManager library)
+    public Pipeline(IMediaEncoder encoder, IHttpClientFactory http, EngineSetup setup, DossierBuilder dossiers, IProviderManager providers, IFileSystem fileSystem, ILogger<Pipeline> logger, ISessionManager sessions, IMediaSegmentManager segments, ILibraryManager library, ISubtitleManager subtitles)
     {
+        _subtitles = subtitles;
         _sessions = sessions;
         _segments = segments;
         _library = library;
@@ -174,6 +178,25 @@ public sealed class Pipeline
             throw new InvalidOperationException("The video file can't be read: " + item.Path);
         }
 
+        // Subtitles someone already made, from the subtitle sources installed in Jellyfin (such as the Open
+        // Subtitles plugin): downloaded instead of made, when the setting asks for it. Not when making again.
+        if (c.InternetFirst && !force && item is Video video)
+        {
+            var got = await DownloadAsync(video, targets, entry, progress, ct).ConfigureAwait(false);
+            if (got.Count > 0)
+            {
+                entry.Languages.AddRange(got);
+                targets = targets.Except(got).ToList();
+                if (targets.Count == 0)
+                {
+                    entry.Ok = true;
+                    entry.Seconds = watch.Elapsed.TotalSeconds;
+                    progress.Report(new JobProgress("done", string.Empty, 1));
+                    return entry;
+                }
+            }
+        }
+
         CleanOldWork();
         var translatorSet = TranslatorFactory.Create(_http, c) is not null;
         var original = c.PreferOriginal && translatorSet && HasSeveralAudioLanguages(item) ? await _dossiers.OriginalLanguageAsync(item, ct).ConfigureAwait(false) : null;
@@ -220,7 +243,7 @@ public sealed class Pipeline
                 var spokenLang = audioLang ?? english.Lang;
                 var (checkedWords, foreignEn) = await CheckLanguagesAsync(english, spokenLang, "en", c, work, entry, progress, ct, dossier.AllTerms).ConfigureAwait(false);
                 progress.Report(new JobProgress("writing", "en", 0.95));
-                var words = GlossaryFixer.Fix(Hallucinations.Remove(checkedWords), dossier.AllTerms, out var fixes);
+                var words = GlossaryFixer.Fix(Hallucinations.Remove(checkedWords), dossier.AllTerms, out var fixes, await _setup.WordsAsync("en", ct).ConfigureAwait(false));
                 entry.NameFixes = fixes;
                 words = await SpellAsync(words, "en", dossier.AllTerms, entry, ct).ConfigureAwait(false);
                 var cues = WithLabels(Segmenter.Build(words, rules, "en"), foreignEn, "en", rules);
@@ -238,6 +261,7 @@ public sealed class Pipeline
                 return entry;
             }
 
+            var gapMemory = new GapMemory();
             if (source is not { Count: > 0 })
             {
                 // 1. Listen: the audio is read once, cut in pauses, and every piece heard is kept until the job ends,
@@ -252,12 +276,12 @@ public sealed class Pipeline
                 audioLang ??= string.IsNullOrEmpty(heard.Lang) ? targets[0] : heard.Lang;
 
                 // 2. Stretches in another language: marked, or heard again when Whisper was dragged into it.
-                var (checkedWords, foreign) = await CheckLanguagesAsync(heard, audioLang, audioLang, c, work, entry, progress, ct, dossier.AllTerms).ConfigureAwait(false);
+                var (checkedWords, foreign) = await CheckLanguagesAsync(heard, audioLang, audioLang, c, work, entry, progress, ct, dossier.AllTerms, gapMemory).ConfigureAwait(false);
 
                 // 3. Clean what was invented, fix the names, cut by the rules.
                 progress.Report(new JobProgress("writing", audioLang, 0.78));
                 var words = Hallucinations.Remove(checkedWords);
-                words = GlossaryFixer.Fix(words, dossier.AllTerms, out var fixes);
+                words = GlossaryFixer.Fix(words, dossier.AllTerms, out var fixes, await _setup.WordsAsync(audioLang, ct).ConfigureAwait(false));
                 entry.NameFixes = fixes;
                 words = await SpellAsync(words, audioLang, dossier.AllTerms, entry, ct).ConfigureAwait(false);
                 source = WithLabels(Segmenter.Build(words, rules, audioLang), foreign, audioLang, rules);
@@ -333,8 +357,8 @@ public sealed class Pipeline
                         engine ??= await EngineAsync(c, ct).ConfigureAwait(false);
                         var english = await ListenAsync(item, audio, c, engine, audioLang, prompt, true, work, from, 0.15, progress, ct).ConfigureAwait(false);
                         engine = english.Engine;
-                        var (checkedEn, foreignEn) = await CheckLanguagesAsync(english, audioLang, "en", c, work, null, progress, ct, dossier.AllTerms).ConfigureAwait(false);
-                        results[to] = WithLabels(Segmenter.Build(GlossaryFixer.Fix(Hallucinations.Remove(checkedEn), dossier.AllTerms, out _), rules, "en"), foreignEn, "en", rules);
+                        var (checkedEn, foreignEn) = await CheckLanguagesAsync(english, audioLang, "en", c, work, null, progress, ct, dossier.AllTerms, gapMemory).ConfigureAwait(false);
+                        results[to] = WithLabels(Segmenter.Build(GlossaryFixer.Fix(Hallucinations.Remove(checkedEn), dossier.AllTerms, out _, await _setup.WordsAsync("en", ct).ConfigureAwait(false)), rules, "en"), foreignEn, "en", rules);
                     }
                     else
                     {
@@ -390,6 +414,68 @@ public sealed class Pipeline
         => ((wanted is { Count: > 0 } ? wanted : c.Targets) ?? Array.Empty<string>()).Select(t => Languages.Find(t)?.Code).OfType<string>().Distinct().ToList();
 
     // A full refresh reads the file's streams again, so the new subtitles show at once; nothing already there is replaced.
+    /// <summary>
+    /// Looks for subtitles of each language with the subtitle sources installed in Jellyfin and downloads the best
+    /// one: made for this very file first (hash match), then the most downloaded. Machine or AI translations and
+    /// forced-only tracks are left out. Jellyfin saves them as it does its own downloads.
+    /// </summary>
+    private async Task<List<string>> DownloadAsync(Video video, List<string> targets, HistoryEntry entry, IProgress<JobProgress> progress, CancellationToken ct)
+    {
+        var got = new List<string>();
+        if (_subtitles.GetSupportedProviders(video).Length == 0)
+        {
+            _logger.LogInformation("Scribe: no subtitle source is installed in Jellyfin, nothing to download for {Name}", video.Name);
+            return got;
+        }
+
+        foreach (var lang in targets)
+        {
+            var iso3 = Languages.Find(lang)?.Iso3.FirstOrDefault();
+            if (iso3 is null)
+            {
+                continue;
+            }
+
+            progress.Report(new JobProgress("downloading", lang, 0.01));
+            RemoteSubtitleInfo[] found;
+            try
+            {
+                found = await _subtitles.SearchSubtitles(video, iso3, null, true, ct).ConfigureAwait(false);
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                _logger.LogWarning("Scribe: searching subtitles in {Lang} for {Name} failed: {Message}", lang, video.Name, e.Message);
+                continue;
+            }
+
+            var ranked = found
+                .Where(f => !string.IsNullOrEmpty(f.Id) && f.Forced != true && f.AiTranslated != true && f.MachineTranslated != true)
+                .Where(f => Languages.Find(f.ThreeLetterISOLanguageName)?.Code is not { } l || l == lang)
+                .OrderByDescending(f => f.IsHashMatch == true)
+                .ThenBy(f => f.HearingImpaired == true)
+                .ThenByDescending(f => f.DownloadCount ?? 0)
+                .Take(2)
+                .ToList();
+            foreach (var pick in ranked)
+            {
+                try
+                {
+                    await _subtitles.DownloadSubtitles(video, pick.Id, ct).ConfigureAwait(false);
+                    got.Add(lang);
+                    entry.Downloaded.Add(lang + ": " + (pick.ProviderName ?? string.Empty) + (pick.IsHashMatch == true ? " (hash)" : string.Empty));
+                    _logger.LogInformation("Scribe: downloaded {Lang} subtitles for {Name} from {Provider} ({File})", lang, video.Name, pick.ProviderName, pick.Name);
+                    break;
+                }
+                catch (Exception e) when (e is not OperationCanceledException)
+                {
+                    _logger.LogWarning("Scribe: downloading {File} failed: {Message}", pick.Name, e.Message);
+                }
+            }
+        }
+
+        return got;
+    }
+
     /// <summary>Deletes one of Scribe's subtitle files for a title and has Jellyfin read the folder again.</summary>
     /// <param name="item">The film or episode.</param>
     /// <param name="where">"media" or "metadata".</param>
@@ -696,7 +782,7 @@ public sealed class Pipeline
     /// spoken there, and either hears them again (the film's language: Whisper was dragged along by a scene before)
     /// or takes them out to mark them. Only with whisper.cpp, which can say how sure it is and detect the language.
     /// </summary>
-    private async Task<(List<Word> Words, List<ForeignStretch> Foreign)> CheckLanguagesAsync(Heard heard, string spoken, string written, PluginConfiguration c, string work, HistoryEntry? entry, IProgress<JobProgress> progress, CancellationToken ct, IReadOnlyCollection<string>? terms = null)
+    private async Task<(List<Word> Words, List<ForeignStretch> Foreign)> CheckLanguagesAsync(Heard heard, string spoken, string written, PluginConfiguration c, string work, HistoryEntry? entry, IProgress<JobProgress> progress, CancellationToken ct, IReadOnlyCollection<string>? terms = null, GapMemory? memory = null)
     {
         var full = heard.AudioPath;
         if (heard.Engine is not WhisperCppEngine whisper || !File.Exists(full) || string.IsNullOrEmpty(spoken))
@@ -711,7 +797,7 @@ public sealed class Pipeline
             try
             {
                 var gapWords = await _setup.WordsAsync(written, ct).ConfigureAwait(false);
-                var (filled, found) = await GapFill.RunAsync(whisper, full, words, spoken, written == "en" && spoken != "en", work, ct, null, gapWords, terms).ConfigureAwait(false);
+                var (filled, found) = await GapFill.RunAsync(whisper, full, words, spoken, written == "en" && spoken != "en", work, ct, null, gapWords, terms, memory).ConfigureAwait(false);
                 words = filled;
                 if (entry is not null)
                 {

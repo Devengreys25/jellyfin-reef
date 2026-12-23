@@ -113,6 +113,16 @@ public static class SpellFix
             var best = Best(lower, counts);
             if (best is null)
             {
+                // Two words heard as one ("messiaverà"): split where both halves are common words.
+                if (Split(lower, counts) is var (left, right) && !core.Any(char.IsUpper))
+                {
+                    var middle = w.Start + ((w.End - w.Start) * left.Length / lower.Length);
+                    list[i] = w with { Text = text[..start] + left, End = middle };
+                    list.Insert(i + 1, w with { Text = right + text[end..], Start = middle });
+                    fixes++;
+                    i++;
+                }
+
                 continue;
             }
 
@@ -156,6 +166,35 @@ public static class SpellFix
         }
 
         return ranked[0].Key;
+    }
+
+    /// <summary>
+    /// Two words heard as one ("perchénon"): the split where both halves are very common words of dialogue, at least
+    /// three letters each, and no other split comes close. Nothing is guessed: no letter is added or changed.
+    /// </summary>
+    /// <param name="word">The unknown word, in small letters.</param>
+    /// <param name="counts">How often each word appears.</param>
+    /// <returns>The two words, or null.</returns>
+    public static (string Left, string Right)? Split(string word, IReadOnlyDictionary<string, int> counts)
+    {
+        const int Common = 2000;
+        var found = new List<(string Left, string Right, int Score)>();
+        for (var i = 3; i <= word.Length - 3; i++)
+        {
+            var a = word[..i];
+            var b = word[i..];
+            if (counts.TryGetValue(a, out var ca) && counts.TryGetValue(b, out var cb) && ca >= Common && cb >= Common)
+            {
+                found.Add((a, b, Math.Min(ca, cb)));
+            }
+        }
+
+        if (found.Count != 1)
+        {
+            return null;
+        }
+
+        return (found[0].Left, found[0].Right);
     }
 
     private static bool Inside(string a, string b)

@@ -68,6 +68,8 @@ public static class Segmenter
             }
         }
 
+        JoinStrays(groups, rules, lang);
+
         var cues = new List<Cue>();
         foreach (var g in groups.Where(g => g.Count > 0))
         {
@@ -78,6 +80,76 @@ public static class Segmenter
 
         Time(cues, rules);
         return cues;
+    }
+
+    /// <summary>Longest silence, in seconds, between a stray piece and the rest of its sentence.</summary>
+    public const double LongestStray = 15;
+
+    /// <summary>
+    /// One or two words cut off from their sentence by a silence ("Ci vuole un profeta" … "per vedere"): Whisper often
+    /// places the last or first words of a sentence seconds away from the rest. Alone on screen they make no sense, so
+    /// they join the rest of the sentence, shown when the rest is said. Only when the sentence is clearly unfinished
+    /// on the side they join, and the whole still fits in one subtitle.
+    /// </summary>
+    private static void JoinStrays(List<List<Word>> groups, SubtitleRules rules, string lang)
+    {
+        bool Fits(List<Word> g) => LineBreaker.Fits(Join(g, null), rules, lang);
+        for (var i = 0; i < groups.Count; i++)
+        {
+            var g = groups[i];
+            if (g.Count is 0 or > 2)
+            {
+                continue;
+            }
+
+            var prev = groups.Take(i).LastOrDefault(x => x.Count > 0);
+            var next = groups.Skip(i + 1).FirstOrDefault(x => x.Count > 0);
+
+            // The end of a sentence that started in the subtitle before: it joins it, right after its last word.
+            if (prev is not null && !EndsSentence(prev[^1].Text) && StartsLower(g[0].Text) && g[0].Start - prev[^1].End >= rules.PauseSplit && g[0].Start - prev[^1].End <= LongestStray)
+            {
+                var joined = prev.Concat(Shift(g, prev[^1].End + 0.05)).ToList();
+                if (Fits(joined))
+                {
+                    prev.Clear();
+                    prev.AddRange(joined);
+                    g.Clear();
+                    continue;
+                }
+            }
+
+            // The start of a sentence that goes on in the subtitle after: it joins it, shown when the rest is said.
+            if (next is not null && !EndsSentence(g[^1].Text) && StartsLower(next[0].Text) && (prev is null || EndsSentence(prev[^1].Text)) && next[0].Start - g[^1].End >= rules.PauseSplit && next[0].Start - g[^1].End <= LongestStray)
+            {
+                var joined = Shift(g, next[0].Start - (0.05 * g.Count) - 0.01).Concat(next).ToList();
+                if (Fits(joined))
+                {
+                    next.Clear();
+                    next.AddRange(joined);
+                    g.Clear();
+                }
+            }
+        }
+    }
+
+    // A sentence going on starts with a small letter ("per vedere"); a capital starts a new one.
+    private static bool StartsLower(string text)
+    {
+        var first = text.FirstOrDefault(char.IsLetter);
+        return first != default && char.IsLower(first);
+    }
+
+    private static List<Word> Shift(List<Word> words, double start)
+    {
+        var result = new List<Word>();
+        var t = start;
+        foreach (var w in words)
+        {
+            result.Add(w with { Start = t, End = t + 0.04 });
+            t += 0.05;
+        }
+
+        return result;
     }
 
     /// <summary>Fixes times and empty words, and glues lone punctuation to the word before.</summary>

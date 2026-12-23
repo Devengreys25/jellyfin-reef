@@ -117,7 +117,7 @@ public static class TextLanguage
         var raw = all.Where(w => w.Length > 1).ToList();
         if (raw.Count < 5)
         {
-            return false;
+            return ShortLooksForeign(all, raw, common, known);
         }
 
         var lower = all.Select(w => w.ToLowerInvariant()).ToList();
@@ -143,6 +143,27 @@ public static class TextLanguage
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// A short line (two to four words) of an invented or unknown language ("Fashoor rikazim"). Only with the word
+    /// list of the language, and only when nothing in the line is a word of it: no little word, no word that dialogue
+    /// uses often, and no capital after the first word (a list of names stays). In doubt, the line stays.
+    /// </summary>
+    private static bool ShortLooksForeign(List<string> all, List<string> raw, HashSet<string> common, IReadOnlyDictionary<string, int>? known)
+    {
+        if (known is null || raw.Count < 2 || all.Count > 4 || raw.Skip(1).Any(w => char.IsUpper(w[0])))
+        {
+            return false;
+        }
+
+        var lower = all.Select(w => w.ToLowerInvariant()).ToList();
+        if (lower.Any(w => common.Contains(w) || (w.Contains('\'') && common.Contains(w[..(w.IndexOf('\'') + 1)]))))
+        {
+            return false;
+        }
+
+        return !lower.Any(w => known.TryGetValue(w, out var n) && n >= 50);
     }
 
     private static string Script(string text)

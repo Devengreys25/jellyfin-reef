@@ -15,7 +15,10 @@ public static class GlossaryFixer
     /// <param name="terms">The glossary terms (names, places, invented words).</param>
     /// <param name="fixes">How many words were fixed.</param>
     /// <returns>The fixed words.</returns>
-    public static List<Word> Fix(IReadOnlyList<Word> words, IEnumerable<string> terms, out int fixes)
+    /// <param name="known">Optional words of the language with how often subtitles use them. A capitalised word
+    /// that is no word of the language ("Cianni", "Guadib") is most likely a misheard name, so it may be a little
+    /// further from the term; a real word ("Gianni") is left alone unless it is very close.</param>
+    public static List<Word> Fix(IReadOnlyList<Word> words, IEnumerable<string> terms, out int fixes, IReadOnlyDictionary<string, int>? known = null)
     {
         fixes = 0;
         var list = terms
@@ -67,7 +70,7 @@ public static class GlossaryFixer
                 }
 
                 // A capitalised word may be a name; an ordinary word must be almost identical to change.
-                var needed = capital ? 0.8 : 0.92;
+                var needed = capital ? (known is not null && span.All(x => !Common(known, x.Text)) ? 0.7 : 0.8) : 0.92;
                 if (best.Score < needed)
                 {
                     continue;
@@ -117,6 +120,12 @@ public static class GlossaryFixer
         }
 
         return score;
+    }
+
+    private static bool Common(IReadOnlyDictionary<string, int> known, string word)
+    {
+        var w = new string(word.Where(ch => char.IsLetter(ch) || ch == '\'').ToArray()).Trim('\'').ToLowerInvariant();
+        return w.Length > 0 && known.TryGetValue(w, out var n) && n >= 50;
     }
 
     private static int Parts(string text) => text.Split([' ', '-'], StringSplitOptions.RemoveEmptyEntries).Length;
