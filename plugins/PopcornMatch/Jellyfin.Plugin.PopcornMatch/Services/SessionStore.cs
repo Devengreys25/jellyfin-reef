@@ -297,6 +297,7 @@ public class SwipeSession
     private readonly HashSet<string> _refused = new(StringComparer.Ordinal);
     private readonly HashSet<string> _removed = new(StringComparer.Ordinal);
     private readonly Dictionary<string, DateTime> _lastLooking = new(StringComparer.Ordinal);
+    private readonly Dictionary<Guid, (int Deck, HashSet<Guid> Hidden)> _hidden = new();
 
     // Each "more titles" starts a new round (deck). Cards of the first deck are round 0.
     private readonly Dictionary<Guid, int> _cardRound = new();
@@ -355,13 +356,14 @@ public class SwipeSession
     /// <summary>Adds more titles at the end of the deck, for everyone.</summary>
     /// <param name="pid">Who asked.</param>
     /// <param name="cards">New cards.</param>
+    /// <param name="refill">These titles only replace those that went out of play: same round, no announcement.</param>
     /// <returns>How many were added.</returns>
-    public int AddCards(string pid, IEnumerable<CardDto> cards)
+    public int AddCards(string pid, IEnumerable<CardDto> cards, bool refill = false)
     {
         lock (_lock)
         {
             var added = 0;
-            var round = _round + 1;
+            var round = refill ? _round : _round + 1;
             foreach (var card in cards)
             {
                 if (_cards.ContainsKey(card.Id))
@@ -373,6 +375,11 @@ public class SwipeSession
                 _cardRound[card.Id] = round;
                 Deck.Add(card.Id);
                 added++;
+            }
+
+            if (refill)
+            {
+                return added;
             }
 
             if (added > 0)
@@ -428,8 +435,9 @@ public class SwipeSession
     /// <param name="userId">Jellyfin user.</param>
     /// <param name="name">Display name.</param>
     /// <param name="superLikes">Super likes to give.</param>
+    /// <param name="hidden">Titles of the deck this person can't see in Jellyfin.</param>
     /// <returns>False if the session is solo and owned by someone else.</returns>
-    public bool AddParticipant(string pid, Guid userId, string name, int superLikes)
+    public bool AddParticipant(string pid, Guid userId, string name, int superLikes, IReadOnlyCollection<Guid>? hidden = null)
     {
         lock (_lock)
         {
@@ -444,7 +452,37 @@ public class SwipeSession
             }
 
             AddLocked(pid, userId, name, superLikes, false);
+            if (hidden is { Count: > 0 } && _participants.TryGetValue(pid, out var me))
+            {
+                me.Hidden.UnionWith(hidden);
+                if (_wheel is not null && !_wheel.Items.All(InPlay))
+                {
+                    _wheel = null;
+                }
+
+                if (_tourney is not null && !_tourney.Current.Concat(_tourney.Next).All(InPlay))
+                {
+                    _tourney = null;
+                }
+            }
+
             return true;
+        }
+    }
+
+    /// <summary>Tells the others that the titles in play changed because this person came in.</summary>
+    /// <param name="pid">Who came in.</param>
+    public void TitlesChanged(string pid)
+    {
+        lock (_lock)
+        {
+            if (_participants.TryGetValue(pid, out var me))
+            {
+                foreach (var other in _participants.Values.Where(p => p.Id != pid))
+                {
+                    AddEvent(other, "titles", null, me.Name, "in");
+                }
+            }
         }
     }
 
@@ -591,10 +629,7 @@ public class SwipeSession
 
             _participants.Remove(guest.Id);
             _removed.Add(guest.Id);
-            foreach (var other in _participants.Values)
-            {
-                AddEvent(other, "left", null, guest.Name, null);
-            }
+            Left(guest);
 
             return true;
         }
@@ -642,7 +677,7 @@ public class SwipeSession
             _lastLooking[pid] = now;
             foreach (var p in _participants.Values.Where(p => p.Id != pid))
             {
-                AddEvent(p, "looking", null, me.Name, _matches.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                AddEvent(p, "looking", null, me.Name, Shown().Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
             }
 
             return true;
@@ -659,7 +694,7 @@ public class SwipeSession
         lock (_lock)
         {
             if (Solo || groupId == Guid.Empty || !_participants.TryGetValue(pid, out var me) || me.IsGuest
-                || !_matches.Contains(itemId))
+                || !_matches.Contains(itemId) || !InPlay(itemId))
             {
                 return null;
             }
@@ -687,9 +722,66 @@ public class SwipeSession
         }
     }
 
+    // Titles someone in the session can't see in Jellyfin (parental control, a library that isn't theirs) are out of play
+    // for everybody as long as that person is in: they never read about a film they shouldn't see, and nobody else
+    // swipes on one that can't be watched together. The titles come back when they leave.
+    private bool InPlay(Guid id) => !_participants.Values.Any(p => p.Hidden.Contains(id));
+
+    private List<Guid> Playing() => Deck.Where(InPlay).ToList();
+
+    private List<Guid> Shown() => _matches.Where(InPlay).ToList();
+
+    /// <summary>The Jellyfin users in the session (guests have none).</summary>
+    /// <returns>Their ids.</returns>
+    public List<Guid> UserIds()
+    {
+        lock (_lock)
+        {
+            return _participants.Values.Where(p => !p.UserId.Equals(Guid.Empty)).Select(p => p.UserId).Distinct().ToList();
+        }
+    }
+
+    /// <summary>How many titles are in play.</summary>
+    /// <returns>The number.</returns>
+    public int InPlayCount()
+    {
+        lock (_lock)
+        {
+            return Playing().Count;
+        }
+    }
+
+    /// <summary>The titles of the session a user can't see in Jellyfin, worked out once for each deck.</summary>
+    /// <param name="userId">The user.</param>
+    /// <param name="find">Finds them among these titles.</param>
+    /// <returns>The titles to keep from them.</returns>
+    public HashSet<Guid> HiddenFrom(Guid userId, Func<ISet<Guid>, HashSet<Guid>> find)
+    {
+        var deck = DeckIds();
+        lock (_lock)
+        {
+            if (_hidden.TryGetValue(userId, out var known) && known.Deck == deck.Count)
+            {
+                return known.Hidden;
+            }
+        }
+
+        var hidden = find(deck);
+        lock (_lock)
+        {
+            _hidden[userId] = (deck.Count, hidden);
+        }
+
+        return hidden;
+    }
+
     private int RoundOf(Guid itemId) => _cardRound.TryGetValue(itemId, out var r) ? r : 0;
 
-    private bool EveryoneDone() => Deck.Count > 0 && _participants.Values.All(p => Deck.All(id => p.Votes.ContainsKey(id)));
+    private bool EveryoneDone()
+    {
+        var deck = Playing();
+        return deck.Count > 0 && _participants.Values.All(p => deck.All(id => p.Votes.ContainsKey(id)));
+    }
 
     /// <summary>Starts the team wheel of fortune with the matches (at least 2, at most 40).</summary>
     /// <param name="pid">Caller.</param>
@@ -698,7 +790,8 @@ public class SwipeSession
     {
         lock (_lock)
         {
-            if (Solo || !_participants.TryGetValue(pid, out var me) || _matches.Count < 2)
+            var matches = Shown();
+            if (Solo || !_participants.TryGetValue(pid, out var me) || matches.Count < 2)
             {
                 return null;
             }
@@ -708,7 +801,7 @@ public class SwipeSession
                 return WheelState(); // one is already waiting for pushes
             }
 
-            _wheel = new Wheel(++_wheelSeq, _matches.TakeLast(40).ToList(), me.Name);
+            _wheel = new Wheel(++_wheelSeq, matches.TakeLast(40).ToList(), me.Name);
             foreach (var p in _participants.Values.Where(p => p.Id != pid))
             {
                 AddEvent(p, "wheel", null, me.Name, _wheel.Id.ToString(System.Globalization.CultureInfo.InvariantCulture));
@@ -766,7 +859,7 @@ public class SwipeSession
     {
         lock (_lock)
         {
-            if (_participants.ContainsKey(pid) && _wheel is not null && _wheel.Winner >= 0)
+            if (_participants.ContainsKey(pid) && _wheel is { Winner: >= 0 } && DateTime.UtcNow - _wheel.Ended > Farewell)
             {
                 _wheel = null;
             }
@@ -784,6 +877,7 @@ public class SwipeSession
         }
 
         w.Winner = (int)(Math.Abs(mix) % w.Items.Count);
+        w.Ended = DateTime.UtcNow;
         w.Turns = 4 + (int)Math.Round(w.Pushes.Values.Average() / 25.0);
         foreach (var p in _participants.Values)
         {
@@ -791,8 +885,16 @@ public class SwipeSession
         }
     }
 
+    // The first phone to see the result used to put it away at once, before the others (and the TV) had asked again.
+    private static readonly TimeSpan Farewell = TimeSpan.FromSeconds(45);
+
     private WheelDto? WheelState()
     {
+        if (_wheel is { Winner: >= 0 } && DateTime.UtcNow - _wheel.Ended > Farewell)
+        {
+            _wheel = null;
+        }
+
         if (_wheel is null)
         {
             return null;
@@ -817,7 +919,8 @@ public class SwipeSession
     {
         lock (_lock)
         {
-            if (Solo || !_participants.TryGetValue(pid, out var me) || _matches.Count < 2)
+            var matches = Shown();
+            if (Solo || !_participants.TryGetValue(pid, out var me) || matches.Count < 2)
             {
                 return null;
             }
@@ -829,7 +932,7 @@ public class SwipeSession
 
             // At most 16 enter: the ones with the most super likes, ties by draw. Then random
             // seeding, so nobody can arrange the bracket.
-            var pool = _matches
+            var pool = matches
                 .Select(id => new { Id = id, Supers = _participants.Values.Count(p => p.Votes.TryGetValue(id, out var v) && v.Kind == VoteKind.Super), Luck = System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue) })
                 .OrderByDescending(x => x.Supers)
                 .ThenBy(x => x.Luck)
@@ -837,7 +940,7 @@ public class SwipeSession
                 .Select(x => x.Id)
                 .OrderBy(_ => System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue))
                 .ToList();
-            _tourney = new Tourney(++_tourneySeq, pool, me.Name) { OfMatches = _matches.Count };
+            _tourney = new Tourney(++_tourneySeq, pool, me.Name) { OfMatches = matches.Count };
             foreach (var p in _participants.Values.Where(p => p.Id != pid))
             {
                 AddEvent(p, "tourney", null, me.Name, _tourney.Id.ToString(System.Globalization.CultureInfo.InvariantCulture));
@@ -899,7 +1002,7 @@ public class SwipeSession
     {
         lock (_lock)
         {
-            if (_participants.ContainsKey(pid) && _tourney is not null && _tourney.Champion is not null)
+            if (_participants.ContainsKey(pid) && _tourney is { Champion: not null } && DateTime.UtcNow - _tourney.Ended > Farewell)
             {
                 _tourney = null;
             }
@@ -933,6 +1036,7 @@ public class SwipeSession
             if (t.Next.Count == 1)
             {
                 t.Champion = t.Next[0];
+                t.Ended = DateTime.UtcNow;
             }
             else
             {
@@ -951,6 +1055,11 @@ public class SwipeSession
 
     private TourneyDto? TourneyState(string? pid)
     {
+        if (_tourney is { Champion: not null } && DateTime.UtcNow - _tourney.Ended > Farewell)
+        {
+            _tourney = null;
+        }
+
         var t = _tourney;
         if (t is null)
         {
@@ -986,29 +1095,32 @@ public class SwipeSession
     }
 
     /// <summary>The read-only big-screen view (for a TV). Any signed-in user of the server may watch.</summary>
+    /// <param name="hidden">Titles the user who is watching can't see in Jellyfin.</param>
     /// <returns>The board.</returns>
-    public BoardDto Board()
+    public BoardDto Board(ISet<Guid> hidden)
     {
         lock (_lock)
         {
+            var wheel = WheelState();
+            var tourney = TourneyState(null);
             var showLikes = Config.ShowOthersLikeCount;
             return new BoardDto
             {
                 Code = Code,
                 Host = _participants.TryGetValue(HostId, out var h) ? h.Name : string.Empty,
                 Filters = Filters,
-                DeckSize = Deck.Count,
+                DeckSize = Playing().Count,
                 Participants = _participants.Values.Select(p => new ParticipantDto
                 {
                     Name = p.Name,
                     IsHost = p.Id == HostId,
                     IsGuest = p.IsGuest,
-                    Voted = p.Votes.Count,
-                    Likes = showLikes ? p.Votes.Count(v => v.Value.Kind != VoteKind.Nope && RoundOf(v.Key) == _round) : null
+                    Voted = p.Votes.Keys.Count(InPlay),
+                    Likes = showLikes ? p.Votes.Count(v => v.Value.Kind != VoteKind.Nope && RoundOf(v.Key) == _round && InPlay(v.Key)) : null
                 }).ToList(),
-                Matches = _matches.Where(_cards.ContainsKey).Select(id => _cards[id]).ToList(),
-                Wheel = WheelState(),
-                Tourney = TourneyState(null),
+                Matches = Shown().Where(id => _cards.ContainsKey(id) && !hidden.Contains(id)).Select(id => _cards[id]).ToList(),
+                Wheel = wheel is not null && wheel.Items.Any(c => hidden.Contains(c.Id)) ? null : wheel,
+                Tourney = tourney is not null && new[] { tourney.Left, tourney.Right, tourney.Champion, tourney.Last?.Winner, tourney.Last?.Loser }.Any(c => c is not null && hidden.Contains(c.Id)) ? null : tourney,
                 AllDone = !Solo && _participants.Count > 1 && EveryoneDone()
             };
         }
@@ -1053,6 +1165,48 @@ public class SwipeSession
         }
     }
 
+    // After someone has left: tell the others, and stop waiting for them.
+    private void Left(Participant gone)
+    {
+        foreach (var other in _participants.Values)
+        {
+            AddEvent(other, "left", null, gone.Name, null);
+            if (gone.Hidden.Count > 0)
+            {
+                AddEvent(other, "titles", null, gone.Name, "out");
+            }
+        }
+
+        if (Solo || _participants.Count == 0)
+        {
+            return;
+        }
+
+        // What everyone still here likes is a match now: only the vote of who left was missing.
+        if (_participants.Count > 1)
+        {
+            foreach (var id in Playing().Where(id => !_matches.Contains(id)
+                && _participants.Values.All(p => p.Votes.TryGetValue(id, out var v) && v.Kind != VoteKind.Nope)))
+            {
+                _matches.Add(id);
+                foreach (var p in _participants.Values)
+                {
+                    AddEvent(p, "match", id, gone.Name, null);
+                }
+            }
+        }
+
+        if (_wheel is { Winner: < 0 } && _wheel.Pushes.Count > 0 && _participants.Keys.All(k => _wheel.Pushes.ContainsKey(k)))
+        {
+            SpinLocked();
+        }
+
+        if (_tourney is { Champion: null } && _tourney.Votes.Count > 0 && _participants.Keys.All(k => _tourney.Votes.ContainsKey(k)))
+        {
+            DecideDuel();
+        }
+    }
+
     private void AddLocked(string pid, Guid userId, string name, int superLikes, bool isGuest)
     {
         // Same Jellyfin profile on several phones: keep the names apart.
@@ -1084,10 +1238,7 @@ public class SwipeSession
         {
             if (_participants.Remove(pid, out var gone))
             {
-                foreach (var other in _participants.Values)
-                {
-                    AddEvent(other, "left", null, gone.Name, null);
-                }
+                Left(gone);
             }
 
             return _participants.Count == 0;
@@ -1104,7 +1255,7 @@ public class SwipeSession
     {
         lock (_lock)
         {
-            if (!_participants.TryGetValue(pid, out var me) || !_cards.ContainsKey(itemId))
+            if (!_participants.TryGetValue(pid, out var me) || !_cards.ContainsKey(itemId) || !InPlay(itemId))
             {
                 return null;
             }
@@ -1211,12 +1362,12 @@ public class SwipeSession
                 _allDoneRound = _round;
                 foreach (var p in _participants.Values)
                 {
-                    AddEvent(p, "alldone", null, me.Name, _matches.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                    AddEvent(p, "alldone", null, me.Name, Shown().Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
                 }
             }
 
             result.SuperLikesLeft = me.SuperLikesLeft;
-            result.UndoLeft = me.History.Count;
+            result.UndoLeft = me.History.Count(InPlay);
             return result;
         }
     }
@@ -1228,25 +1379,34 @@ public class SwipeSession
     {
         lock (_lock)
         {
-            if (!_participants.TryGetValue(pid, out var me) || me.History.Count == 0)
+            if (!_participants.TryGetValue(pid, out var me))
             {
                 return null;
             }
 
-            var itemId = me.History[^1];
-            me.History.RemoveAt(me.History.Count - 1);
+            var last = me.History.FindLastIndex(InPlay);
+            if (last < 0)
+            {
+                return null;
+            }
+
+            var itemId = me.History[last];
+            me.History.RemoveAt(last);
             // A super like from an earlier deck is not given back: the new deck already refilled them.
             if (me.Votes.Remove(itemId, out var vote) && vote.Kind == VoteKind.Super && RoundOf(itemId) == _round)
             {
                 me.SuperLikesLeft++;
             }
 
+            // Without this vote it is no longer something everyone likes: liked again, it is a match again.
+            _matches.Remove(itemId);
+
             if (!me.IsGuest)
             {
                 TasteLog.Forget(me.UserId, itemId);
             }
 
-            return new UndoResultDto { ItemId = itemId, UndoLeft = me.History.Count, SuperLikesLeft = me.SuperLikesLeft };
+            return new UndoResultDto { ItemId = itemId, UndoLeft = me.History.Count(InPlay), SuperLikesLeft = me.SuperLikesLeft };
         }
     }
 
@@ -1296,7 +1456,7 @@ public class SwipeSession
             var people = _participants.Values.ToList();
             var me = _participants[pid];
             static bool Liked(Participant p, Guid id) => p.Votes.TryGetValue(id, out var v) && v.Kind != VoteKind.Nope;
-            return Deck
+            return Playing()
                 .Where(id => !_matches.Contains(id))
                 .Select(id => new NearMatchDto
                 {
@@ -1322,7 +1482,7 @@ public class SwipeSession
     {
         lock (_lock)
         {
-            var list = _matches.Select(GetCard).Where(c => c is not null).Cast<CardDto>()
+            var list = Shown().Select(GetCard).Where(c => c is not null).Cast<CardDto>()
                 .OrderByDescending(c => c.Rating ?? 0).ToList();
             if (list.Count == 0)
             {
@@ -1366,10 +1526,10 @@ public class SwipeSession
                 Code = me.IsGuest ? string.Empty : Code,
                 Mode = Solo ? "solo" : "group",
                 Filters = Filters,
-                DeckSize = Deck.Count,
-                Matches = _matches.ToList(),
+                DeckSize = Playing().Count,
+                Matches = Shown(),
                 SuperLikesLeft = me.SuperLikesLeft,
-                UndoLeft = me.History.Count,
+                UndoLeft = me.History.Count(InPlay),
                 LastSeq = _seq,
                 Participants = _participants.Values.Select(p => new ParticipantDto
                 {
@@ -1378,8 +1538,8 @@ public class SwipeSession
                     IsMe = p.Id == pid,
                     IsHost = p.Id == HostId,
                     IsGuest = p.IsGuest,
-                    Voted = p.Votes.Count,
-                    Likes = p.Id == pid || showLikes ? p.Votes.Count(v => v.Value.Kind != VoteKind.Nope && RoundOf(v.Key) == _round) : null
+                    Voted = p.Votes.Keys.Count(InPlay),
+                    Likes = p.Id == pid || showLikes ? p.Votes.Count(v => v.Value.Kind != VoteKind.Nope && RoundOf(v.Key) == _round && InPlay(v.Key)) : null
                 }).ToList(),
                 Events = me.Events.Where(e => e.Seq > since).ToList(),
                 Wheel = WheelState(),
@@ -1407,7 +1567,7 @@ public class SwipeSession
             }
 
             var others = _participants.Values.Where(p => p.Id != pid).ToList();
-            return Deck.Select(id => new DeckCardDto
+            return Playing().Select(id => new DeckCardDto
             {
                 Card = _cards[id],
                 MyVote = me.Votes.TryGetValue(id, out var v) ? v.Kind.ToString().ToLowerInvariant() : null,
@@ -1504,6 +1664,8 @@ public class SwipeSession
         public DuelOutcome? Last { get; set; }
 
         public Guid? Champion { get; set; }
+
+        public DateTime Ended { get; set; }
     }
 
     private sealed class Wheel
@@ -1524,6 +1686,8 @@ public class SwipeSession
         public Dictionary<string, int> Pushes { get; } = new(StringComparer.Ordinal);
 
         public int Winner { get; set; } = -1;
+
+        public DateTime Ended { get; set; }
 
         public int Turns { get; set; }
     }
@@ -1553,5 +1717,7 @@ public class SwipeSession
         public List<SwipeEventDto> Events { get; } = new();
 
         public bool IsGuest { get; init; }
+
+        public HashSet<Guid> Hidden { get; } = new();
     }
 }

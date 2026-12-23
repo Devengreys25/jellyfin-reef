@@ -2348,7 +2348,7 @@ var qrcode = function() {
       playing: 'In riproduzione su {device}', retry: 'Riprova',
       heartbreakKicker: 'SUPER ♥ RESPINTO', heartbreakTitle: '{name} ha passato {title}',
       sendSad: 'Manda una faccina affranta', survive: 'Sopravviverò', sadSent: 'Faccina affranta inviata. Drammatico, ma efficace.',
-      superFrom: '{name} ha usato il super ♥ su {title}', joined: '{name} è entrato nella serata', left: '{name} è uscito dalla serata',
+      superFrom: '{name} ha usato il super ♥ su {title}', joined: '{name} è entrato nella serata', titlesIn: '{name} è entrato: restano i titoli che potete vedere tutti', titlesOut: '{name} è uscito: tornano anche gli altri titoli', left: '{name} è uscito dalla serata',
       yourList: 'La tua lista di stasera', yourMatches: 'I vostri match',
       listIntro: 'Ecco i titoli a cui hai messo ♥. Sceglierai tu, oppure lascia decidere a me.',
       listEmpty: 'Ancora niente qui.', matchesIntro: 'I titoli che piacciono a tutti. Toccane uno per avviarlo.',
@@ -2405,7 +2405,7 @@ var qrcode = function() {
       playing: 'Playing on {device}', retry: 'Try again',
       heartbreakKicker: 'SUPER ♥ TURNED DOWN', heartbreakTitle: '{name} passed on {title}',
       sendSad: 'Send a heartbroken face', survive: 'I\u2019ll survive', sadSent: 'Heartbroken face sent. Dramatic, but effective.',
-      superFrom: '{name} super-liked {title}', joined: '{name} joined the session', left: '{name} left the session',
+      superFrom: '{name} super-liked {title}', joined: '{name} joined the session', titlesIn: '{name} joined: now only titles you can all watch', titlesOut: '{name} left: the other titles are back', left: '{name} left the session',
       yourList: 'Your list for tonight', yourMatches: 'Your matches',
       listIntro: 'These are the titles you gave ♥ to. Choose one, or let me decide.',
       listEmpty: 'Nothing here yet.', matchesIntro: 'Titles everyone likes. Tap one to start it.',
@@ -3016,7 +3016,12 @@ var qrcode = function() {
       });
       S.session = state;
       S.since = Math.max(S.since, state.LastSeq || 0);
+      S.deck.forEach(function (d) { d.Matched = (state.Matches || []).indexOf(d.Card.Id) >= 0; });
       events.forEach(handleEvent);
+      // The wheel or the head-to-head was called off (someone came in who can't see one of its titles).
+      if (S.layer && ((S.layer.type === 'wheel' && !state.Wheel && !S.wheelAnimating) || (S.layer.type === 'tourney' && !state.Tourney))) {
+        S.layer = null; render();
+      }
       var closed = !(S.root && S.root.parentNode);
       if (closed) {
         var invite = S.layer && S.layer.type === 'syncInvite' ? S.layer : null;
@@ -3048,6 +3053,11 @@ var qrcode = function() {
       reloadDeck();
     }
     else if (ev.Type === 'left') showToast(t('left', { name: ev.From }));
+    else if (ev.Type === 'titles') {
+      // Someone who can't see every title came in or went away: the deck is no longer the same.
+      showToast(t(ev.Message === 'out' ? 'titlesOut' : 'titlesIn', { name: ev.From }));
+      reloadDeck();
+    }
     else if (ev.Type === 'match' && entry) { entry.Matched = true; S.queue.push({ type: 'match', entry: entry }); }
     else if (ev.Type === 'super' && entry) {
       entry.SuperFrom = (entry.SuperFrom || []).concat([{ Name: ev.From, Message: ev.Message }]);
@@ -3441,7 +3451,8 @@ var qrcode = function() {
     S.busy = true;
     api('Sessions/' + S.session.Code + '/Undo', 'POST').then(function (r) {
       var entry = entryById(r.ItemId);
-      if (entry) entry.MyVote = null;
+      if (entry) { entry.MyVote = null; entry.Matched = false; }
+      syncMatches(r.ItemId, false);
       S.session.UndoLeft = r.UndoLeft;
       S.session.SuperLikesLeft = r.SuperLikesLeft;
       S.busy = false; S.layer = null;

@@ -220,9 +220,26 @@ public class PopcornMatchController : ControllerBase
             return NotFound("no_session");
         }
 
-        if (!session.AddParticipant(Pid(), user.Id, NameFor(user, name), Config.SuperLikesPerSession))
+        if (!session.HasParticipant(Pid()))
         {
-            return BadRequest("solo_session");
+            // The deck was dealt with the host's permissions: what this person can't see in Jellyfin goes out of play,
+            // and titles everyone can see take its place.
+            var hidden = HiddenFrom(session, user);
+            if (!session.AddParticipant(Pid(), user.Id, NameFor(user, name), Config.SuperLikesPerSession, hidden))
+            {
+                return BadRequest("solo_session");
+            }
+
+            var needed = hidden.Count == 0 ? 0 : Math.Min(hidden.Count, Config.DeckSize - session.InPlayCount());
+            if (needed > 0)
+            {
+                session.AddCards(Pid(), _cards.BuildDeck(user, session.Filters, needed, session.DeckIds(), Others(session, user)), refill: true);
+            }
+
+            if (hidden.Count > 0)
+            {
+                session.TitlesChanged(Pid());
+            }
         }
 
         return session.GetState(Pid(), 0)!;
@@ -409,7 +426,13 @@ public class PopcornMatchController : ControllerBase
             return NotFound("no_session");
         }
 
-        return session.Board();
+        var user = CurrentUser();
+        if (user is null)
+        {
+            return Unauthorized();
+        }
+
+        return session.Board(HiddenFrom(session, user));
     }
 
     /// <summary>Tells the room that the caller is looking through the matches.</summary>
@@ -476,7 +499,7 @@ public class PopcornMatchController : ControllerBase
             return NotFound("no_session");
         }
 
-        var cards = _cards.BuildDeck(user, session.Filters, Config.DeckSize, session.DeckIds());
+        var cards = _cards.BuildDeck(user, session.Filters, Config.DeckSize, session.DeckIds(), Others(session, user));
         if (cards.Count == 0)
         {
             return NotFound("no_more");
@@ -823,6 +846,23 @@ public class PopcornMatchController : ControllerBase
     {
         var value = User.FindFirst(UserIdClaim)?.Value;
         return Guid.TryParse(value, out var id) ? id : Guid.Empty;
+    }
+
+    private HashSet<Guid> HiddenFrom(SwipeSession session, Jellyfin.Database.Implementations.Entities.User user) =>
+        session.HiddenFrom(user.Id, titles => _cards.HiddenFrom(user, session.Filters, titles));
+
+    private List<Jellyfin.Database.Implementations.Entities.User> Others(SwipeSession session, Jellyfin.Database.Implementations.Entities.User user)
+    {
+        var list = new List<Jellyfin.Database.Implementations.Entities.User>();
+        foreach (var id in session.UserIds())
+        {
+            if (!id.Equals(user.Id) && _userManager.GetUserById(id) is { } other)
+            {
+                list.Add(other);
+            }
+        }
+
+        return list;
     }
 
     private Jellyfin.Database.Implementations.Entities.User? CurrentUser()

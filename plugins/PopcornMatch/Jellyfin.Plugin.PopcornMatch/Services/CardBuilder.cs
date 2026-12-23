@@ -34,8 +34,9 @@ public class CardBuilder
     /// <param name="request">Filters.</param>
     /// <param name="deckSize">How many cards.</param>
     /// <param name="exclude">Items already used, to leave out.</param>
+    /// <param name="others">The other people in the session: only titles they can see too.</param>
     /// <returns>The cards.</returns>
-    public List<CardDto> BuildDeck(User user, CreateSessionRequest request, int deckSize, ISet<Guid>? exclude = null)
+    public List<CardDto> BuildDeck(User user, CreateSessionRequest request, int deckSize, ISet<Guid>? exclude = null, IEnumerable<User>? others = null)
     {
         var kind = string.Equals(request.ItemType, "Series", StringComparison.OrdinalIgnoreCase)
             ? BaseItemKind.Series
@@ -71,10 +72,41 @@ public class CardBuilder
             items = items.Where(i => !exclude.Contains(i.Id));
         }
 
+        foreach (var other in others ?? Array.Empty<User>())
+        {
+            var seen = Visible(other, request);
+            items = items.Where(i => seen.Contains(i.Id));
+        }
+
         var list = items.ToList();
         Shuffle(list);
 
-        return list.Take(Math.Clamp(deckSize, 5, 200)).Select(BuildCard).ToList();
+        return list.Take(Math.Clamp(deckSize, 1, 200)).Select(BuildCard).ToList();
+    }
+
+    /// <summary>Which of these titles a user can't see in Jellyfin: parental control, or a library that isn't theirs.</summary>
+    /// <param name="user">The user.</param>
+    /// <param name="request">The session's filters.</param>
+    /// <param name="titles">The titles.</param>
+    /// <returns>The ones to keep from them.</returns>
+    public HashSet<Guid> HiddenFrom(User user, CreateSessionRequest request, IEnumerable<Guid> titles)
+    {
+        var seen = Visible(user, request);
+        return titles.Where(id => !seen.Contains(id)).ToHashSet();
+    }
+
+    private HashSet<Guid> Visible(User user, CreateSessionRequest request)
+    {
+        var kind = string.Equals(request.ItemType, "Series", StringComparison.OrdinalIgnoreCase)
+            ? BaseItemKind.Series
+            : BaseItemKind.Movie;
+        return _libraryManager.GetItemIds(new InternalItemsQuery(user)
+        {
+            IncludeItemTypes = new[] { kind },
+            Recursive = true,
+            IsVirtualItem = false,
+            GroupByPresentationUniqueKey = false
+        }).ToHashSet();
     }
 
     /// <summary>Lists the genres present for a type of item.</summary>

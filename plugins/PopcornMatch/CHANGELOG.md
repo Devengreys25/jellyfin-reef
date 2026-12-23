@@ -2,6 +2,17 @@
 
 Tutte le modifiche rilevanti / All notable changes.
 
+## 1.0.17
+
+- **Controllo parentale per tutti.** Finora contavano solo i permessi di chi creava la serata: un profilo con limiti poteva entrare e vedere titoli, locandine e trame che in Jellyfin gli sono nascosti. Ora i titoli che qualcuno non può vedere escono dal gioco finché è dentro, al loro posto ne arrivano altri che potete vedere tutti, e tornano quando esce. Vale anche per lo schermo grande.
+  **Parental controls for everyone.** Until now only the permissions of whoever created the session counted: a restricted profile could come in and see titles, posters and plots that Jellyfin hides from them. Now the titles someone can't see go out of play while they are in, others you can all watch take their place, and they come back when that person leaves. It holds for the big screen too.
+- Quando qualcuno esce, quello che piace a tutti i rimasti diventa un match, e la ruota o la sfida a coppie non aspettano più il suo voto.
+  When someone leaves, what everyone still there likes becomes a match, and the wheel or the head-to-head no longer wait for their vote.
+- Annullare uno swipe toglie anche il match che aveva fatto.
+  Undoing a swipe also takes away the match it had made.
+- Chi vince la sfida a coppie si vede su tutti i telefoni e sullo schermo grande: prima il primo telefono che lo riceveva lo toglieva agli altri.
+  The winner of the head-to-head shows on every phone and on the big screen: before, the first phone to get it took it away from the others.
+
 ## 1.0.16
 
 - Le icone dell'interfaccia di Jellyfin non si vedono più come caratteri strani («î€·»): la pagina modificata dichiara di essere UTF-8 come prima cosa, così il browser non sbaglia codifica.

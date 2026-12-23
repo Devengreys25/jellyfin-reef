@@ -170,7 +170,7 @@ What keeps it safe:
 - **Several people, one Jellyfin profile**: that's fine. Each phone counts as its own person; set **Your name in the session** so you can tell each other apart.
 - **No devices to play on**: open the Jellyfin app on the TV, signed in with your user.
 
-Parental controls are respected: the deck comes from the session creator's library, with their restrictions.
+Parental controls are respected for everyone in the session. The deck is dealt from the library of whoever creates the session, with their permissions. When someone comes in who can't see some of those titles in Jellyfin (parental control, a library that isn't theirs), those titles go out of play for everyone and others you can all watch take their place; they come back when that person leaves. Guests without an account see what the people in the session can all see.
 
 ## Translations
 

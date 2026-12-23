@@ -169,7 +169,7 @@ Cosa lo rende sicuro:
 - **Più persone, un solo profilo Jellyfin**: nessun problema. Ogni telefono conta come una persona; scrivete **Il tuo nome nella serata** per distinguervi.
 - **Nessun dispositivo su cui avviare**: apri l'app Jellyfin sulla TV con il tuo utente.
 
-Il controllo parentale è rispettato: il mazzo viene dalla libreria di chi crea la serata, con le sue restrizioni.
+Il controllo parentale è rispettato per tutti quelli che entrano. Il mazzo viene dalla libreria di chi crea la serata, con i suoi permessi. Se entra qualcuno che in Jellyfin non può vedere alcuni di quei titoli (controllo parentale, una libreria che non è sua), quei titoli escono dal gioco per tutti e al loro posto ne arrivano altri che potete vedere insieme; tornano quando quella persona esce. Gli ospiti senza account vedono quello che possono vedere tutti i presenti.
 
 ## Traduzioni
 
