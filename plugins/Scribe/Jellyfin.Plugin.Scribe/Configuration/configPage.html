@@ -102,6 +102,9 @@
                 <div class="ec-card">
                     <h3 data-ec="historyTitle"></h3>
                     <div class="ec-list" id="ecHistory"></div>
+                    <div class="ec-row" style="margin-top:8px">
+                        <button type="button" class="ec-btn" id="ecClearHistory" data-ec="clearHistory"></button>
+                    </div>
                 </div>
             </div>
 
@@ -508,7 +511,7 @@
                     st_starting: 'Preparo\u2026', st_dossier: 'Cerco trama e nomi dei personaggi', st_listening: 'Ascolto l\u2019audio ({d})', st_reading_audio: 'Leggo l\u2019audio del film', st_checking_languages: 'Controllo le parti in altre lingue', st_reading_subtitles: 'Leggo i sottotitoli che ci sono gi\u00e0', st_english: 'Inglese dal motore ({d})', st_writing: 'Divido le battute e scrivo i sottotitoli', st_translating: 'Traduco in {d}', st_done: 'Fatto',
                     makeTitle: 'Crea i sottotitoli per un titolo', makeHelp: 'Scribe lavora solo quando glielo chiedi: cerca un film, una serie o un episodio, scegli le lingue e parte subito. Per una serie mette in coda tutti gli episodi. Si pu\u00f2 chiedere anche dalla pagina del titolo.', searchPh: 'Cerca un titolo\u2026',
                     make: 'Crea', redo: 'Rifai tutte le lingue', gloss: 'Glossario', has: 'ha: {l}', lacks: 'mancano: {l}', none: 'nessuno', series: 'serie',
-                    queueTitle: 'In attesa', clearQueue: 'Svuota', queueEmpty: 'Nessuna richiesta in attesa.', remove: 'Togli',
+                    queueTitle: 'In attesa', clearQueue: 'Svuota', clearHistory: 'Svuota la cronologia', clearHistoryAsk: 'Togliere tutti i lavori dalla cronologia? I sottotitoli creati restano.', removeEntry: 'Togli dalla cronologia', queueEmpty: 'Nessuna richiesta in attesa.', remove: 'Togli',
                     pickHelp: 'Lingue da creare:', pickMore: 'Aggiungi una lingua\u2026', pickGo: 'Crea', pickRedo: 'Rifai anche quelle presenti', pickNone: 'Scegli almeno una lingua.', queued: 'Richiesta aggiunta: {n} titoli.', skipped: '{t} di sigle saltate', foreignN: '{n} parti in altre lingue segnalate', recoveredN: '{n} tratti riascoltati',
                     foreignTitle: 'Parti in altre lingue', markForeign: 'Segnala le parti in altre lingue', markForeignHelp: 'Dove nel film si parla un\u2019altra lingua (come il fremen in Dune) Scribe scrive per esempio \u00ab[in francese]\u00bb o \u00ab[in un\u2019altra lingua]\u00bb invece di frasi inventate. Se Whisper, dopo una scena in un\u2019altra lingua, continua in quella lingua sui dialoghi normali, Scribe riascolta quel tratto e lo recupera sempre. Con whisper.cpp.',
                     historyTitle: 'Ultimi lavori', historyEmpty: 'Ancora niente.', took: '{t} per {a} di audio', fixes: '{n} nomi corretti', spellN: '{n} parole corrette', cues: '{n} battute',
@@ -585,7 +588,7 @@
                     st_starting: 'Getting ready\u2026', st_dossier: 'Looking up the plot and character names', st_listening: 'Listening to the audio ({d})', st_reading_audio: 'Reading the film\u2019s audio', st_checking_languages: 'Checking stretches in other languages', st_reading_subtitles: 'Reading the subtitles already there', st_english: 'English from the engine ({d})', st_writing: 'Cutting lines and writing subtitles', st_translating: 'Translating into {d}', st_done: 'Done',
                     makeTitle: 'Make subtitles for a title', makeHelp: 'Scribe works only when you ask: search a film, series or episode, choose the languages and it starts at once. A series queues all its episodes. You can also ask from the title page.', searchPh: 'Search a title\u2026',
                     make: 'Make', redo: 'Redo every language', gloss: 'Glossary', has: 'has: {l}', lacks: 'missing: {l}', none: 'none', series: 'series',
-                    queueTitle: 'Waiting', clearQueue: 'Empty', queueEmpty: 'No requests waiting.', remove: 'Remove',
+                    queueTitle: 'Waiting', clearQueue: 'Empty', clearHistory: 'Empty the history', clearHistoryAsk: 'Remove every job from the history? The subtitles made stay.', removeEntry: 'Remove from the history', queueEmpty: 'No requests waiting.', remove: 'Remove',
                     pickHelp: 'Languages to make:', pickMore: 'Add a language\u2026', pickGo: 'Make', pickRedo: 'Redo those present too', pickNone: 'Choose at least one language.', queued: 'Request added: {n} titles.', skipped: '{t} of intros skipped', foreignN: '{n} stretches in other languages marked', recoveredN: '{n} stretches heard again',
                     foreignTitle: 'Stretches in other languages', markForeign: 'Mark stretches in other languages', markForeignHelp: 'Where the film speaks another language (like Fremen in Dune) Scribe writes for example "[in French]" or "[in another language]" instead of invented lines. If Whisper, after a scene in another language, goes on in that language over normal dialogue, Scribe always hears that stretch again and recovers it. With whisper.cpp.',
                     historyTitle: 'Latest jobs', historyEmpty: 'Nothing yet.', took: '{t} for {a} of audio', fixes: '{n} names fixed', spellN: '{n} words fixed', cues: '{n} subtitles',
@@ -739,7 +742,8 @@
                 if (h.By) info = [info, t('by', { n: h.By })].filter(Boolean).join(' \u00b7 ');
                 return '<div><span class="ec-tag ' + (h.Ok ? 'ok' : 'ko') + '">' + (h.Ok ? '\u2713' : '\u2717') + '</span><span class="grow"><b>' + esc(h.Name) + '</b><br><span class="ec-small">' + esc(when(h.At)) +
                     (info ? ' \u00b7 ' + esc(info) : '') + (msg ? ' \u00b7 <span class="' + (h.Ok ? '' : 'ec-ko') + '">' + esc(msg) + '</span>' : '') + '</span></span>' +
-                    '<button type="button" class="ec-btn" data-act="glossary" data-id="' + esc(h.ItemId) + '">' + esc(t('gloss')) + '</button></div>';
+                    '<button type="button" class="ec-btn" data-act="glossary" data-id="' + esc(h.ItemId) + '">' + esc(t('gloss')) + '</button>' +
+                    '<button type="button" class="ec-btn" data-act="unhistory" data-id="' + esc(h.Id || '') + '" title="' + esc(t('removeEntry')) + '" aria-label="' + esc(t('removeEntry')) + '">\u00d7</button></div>';
             }
             function deviceText(d) {
                 if (!d) return '';
@@ -782,6 +786,7 @@
                 if (act === 'stop') api('Stop', 'POST').then(status);
                 if (act === 'seen') { try { localStorage.setItem('scribe.seen', id); } catch (err) { /* ignore */ } status(); }
                 if (act === 'unqueue') api('Queue/Remove', 'POST', { ItemId: id }).then(status);
+                if (act === 'unhistory' && id) { a.closest('div').remove(); api('History/Remove', 'POST', { Id: id }).then(status); }
                 if (act === 'make') openPicker(a, id);
                 if (act === 'go' || act === 'redo') {
                     var box = a.closest('.ec-pick');
@@ -815,6 +820,9 @@
                 }, 300);
             });
             page.querySelector('#ecClearQueue').addEventListener('click', function () { api('Queue/Clear', 'POST').then(status); });
+            page.querySelector('#ecClearHistory').addEventListener('click', function () {
+                if (window.confirm(t('clearHistoryAsk'))) api('History/Clear', 'POST').then(status);
+            });
             function openPicker(button, id) {
                 var row = button.closest('div');
                 var old = row.parentNode.querySelector('.ec-pick[data-for-item="' + id + '"]');

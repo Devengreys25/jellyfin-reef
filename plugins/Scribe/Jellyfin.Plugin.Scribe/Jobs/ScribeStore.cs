@@ -10,6 +10,12 @@ namespace Jellyfin.Plugin.Scribe.Jobs;
 /// <summary>One finished job, for the history on the page.</summary>
 public sealed class HistoryEntry
 {
+    /// <summary>Gets or sets the entry's own id, to remove it from the history.</summary>
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+
+    /// <summary>Gets or sets a value indicating whether its message was closed on the title's page.</summary>
+    public bool Hidden { get; set; }
+
     /// <summary>Gets or sets the item id.</summary>
     public string ItemId { get; set; } = string.Empty;
 
@@ -137,6 +143,44 @@ public sealed class ScribeStore
             }
 
             Save();
+        }
+    }
+
+    /// <summary>Takes one entry out of the history.</summary>
+    /// <param name="id">The entry's id.</param>
+    public void RemoveHistory(string id)
+    {
+        lock (_lock)
+        {
+            if (_state.History.RemoveAll(h => h.Id == id) > 0)
+            {
+                Save();
+            }
+        }
+    }
+
+    /// <summary>Empties the history.</summary>
+    public void ClearHistory()
+    {
+        lock (_lock)
+        {
+            _state.History.Clear();
+            Save();
+        }
+    }
+
+    /// <summary>Closes the message of the last job on a title's page (the entry stays in the history).</summary>
+    /// <param name="itemIds">The title, or its episodes.</param>
+    public void HideLast(ISet<Guid> itemIds)
+    {
+        lock (_lock)
+        {
+            var last = _state.History.FirstOrDefault(h => Guid.TryParse(h.ItemId, out var g) && itemIds.Contains(g));
+            if (last is not null && !last.Hidden)
+            {
+                last.Hidden = true;
+                Save();
+            }
         }
     }
 

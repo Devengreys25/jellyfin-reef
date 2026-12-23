@@ -160,6 +160,13 @@ public class ScribeController : ControllerBase
     public ActionResult<object> AllLanguages() => Text.Languages.All.Select(l => new { l.Code, l.NameEn, l.NameIt, l.Native, DeepL = !string.IsNullOrEmpty(l.DeepL) }).ToList();
 
     /// <summary>Body of a queue request.</summary>
+    public sealed class HistoryBody
+    {
+        /// <summary>Gets or sets the entry's id.</summary>
+        public string Id { get; set; } = string.Empty;
+    }
+
+    /// <summary>A queue request.</summary>
     public sealed class QueueBody
     {
         /// <summary>Gets or sets the item id (film, episode, season or series).</summary>
@@ -223,7 +230,7 @@ public class ScribeController : ControllerBase
             Working = cur is not null && ids.Contains(cur.ItemId) ? new { cur.Name, Stage = p?.Stage, Detail = p?.Detail, Fraction = p?.Fraction ?? 0, Started = _worker.StartedAt } : null,
             Queued = queue.Count(q => ids.Contains(q.ItemId) && (cur is null || q.ItemId != cur.ItemId)),
             Ahead = queue.TakeWhile(q => !ids.Contains(q.ItemId)).Count(),
-            Last = last,
+            Last = last is { Hidden: false } ? last : null,
             CanStop = User.IsInRole("Administrator"),
         };
     }
@@ -239,6 +246,44 @@ public class ScribeController : ControllerBase
             _worker.Remove(id);
         }
 
+        return NoContent();
+    }
+
+    /// <summary>Closes the message of the last job on a title's page.</summary>
+    /// <param name="itemId">Film, episode, season or series.</param>
+    /// <returns>No content.</returns>
+    [HttpPost("Item/{itemId}/Dismiss")]
+    [ScribeRequest]
+    public ActionResult Dismiss([FromRoute] string itemId)
+    {
+        if (!Guid.TryParse(itemId, out var id) || _library.GetItemById(id) is not { } item)
+        {
+            return NotFound();
+        }
+
+        var ids = item is Series or Season
+            ? _library.GetItemList(new InternalItemsQuery { AncestorIds = [item.Id], IncludeItemTypes = [BaseItemKind.Episode], Recursive = true, IsVirtualItem = false }).Select(e => e.Id).ToHashSet()
+            : new HashSet<Guid> { item.Id };
+        _store.HideLast(ids);
+        return NoContent();
+    }
+
+    /// <summary>Takes one job out of the history.</summary>
+    /// <param name="body">Which.</param>
+    /// <returns>No content.</returns>
+    [HttpPost("History/Remove")]
+    public ActionResult RemoveHistory([FromBody] HistoryBody body)
+    {
+        _store.RemoveHistory(body.Id);
+        return NoContent();
+    }
+
+    /// <summary>Empties the history.</summary>
+    /// <returns>No content.</returns>
+    [HttpPost("History/Clear")]
+    public ActionResult ClearHistory()
+    {
+        _store.ClearHistory();
         return NoContent();
     }
 
