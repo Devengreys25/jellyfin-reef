@@ -103,6 +103,14 @@
     "guid": "5f4a5630-6733-4461-b0be-19a821c2a6f8",
     "versions": [
       {
+        "version": "1.0.12.0",
+        "changelog": "- Riascolto dei silenzi: dove nel testo resta un silenzio lungo ma l'audio dei dialoghi ha suono (una voce roca o sussurrata sopra la folla, come Feyd-Rautha nell'arena), Scribe riascolta quel pezzo senza il filtro della voce e con le impostazioni più attente. Tiene solo le frasi di cui è abbastanza sicuro. Si può spegnere (Audio → Riascolta i silenzi).\nSilences heard again: where the text has a long silence but the dialogue audio has sound, Scribe listens to it again without the voice filter and with the most careful settings, keeping only lines it is fairly sure of. Can be turned off.\n- Le battute brevi subito dopo un pezzo incomprensibile («Fuoco!», «Basta!») non spariscono più insieme al pezzo segnato «in un'altra lingua», anche quando Whisper le attacca in coda alla frase incomprensibile.\nShort lines right after a stretch in another language (\"Fire!\") are no longer swallowed by it, even when Whisper writes them on the end of the invented words.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-reef/releases/download/scribe-v1.0.12/scribe_1.0.12.0.zip",
+        "checksum": "15ab248c4f153bf0f88c413b425b8855",
+        "timestamp": "2026-12-23T11:46:32Z"
+      },
+      {
         "version": "1.0.11.0",
         "changelog": "- Una X per togliere il messaggio dell'ultimo lavoro dalla finestra del film (resta nella cronologia), una X su ogni riga della cronologia nella scheda Stato e un pulsante «Svuota la cronologia». I sottotitoli creati non vengono toccati.\nAn X to close the last job's message on the title's page, an X on each history row and an \"Empty the history\" button. Subtitles made are not touched.",
         "targetAbi": "12.0.0.0",
