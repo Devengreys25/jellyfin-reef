@@ -2,6 +2,8 @@
 
 ## 1.0.11
 
+- Le battute brevi subito dopo un pezzo incomprensibile («Fuoco!», «Basta!») non spariscono più insieme al pezzo segnato «in un'altra lingua», anche quando Whisper le attacca in coda alla frase incomprensibile.
+  Short lines right after a stretch in another language ("Fire!") are no longer swallowed by it, even when Whisper writes them on the end of the invented words.
 - Una X per togliere il messaggio dell'ultimo lavoro dalla finestra del film (resta nella cronologia), una X su ogni riga della cronologia nella scheda Stato e un pulsante «Svuota la cronologia». I sottotitoli creati non vengono toccati.
   An X to close the last job's message on the title's page, an X on each history row and an "Empty the history" button. Subtitles made are not touched.
 

@@ -65,6 +65,26 @@ var tinyIt = new System.Collections.Generic.Dictionary<string, int> { ["presto"]
 var nonsenseOk = TextLanguage.LooksForeign("Presto, corri, scappa, andiamo, subito!", "it") && !TextLanguage.LooksForeign("Presto, corri, scappa, andiamo, subito!", "it", tinyIt) && TextLanguage.LooksForeign("Zahal kaibe, rukala ikara dhikara maaika", "it", tinyIt) && TextLanguage.LooksForeign("Zahal kaibe, rukala ikara dhikara maaika", "it") && !TextLanguage.LooksForeign("Tua strada porta alla guerra.", "it") && !TextLanguage.LooksForeign("Paul e Chani vanno avanti insieme", "it");
 Console.WriteLine($"loops removed: {loopOk}, invented words found: {nonsenseOk}");
 
+// A shout right after invented speech ("Fuoco!") stays out of the stretch marked, as its own line or stuck on the end.
+var tinyFire = new System.Collections.Generic.Dictionary<string, int> { ["fuoco"] = 40000, ["su"] = 300000, ["va"] = 90000, ["bene"] = 200000, ["andiamo"] = 50000 };
+System.Collections.Generic.List<Word> Said(double t, string text, double p)
+{
+    var r = new System.Collections.Generic.List<Word>();
+    foreach (var x in text.Split(' ')) { r.Add(new Word(t, t + 0.4, x, p)); t += 0.4; }
+    return r;
+}
+bool FireKept(string invented)
+{
+    var w = Said(10, invented, 0.4);
+    w.AddRange(Said(w[^1].End + (invented.EndsWith('.') ? 0.5 : 0), "Fuoco!", 0.9));
+    w.AddRange(Said(20, "Va bene, andiamo.", 0.9));
+    var fire = w.First(x => x.Text == "Fuoco!");
+    var marked = LanguageCheck.Suspicious(w, "it", tinyFire);
+    return marked.Count == 1 && marked.All(m => fire.Start >= m.End - 0.005);
+}
+var fireOk = FireKept("Fashur, fashur rikazim zelhan nahnatina zim su gondo.") && FireKept("Fashur fashur rikazim zelhan nahnatina zim su gondo");
+Console.WriteLine($"shout after invented speech kept: {fireOk}");
+
 // Names: misheard ones fixed, the words around them left alone.
 var terms = new[] { "Muad'Dib", "Feyd-Rautha", "Fremen", "Bene Gesserit", "Harkonnen" };
 var said = "Muadib guida i Fremen , Fade Rotha Harkonnen è una benegesserit ? fate qui . Un uomo".Split(' ').Select((w, i) => new Word(i, i + 0.5, w)).ToList();
@@ -127,6 +147,6 @@ var spellOut = string.Join(' ', SpellFix.Fix(spelt, counts, new[] { "Chani" }, o
 Console.WriteLine($"spelling: {spellOut} ({spellN} fixed)");
 var spellOk = spellOut == "vileno il veleno e lusingata reverende Vileno dell'acqua" && spellN == 1;
 
-ok = ok && gapOk && loopOk && nonsenseOk && namesOk && focusOk && spellOk;
+ok = ok && gapOk && loopOk && nonsenseOk && fireOk && namesOk && focusOk && spellOk;
 Console.WriteLine(ok ? "PROBE OK" : "PROBE FAILED");
 return ok ? 0 : 1;

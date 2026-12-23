@@ -59,7 +59,7 @@ public static class LanguageCheck
         {
             // A long stretch can hold more than one thing (a scene in another language, then dialogue dragged along):
             // ask about blocks of whole sentences, at most about 8 seconds each.
-            foreach (var (from, to) in Blocks(words.Where(w => w.Start >= start - 0.01 && w.Start <= end + 0.01).ToList(), 8))
+            foreach (var (from, to) in Blocks(words.Where(w => Within(w, start, end)).ToList(), 8))
             {
                 if (asked++ >= MostChecks)
                 {
@@ -70,7 +70,7 @@ public static class LanguageCheck
 
                 // Listen to at least as long as the words take to say, up to the next word heard: the times Whisper
                 // gives to invented text can be squeezed into a fraction of a second.
-                var inBlock = words.Where(w => w.Start >= from - 0.01 && w.Start <= to + 0.01).ToList();
+                var inBlock = words.Where(w => Within(w, from, to)).ToList();
                 var said = inBlock.Sum(w => WordTiming.Usual(w.Text)) * 0.8;
                 var nextWord = words.Where(w => w.Start > to + 0.01).Select(w => w.Start).DefaultIfEmpty(wav.Seconds).First();
                 var hearTo = to - from >= said ? to : Math.Max(to, Math.Min(from + said, nextWord - 0.05));
@@ -149,9 +149,13 @@ public static class LanguageCheck
         return new LanguageCheckResult(keep.OrderBy(w => w.Start).ToList(), foreign, recovered);
     }
 
+    // A word belongs to a stretch if it starts inside it; one that starts as the stretch ends ("Fuoco!" right after)
+    // is the next line, not part of it.
+    private static bool Within(Word w, double from, double to) => w.Start >= from - 0.01 && (w.Start < to - 0.005 || w.Start <= from + 0.01);
+
     private static void Replace(List<Word> words, double from, double to, List<Word>? with)
     {
-        words.RemoveAll(w => w.Start >= from - 0.01 && w.Start <= to + 0.01);
+        words.RemoveAll(w => Within(w, from, to));
         if (with is not null)
         {
             words.AddRange(with);
@@ -208,7 +212,7 @@ public static class LanguageCheck
     public static List<(double Start, double End)> Suspicious(IReadOnlyList<Word> words, string written, IReadOnlyDictionary<string, int>? known = null)
     {
         var textCheck = TextLanguage.Knows(written);
-        var units = Sentences(words);
+        var units = SplitTails(Sentences(words), known);
 
         // 1 = odd (another language, or very unsure), 0 = can't tell, -1 = fine.
         var state = new int[units.Count];
@@ -221,6 +225,16 @@ public static class LanguageCheck
             var unsure = unit.Count >= 3 && unit.Average(w => w.P) < UnsureBelow;
             var nonsense = TextLanguage.LooksForeign(text, written, known);
             state[i] = otherLanguage || unsure || nonsense ? 1 : lang == written ? -1 : 0;
+        }
+
+        // A shout of one or two real words right after a stretch in another language ("Fuoco!", "Basta!") is the
+        // film's language: it must not be swallowed by the stretch beside it.
+        for (var i = 0; i < units.Count; i++)
+        {
+            if (state[i] == 0 && units[i].Count <= 2 && RealWords(units[i], known))
+            {
+                state[i] = -1;
+            }
         }
 
         // Short sentences that can't tell ("Sa capitale est Paris.") go with the odd ones they touch.
@@ -244,20 +258,20 @@ public static class LanguageCheck
             }
         }
 
-        var odd = new List<(double Start, double End)>();
+        // Neighbouring odd sentences make one stretch, but never across a line kept as it is: that line would go
+        // with them. Very short stretches aren't worth a label.
+        var merged = new List<(double Start, double End)>();
+        var lastOdd = -1;
         for (var i = 0; i < units.Count; i++)
         {
-            if (state[i] == 1)
+            if (state[i] != 1)
             {
-                odd.Add((units[i][0].Start, units[i][^1].End));
+                continue;
             }
-        }
 
-        // Neighbouring odd sentences make one stretch; very short ones aren't worth a label.
-        var merged = new List<(double Start, double End)>();
-        foreach (var s in odd)
-        {
-            if (merged.Count > 0 && s.Start - merged[^1].End < 3)
+            var s = (Start: units[i][0].Start, End: units[i][^1].End);
+            var keptBetween = lastOdd >= 0 && Enumerable.Range(lastOdd + 1, i - lastOdd - 1).Any(j => state[j] == -1);
+            if (merged.Count > 0 && !keptBetween && s.Start - merged[^1].End < 3)
             {
                 merged[^1] = (merged[^1].Start, Math.Max(merged[^1].End, s.End));
             }
@@ -265,11 +279,77 @@ public static class LanguageCheck
             {
                 merged.Add(s);
             }
+
+            lastOdd = i;
         }
 
         // Whisper's times for invented text can be squeezed into a blink: a stretch with several words counts anyway.
         return merged.Where(s => s.End - s.Start >= 1.2 || words.Count(w => w.Start >= s.Start - 0.01 && w.Start <= s.End + 0.01) >= 4).ToList();
     }
+
+    /// <summary>
+    /// Real words stuck on the end of a line of invented ones ("Fashur rikazim Fuoco!"): Whisper often writes them
+    /// without a full stop between. They become a line of their own, so they are kept.
+    /// </summary>
+    private static List<List<Word>> SplitTails(List<List<Word>> units, IReadOnlyDictionary<string, int>? known)
+    {
+        if (known is null)
+        {
+            return units;
+        }
+
+        var result = new List<List<Word>>();
+        foreach (var unit in units)
+        {
+            var cut = -1;
+            for (var k = 2; k >= 1 && cut < 0; k--)
+            {
+                if (unit.Count < k + 2)
+                {
+                    continue;
+                }
+
+                var tail = unit.GetRange(unit.Count - k, k);
+                var head = unit.GetRange(0, unit.Count - k);
+                if (RealWords(tail, known) && head.Count(w => RealWords([w], known)) * 2 < head.Count)
+                {
+                    cut = unit.Count - k;
+                }
+            }
+
+            if (cut > 0)
+            {
+                result.Add(unit.GetRange(0, cut));
+                result.Add(unit.GetRange(cut, unit.Count - cut));
+            }
+            else
+            {
+                result.Add(unit);
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>Whether a short line is made of real words of the language (or, with no word list, heard clearly).</summary>
+    private static bool RealWords(List<Word> unit, IReadOnlyDictionary<string, int>? known)
+    {
+        var parts = unit.Select(w => new string(w.Text.Where(ch => char.IsLetter(ch) || ch == '\'').ToArray()).Trim('\'').ToLowerInvariant()).Where(p => p.Length > 1).ToList();
+        if (parts.Count == 0)
+        {
+            return false;
+        }
+
+        if (known is null)
+        {
+            return unit.Average(w => w.P) >= 0.6;
+        }
+
+        // Common words only: the list also holds rare oddities from subtitles ("gondo"), which invented speech can match.
+        return parts.All(p => Common(known, p) || (p.Contains('\'') && Common(known, p[(p.IndexOf('\'') + 1)..])));
+    }
+
+    private static bool Common(IReadOnlyDictionary<string, int> known, string word) => known.TryGetValue(word, out var n) && n >= 500;
 
     private static List<List<Word>> Sentences(IReadOnlyList<Word> words)
     {
