@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.13
+
+- Nella finestra «Sottotitoli con Scribe» c'è la lista dei file creati da Scribe per quel titolo (lingua, formato, cartella, data), ognuno con un cestino per eliminarlo. Se Jellyfin mostra ancora un sottotitolo il cui file non c'è più, un pulsante gli fa rileggere la cartella.
+  The title dialog lists the files Scribe made (language, format, folder, date), each with a bin to delete it, and offers to refresh Jellyfin's list when it shows a file that is gone.
+- I vecchi file della stessa lingua vengono sostituiti anche quando la lingua era scritta in un altro modo («ita», «Italian»), così non restano due tracce uguali.
+  Older files of the same language are replaced even when the language was written another way, so two identical tracks no longer stay.
+
 ## 1.0.12
 
 - Riascolto dei silenzi: dove nel testo resta un silenzio lungo ma l'audio dei dialoghi ha suono (una voce roca o sussurrata sopra la folla, come Feyd-Rautha nell'arena), Scribe riascolta quel pezzo senza il filtro della voce e con le impostazioni più attente. Tiene solo le frasi di cui è abbastanza sicuro. Si può spegnere (Audio → Riascolta i silenzi).
