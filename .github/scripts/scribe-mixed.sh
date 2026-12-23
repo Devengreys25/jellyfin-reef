@@ -11,7 +11,7 @@ curl -sSfL -o jfk.wav https://raw.githubusercontent.com/ggml-org/whisper.cpp/mas
 UA="Reef-Scribe-test/1.0 (github.com/Devengreys25/jellyfin-reef)"
 curl -sSfL -A "$UA" -o fr.ogg "https://commons.wikimedia.org/wiki/Special:FilePath/France_wikipedia_article_french.ogg"
 curl -sSfL -A "$UA" -o als.ogg "https://commons.wikimedia.org/wiki/Special:FilePath/Als-Elsass_Cola-Artikel.ogg"
-command -v ffmpeg > /dev/null || sudo apt-get install -y -qq ffmpeg > /dev/null
+command -v ffmpeg > /dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg; } > /dev/null
 f="-ac 1 -ar 16000 -c:a pcm_s16le"
 ffmpeg -y -loglevel error -i jfk.wav $f a.wav
 ffmpeg -y -loglevel error -ss 30 -t 20 -i fr.ogg $f b.wav

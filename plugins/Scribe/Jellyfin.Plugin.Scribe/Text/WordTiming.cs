@@ -14,6 +14,9 @@ public static class WordTiming
     /// <summary>Longest time a single word can really take, in seconds.</summary>
     public const double LongestWord = 2.5;
 
+    // Longest sentence looked for when taking out echoes, in words.
+    private const int LongestEcho = 60;
+
     private static readonly char[] SentenceEnd = ['.', '!', '?', '…', '。'];
 
     /// <summary>How long a word normally takes to say.</summary>
@@ -53,6 +56,43 @@ public static class WordTiming
             if (list[i].Start < list[i - 1].Start)
             {
                 list[i] = list[i] with { Start = list[i - 1].End, End = Math.Max(list[i].End, list[i - 1].End + 0.1) };
+            }
+        }
+
+        return list;
+    }
+
+    /// <summary>
+    /// Takes out a sentence written twice in a row where the second copy (or the first) has no time to be said: Whisper
+    /// sometimes writes the last sentence of a window again, two dozen words in a second. A line really said twice
+    /// takes its time twice and stays.
+    /// </summary>
+    /// <param name="words">The words, in order.</param>
+    /// <returns>The words without the echoes.</returns>
+    public static List<Word> RemoveEchoes(IReadOnlyList<Word> words)
+    {
+        var list = words.ToList();
+        var keys = list.Select(w => Hallucinations.Key(w.Text)).ToList();
+        for (var i = 0; i < list.Count; i++)
+        {
+            for (var n = Math.Min(LongestEcho, (list.Count - i) / 2); n >= 3; n--)
+            {
+                if (!Same(keys, i, i + n, n))
+                {
+                    continue;
+                }
+
+                var needed = list.GetRange(i, n).Sum(w => Usual(w.Text));
+                var first = list[i + n - 1].End - list[i].Start;
+                var second = list[i + (2 * n) - 1].End - list[i + n].Start;
+                if (Math.Min(first, second) < needed / 3)
+                {
+                    var from = second <= first ? i + n : i;
+                    list.RemoveRange(from, n);
+                    keys.RemoveRange(from, n);
+                }
+
+                break;
             }
         }
 

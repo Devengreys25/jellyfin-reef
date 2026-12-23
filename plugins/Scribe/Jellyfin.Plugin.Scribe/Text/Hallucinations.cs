@@ -12,6 +12,9 @@ namespace Jellyfin.Plugin.Scribe.Text;
 /// </summary>
 public static class Hallucinations
 {
+    // A line with this much silence on both sides is on its own, in seconds.
+    private const double Alone = 5;
+
     private static readonly string[] Known =
     [
         "sottotitoli creati dalla comunita amara org", "sottotitoli a cura di", "sottotitoli e revisione a cura di", "grazie per la visione", "iscriviti al canale",
@@ -24,6 +27,30 @@ public static class Hallucinations
         "napisy stworzone przez spolecznosc amara org", "dziekuje za uwage",
         "amara org",
     ];
+
+    /// <summary>What Whisper says over silence and music, though people say it too.</summary>
+    public static readonly string[] SilencePhrases =
+    [
+        "grazie a tutti", "grazie per la visione", "grazie per l attenzione", "grazie per aver guardato",
+        "thank you for watching", "thanks for watching", "thank you very much for watching", "thank you very much",
+        "merci d avoir regarde", "merci a tous", "danke furs zuschauen", "vielen dank", "gracias por ver", "gracias a todos",
+    ];
+
+    // Talk to an audience ("our viewers", "subscribe"): over music it comes from the videos Whisper learnt from.
+    private static readonly string[] Audience =
+    [
+        "spettatori", "iscrivetevi", "iscriviti", "prossimo video", "viewers", "subscribe", "next video", "spectateurs", "abonnez vous", "prochaine video",
+        "zuschauer", "abonniert", "nachsten video", "espectadores", "suscribete", "suscribanse", "proximo video", "inscreva se", "kijkers", "widzowie", "widzom",
+    ];
+
+    /// <summary>Whether a line heard where the text had a silence speaks to an audience.</summary>
+    /// <param name="text">The line.</param>
+    /// <returns>True if so.</returns>
+    public static bool ToAudience(string text)
+    {
+        var key = Key(text);
+        return Audience.Any(a => key.Contains(a, StringComparison.Ordinal));
+    }
 
     private static readonly System.Text.RegularExpressions.Regex WebAddress = new(@"(www\.|https?://|\b[a-z0-9-]+\.(com|info|org|net|tv)\b)", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
@@ -60,10 +87,19 @@ public static class Hallucinations
         var keep = new List<Word>();
         string? previous = null;
         var repeats = 0;
-        foreach (var u in units)
+        double end = 0;
+        for (var i = 0; i < units.Count; i++)
         {
+            var u = units[i];
             var key = Key(string.Join(' ', u.Select(x => x.Text)));
             if (key.Length == 0)
+            {
+                continue;
+            }
+
+            // "Thanks everyone", not heard for sure, with nobody speaking for a while before or after: Whisper filling
+            // a silence.
+            if (SilencePhrases.Contains(key) && u.Average(w => w.P) < 0.9 && (i == 0 || u[0].Start - units[i - 1][^1].End > Alone) && (i == units.Count - 1 || units[i + 1][0].Start - u[^1].End > Alone))
             {
                 continue;
             }
@@ -73,11 +109,14 @@ public static class Hallucinations
                 continue;
             }
 
-            repeats = key == previous ? repeats + 1 : 0;
+            // The same line a third time in a row is a loop; a short one heard clearly ("Go! Go! Go!") from the fourth.
+            // Said again after a while, it is said again.
+            repeats = key == previous && u[0].Start - end < 20 ? repeats + 1 : 0;
             previous = key;
-            if (repeats >= 2)
+            end = u[^1].End;
+            if (repeats >= (u.Count <= 2 && u.Average(w => w.P) >= 0.8 ? 3 : 2))
             {
-                continue; // the same line a third time in a row: a loop
+                continue;
             }
 
             // A word stretched over many seconds is a sign of invented text on music or silence.

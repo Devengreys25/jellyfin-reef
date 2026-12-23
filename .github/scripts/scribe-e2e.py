@@ -70,7 +70,7 @@ def film():
     if time.time() - last_refresh[0] > 45:
         call("POST", "/Library/Refresh")
         last_refresh[0] = time.time()
-    return (call("GET", "/Items?Recursive=true&IncludeItemTypes=Movie&Fields=MediaStreams,Path").get("Items") or [None])[0]
+    return next((i for i in call("GET", "/Items?Recursive=true&IncludeItemTypes=Movie&Fields=MediaStreams,Path").get("Items") or [] if i.get("Path", "").endswith("/film.mkv")), None)
 
 
 item = wait("the film in the library", film, 480)
@@ -130,6 +130,36 @@ expect("web player gets the saved look", "#FFE066" in css and "6.1vh" in css)
 
 call("POST", f"/Scribe/Item/{iid}/Dismiss")
 expect("message closed", call("GET", f"/Scribe/Item/{iid}").get("Last") is None)
+
+# Made with Scribe for real: the engine and its model downloaded by the plugin, then a film whose default audio is
+# English and which has an Italian track too. Italian is made from the Italian track, English from the English one.
+voices = os.path.join(MEDIA, "voices", "voices.mkv")
+if os.path.exists(voices):
+    said = json.load(open(os.path.join(MEDIA, "..", "voices.json"), encoding="utf-8"))
+    call("POST", "/Scribe/Engine/Install", ok=(200, 202, 204))
+    engine = wait("the engine and the model", lambda: (lambda e: e if e.get("Ready") and not e.get("Downloading") else None)(call("GET", "/Scribe/Status")["Engine"]), 900)
+    expect("engine and voice detection installed", bool(engine.get("Binary") and engine.get("Model") and engine.get("Vad")), str(engine.get("ModelPath")))
+    vid = wait("the film with voices", lambda: next((i for i in call("GET", "/Items?Recursive=true&IncludeItemTypes=Movie&Fields=MediaStreams,Path")["Items"] if i.get("Path", "").endswith("voices.mkv") and len([s for s in i.get("MediaStreams") or [] if s["Type"] == "Audio"]) == 2), None), 300)["Id"]
+    call("POST", "/Scribe/Queue", {"ItemId": vid, "Force": False, "Mode": "make", "Languages": ["it", "en"]})
+    made = wait("the subtitles of the film with voices", lambda: (lambda s: s["Last"] if s.get("Last") and not s.get("Working") and not s.get("Queued") else None)(call("GET", f"/Scribe/Item/{vid}")), 1500)
+    print("job:", json.dumps(made)[:900])
+    expect("both languages made", sorted(made.get("Languages") or []) == ["en", "it"], str(made.get("Message")))
+    folder = os.path.dirname(voices)
+    text = {}
+    for lang in ("it", "en"):
+        path = os.path.join(folder, f"voices.{lang}.scribe.srt")
+        text[lang] = open(path, encoding="utf-8-sig").read() if os.path.exists(path) else ""
+        print(f"--- {lang}\n{text[lang]}")
+    plain = lambda t: re.findall(r"[^\W\d_]+", re.sub(r"\d+:\d+.*", "", t).lower())
+    heard = set(plain(text["it"]))
+    wanted = [w for s in said for w in plain(s["text"])]
+    share = sum(w in heard for w in wanted) / max(1, len(wanted))
+    expect("Italian made from the Italian track, nearly every word", share >= 0.9, f"{share:.0%}")
+    expect("English made from the English track", text["en"].lower().count("country") >= 5, f'{text["en"].lower().count("country")} times "country"')
+    # Every sentence starts where it is said.
+    starts = [int(h) * 3600 + int(m) * 60 + int(s) + int(ms) / 1000 for h, m, s, ms in re.findall(r"(\d+):(\d+):(\d+),(\d+) -->", text["it"])]
+    off = [min((abs(x - s["start"]) for x in starts), default=99) for s in said]
+    expect("lines start where they are said", max(off) < 1.5, ", ".join(f"{o:.2f}" for o in off))
 
 print()
 if failures:

@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.0.19
+
+- Ascolto rifatto. Il filtro della voce dentro Whisper tagliava le frasi troppo strette e incollava scene lontane tra loro: prime lettere perse, parole finite nella scena sbagliata, battute saltate sotto la musica. Ora Scribe trova le voci da solo, anche quelle deboli, e dà a Whisper tratti interi del film, tagliati nelle pause, con i nomi della trama in ogni mezzo minuto. Ogni parola torna nel tratto in cui è stata detta.
+  Listening redone. The voice filter inside Whisper trimmed lines too tightly and glued distant scenes together: first letters lost, words in the wrong scene, lines missed under music. Scribe now finds the voices itself, faint ones too, and gives Whisper whole stretches of the film, cut in the pauses, with the names of the plot in every half minute. Every word goes back to the stretch it was said in.
+- Traccia audio nella lingua chiesta: se la traccia predefinita è in un'altra lingua e il film ne ha una nella lingua dei sottotitoli, Scribe ascolta quella. Senza traduttore, più lingue chieste insieme nascono ognuna dalla propria traccia. Una traccia con l'etichetta della lingua sbagliata viene riconosciuta durante l'ascolto.
+  The audio track in the language asked for: when the default track is in another language and the film has one in the language of the subtitles, Scribe listens to that one. Without a translator, several languages asked for together each come from their own track. A track with the wrong language label is recognised while listening.
+- Una frase trovata riascoltando un silenzio resta solo se esce uguale due volte. Quello che Whisper inventa sopra la musica («grazie ai nostri spettatori») cambia ogni volta e viene scartato.
+  A line found by listening again to a silence is kept only if it comes out the same twice. What Whisper invents over music changes every time and is left out.
+- Frasi scritte due volte di fila senza il tempo di dirle: resta una sola copia. Una battuta breve ripetuta davvero («No! No! No!») resta tutta.
+  Lines written twice in a row with no time to be said are kept once. A short line really repeated ("No! No! No!") stays whole.
+- Quando Whisper scrive un tratto senza punteggiatura, Scribe lo riascolta per ritrovarla.
+  When Whisper writes a stretch with no punctuation, Scribe listens to it again to get it back.
+- Il controllo delle lingue fa molte meno domande a Whisper e finisce prima.
+  The language check asks Whisper far fewer questions and finishes sooner.
+
 ## 1.0.18
 
 - Lo stile dei sottotitoli si cambia anche dalla finestra del titolo, sotto l'anteprima («Modifica lo stile»): uno stile pronto, oppure grandezza, altezza, colore, grassetto e riquadro scuro. L'anteprima segue ogni modifica; «Salva lo stile» lo tiene per tutti. Solo per gli amministratori. Le copie con lo stile già create restano com'erano: per aggiornarle eliminale e premi di nuovo un pulsante.

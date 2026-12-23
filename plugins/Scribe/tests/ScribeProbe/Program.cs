@@ -6,15 +6,20 @@ using Jellyfin.Plugin.Scribe.Engines;
 using Jellyfin.Plugin.Scribe.Text;
 
 // Usage: ScribeProbe <folder with whisper-cli, turbo.bin, vad.bin, mixed.wav>
+//        ScribeProbe film <folder with whisper-cli, turbo.bin, vad.bin> <audio.wav> <language> <names> <out.json> [speed] [translate]
+if (args.Length > 0 && args[0] == "film")
+{
+    return await Film.RunAsync(args);
+}
+
 var dir = Path.GetFullPath(args.Length > 0 ? args[0] : ".");
 var engine = new WhisperCppEngine(Path.Combine(dir, "whisper-cli"), Path.Combine(dir, "turbo.bin"), Path.Combine(dir, "vad.bin"), 4, "balanced", "cpu");
 var audio = Path.Combine(dir, "mixed.wav");
 var work = Path.Combine(dir, "probe");
 Directory.CreateDirectory(work);
-File.Copy(audio, Path.Combine(work, "piece.wav"), true);
 
 Console.WriteLine("listening...");
-var heard = await engine.TranscribeAsync(Path.Combine(work, "piece.wav"), "en", "Kennedy, America", false, null, CancellationToken.None);
+var heard = await Film.ListenAsync(engine, audio, "en", "Kennedy, America", work);
 var words = Segmenter.Clean(heard.Words);
 Console.WriteLine("=== heard, " + words.Count + " words");
 Console.WriteLine(string.Join(' ', words.Select(w => w.Text)));
@@ -35,15 +40,18 @@ foreach (var lang in new[] { "en", "it" })
     Console.Write(SubtitleWriter.Srt(cues));
 }
 
-// What must hold: the French scene is marked, and the English at the end is English again.
+// What must hold: the French scene is marked, the English at the end is English again, and over reversed speech
+// nothing is written (marked as another language, or left alone).
 var end = string.Join(' ', check.Words.Where(w => w.Start > 62).Select(w => w.Text)).ToLowerInvariant();
 var invented = check.Foreign.Any(f => f.Language.Length == 0 && f.Start < 46 && f.End > 40);
-Console.WriteLine("reversed speech marked as another language: " + invented);
+var overReversed = string.Join(' ', check.Words.Where(w => w.Start > 34.5 && w.Start < 44.5).Select(w => w.Text));
+Console.WriteLine($"reversed speech marked as another language: {invented}, written over it: '{overReversed}'");
+invented |= overReversed.Length == 0;
 var ok = check.Foreign.Any(f => f.Language == "fr" && f.Start < 20 && f.End > 25) && end.Contains("country") && invented;
 
 // A line, a minute of music, the line again: no word may stay on screen over the music.
 File.Copy(Path.Combine(dir, "gap.wav"), Path.Combine(work, "gap.wav"), true);
-var gapHeard = await engine.TranscribeAsync(Path.Combine(work, "gap.wav"), "en", string.Empty, false, null, CancellationToken.None);
+var gapHeard = await Film.ListenAsync(engine, Path.Combine(work, "gap.wav"), "en", string.Empty, work);
 foreach (var w in gapHeard.Words.Where(w => w.End - w.Start > WordTiming.LongestWord))
 {
     Console.WriteLine($"  Whisper stretched '{w.Text}' over {w.Start:0.0}-{w.End:0.0}");
@@ -140,8 +148,8 @@ foreach (var (file, channels) in new[] { ("surround.wav", 6), ("stereo.wav", 2) 
     }
 
     var silent = AudioFocus.AlmostSilent(WavAudio.Energy(focused, WavAudio.Read(focused)));
-    var heardMix = await engine.TranscribeAsync(mix, "en", string.Empty, false, null, CancellationToken.None);
-    var heardFocus = await engine.TranscribeAsync(focused, "en", string.Empty, false, null, CancellationToken.None);
+    var heardMix = await Film.ListenAsync(engine, mix, "en", string.Empty, work);
+    var heardFocus = await Film.ListenAsync(engine, focused, "en", string.Empty, work);
     string Say(Transcript t) => string.Join(' ', t.Words.Select(w => w.Text)) + $"  (p={(t.Words.Count > 0 ? t.Words.Average(w => w.P) : 0):0.00})";
     Console.WriteLine($"=== {file}\n  whole mix:     {Say(heardMix)}\n  dialogue only: {Say(heardFocus)}");
     var got = string.Join(' ', heardFocus.Words.Select(w => w.Text)).ToLowerInvariant();
@@ -189,6 +197,43 @@ var inStep = SyncFix.Find(truthCues, syncEnergy);
 var syncOk = sync.Sure && Math.Abs(sync.Shift - 2.5) < 0.15 && !inStep.Sure;
 Console.WriteLine($"timing: shift found {sync.Shift:0.00} s (sure {sync.Sure}), in-step subtitles left alone: {!inStep.Sure} -> {syncOk}");
 
-ok = ok && gapOk && fillOk && wordsOk && syncOk && loopOk && nonsenseOk && fireOk && namesOk && focusOk && spellOk;
+// Windows: voices put in whole stretches, words given back to the stretch they were said in, echoes out.
+var voiceRnd = new Random(5);
+var voices = new System.Collections.Generic.List<Stretch>();
+for (double t = 10; t < 3000;)
+{
+    var d = voiceRnd.NextDouble() < 0.03 ? 40 : 0.4 + (voiceRnd.NextDouble() * 5);
+    voices.Add(new Stretch(t, t + d));
+    t += d + (voiceRnd.NextDouble() < 0.8 ? 0.15 + (voiceRnd.NextDouble() * 0.8) : voiceRnd.NextDouble() * 20);
+}
+
+var stretches = VoiceWindows.Stretches(voices, 3010);
+var packed = VoiceWindows.Windows(stretches);
+var whole = stretches.Zip(stretches.Skip(1)).All(p => p.Second.Start >= p.First.End - 1e-9)
+    && voices.Where(v => v.Length <= VoiceWindows.Longest).All(v => stretches.Any(s => s.Start <= v.Start + 1e-6 && s.End >= v.End - 1e-6))
+    && packed.All(w => w.Sum(s => s.Length) + ((w.Count - 1) * VoiceWindows.Between) <= 30) && packed.Sum(w => w.Count) == stretches.Count;
+string Back(params (double At, string Text)[] said) => string.Join(' ', VoiceWindows.Back(said.Select(x => new Word(x.At, x.At + 0.4, x.Text)).ToList(), [new Stretch(100, 105), new Stretch(300, 306)]).Select(w => (w.Start < 200 ? "a:" : "b:") + w.Text));
+var backOk = Back((3, "my"), (3.5, "robot"), (5.9, "hand?"), (6.4, "Listen"), (7, "Celia.")) == "a:my a:robot a:hand? b:Listen b:Celia."
+    && Back((3.5, "abort."), (4.7, "The"), (5.2, "world's"), (6.4, "changed.")) == "a:abort. b:The b:world's b:changed."
+    && Back((3, "Ecco."), (3.5, "quando"), (6.4, "tornerai"), (7, "casa.")) == "a:Ecco. a:quando b:tornerai b:casa.";
+var echo = "Il latino è usato nelle funzioni religiose.".Split(' ');
+var twice = echo.Select((w, i) => new Word(i * 0.5, (i + 1) * 0.5, w)).Concat(echo.Select(w => new Word(3.6, 3.62, w))).ToList();
+var saidTwice = echo.Select((w, i) => new Word(i * 0.5, (i + 1) * 0.5, w)).Concat(echo.Select((w, i) => new Word(5 + (i * 0.5), 5.5 + (i * 0.5), w))).ToList();
+var echoOk = Segmenter.Clean(twice).Count == echo.Length && Segmenter.Clean(saidTwice).Count == echo.Length * 2;
+string Kept(double step, double p, params string[] lines) => string.Join(' ', Hallucinations.Remove(lines.SelectMany((l, i) => l.Split(' ').Select((w, k) => new Word((i * step) + (k * 0.3), (i * step) + (k * 0.3) + 0.3, w, p))).ToList()).Select(w => w.Text));
+echoOk &= Kept(1, 0.95, "No!", "No!", "No!") == "No! No! No!" && Kept(1, 0.6, "No!", "No!", "No!") == "No! No!"
+    && Kept(3, 0.95, "Non lo so più.", "Non lo so più.", "Non lo so più.") == "Non lo so più. Non lo so più." && Kept(40, 0.95, "Non lo so.", "Non lo so.", "Non lo so.") == "Non lo so. Non lo so. Non lo so.";
+System.Collections.Generic.List<Word> Heard(double t, double wait, string text, double p = 0.95) => text.Split(' ').Select((w, i) => new Word(t + (i * 0.3) + (i >= 5 ? wait : 0), t + (i * 0.3) + 0.3 + (i >= 5 ? wait : 0), w, p)).ToList();
+string InGap(double wait, string text) => string.Join(' ', GapFill.Keep(Heard(10, wait, text)).Select(w => w.Text));
+echoOk &= InGap(14, "a tutti i nostri spettatori e i nostri spettatori") == string.Empty && InGap(0, "Grazie ai nostri spettatori.") == string.Empty && InGap(0, "Attento, dietro di te!") == "Attento, dietro di te!"
+    && Hallucinations.Remove(Heard(10, 0, "Andiamo.").Concat(Heard(40, 0, "Grazie a tutti.", 0.8)).Concat(Heard(80, 0, "Eccolo.")).ToList()).Count == 2
+    && Hallucinations.Remove(Heard(10, 0, "Andiamo.").Concat(Heard(12, 0, "Grazie a tutti.", 0.8)).ToList()).Count == 4;
+echoOk &= GapFill.Agreement(Heard(0, 0, "Captain, we have to abort!"), Heard(0, 0, "Captain we have to abort.")) > 0.99 && GapFill.Agreement(Heard(0, 0, "I don't know."), Heard(0, 0, "Come on, let's go!")) < 0.1;
+var labelled = new FilmVoices([], [new("en", 0.95), new("en", 0.9), new("en", 0.8), new("it", 0.6)]);
+var languageOk = labelled.Language("it") == "en" && new FilmVoices([], [new("en", 0.95), new("it", 0.9), new("it", 0.8)]).Language("it") == "it" && labelled.Language(null) == "en";
+var windowsOk = whole && backOk && echoOk && languageOk;
+Console.WriteLine($"windows: whole stretches {whole} ({stretches.Count} in {packed.Count} windows), words in their place {backOk}, echoes out {echoOk}, language {languageOk} -> {windowsOk}");
+
+ok = ok && windowsOk && gapOk && fillOk && wordsOk && syncOk && loopOk && nonsenseOk && fireOk && namesOk && focusOk && spellOk;
 Console.WriteLine(ok ? "PROBE OK" : "PROBE FAILED");
 return ok ? 0 : 1;

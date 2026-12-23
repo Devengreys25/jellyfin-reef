@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -13,6 +14,17 @@ namespace Jellyfin.Plugin.Scribe.Engines;
 /// <summary>whisper.cpp on this server: downloaded by Scribe, or installed by you.</summary>
 public sealed class WhisperCppEngine : ISpeechEngine
 {
+    /// <summary>How voice-like a moment must be to be listened to, 0 to 1 (whisper.cpp's own default is 0.5).</summary>
+    public const string VoiceThreshold = "0.15";
+
+    // Files in one run: enough that loading the model weighs nothing, few enough for the length Windows allows a command.
+    private const int MostFiles = 200;
+
+    // "main: processing 'check-3.wav' (...)" comes before what is said of each file.
+    private const string Processing = ": processing '";
+
+    private static readonly System.Text.RegularExpressions.Regex VoiceLine = new(@"VAD segment \d+: start = ([0-9.]+), end = ([0-9.]+)", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
     private readonly string _binary;
     private readonly string _model;
     private readonly string? _vadModel;
@@ -103,74 +115,22 @@ public sealed class WhisperCppEngine : ISpeechEngine
     }
 
     /// <inheritdoc />
-    public Task<Transcript> TranscribeAsync(string audioPath, string? language, string prompt, bool toEnglish, IProgress<double>? progress, CancellationToken ct)
-        => ListenAsync(audioPath, language, prompt, toEnglish, fresh: false, progress, ct);
-
-    /// <summary>
-    /// Listens to a short stretch again from scratch: the language forced, no memory of the text before and no hint.
-    /// After a scene in another language Whisper can go on writing in that language over normal dialogue; heard
-    /// on its own, the stretch comes out in the right language.
-    /// </summary>
-    /// <param name="audioPath">The stretch.</param>
-    /// <param name="language">The language to write.</param>
-    /// <param name="toEnglish">Translate into English.</param>
-    /// <param name="ct">Cancellation.</param>
-    /// <param name="vad">Skip what the voice-activity filter takes for silence; off to hear a voice it missed.</param>
-    /// <returns>The words.</returns>
-    public Task<Transcript> ListenFreshAsync(string audioPath, string language, bool toEnglish, CancellationToken ct, bool vad = true)
-        => ListenAsync(audioPath, language, string.Empty, toEnglish, fresh: true, null, ct, vad);
-
-    /// <summary>Which language a stretch of audio is in, as Whisper hears it.</summary>
-    /// <param name="audioPath">The stretch (16 kHz mono WAV).</param>
-    /// <param name="ct">Cancellation.</param>
-    /// <returns>The language code and how sure Whisper is (0 to 1); empty code if it couldn't tell.</returns>
-    public async Task<(string Code, double P)> DetectLanguageAsync(string audioPath, CancellationToken ct)
-    {
-        var args = new List<string> { "-m", _model, "-f", audioPath, "-dl", "-t", _threads.ToString(CultureInfo.InvariantCulture) };
-        if (!_gpu)
-        {
-            args.Add("-ng");
-        }
-
-        var (_, log, _) = await RunAsync(args, null, null, ct).ConfigureAwait(false);
-        return DetectedLanguage(log);
-    }
-
-    /// <summary>Reads "auto-detected language: fr (p = 0.998919)" from whisper-cli's log.</summary>
-    /// <param name="log">The log.</param>
-    /// <returns>Code and probability; empty code if not found.</returns>
-    public static (string Code, double P) DetectedLanguage(string log)
-    {
-        var m = System.Text.RegularExpressions.Regex.Match(log, @"auto-detected language:\s*([a-z]{2,3})\s*\(p\s*=\s*([0-9.]+)\)");
-        return m.Success && double.TryParse(m.Groups[2].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var pr) ? (m.Groups[1].Value, pr) : (string.Empty, 0);
-    }
-
-    private async Task<Transcript> ListenAsync(string audioPath, string? language, string prompt, bool toEnglish, bool fresh, IProgress<double>? progress, CancellationToken ct, bool vad = true)
+    public async Task<Transcript> TranscribeAsync(string audioPath, string? language, string prompt, bool toEnglish, IProgress<double>? progress, CancellationToken ct)
     {
         var outBase = Path.Combine(Path.GetDirectoryName(audioPath)!, Path.GetFileNameWithoutExtension(audioPath) + ".whisper");
-        // A second listen of a short stretch always gets the most careful search: it costs little there.
-        var beam = (fresh ? 5 : _beam).ToString(CultureInfo.InvariantCulture);
-
-        // large-v3 (not turbo) makes fewer mistakes outside English: the accurate speed uses it for the whole film,
-        // and every speed for second listens, when it is downloaded.
-        var model = _accurateModel is not null && (fresh || _speed == "accurate") ? _accurateModel : _model;
-
-        // large-v3-turbo was trained without translation: for English use a model that can, when it is there.
-        if (toEnglish && model.Contains("turbo", StringComparison.OrdinalIgnoreCase) && _translateModel is not null)
-        {
-            model = _translateModel;
-        }
+        var beam = _beam.ToString(CultureInfo.InvariantCulture);
+        var model = ModelFor(toEnglish, false);
 
         // -ojf: full JSON, with how sure Whisper is of every token (used to find stretches in other languages).
-        var args = new List<string> { "-m", model, "-f", audioPath, "-l", string.IsNullOrEmpty(language) ? "auto" : language, "-t", _threads.ToString(CultureInfo.InvariantCulture), "-ojf", "-of", outBase, "-ml", "1", "-sow", "-np", "-pp", "-bs", beam, "-bo", beam };
-        // A fresh listen gets no hint and no text from before: a short stretch is a single window for Whisper.
+        // -sns: no sound marks ("*groans*", "[music]", dashes before a new speaker), as Whisper itself does by default.
+        var args = new List<string> { "-m", model, "-f", audioPath, "-l", string.IsNullOrEmpty(language) ? "auto" : language, "-t", _threads.ToString(CultureInfo.InvariantCulture), "-ojf", "-of", outBase, "-ml", "1", "-sow", "-sns", "-np", "-pp", "-bs", beam, "-bo", beam };
         args.AddRange(Retries(_speed));
         if (!_gpu)
         {
             args.Add("-ng");
         }
 
-        if (!fresh && !string.IsNullOrWhiteSpace(prompt))
+        if (!string.IsNullOrWhiteSpace(prompt))
         {
             args.Add("--prompt");
             args.Add(prompt);
@@ -181,12 +141,11 @@ public sealed class WhisperCppEngine : ISpeechEngine
             args.Add("-tr");
         }
 
-        if (vad && !string.IsNullOrEmpty(_vadModel) && File.Exists(_vadModel))
+        if (!string.IsNullOrEmpty(_vadModel) && File.Exists(_vadModel))
         {
             args.Add("--vad");
             args.Add("-vm");
             args.Add(_vadModel);
-
         }
 
         var (code, log, json) = await RunAsync(args, progress, outBase + ".json", ct).ConfigureAwait(false);
@@ -200,15 +159,225 @@ public sealed class WhisperCppEngine : ISpeechEngine
 
     /// <summary>Runs whisper-cli at low priority.</summary>
     /// <returns>Exit code, the last lines of its log, and the JSON it wrote (if asked and written).</returns>
-    private async Task<(int Code, string Log, string? Json)> RunAsync(IEnumerable<string> args, IProgress<double>? progress, string? jsonPath, CancellationToken ct)
+
+    /// <summary>
+    /// Where there are voices in each part of a film, from whisper.cpp's voice detection, and which language Whisper
+    /// hears in them. The threshold is low on purpose: a voice under music or a whisper scores little, and hearing a
+    /// moment of music costs nothing (on a film's music alone Whisper wrote only the words of a song in it), while a
+    /// voice left out is a line lost.
+    /// </summary>
+    /// <param name="folder">Folder of the parts.</param>
+    /// <param name="files">File names in it (16 kHz mono WAV).</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>For each part its voices, the language and how sure Whisper is of it; null when this whisper.cpp can't say.</returns>
+    public async Task<List<(List<Stretch> Voices, string Code, double P)>?> VoicesAsync(string folder, IReadOnlyList<string> files, CancellationToken ct)
     {
-        var psi = new ProcessStartInfo(_binary)
+        if (string.IsNullOrEmpty(_vadModel) || !File.Exists(_vadModel))
+        {
+            return null;
+        }
+
+        // Asking only for the language (-dl) runs the voice detection on everything and Whisper on one window a part.
+        var args = new List<string> { "-m", Path.GetFullPath(_model), "-dl", "-t", _threads.ToString(CultureInfo.InvariantCulture), "--vad", "-vm", Path.GetFullPath(_vadModel), "-vt", VoiceThreshold, "-vp", "0" };
+        if (!_gpu)
+        {
+            args.Add("-ng");
+        }
+
+        foreach (var f in files)
+        {
+            args.AddRange(["-f", f]);
+        }
+
+        var parts = files.Select(_ => (Voices: new List<Stretch>(), Code: string.Empty, P: 0.0, Seen: false)).ToList();
+        var current = -1;
+        void Line(string text)
+        {
+            if (text.Contains(Processing, StringComparison.Ordinal))
+            {
+                current++;
+                return;
+            }
+
+            if (current < 0 || current >= parts.Count)
+            {
+                return;
+            }
+
+            var part = parts[current];
+            var m = VoiceLine.Match(text);
+            if (m.Success)
+            {
+                part.Voices.Add(new Stretch(double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture), double.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture)));
+            }
+            else if (text.Contains("Final speech segments", StringComparison.Ordinal))
+            {
+                part.Seen = true;
+            }
+            else if (text.Contains("auto-detected language", StringComparison.Ordinal))
+            {
+                (part.Code, part.P) = DetectedLanguage(text);
+            }
+
+            parts[current] = part;
+        }
+
+        var (exit, log, _) = await RunAsync(args, null, null, ct, folder, Line).ConfigureAwait(false);
+        if (exit != 0)
+        {
+            throw new InvalidOperationException("whisper.cpp failed (" + exit + "): " + Last(log));
+        }
+
+        return parts.All(p => p.Seen) ? parts.Select(p => (VoiceWindows.Merge(p.Voices), p.Code, p.P)).ToList() : null;
+    }
+
+    /// <summary>Listens to several short files in one run (the model is loaded once), each on its own.</summary>
+    /// <param name="folder">Their folder.</param>
+    /// <param name="files">File names in it, at most half a minute each.</param>
+    /// <param name="language">The language to write, or null to let Whisper tell.</param>
+    /// <param name="prompt">Names and context that help spelling, given to every file.</param>
+    /// <param name="toEnglish">Translate into English.</param>
+    /// <param name="fresh">A second listen: the most careful search, and the accurate model when it is there.</param>
+    /// <param name="progress">How much is done, 0 to 1.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>What was heard in each file, in order.</returns>
+    public async Task<List<Transcript>> TranscribeManyAsync(string folder, IReadOnlyList<string> files, string? language, string prompt, bool toEnglish, bool fresh, IProgress<double>? progress, CancellationToken ct)
+    {
+        var result = new List<Transcript>();
+        foreach (var group in files.Chunk(MostFiles))
+        {
+            var beam = (fresh ? 5 : _beam).ToString(CultureInfo.InvariantCulture);
+            var args = new List<string> { "-m", Path.GetFullPath(ModelFor(toEnglish, fresh)), "-l", string.IsNullOrEmpty(language) ? "auto" : language, "-t", _threads.ToString(CultureInfo.InvariantCulture), "-ojf", "-ml", "1", "-sow", "-sns", "-np", "-bs", beam, "-bo", beam };
+
+            // Every file is a window of its own: no text from before to lead it astray, and the whole prompt (up to
+            // 224 tokens) reaches each one. One long file only got the last 64 tokens of it, in its first half minute.
+            args.AddRange(_speed switch { "fast" => ["-nf"], "accurate" => [], _ => new[] { "-tpi", "0.4" } });
+            args.AddRange(["-mc", "224"]);
+            if (!_gpu)
+            {
+                args.Add("-ng");
+            }
+
+            if (!string.IsNullOrWhiteSpace(prompt))
+            {
+                args.AddRange(["--prompt", prompt]);
+            }
+
+            if (toEnglish)
+            {
+                args.Add("-tr");
+            }
+
+            foreach (var f in group)
+            {
+                File.Delete(Path.Combine(folder, f + ".json"));
+                args.AddRange(["-f", f, "-of", f]);
+            }
+
+            var done = result.Count;
+            void Line(string text)
+            {
+                if (text.Contains("saving output to", StringComparison.Ordinal))
+                {
+                    progress?.Report((double)Interlocked.Increment(ref done) / files.Count);
+                }
+            }
+
+            var (code, log, _) = await RunAsync(args, null, null, ct, folder, Line).ConfigureAwait(false);
+            if (code != 0)
+            {
+                throw new InvalidOperationException("whisper.cpp failed (" + code + "): " + Last(log));
+            }
+
+            foreach (var f in group)
+            {
+                var json = Path.Combine(folder, f + ".json");
+                if (!File.Exists(json))
+                {
+                    result.Add(new Transcript(string.Empty, new List<Word>()));
+                    continue;
+                }
+
+                result.Add(Parse(await File.ReadAllTextAsync(json, ct).ConfigureAwait(false)));
+                File.Delete(json);
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>Which language each of several short files is in, in one run.</summary>
+    /// <param name="folder">Their folder.</param>
+    /// <param name="files">File names in it.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>Code and how sure Whisper is, for each file; empty code where it couldn't tell.</returns>
+    public async Task<List<(string Code, double P)>> DetectManyAsync(string folder, IReadOnlyList<string> files, CancellationToken ct)
+    {
+        var found = files.Select(_ => (Code: string.Empty, P: 0.0)).ToList();
+        for (var at = 0; at < files.Count; at += MostFiles)
+        {
+            var count = Math.Min(MostFiles, files.Count - at);
+            var args = new List<string> { "-m", Path.GetFullPath(_model), "-dl", "-t", _threads.ToString(CultureInfo.InvariantCulture) };
+            if (!_gpu)
+            {
+                args.Add("-ng");
+            }
+
+            for (var k = 0; k < count; k++)
+            {
+                args.AddRange(["-f", files[at + k]]);
+            }
+
+            var current = -1;
+            void Line(string text)
+            {
+                if (text.Contains(Processing, StringComparison.Ordinal))
+                {
+                    current++;
+                }
+                else if (current >= 0 && current < count && text.Contains("auto-detected language", StringComparison.Ordinal))
+                {
+                    found[at + current] = DetectedLanguage(text);
+                }
+            }
+
+            var (code, log, _) = await RunAsync(args, null, null, ct, folder, Line).ConfigureAwait(false);
+            if (code != 0)
+            {
+                throw new InvalidOperationException("whisper.cpp failed (" + code + "): " + Last(log));
+            }
+        }
+
+        return found;
+    }
+
+    // large-v3 (not turbo) makes fewer mistakes outside English: the accurate speed uses it for the whole film, and
+    // every speed for second listens, when it is downloaded. Turbo was trained without translation: for English use a
+    // model that can, when it is there.
+    private string ModelFor(bool toEnglish, bool fresh)
+    {
+        var model = _accurateModel is not null && (fresh || _speed == "accurate") ? _accurateModel : _model;
+        return toEnglish && model.Contains("turbo", StringComparison.OrdinalIgnoreCase) && _translateModel is not null ? _translateModel : model;
+    }
+
+    /// <summary>Reads "auto-detected language: fr (p = 0.998919)" from whisper-cli's log.</summary>
+    /// <param name="log">The log.</param>
+    /// <returns>Code and probability; empty code if not found.</returns>
+    public static (string Code, double P) DetectedLanguage(string log)
+    {
+        var m = System.Text.RegularExpressions.Regex.Match(log, @"auto-detected language:\s*([a-z]{2,3})\s*\(p\s*=\s*([0-9.]+)\)");
+        return m.Success && double.TryParse(m.Groups[2].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var pr) ? (m.Groups[1].Value, pr) : (string.Empty, 0);
+    }
+
+    private async Task<(int Code, string Log, string? Json)> RunAsync(IEnumerable<string> args, IProgress<double>? progress, string? jsonPath, CancellationToken ct, string? folder = null, Action<string>? line = null)
+    {
+        var psi = new ProcessStartInfo(File.Exists(_binary) ? Path.GetFullPath(_binary) : _binary)
         {
             RedirectStandardError = true,
             RedirectStandardOutput = true,
             UseShellExecute = false,
             CreateNoWindow = true,
-            WorkingDirectory = Path.GetDirectoryName(_binary) ?? string.Empty,
+            WorkingDirectory = folder ?? Path.GetDirectoryName(_binary) ?? string.Empty,
         };
         foreach (var a in args)
         {
@@ -230,6 +399,7 @@ public sealed class WhisperCppEngine : ISpeechEngine
                 return;
             }
 
+            line?.Invoke(e.Data);
             lock (err)
             {
                 err.Enqueue(e.Data);

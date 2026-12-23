@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 
 namespace Jellyfin.Plugin.Scribe.Text;
@@ -205,6 +206,48 @@ public static class WavAudio
 
             dst.Write(buffer, 0, n);
             left -= n;
+        }
+    }
+
+    /// <summary>Writes several slices one after the other, with silence between them, as one WAV file.</summary>
+    /// <param name="source">The whole audio.</param>
+    /// <param name="w">Its header.</param>
+    /// <param name="parts">Start and end of each slice, in seconds.</param>
+    /// <param name="between">Silence between two slices, in seconds.</param>
+    /// <param name="target">The new file.</param>
+    public static void WriteParts(string source, WavInfo w, IReadOnlyList<(double Start, double End)> parts, double between, string target)
+    {
+        var block = w.Channels * 2;
+        var silence = new byte[(long)(between * w.SampleRate) * block];
+        var spans = parts.Select(p =>
+        {
+            var from = Math.Clamp((long)(p.Start * w.SampleRate) * block, 0, w.DataLength);
+            return (From: from, To: Math.Clamp((long)(p.End * w.SampleRate) * block, from, w.DataLength));
+        }).ToList();
+        using var src = File.OpenRead(source);
+        using var dst = File.Create(target);
+        WriteHeader(dst, spans.Sum(s => s.To - s.From) + (silence.Length * (long)Math.Max(0, spans.Count - 1)), w.SampleRate, w.Channels);
+        var buffer = new byte[1 << 16];
+        for (var k = 0; k < spans.Count; k++)
+        {
+            if (k > 0)
+            {
+                dst.Write(silence, 0, silence.Length);
+            }
+
+            src.Position = w.DataOffset + spans[k].From;
+            var left = spans[k].To - spans[k].From;
+            while (left > 0)
+            {
+                var n = src.Read(buffer, 0, (int)Math.Min(buffer.Length, left));
+                if (n == 0)
+                {
+                    break;
+                }
+
+                dst.Write(buffer, 0, n);
+                left -= n;
+            }
         }
     }
 

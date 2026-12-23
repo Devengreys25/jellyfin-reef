@@ -152,13 +152,13 @@ public static class Segmenter
         return result;
     }
 
-    /// <summary>Fixes times and empty words, and glues lone punctuation to the word before.</summary>
+    /// <summary>Takes out echoes, fixes times and empty words, and glues lone punctuation to the word before.</summary>
     /// <param name="words">The words.</param>
     /// <returns>The clean words.</returns>
     public static List<Word> Clean(IReadOnlyList<Word> words)
     {
         var list = new List<Word>();
-        foreach (var raw in WordTiming.Fix(words))
+        foreach (var raw in WordTiming.Fix(WordTiming.RemoveEchoes(words)))
         {
             var t = raw.Text.Trim();
             if (t.Length == 0)

@@ -1,7 +1,8 @@
 name: Jellyfin test
 
 # Scribe on a real Jellyfin 12 in Docker: a fresh server, a short film with subtitles 2.5 s early, then the request
-# from the title dialog, checked on disk and through Scribe's own API (see .github/scripts/scribe-e2e.py).
+# from the title dialog, checked on disk and through Scribe's own API; then the engine installed by the plugin and the
+# subtitles of a film with English and Italian audio made for real (see .github/scripts/scribe-e2e.py).
 on:
   push:
     branches: [ main ]
@@ -39,6 +40,7 @@ jobs:
         run: |
           sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg > /dev/null
           python3 .github/scripts/scribe-e2e-media.py e2e/media
+          python3 .github/scripts/scribe-e2e-voices.py e2e/media/voices/voices.mkv e2e/voices.json
           sudo chmod -R a+rwX e2e
       - name: Start Jellyfin 12
         run: |

@@ -27,7 +27,7 @@ Scribe takes care of the subtitles of films and episodes, in this order, when yo
 - **Translates scene by scene**, keeping names and the formal/informal register, with a language model (Ollama, LM Studio,
   OpenAI), DeepL or LibreTranslate. Without a translator, English can come from Whisper itself.
 - **Fast where it can be.** If a film already has subtitles in the spoken language, Scribe translates those instead of
-  listening (seconds instead of hours). Otherwise it reads the audio once, cuts it in pauses, skips silence and music,
+  listening (seconds instead of hours). Otherwise it reads the audio once, finds the voices, skips silence and most music,
   skips intros and credits Jellyfin knows about, and uses an NVIDIA, AMD or Intel graphics card by itself (Vulkan) when
   there is one. A job stopped, or cut short by a restart, goes on from where it was.
 - **Tells you what to use.** *Analyse the server* looks at the processor, memory and graphics card and suggests the
