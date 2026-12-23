@@ -30,6 +30,9 @@ public sealed class QueueEntry
 
     /// <summary>Gets or sets who asked.</summary>
     public string By { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets how: "web" (download only), "make" (make with Scribe) or empty (as the settings say).</summary>
+    public string Mode { get; set; } = string.Empty;
 }
 
 /// <summary>
@@ -89,7 +92,8 @@ public sealed class ScribeWorker : BackgroundService
     /// <param name="languages">Languages asked for; empty for the default ones.</param>
     /// <param name="by">Who asked.</param>
     /// <returns>How many titles were added.</returns>
-    public int Enqueue(BaseItem item, bool force, IEnumerable<string>? languages, string by)
+    /// <param name="mode">"web", "make" or empty, as in <see cref="QueueEntry.Mode"/>.</param>
+    public int Enqueue(BaseItem item, bool force, IEnumerable<string>? languages, string by, string mode = "")
     {
         var items = item is Series or Season
             ? _library.GetItemList(new InternalItemsQuery { AncestorIds = [item.Id], IncludeItemTypes = [BaseItemKind.Episode], Recursive = true, IsVirtualItem = false })
@@ -107,6 +111,7 @@ public sealed class ScribeWorker : BackgroundService
                     // Asked again: the new choice wins.
                     existing.Force |= force;
                     existing.Languages = langs;
+                    existing.Mode = mode;
                     continue;
                 }
 
@@ -115,7 +120,7 @@ public sealed class ScribeWorker : BackgroundService
                     continue;
                 }
 
-                _queue.Add(new QueueEntry { ItemId = it.Id, Name = Pipeline.Title(it), Force = force, Languages = langs, By = by });
+                _queue.Add(new QueueEntry { ItemId = it.Id, Name = Pipeline.Title(it), Force = force, Languages = langs, By = by, Mode = mode });
                 added++;
             }
 
@@ -196,7 +201,7 @@ public sealed class ScribeWorker : BackgroundService
             var keep = false;
             try
             {
-                entry = await _pipeline.RunAsync(item, Config, next.Force, next.Languages, new Progress<JobProgress>(p => Progress = p), cts.Token).ConfigureAwait(false);
+                entry = await _pipeline.RunAsync(item, Config, next.Force, next.Languages, new Progress<JobProgress>(p => Progress = p), cts.Token, next.Mode ?? string.Empty).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {

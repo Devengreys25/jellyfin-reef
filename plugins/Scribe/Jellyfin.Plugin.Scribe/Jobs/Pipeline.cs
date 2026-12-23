@@ -161,7 +161,8 @@ public sealed class Pipeline
     /// <param name="progress">Progress.</param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>What happened.</returns>
-    public async Task<HistoryEntry> RunAsync(BaseItem item, PluginConfiguration c, bool force, IReadOnlyCollection<string>? languages, IProgress<JobProgress> progress, CancellationToken ct)
+    /// <param name="mode">"web": only download what exists; "make": only make with Scribe; empty: as the settings say.</param>
+    public async Task<HistoryEntry> RunAsync(BaseItem item, PluginConfiguration c, bool force, IReadOnlyCollection<string>? languages, IProgress<JobProgress> progress, CancellationToken ct, string mode = "")
     {
         var watch = Stopwatch.StartNew();
         var entry = new HistoryEntry { ItemId = item.Id.ToString("N"), Name = Title(item), At = DateTime.UtcNow, Version = typeof(Pipeline).Assembly.GetName().Version?.ToString(3) ?? string.Empty };
@@ -206,7 +207,8 @@ public sealed class Pipeline
 
         // Subtitles someone already made, from the subtitle sources installed in Jellyfin (such as the Open
         // Subtitles plugin): downloaded instead of made, when the setting asks for it. Not when making again.
-        if (c.InternetFirst && !force && item is Video video)
+        var download = mode == "web" || (mode != "make" && c.InternetFirst);
+        if (download && !force && item is Video video)
         {
             var downloaded = new Dictionary<string, (byte[] Data, string Format)>();
             var got = await DownloadAsync(video, targets, entry, downloaded, progress, ct).ConfigureAwait(false);
@@ -237,6 +239,17 @@ public sealed class Pipeline
                     return entry;
                 }
             }
+        }
+
+        // Only downloading was asked: what wasn't found is told, not made.
+        if (mode == "web" && !force)
+        {
+            entry.NotFound.AddRange(targets);
+            entry.Ok = entry.Languages.Count > 0 || entry.Styled.Count > 0;
+            entry.Message = "not_found_online";
+            entry.Seconds = watch.Elapsed.TotalSeconds;
+            progress.Report(new JobProgress("done", string.Empty, 1));
+            return entry;
         }
 
         CleanOldWork();

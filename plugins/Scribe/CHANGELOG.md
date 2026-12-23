@@ -2,14 +2,14 @@
 
 ## 1.0.16
 
-- Scribe ora fa tre cose, in quest'ordine, quando premi Crea: rende belli da vedere i sottotitoli, scarica quelli che esistono già, crea solo quelli che non trova.
-  Scribe now does three things, in this order, when you press Make: gives subtitles a good look, downloads those that already exist, makes only those it can't find.
+- Nella finestra del titolo scegli tu: «Cerca su internet» scarica i sottotitoli che esistono già (e dice quali non ha trovato), «Crea con Scribe» li crea ascoltando l'audio. In entrambi i casi i sottotitoli fatti da altri ricevono la copia con lo stile. Dalla pagina delle impostazioni, dove non si sceglie, vale l'opzione «Quando non scegli, prima cerca su internet».
+  In the title dialog you choose: "Look online" downloads subtitles that already exist (and says which weren't found), "Make with Scribe" makes them by listening. Both give others' subtitles the copy in the look. Requests from the settings page follow the "When no choice is made, look online first" option.
 - Copia con lo stile per le TV: per i sottotitoli scaricati o già presenti (fatti da altri) Scribe crea una copia «.styled.ass» con lo stesso testo e lo stile scelto, per le app che ignorano lo stile del lettore web. L'originale non viene toccato. Si può spegnere.
   Copy in the look for TVs: subtitles downloaded or already there get a ".styled.ass" copy with the same text and the chosen look, for apps that ignore the web player's look. The original is untouched. Can be turned off.
-- «Prima cerca sottotitoli già fatti su internet» ora è attiva all'inizio. I sottotitoli scaricati vengono salvati così come arrivano.
-  "First look for subtitles already made online" is now on by default. Downloaded subtitles are saved as they come.
-- «Crea» non rifà più le lingue già presenti: per quelle crea solo la copia con lo stile, se manca. Per farle di nuovo con Scribe c'è «Rifai anche quelle presenti».
-  "Make" no longer redoes languages already there: it only adds the copy in the look if missing. "Redo those present too" makes them again with Scribe.
+- I sottotitoli scaricati vengono salvati così come arrivano.
+  Downloaded subtitles are saved as they come.
+- I due pulsanti non rifanno le lingue già presenti: per quelle aggiungono solo la copia con lo stile, se manca. Per farle di nuovo con Scribe c'è «Rifai anche quelle presenti».
+  Neither button redoes languages already there: they only add the copy in the look if missing. "Redo those present too" makes them again with Scribe.
 
 ## 1.0.15
 

@@ -187,6 +187,9 @@ public class ScribeController : ControllerBase
 
         /// <summary>Gets or sets the languages wanted; empty for the default ones in the settings.</summary>
         public List<string>? Languages { get; set; }
+
+        /// <summary>Gets or sets how: "web" (download only), "make" (make with Scribe) or empty (as the settings say).</summary>
+        public string? Mode { get; set; }
     }
 
     /// <summary>Makes subtitles for a title now.</summary>
@@ -202,7 +205,8 @@ public class ScribeController : ControllerBase
         }
 
         var by = User.FindFirst(System.Security.Claims.ClaimTypes.Name)?.Value ?? string.Empty;
-        return new { Added = _worker.Enqueue(item, body.Force, body.Languages, by) };
+        var mode = body.Mode is "web" or "make" ? body.Mode : string.Empty;
+        return new { Added = _worker.Enqueue(item, body.Force, body.Languages, by, mode) };
     }
 
     /// <summary>What a title has and what Scribe is doing for it, for the "Subtitles" button on its page.</summary>
