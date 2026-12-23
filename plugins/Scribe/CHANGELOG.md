@@ -4,6 +4,8 @@
 
 - Niente punto alla fine delle righe, come in molti sottotitoli: l'andare a capo dice già che la frase è finita. Punti interrogativi, esclamativi e puntini restano. Si può rimettere (Sottotitoli → Senza punto a fine riga).
   No full stop at the end of lines, as many subtitles do; question marks, exclamation marks and dots stay. Can be turned back on.
+- Corretto «ffmpeg could not read the audio: Stream map '' matches no streams»: la traccia audio ora si sceglie per posizione tra le tracce audio, non con il numero di Jellyfin, che su alcuni file non coincide con quello di ffmpeg. Se la traccia non si trova, Scribe usa la prima invece di fermarsi.
+  Fixed "Stream map '' matches no streams": the audio track is now picked by its place among the audio tracks, not by Jellyfin's stream number; if it can't be found, the first one is used.
 - Le battute italiane senza paroline comuni («Presto, corri, scappa, andiamo, subito!») non vengono più segnate come «in un'altra lingua»: Scribe controlla le parole sul dizionario della lingua. Le lingue inventate restano segnate.
   Real lines without the usual little words are no longer marked as another language: Scribe checks the words against the language's dictionary. Invented languages are still marked.
 

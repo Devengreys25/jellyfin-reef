@@ -483,7 +483,9 @@ public sealed class Pipeline
         if (!File.Exists(full))
         {
             progress.Report(new JobProgress("reading_audio", string.Empty, from));
-            var map = audio is null ? "0:a:0" : "0:" + audio.Index.ToString(CultureInfo.InvariantCulture);
+            // The track by its place among the audio tracks ("the second audio track"), not by Jellyfin's stream
+            // number: that one can differ from ffmpeg's (pictures, attachments, a file replaced since the last scan).
+            var map = TypeMap(item, audio, MediaStreamType.Audio, "a");
             var tail = new[] { "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", "-f", "wav", full + ".part" };
             if (focus is not null)
             {
@@ -505,7 +507,16 @@ public sealed class Pipeline
 
             if (focus is null)
             {
-                await FfmpegAsync(new[] { "-i", item.Path!, "-map", map, "-vn", "-sn", "-dn" }.Concat(tail).ToArray(), ct).ConfigureAwait(false);
+                try
+                {
+                    await FfmpegAsync(new[] { "-i", item.Path!, "-map", map, "-vn", "-sn", "-dn" }.Concat(tail).ToArray(), ct).ConfigureAwait(false);
+                }
+                catch (InvalidOperationException e) when (map != "0:a:0")
+                {
+                    // That track isn't there for ffmpeg: the first audio track rather than no subtitles at all.
+                    _logger.LogWarning("Scribe: audio track {Map} not found in {Name} ({Message}); using the first one", map, item.Name, e.Message);
+                    await FfmpegAsync(new[] { "-i", item.Path!, "-map", "0:a:0", "-vn", "-sn", "-dn" }.Concat(tail).ToArray(), ct).ConfigureAwait(false);
+                }
             }
 
             File.Move(full + ".part", full, true);
@@ -775,7 +786,7 @@ public sealed class Pipeline
                     var file = Path.Combine(work, "existing.srt");
                     var args = s.IsExternal && !string.IsNullOrEmpty(s.Path)
                         ? new List<string> { "-i", s.Path, "-f", "srt", file }
-                        : new List<string> { "-i", item.Path!, "-map", "0:" + s.Index.ToString(CultureInfo.InvariantCulture), "-f", "srt", file };
+                        : new List<string> { "-i", item.Path!, "-map", TypeMap(item, s, MediaStreamType.Subtitle, "s"), "-f", "srt", file };
                     await FfmpegAsync(args, ct).ConfigureAwait(false);
                     srt = await File.ReadAllTextAsync(file, ct).ConfigureAwait(false);
                     File.Delete(file);
@@ -928,6 +939,20 @@ public sealed class Pipeline
         var fixedWords = SpellFix.Fix(words, counts, terms, out var n);
         entry.SpellFixes = n;
         return fixedWords;
+    }
+
+    /// <summary>An ffmpeg map for a track by its place among the tracks of its kind ("0:a:1"), which stays right when
+    /// Jellyfin's stream numbers don't match ffmpeg's.</summary>
+    private static string TypeMap(BaseItem item, MediaStream? stream, MediaStreamType type, string letter)
+    {
+        if (stream is null)
+        {
+            return "0:" + letter + ":0";
+        }
+
+        var same = (item.GetMediaStreams() ?? new List<MediaStream>()).Where(x => x.Type == type && !x.IsExternal).OrderBy(x => x.Index).ToList();
+        var place = same.FindIndex(x => x.Index == stream.Index);
+        return "0:" + letter + ":" + Math.Max(0, place).ToString(CultureInfo.InvariantCulture);
     }
 
     private static bool HasSeveralAudioLanguages(BaseItem item)
