@@ -14,6 +14,7 @@ on:
       - '.github/scripts/scribe-mixed.sh'
       - 'plugins/Scribe/Jellyfin.Plugin.Scribe/Engines/WhisperCppEngine.cs'
       - 'plugins/Scribe/Jellyfin.Plugin.Scribe/Engines/LanguageCheck.cs'
+      - 'plugins/Scribe/Jellyfin.Plugin.Scribe/Engines/GapFill.cs'
       - 'plugins/Scribe/Jellyfin.Plugin.Scribe/Text/**'
       - 'plugins/Scribe/tests/**'
   workflow_dispatch:
