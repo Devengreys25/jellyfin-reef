@@ -6,7 +6,7 @@
 
 Ti dice quali **serie delle tue librerie Jellyfin sono incomplete**, quali **episodi nuovi sono usciti**, quali **stagioni stanno arrivando** e quali serie **sono concluse**, con i dati gratuiti di [TVmaze](https://www.tvmaze.com).
 
-- **Riconosce le serie da solo.** Legge tutte le serie delle librerie e le collega a TVmaze tramite gli ID TVDB/IMDb che Jellyfin ha già, poi per titolo e anno. Quando non è sicuro, la serie va in **Da verificare** con le possibili corrispondenze da scegliere.
+- **Riconosce le serie da solo.** Legge tutte le serie delle librerie e le collega a TVmaze tramite gli ID TVDB/IMDb che Jellyfin ha già, poi per titolo e anno. Quando non è sicuro, la serie va in **Da verificare** con le possibili corrispondenze da scegliere, e viene cercata di nuovo a ogni aggiornamento.
 - **Per ogni serie:** episodi mancanti (`S02: E06–E07 · S05: E09–E16`), episodi nuovi usciti negli ultimi giorni, il prossimo episodio con la data, una nuova stagione annunciata (con o senza data), serie concluse. Una **griglia delle stagioni** mostra a colpo d'occhio cosa hai, cosa manca e cosa arriva.
 - **Calendario** dei prossimi episodi e degli inizi di stagione delle serie che segui.
 - **Segui solo quello che ti piace:** Segui / Ignora per ogni serie, *Segui da stagione X*, *Solo nuove stagioni*. Modalità *tutte tranne quelle che ignoro* o *solo quelle che scelgo*.

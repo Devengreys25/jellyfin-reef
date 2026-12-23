@@ -6,7 +6,7 @@
 
 Tells you which **series in your Jellyfin libraries are incomplete**, which **new episodes are out**, which **seasons are coming** and which series **have ended**, using the free [TVmaze](https://www.tvmaze.com) data.
 
-- **Recognises your series by itself.** It reads every series in your libraries and links it to TVmaze through the TVDB/IMDb ids Jellyfin already has, then by title and year. When it isn't sure, the series goes to **To check** with the possible matches to pick from.
+- **Recognises your series by itself.** It reads every series in your libraries and links it to TVmaze through the TVDB/IMDb ids Jellyfin already has, then by title and year. When it isn't sure, the series goes to **To check** with the possible matches to pick from, and it is looked for again at every update.
 - **For each series:** missing episodes (`S02: E06–E07 · S05: E09–E16`), new episodes out in the last days, the next episode with its date, a new season announced (with or without a date), ended series. A **season grid** shows at a glance what you have, what's missing and what's coming.
 - **Calendar** of the next episodes and season premieres of the series you follow.
 - **Follow only what you like:** Follow / Ignore each series, *Follow from season X*, *New seasons only*. Mode *all except those I ignore* or *only those I choose*.

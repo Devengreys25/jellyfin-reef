@@ -45,7 +45,8 @@ public class SeriesRadarController : ControllerBase
     [HttpGet("Series")]
     public ActionResult<object> Series()
     {
-        return _store.All().Select(s => View(s, false)).ToList();
+        var visible = RadarAccessAttribute.Visible(HttpContext);
+        return _store.All().Where(s => visible is null || visible.Contains(s.SeriesId)).Select(s => View(s, false)).ToList();
     }
 
     /// <summary>One series with its season grid.</summary>
@@ -65,7 +66,8 @@ public class SeriesRadarController : ControllerBase
     [HttpGet("Calendar")]
     public ActionResult<object> Calendar([FromQuery] int days = 0, [FromQuery] int past = 0)
     {
-        return Events(days, past).Select(e => (object)new
+        var visible = RadarAccessAttribute.Visible(HttpContext);
+        return Events(days, past).Where(e => visible is null || visible.Contains(e.SeriesId)).Select(e => (object)new
         {
             e.Date, e.SeriesId, e.Name, e.Season, e.Episode, e.Title, e.Kind, e.State, e.Network, e.NetworkKind
         }).ToList();
@@ -107,7 +109,7 @@ public class SeriesRadarController : ControllerBase
     public ActionResult Ics([FromRoute] string token)
     {
         var secret = Plugin.Instance?.Configuration.IcsToken;
-        if (string.IsNullOrEmpty(secret) || !string.Equals(token, secret, StringComparison.Ordinal))
+        if (string.IsNullOrEmpty(secret) || !System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(System.Text.Encoding.UTF8.GetBytes(token), System.Text.Encoding.UTF8.GetBytes(secret)))
         {
             return NotFound();
         }
@@ -424,7 +426,7 @@ public class SeriesRadarController : ControllerBase
             s.LibraryId,
             s.Year,
             s.TvmazeId,
-            s.Match,
+            Match = s.Match == RadarService.Unlinked ? "none" : s.Match,
             Candidates = candidates,
             s.Follow,
             Followed = RadarService.Followed(s),

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using MediaBrowser.Common.Configuration;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
@@ -105,9 +106,18 @@ CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);";
         logger.LogInformation("Series Radar: database ready");
     }
 
-    /// <summary>All the series.</summary>
-    /// <returns>The series.</returns>
+    /// <summary>Every series, except those of the libraries left out in the settings.</summary>
+    /// <returns>The series, by name.</returns>
     public List<SeriesRecord> All()
+    {
+        var aside = LibraryKeys(Plugin.Instance?.Configuration.ExcludedLibraries ?? Array.Empty<string>());
+        return Rows().Where(s => !aside.Contains(s.LibraryId)).ToList();
+    }
+
+    private static HashSet<string> LibraryKeys(IEnumerable<string> ids) =>
+        ids.Select(x => x.Replace("-", string.Empty, StringComparison.Ordinal).ToLowerInvariant()).ToHashSet(StringComparer.Ordinal);
+
+    private List<SeriesRecord> Rows()
     {
         lock (_lock)
         {
@@ -141,18 +151,39 @@ CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);";
         }
     }
 
-    /// <summary>Brings the list in line with the libraries: adds new series, updates names and paths, removes those gone.</summary>
+    /// <summary>
+    /// Brings the list in line with the libraries: adds new series, updates names and paths, removes those gone.
+    /// What was chosen for a series (followed or not, from which season, its TVmaze page) survives when its folder is
+    /// moved, which gives it a new id in Jellyfin, and when its library is left out for a while.
+    /// </summary>
     /// <param name="present">The series in the libraries now.</param>
-    public void Sync(IReadOnlyList<SeriesRecord> present)
+    /// <param name="excluded">Libraries not to look at: their series are kept aside, not forgotten.</param>
+    public void Sync(IReadOnlyList<SeriesRecord> present, IReadOnlyCollection<string> excluded)
     {
         lock (_lock)
         {
+            var before = Rows();
+            var aside = LibraryKeys(excluded);
             using var db = Open();
             using var tx = db.BeginTransaction();
-            var keep = new HashSet<string>(StringComparer.Ordinal);
+            var keep = present.Select(s => s.SeriesId).ToHashSet(StringComparer.Ordinal);
+            var known = before.Select(s => s.SeriesId).ToHashSet(StringComparer.Ordinal);
+            var missing = before.Where(s => !keep.Contains(s.SeriesId) && !aside.Contains(s.LibraryId)).ToList();
             foreach (var s in present)
             {
-                keep.Add(s.SeriesId);
+                var was = known.Contains(s.SeriesId) ? new List<SeriesRecord>()
+                    : missing.Where(m => string.Equals(m.Name, s.Name, StringComparison.OrdinalIgnoreCase) && (m.Year is null || s.Year is null || m.Year == s.Year)).ToList();
+                if (was.Count == 1)
+                {
+                    missing.Remove(was[0]);
+                    using var move = db.CreateCommand();
+                    move.Transaction = tx;
+                    move.CommandText = "UPDATE series SET series_id = $id WHERE series_id = $old";
+                    move.Parameters.AddWithValue("$id", s.SeriesId);
+                    move.Parameters.AddWithValue("$old", was[0].SeriesId);
+                    move.ExecuteNonQuery();
+                }
+
                 using var cmd = db.CreateCommand();
                 cmd.Transaction = tx;
                 cmd.CommandText = @"INSERT INTO series (series_id, name, path, library, library_id, year) VALUES ($id, $n, $p, $l, $lid, $y)
@@ -166,22 +197,7 @@ ON CONFLICT(series_id) DO UPDATE SET name = $n, path = $p, library = $l, library
                 cmd.ExecuteNonQuery();
             }
 
-            var gone = new List<string>();
-            using (var sel = db.CreateCommand())
-            {
-                sel.Transaction = tx;
-                sel.CommandText = "SELECT series_id FROM series";
-                using var r = sel.ExecuteReader();
-                while (r.Read())
-                {
-                    if (!keep.Contains(r.GetString(0)))
-                    {
-                        gone.Add(r.GetString(0));
-                    }
-                }
-            }
-
-            foreach (var id in gone)
+            foreach (var id in missing.Select(m => m.SeriesId))
             {
                 using var del = db.CreateCommand();
                 del.Transaction = tx;

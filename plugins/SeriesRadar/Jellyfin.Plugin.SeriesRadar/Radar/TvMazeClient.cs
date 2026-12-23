@@ -98,6 +98,9 @@ public class TvMazeClient
     private readonly SemaphoreSlim _one = new(1, 1);
     private DateTime _last = DateTime.MinValue;
 
+    /// <summary>Gets or sets how many questions in a row got no answer at all.</summary>
+    public int Unanswered { get; set; }
+
     /// <summary>Initializes a new instance of the <see cref="TvMazeClient"/> class.</summary>
     /// <param name="http">HTTP client factory.</param>
     /// <param name="logger">Logger.</param>
@@ -272,7 +275,9 @@ public class TvMazeClient
                 client.Timeout = TimeSpan.FromSeconds(30);
                 using var request = new HttpRequestMessage(HttpMethod.Get, Base + path);
                 request.Headers.UserAgent.ParseAdd("Jellyfin-SeriesRadar/1.0 (+https://github.com/Devengreys25/jellyfin-reef/tree/main/plugins/SeriesRadar)");
+                Unanswered++;
                 using var response = await client.SendAsync(request, cancellationToken).ConfigureAwait(false);
+                Unanswered = 0;
                 if (response.StatusCode == HttpStatusCode.NotFound)
                 {
                     return null;

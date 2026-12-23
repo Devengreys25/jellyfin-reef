@@ -1,7 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Jellyfin.Data;
+using Jellyfin.Database.Implementations.Entities;
 using Jellyfin.Database.Implementations.Enums;
+using Jellyfin.Plugin.SeriesRadar.Radar;
 using MediaBrowser.Controller.Library;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
@@ -39,23 +42,32 @@ public sealed class RadarAccessAttribute : ActionFilterAttribute
     {
         admin = false;
         allowed = false;
-        var value = context.User.FindFirst(UserIdClaim)?.Value;
-        if (!Guid.TryParse(value, out var id) || id == Guid.Empty)
-        {
-            return;
-        }
-
-        var user = context.RequestServices.GetRequiredService<IUserManager>().GetUserById(id);
+        var user = Caller(context);
         if (user is null || user.HasPermission(PermissionKind.IsDisabled))
         {
             return;
         }
 
         admin = user.HasPermission(PermissionKind.IsAdministrator);
-        var n = id.ToString("N");
+        var n = user.Id.ToString("N");
         allowed = admin || (Plugin.Instance?.Configuration.AllowedUserIds ?? Array.Empty<string>())
             .Any(x => string.Equals(x?.Replace("-", string.Empty, StringComparison.Ordinal), n, StringComparison.OrdinalIgnoreCase));
     }
+
+    /// <summary>The series the caller may see: the same they see in Jellyfin.</summary>
+    /// <param name="context">The request.</param>
+    /// <returns>Series ids ("N"), or null for an administrator, who sees them all.</returns>
+    public static HashSet<string>? Visible(Microsoft.AspNetCore.Http.HttpContext context)
+    {
+        Who(context, out var admin, out _);
+        return admin ? null
+            : Caller(context) is { } user ? context.RequestServices.GetRequiredService<SeriesReader>().VisibleTo(user) : new HashSet<string>();
+    }
+
+    private static User? Caller(Microsoft.AspNetCore.Http.HttpContext context) =>
+        Guid.TryParse(context.User.FindFirst(UserIdClaim)?.Value, out var id) && id != Guid.Empty
+            ? context.RequestServices.GetRequiredService<IUserManager>().GetUserById(id)
+            : null;
 
     /// <inheritdoc />
     public override void OnActionExecuting(ActionExecutingContext context)
@@ -70,6 +82,10 @@ public sealed class RadarAccessAttribute : ActionFilterAttribute
         if (!allowed || (!admin && meta.OfType<RadarAdminAttribute>().Any()))
         {
             context.Result = new StatusCodeResult(403);
+        }
+        else if (!admin && context.RouteData.Values["id"] is string series && Visible(context.HttpContext)?.Contains(series) == false)
+        {
+            context.Result = new NotFoundResult();
         }
     }
 }

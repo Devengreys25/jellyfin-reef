@@ -110,6 +110,9 @@ public sealed class RadarLive
 /// <summary>Matches the series to TVmaze, asks for their episodes and compares them with what you have.</summary>
 public class RadarService
 {
+    /// <summary>The state of a series someone unlinked from TVmaze by hand.</summary>
+    public const string Unlinked = "unlinked";
+
     private static readonly JsonSerializerOptions Json = new() { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull };
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly RadarStore _store;
@@ -163,7 +166,11 @@ public class RadarService
         s.Follow == 1 || (s.Follow is null && !string.Equals(Config.FollowMode, "chosen", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Reads the libraries again and adds or removes series (no TVmaze calls).</summary>
-    public void Sync() => _store.Sync(_reader.Series(Config.ExcludedLibraries ?? Array.Empty<string>()));
+    public void Sync()
+    {
+        var excluded = Config.ExcludedLibraries ?? Array.Empty<string>();
+        _store.Sync(_reader.Series(excluded), excluded);
+    }
 
     /// <summary>The full update: every followed series.</summary>
     /// <param name="progress">Progress.</param>
@@ -174,6 +181,7 @@ public class RadarService
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         var live = new RadarLive();
         _live = live;
+        _tvmaze.Unanswered = 0;
         try
         {
             Sync();
@@ -183,7 +191,14 @@ public class RadarService
             for (var i = 0; i < all.Count; i++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var s = all[i];
+
+                // Read again now: it may have been linked or left out from the page since the update started.
+                var s = _store.Get(all[i].SeriesId);
+                if (s is null)
+                {
+                    continue;
+                }
+
                 live.Current = s.Name;
                 try
                 {
@@ -192,15 +207,16 @@ public class RadarService
                         await UpdateAsync(s, config, false, Followed(s), cancellationToken).ConfigureAwait(false);
                     }
                 }
-                catch (OperationCanceledException)
+                catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
                 {
-                    throw;
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(ex, "Series Radar: could not update {Name}", s.Name);
+                    // An answer that takes too long comes as a cancellation too: it costs this series its turn, not the others.
+                    _logger.LogWarning("Series Radar: could not update {Name}: {Message}", s.Name, ex.Message);
                     s.Error = ex.Message;
                     _store.SaveResult(s);
+                    if (_tvmaze.Unanswered >= 5)
+                    {
+                        throw new InvalidOperationException("TVmaze isn't answering: the update stops here and starts again next time.", ex);
+                    }
                 }
 
                 live.Done = i + 1;
@@ -239,7 +255,7 @@ public class RadarService
             {
                 await UpdateAsync(s, Config, true, true, cancellationToken).ConfigureAwait(false);
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
             {
                 s.Error = ex.Message;
                 _store.SaveResult(s);
@@ -285,13 +301,23 @@ public class RadarService
     /// <returns>busy, not_found, or null.</returns>
     public async Task<string?> LinkAsync(string id, int? tvmazeId, CancellationToken cancellationToken)
     {
-        if (_store.Get(id) is null)
+        var s = _store.Get(id);
+        if (s is null)
         {
             return "not_found";
         }
 
-        _store.SetMatch(id, tvmazeId, tvmazeId is null ? "none" : "manual", "[]");
-        return tvmazeId is null ? null : await UpdateOneAsync(id, cancellationToken).ConfigureAwait(false);
+        _store.SetMatch(id, tvmazeId, tvmazeId is null ? Unlinked : "manual", "[]");
+        if (tvmazeId is null)
+        {
+            // Nothing of the old page stays behind.
+            s.Status = s.Network = s.Url = s.Analysis = s.Error = string.Empty;
+            s.CheckedAt = null;
+            _store.SaveResult(s);
+            return null;
+        }
+
+        return await UpdateOneAsync(id, cancellationToken).ConfigureAwait(false);
     }
 
     private static string Normalize(string? name)
@@ -328,8 +354,10 @@ public class RadarService
 
     private async Task UpdateAsync(SeriesRecord s, PluginConfiguration config, bool force, bool full, CancellationToken cancellationToken)
     {
-        // 1. Link to TVmaze, once.
-        if (s.TvmazeId is null && (s.Match == "pending" || (force && s.Match != "ambiguous")))
+        // 1. Link to TVmaze. As long as there is no link it is looked for again every time: a series is often added before
+        //    Jellyfin has its ids or its right name, or before TVmaze has its page. Unlinked by hand means leave it alone
+        //    (before 1.0.9 that was written "none", with the address of the old page still there).
+        if (s.TvmazeId is null && s.Match != Unlinked && !(s.Match == "none" && s.Url.Length > 0))
         {
             await MatchAsync(s, cancellationToken).ConfigureAwait(false);
             s = _store.Get(s.SeriesId) ?? s;

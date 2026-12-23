@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.0.9
+
+- Una serie che TVmaze non ha riconosciuto la prima volta viene cercata di nuovo a ogni aggiornamento: spesso Jellyfin non ha ancora i suoi dati quando la aggiungi. Quelle che scolleghi a mano restano scollegate.
+  A series TVmaze didn't recognise the first time is looked for again at every update: often Jellyfin doesn't have its data yet when you add it. The ones you unlink by hand stay unlinked.
+- Una risposta lenta di TVmaze ferma solo la serie che stava guardando, non più tutto l'aggiornamento. Se TVmaze non risponde affatto, l'aggiornamento si ferma subito invece di insistere per ore.
+  A slow answer from TVmaze costs only the series being looked at, no longer the whole update. If TVmaze doesn't answer at all, the update stops at once instead of insisting for hours.
+- Chi usa Series Radar senza essere amministratore vede solo le serie che può vedere anche in Jellyfin.
+  Whoever uses Series Radar without being an administrator only sees the series they can see in Jellyfin too.
+- Spostare la cartella di una serie, o escludere per un po' la sua libreria, non fa più perdere quello che avevi scelto (seguita o no, da quale stagione, il collegamento a TVmaze).
+  Moving a series' folder, or leaving its library out for a while, no longer loses what you chose (followed or not, from which season, the link to TVmaze).
+- Un collegamento fatto a mano mentre è in corso un aggiornamento non viene più sovrascritto.
+  A link made by hand while an update is running is no longer overwritten.
+- Se l'elenco delle librerie non si carica, salvare le impostazioni non cancella più la scelta fatta.
+  If the list of libraries doesn't load, saving the settings no longer clears what was chosen.
+
 ## 1.0.8
 
 - Le icone dell'interfaccia di Jellyfin non si vedono più come caratteri strani («î€·»): la pagina modificata dichiara di essere UTF-8 come prima cosa, così il browser non sbaglia codifica.

@@ -943,7 +943,8 @@
                     c.RequestsForAll = page.querySelector('#srReqAll').checked;
                     if (c.RequestTarget === 'sonarr') { c.SonarrUrl = page.querySelector('#srReqUrl').value.trim(); c.SonarrApiKey = page.querySelector('#srReqKey').value.trim(); }
                     if (c.RequestTarget === 'jellyseerr') { c.JellyseerrUrl = page.querySelector('#srReqUrl').value.trim(); c.JellyseerrApiKey = page.querySelector('#srReqKey').value.trim(); }
-                    c.ExcludedLibraries = [].slice.call(page.querySelectorAll('[data-lib]')).filter(function (x) { return !x.checked; }).map(function (x) { return x.getAttribute('data-lib'); });
+                    // A list that didn't load says nothing about what was chosen: leave the setting as it is.
+                    if (page.querySelector('[data-lib]')) c.ExcludedLibraries = [].slice.call(page.querySelectorAll('[data-lib]')).filter(function (x) { return !x.checked; }).map(function (x) { return x.getAttribute('data-lib'); });
                     if (page.querySelector('#srUsers [data-user]') || page.querySelector('#srUsers .sr-small')) {
                         c.AllowedUserIds = [].slice.call(page.querySelectorAll('[data-user]')).filter(function (x) { return x.checked; }).map(function (x) { return x.getAttribute('data-user'); });
                     }

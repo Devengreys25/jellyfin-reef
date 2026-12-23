@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Jellyfin.Data.Enums;
+using Jellyfin.Database.Implementations.Entities;
 using Jellyfin.Plugin.SeriesRadar.Data;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.TV;
@@ -30,6 +31,16 @@ public class SeriesReader
             .Select(v => new KeyValuePair<string, string>(Guid.Parse(v.ItemId).ToString("N"), v.Name ?? string.Empty))
             .OrderBy(v => v.Value, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
+    }
+
+    /// <summary>The series a user can see in Jellyfin: their libraries, their parental control.</summary>
+    /// <param name="user">The user.</param>
+    /// <returns>Series ids ("N").</returns>
+    public HashSet<string> VisibleTo(User user)
+    {
+        return _library.GetItemList(new InternalItemsQuery(user) { IncludeItemTypes = new[] { BaseItemKind.Series }, Recursive = true, GroupByPresentationUniqueKey = false })
+            .Select(i => i.Id.ToString("N"))
+            .ToHashSet(StringComparer.Ordinal);
     }
 
     /// <summary>The series in the libraries, except excluded ones.</summary>
