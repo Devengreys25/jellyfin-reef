@@ -103,6 +103,14 @@
     "guid": "5f4a5630-6733-4461-b0be-19a821c2a6f8",
     "versions": [
       {
+        "version": "1.0.18.0",
+        "changelog": "- Lo stile dei sottotitoli si cambia anche dalla finestra del titolo, sotto l'anteprima («Modifica lo stile»): uno stile pronto, oppure grandezza, altezza, colore, grassetto e riquadro scuro. L'anteprima segue ogni modifica; «Salva lo stile» lo tiene per tutti. Solo per gli amministratori. Le copie con lo stile già create restano com'erano: per aggiornarle eliminale e premi di nuovo un pulsante.\nThe subtitle look can be changed from the title's window too, under the preview: a ready-made look, or size, height, colour, bold and a dark box. Administrators only. Copies in the look already made stay as they were.\n- Nel lettore web, quando compare la barra in basso (muovendo il mouse o in pausa), i sottotitoli salgono sopra di essa e tornano giù quando sparisce. Vale con qualsiasi stile, anche senza.\nIn the web player, while the bar at the bottom is shown, subtitles go up above it and come back down when it hides.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-reef/releases/download/scribe-v1.0.18/scribe_1.0.18.0.zip",
+        "checksum": "6e97c4825eb52ecb5053718120ec2028",
+        "timestamp": "2026-12-23T19:07:30Z"
+      },
+      {
         "version": "1.0.17.0",
         "changelog": "- La copia con lo stile viene rimessa a tempo con il film quando i sottotitoli sono chiaramente in anticipo, in ritardo o scivolano piano (fatti per un'altra copia o con un altro frame rate). Scribe confronta i tempi con l'audio dei dialoghi e corregge solo se lo spostamento è chiaro e uguale nelle tre parti del film. L'originale non viene toccato. Si può spegnere.\nThe copy in the look is put back in time with the film when the subtitles are clearly early, late or slowly sliding (another copy or frame rate), only when the shift is clear and the same across the film. The original is untouched.\n- Parole messe in ritardo: una parola che Whisper ha collocato secondi dopo, dove non c'è voce, torna subito dopo la parola precedente quando lì c'è voce e la frase non era finita. Negli altri casi resta dov'è.\nLate words: a word Whisper placed seconds later, where there is no voice, goes back right after the word before when there is voice there and the sentence wasn't finished.\n- Nella finestra del titolo c'è un'anteprima dello stile scelto, con una riga di esempio nelle proporzioni dello schermo.\nThe title dialog shows a preview of the chosen look.",
         "targetAbi": "12.0.0.0",
