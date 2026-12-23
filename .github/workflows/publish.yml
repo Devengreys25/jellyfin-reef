@@ -1,0 +1,71 @@
+name: Publish
+
+# A release asked for by adding a file to .github/release-requests (see the README there): tags the commit,
+# creates the release with the changelog section as notes, builds and attaches the zip, updates the catalog.
+# Tags pushed with the workflow's own token start no other workflow, so the build is done here.
+on:
+  push:
+    branches: [ main ]
+    paths: [ '.github/release-requests/*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Publish each new request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          found=0
+          for f in .github/release-requests/*-v*; do
+            [ -f "$f" ] || continue
+            TAG=$(basename "$f")
+            if git rev-parse -q --verify "refs/tags/$TAG" > /dev/null || gh release view "$TAG" > /dev/null 2>&1; then
+              echo "$TAG: already published"
+              continue
+            fi
+            found=1
+            echo "::group::$TAG"
+            TITLE=$(head -n 1 "$f"); [ -n "$TITLE" ] || TITLE="$TAG"
+            read SLUG VERSION < <(python3 scripts/release.py tag "$TAG")
+            DIR=$(python3 -c "import json; print([x for x in json.load(open('plugins.json')) if x['slug']=='$SLUG'][0]['dir'])")
+            SHORT=$(echo "$VERSION" | sed -E 's/(\.0)+$//; s/^([0-9]+)$/\1.0/')
+            # The changelog section of this version, as the release notes.
+            python3 - "$DIR/CHANGELOG.md" "$VERSION" "$SHORT" > notes.md <<'PY'
+          import re, sys
+          path, full, short = sys.argv[1:4]
+          try:
+              text = open(path, encoding="utf-8").read()
+          except OSError:
+              sys.exit(0)
+          parts = re.split(r"(?m)^## ", text)
+          for p in parts[1:]:
+              head = p.split("\n", 1)[0].strip()
+              if head in (full, short) or head.startswith(short + " ") or head.startswith(full + " "):
+                  print(p.split("\n", 1)[1].strip() if "\n" in p else "")
+                  break
+          PY
+            git tag "$TAG" HEAD
+            git push origin "refs/tags/$TAG"
+            gh release create "$TAG" --verify-tag --title "$TITLE" --notes-file notes.md
+            .github/scripts/release-one.sh "$TAG" .
+            .github/scripts/catalog-push.sh "Catalog: $TAG" manifest "$(cat .release-slug)" "$(cat .release-version)" "$(cat .release-zip)" "$TAG" "$GITHUB_REPOSITORY"
+            echo "::endgroup::"
+          done
+          [ "$found" = 1 ] || echo "No new release requested."

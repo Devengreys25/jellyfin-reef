@@ -18,6 +18,12 @@
    `manifest.json` ("Catalog: … " commit on `main`). Jellyfin servers see it at their next check.
    *Il workflow **Release** compila quel plugin, allega lo zip e aggiunge la versione a `manifest.json`.*
 
+**Or, without opening GitHub:** add a file `.github/release-requests/<tag>` with the title on its first line
+(`Scribe 1.0.14`) and push it to `main`. The **Publish** workflow tags that commit, creates the release with the
+changelog section as notes, builds it and updates the catalog. Claude adds these only after the owner says yes.
+*Oppure, senza aprire GitHub: un file `.github/release-requests/<tag>` col titolo sulla prima riga; il workflow
+**Publish** fa tag, release (con le note dal changelog), compilazione e catalogo. Claude lo aggiunge solo dopo il tuo sì.*
+
 Versions must grow: Jellyfin compares four numbers (`1.0.7` becomes `1.0.7.0`).
 *Le versioni devono crescere: Jellyfin confronta quattro numeri.*
 
