@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.0.14
+
+- Il controllo profondo non segnala più come rovinati film perfettamente sani: a 24 fotogrammi al secondo con audio AAC ffmpeg si lamenta dei tempi della propria uscita, e Health Check lo scambiava per un danno. Gli avvisi falsi già in elenco spariscono da soli, e quei film vengono ricontrollati al prossimo controllo profondo.
+  The deep scan no longer reports perfectly good films as damaged: at 24 frames a second with AAC sound, ffmpeg complains about the timing of its own output, and Health Check took that for damage. The false reports already on the list go away by themselves, and those films are checked again at the next deep scan.
+- Un file ricostruito prende il posto dell'originale solo se ha le stesse tracce e la stessa durata. Prima bastava che si aprisse: di un film tagliato a metà restava una copia lunga la metà, e il problema spariva dall'elenco.
+  A rebuilt file replaces the original only if it has the same tracks and the same length. Before, it was enough that it opened: a film cut in half was replaced by a copy half as long, and the problem left the list.
+- «Conserva l'originale» vale anche quando il file viene riscritto per mettere la lingua alle tracce.
+  "Keep the original" now also applies when the file is rewritten to set the tracks' language.
+- I file riscritti tengono i permessi dell'originale, così Sonarr, Radarr e gli altri possono ancora modificarli.
+  Rewritten files keep the original's permissions, so Sonarr, Radarr and the others can still change them.
+- I sottotitoli dei DVD (.sub con il suo .idx) sono immagini: non vengono più scambiati per testo scritto male, e quando prendono la lingua nel nome i due file vengono rinominati insieme.
+  DVD subtitles (.sub with its .idx) are pictures: they are no longer taken for badly written text, and when they get a language in their name the two files are renamed together.
+- Le serie numerate di seguito (la stagione 2 che parte dall'episodio 25) non risultano più piene di episodi mancanti.
+  Series numbered straight through (season 2 starting at episode 25) no longer show up full of missing episodes.
+- Un controllo pianificato aspetta la fine delle correzioni in corso.
+  A scheduled scan waits for the fixes in progress to end.
+- Se l'elenco delle librerie o delle lingue non si carica, salvare le impostazioni non cancella più la scelta fatta.
+  If the list of libraries or languages doesn't load, saving the settings no longer clears what was chosen.
+
 ## 1.0.13
 
 - Le icone dell'interfaccia di Jellyfin non si vedono più come caratteri strani («î€·»): la pagina modificata dichiara di essere UTF-8 come prima cosa, così il browser non sbaglia codifica.

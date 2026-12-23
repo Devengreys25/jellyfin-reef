@@ -35,7 +35,8 @@ public class DeepChecker
             _tools.FfmpegPath,
             new[] { "-nostdin", "-hide_banner", "-v", "error", "-i", file.Path, "-map", "0:v?", "-map", "0:a?", "-f", "null", "-" },
             timeout,
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken,
+            NotAboutTheFile).ConfigureAwait(false);
 
         var issues = new List<Issue>();
         if (result.TimedOut)
@@ -58,6 +59,10 @@ public class DeepChecker
 
         return (issues, true);
     }
+
+    // Decoding to nowhere, ffmpeg complains about the timestamps it gives to that nowhere: at 23.976 and 24 frames a
+    // second, with AAC sound starting 21 thousandths early (most films), one frame in three. It says nothing of the file.
+    private static bool NotAboutTheFile(string line) => line.Contains("increasing dts to muxer", StringComparison.Ordinal);
 
     private static Issue Make(MediaFile file, string kind, string severity, string detail) => new()
     {

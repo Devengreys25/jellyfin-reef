@@ -559,7 +559,7 @@
                     oc_format_vtt_header: 'Aggiunta l\u2019intestazione WEBVTT.', oc_format_srt_times: 'Corretto il formato dei tempi.', oc_format_renamed: 'Rinominato in {detail}.', oc_format_unknown: 'Formato non riconosciuto: va controllato a mano.',
                     oc_subtitle_missing: 'Il sottotitolo non c\u2019\u00e8 pi\u00f9.', oc_subtitle_empty: 'Il sottotitolo \u00e8 vuoto.', oc_subtitle_picture: 'Sottotitolo a immagini: non riparabile.', oc_subtitle_unreadable: 'Sottotitolo illeggibile: va sostituito.',
                     oc_unknown: 'Nessuna correzione disponibile.', oc_found_again: 'Il file \u00e8 di nuovo al suo posto.', oc_title_gone: 'Il titolo non \u00e8 pi\u00f9 in Jellyfin.', oc_library_scan: 'Scansione della libreria avviata: Jellyfin lo ritrova o lo toglie.',
-                    oc_no_space: 'Spazio su disco insufficiente.', oc_tool_failed: 'ffmpeg non \u00e8 riuscito. Il file originale non \u00e8 stato toccato.', oc_verify_failed: 'Il file ricostruito non era valido: l\u2019originale non \u00e8 stato toccato.',
+                    oc_cut_short: 'Il file \u00e8 incompleto: ci sono solo {detail}. Ricostruirlo non basta, va riscaricato; l\u2019originale non \u00e8 stato toccato.', oc_tracks_lost: 'Nella copia ricostruita mancava qualche traccia ({detail} tra video, audio e sottotitoli): l\u2019originale non \u00e8 stato toccato.', oc_no_space: 'Spazio su disco insufficiente.', oc_tool_failed: 'ffmpeg non \u00e8 riuscito. Il file originale non \u00e8 stato toccato.', oc_verify_failed: 'Il file ricostruito non era valido: l\u2019originale non \u00e8 stato toccato.',
                     oc_cancelled: 'Fermato.', oc_no_permission: 'Jellyfin non ha il permesso di modificare il file.', oc_no_permission_where: 'Jellyfin pu\u00f2 leggere ma non scrivere: l\u2019utente \u00ab{user}\u00bb del server non ha il permesso di scrittura nella cartella {folder}. Il file non \u00e8 stato toccato.', oc_exists: 'Esiste gi\u00e0 {detail}.', oc_io: 'Errore nel modificare il file.',
                     oc_no_audio_real: 'Il file non ha davvero l\u2019audio: va sostituito.', oc_decode_still: 'Il video \u00e8 danneggiato dentro: va riscaricato.', oc_unreadable_still: 'Ancora illeggibile: va sostituito.',
                     oc_probe_still: 'ffprobe ancora troppo lento: prova con pi\u00f9 tempo o controlla il disco.', oc_deep_still: 'Ancora non finito in tempo.', oc_duration_still: 'La durata \u00e8 ancora diversa: forse il file \u00e8 incompleto.',
@@ -621,7 +621,7 @@
                     langTitle: 'Scegli la lingua delle tracce', cancel: 'Annulla', apply: 'Applica', applying: 'Sto applicando\u2026',
                     langLeave: '\u2014 lascia cos\u00ec \u2014', langCommon: 'Le pi\u00f9 usate', langAll: 'Tutte le lingue', langAllTo: 'Imposta tutte a:',
                     trAudio: 'Audio {n}', trSub: 'Sottotitoli {n}', trExternal: 'file esterno', trDefault: 'predefinita', trForced: 'forzati', trCh: '{n} canali',
-                    mMkv: 'Modifica istantanea dell\u2019intestazione del file MKV con mkvpropedit: il video non viene toccato.',
+                    mMkv: 'Modifica istantanea dell\u2019intestazione del file MKV con mkvpropedit: il video non viene toccato. Se il file \u00e8 collegato (hard link) a quello di un programma torrent, cambia anche l\u00ec.',
                     mFfmpeg: 'Il file verr\u00e0 riscritto con ffmpeg senza ricodificare niente (audio e video restano identici). Serve spazio libero quanto il file ({size}) e pu\u00f2 volerci qualche minuto: tieni aperta la pagina. Con un file MKV e mkvpropedit installato sul server sarebbe istantaneo.',
                     mNoSpace: 'Sul disco non c\u2019\u00e8 abbastanza spazio libero per la copia temporanea ({size}).',
                     mRename: 'I sottotitoli esterni vengono rinominati con la lingua, per esempio Film.ita.srt.',
@@ -631,7 +631,7 @@
                     fixed: 'Fatto: lingua impostata su {n} tracce. Jellyfin sta rileggendo il titolo.',
                     e_not_found: 'Titolo o traccia non trovati: aggiorna i metadati e riprova.', e_bad_language: 'Codice lingua non valido.',
                     e_no_permission: 'Jellyfin non ha il permesso di modificare il file o la cartella.', e_no_space: 'Spazio su disco insufficiente per la copia temporanea.',
-                    e_tool_failed: 'Il programma non \u00e8 riuscito a modificare il file. Il file originale non \u00e8 stato toccato.', e_verify_failed: 'La copia non corrispondeva all\u2019originale, quindi non l\u2019ho sostituito. Il file originale non \u00e8 stato toccato.',
+                    e_tool_failed: 'Il programma non \u00e8 riuscito a modificare il file. Il file originale non \u00e8 stato toccato.', e_cut_short: 'Il file \u00e8 incompleto: la copia sarebbe pi\u00f9 corta. L\u2019originale non \u00e8 stato toccato.', e_tracks_lost: 'Nella copia mancava qualche traccia: l\u2019originale non \u00e8 stato toccato.', e_verify_failed: 'La copia non corrispondeva all\u2019originale, quindi non l\u2019ho sostituito. Il file originale non \u00e8 stato toccato.',
                     e_busy: 'Sto gi\u00e0 correggendo un altro file: riprova tra poco.', e_nothing: 'Niente da cambiare.', e_exists: 'Esiste gi\u00e0 un file con quel nome: {msg}', e_io: 'Errore nel modificare il file.', e_cancelled: 'Annullato. Il file originale non \u00e8 stato toccato.',
                     stop: 'Ferma', liveQuick: 'Controllo veloce in corso', liveDeep: 'Controllo profondo in corso', liveWait: 'In partenza\u2026', liveStopping: 'Mi sto fermando\u2026',
                     liveCount: '{done} di {total} file \u00b7 {found} problemi \u00b7 {eta}', liveEta: 'circa {m} min alla fine', liveEtaCalc: 'calcolo il tempo\u2026', liveNow: 'Ora: {name}',
@@ -714,7 +714,7 @@
                     oc_format_vtt_header: 'Added the WEBVTT header.', oc_format_srt_times: 'Fixed the time format.', oc_format_renamed: 'Renamed to {detail}.', oc_format_unknown: 'Format not recognised: check it by hand.',
                     oc_subtitle_missing: 'The subtitle is gone.', oc_subtitle_empty: 'The subtitle is empty.', oc_subtitle_picture: 'Picture subtitle: can\u2019t be repaired.', oc_subtitle_unreadable: 'Subtitle unreadable: replace it.',
                     oc_unknown: 'No fix available.', oc_found_again: 'The file is back in place.', oc_title_gone: 'The title is no longer in Jellyfin.', oc_library_scan: 'Library scan started: Jellyfin finds it again or removes it.',
-                    oc_no_space: 'Not enough disk space.', oc_tool_failed: 'ffmpeg failed. The original file wasn\u2019t touched.', oc_verify_failed: 'The rebuilt file wasn\u2019t valid: the original wasn\u2019t touched.',
+                    oc_cut_short: 'The file is incomplete: only {detail} is there. Rebuilding can\u2019t help, it needs downloading again; the original wasn\u2019t touched.', oc_tracks_lost: 'The rebuilt copy was missing some tracks ({detail} of video, audio and subtitles): the original wasn\u2019t touched.', oc_no_space: 'Not enough disk space.', oc_tool_failed: 'ffmpeg failed. The original file wasn\u2019t touched.', oc_verify_failed: 'The rebuilt file wasn\u2019t valid: the original wasn\u2019t touched.',
                     oc_cancelled: 'Stopped.', oc_no_permission: 'Jellyfin isn\u2019t allowed to change the file.', oc_no_permission_where: 'Jellyfin can read but not write: the server user "{user}" has no write permission in the folder {folder}. The file wasn\u2019t touched.', oc_exists: '{detail} already exists.', oc_io: 'Error changing the file.',
                     oc_no_audio_real: 'The file really has no audio: replace it.', oc_decode_still: 'The video is damaged inside: download it again.', oc_unreadable_still: 'Still unreadable: replace it.',
                     oc_probe_still: 'ffprobe still too slow: try more time or check the disk.', oc_deep_still: 'Still didn\u2019t finish in time.', oc_duration_still: 'The length still differs: the file may be incomplete.',
@@ -776,7 +776,7 @@
                     langTitle: 'Choose the language of the tracks', cancel: 'Cancel', apply: 'Apply', applying: 'Applying\u2026',
                     langLeave: '\u2014 leave as is \u2014', langCommon: 'Most used', langAll: 'All languages', langAllTo: 'Set all to:',
                     trAudio: 'Audio {n}', trSub: 'Subtitles {n}', trExternal: 'separate file', trDefault: 'default', trForced: 'forced', trCh: '{n} channels',
-                    mMkv: 'Instant edit of the MKV file\u2019s header with mkvpropedit: the video isn\u2019t touched.',
+                    mMkv: 'Instant edit of the MKV file\u2019s header with mkvpropedit: the video isn\u2019t touched. If the file is hard-linked with a torrent program\u2019s copy, that one changes too.',
                     mFfmpeg: 'The file will be rewritten with ffmpeg without re-encoding anything (audio and video stay identical). It needs as much free space as the file ({size}) and can take a few minutes: keep the page open. With an MKV file and mkvpropedit installed on the server it would be instant.',
                     mNoSpace: 'There isn\u2019t enough free disk space for the temporary copy ({size}).',
                     mRename: 'Separate subtitle files get the language in their name, for example Film.ita.srt.',
@@ -786,7 +786,7 @@
                     fixed: 'Done: language set on {n} tracks. Jellyfin is re-reading the title.',
                     e_not_found: 'Title or track not found: refresh its metadata and try again.', e_bad_language: 'Language code not valid.',
                     e_no_permission: 'Jellyfin isn\u2019t allowed to change the file or its folder.', e_no_space: 'Not enough disk space for the temporary copy.',
-                    e_tool_failed: 'The tool couldn\u2019t change the file. The original file wasn\u2019t touched.', e_verify_failed: 'The copy didn\u2019t match the original, so it didn\u2019t replace it. The original file wasn\u2019t touched.',
+                    e_tool_failed: 'The tool couldn\u2019t change the file. The original file wasn\u2019t touched.', e_cut_short: 'The file is incomplete: the copy would be shorter. The original wasn\u2019t touched.', e_tracks_lost: 'The copy was missing some tracks: the original wasn\u2019t touched.', e_verify_failed: 'The copy didn\u2019t match the original, so it didn\u2019t replace it. The original file wasn\u2019t touched.',
                     e_busy: 'Already fixing another file: try again shortly.', e_nothing: 'Nothing to change.', e_exists: 'A file with that name already exists: {msg}', e_io: 'Error changing the file.', e_cancelled: 'Cancelled. The original file wasn\u2019t touched.',
                     stop: 'Stop', liveQuick: 'Quick scan running', liveDeep: 'Deep scan running', liveWait: 'Starting\u2026', liveStopping: 'Stopping\u2026',
                     liveCount: '{done} of {total} files \u00b7 {found} problems \u00b7 {eta}', liveEta: 'about {m} min to go', liveEtaCalc: 'working out the time\u2026', liveNow: 'Now: {name}',
@@ -1270,7 +1270,7 @@
                         }).join('');
                         var notes = [];
                         if (plan.EmbeddedMethod === 'mkvpropedit') notes.push('<div class="hc-note">' + esc(t('mMkv')) + '</div>');
-                        if (plan.EmbeddedMethod === 'ffmpeg') notes.push('<div class="hc-note warn">' + esc(t('mFfmpeg', { size: sizeText(plan.FileSize) })) + '</div>');
+                        if (plan.EmbeddedMethod === 'ffmpeg') notes.push('<div class="hc-note warn">' + esc(t('mFfmpeg', { size: sizeText(plan.FileSize) }) + ' ' + t(config && config.FixKeepBackup === false ? 'backupOff' : 'backupOn')) + '</div>');
                         if (plan.EmbeddedMethod === 'ffmpeg' && !plan.EnoughSpace) notes.push('<div class="hc-note err">' + esc(t('mNoSpace', { size: sizeText(plan.FileSize) })) + '</div>');
                         if (plan.Tracks.some(function (x) { return x.External; })) notes.push('<div class="hc-note">' + esc(t('mRename')) + '</div>');
                         notes.push('<div class="hc-small">' + esc(t('mPerm')) + '</div>');
@@ -1884,7 +1884,8 @@
                     c.FfprobeTimeoutSeconds = Math.max(5, Math.min(1800, num('hcProbeTimeout', 120)));
                     c.FixKeepBackup = page.querySelector('#hcBackup').checked;
                     c.SubtitleFallbackEncoding = page.querySelector('#hcSubEnc').value;
-                    c.DefaultAudioLanguage = page.querySelector('#hcDefAudio').value;
+                    // A list that didn't load says nothing about what was chosen: leave the setting as it is.
+                    if (page.querySelector('#hcDefAudio').options.length > 1) { c.DefaultAudioLanguage = page.querySelector('#hcDefAudio').value; }
                     if (page.querySelector('#hcUsers [data-user]') || page.querySelector('#hcUsers .hc-small')) {
                         c.AllowedUserIds = [].slice.call(page.querySelectorAll('[data-user]')).filter(function (x) { return x.checked; }).map(function (x) { return x.getAttribute('data-user'); });
                     }
@@ -1906,7 +1907,7 @@
                     c.WebhookUrl = (page.querySelector('#hcHookUrl').value || '').trim();
                     c.WebhookFormat = page.querySelector('#hcHookFormat').value;
                     c.WebhookMinSeverity = page.querySelector('#hcHookMin').value;
-                    c.ExcludedLibraries = [].slice.call(page.querySelectorAll('[data-lib]')).filter(function (x) { return !x.checked; }).map(function (x) { return x.getAttribute('data-lib'); });
+                    if (page.querySelector('[data-lib]')) c.ExcludedLibraries = [].slice.call(page.querySelectorAll('[data-lib]')).filter(function (x) { return !x.checked; }).map(function (x) { return x.getAttribute('data-lib'); });
                     return ApiClient.updatePluginConfiguration(pluginId, c).then(function (r) {
                         config = c;
                         snapshot = formState();

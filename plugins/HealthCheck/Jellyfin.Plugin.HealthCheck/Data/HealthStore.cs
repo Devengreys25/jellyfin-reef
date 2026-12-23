@@ -684,6 +684,16 @@ CREATE TABLE IF NOT EXISTS runs (
                 }
             }
 
+            // Before 1.0.14 the deep check took ffmpeg's complaints about its own output for damage in the film: forget those
+            // results, so the next deep check looks at those films again.
+            using (var again = db.CreateCommand())
+            {
+                again.CommandText = @"
+UPDATE files SET deep_at = NULL, deep_ok = NULL WHERE path IN (SELECT path FROM issues WHERE mode = 'deep' AND detail LIKE '%increasing dts to muxer%');
+DELETE FROM issues WHERE mode = 'deep' AND detail LIKE '%increasing dts to muxer%';";
+                again.ExecuteNonQuery();
+            }
+
             _logger.LogInformation("Health Check: database ready");
         }
     }

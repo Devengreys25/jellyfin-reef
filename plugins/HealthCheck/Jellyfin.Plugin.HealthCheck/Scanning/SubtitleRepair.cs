@@ -33,6 +33,21 @@ public static class SubtitleRepair
     /// <summary>Text subtitle extensions this class can repair.</summary>
     public static readonly HashSet<string> TextExtensions = new(StringComparer.OrdinalIgnoreCase) { ".srt", ".vtt", ".ass", ".ssa", ".sub", ".smi", ".txt" };
 
+    /// <summary>Whether a ".sub" file is half of a DVD subtitle made of pictures (VobSub, with an .idx next to it) and not text.</summary>
+    /// <param name="start">The first bytes of the file.</param>
+    /// <returns>True for pictures.</returns>
+    public static bool IsPictures(ReadOnlySpan<byte> start) => start.Length >= 4 && start[0] == 0 && start[1] == 0 && start[2] == 1 && start[3] == 0xBA;
+
+    /// <summary>Whether a ".sub" file is half of a DVD subtitle made of pictures.</summary>
+    /// <param name="path">The file.</param>
+    /// <returns>True for pictures.</returns>
+    public static bool IsPictures(string path)
+    {
+        Span<byte> start = stackalloc byte[4];
+        using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        return fs.ReadAtLeast(start, 4, false) == 4 && IsPictures(start);
+    }
+
     /// <summary>Converts a non-UTF-8 subtitle to UTF-8, keeping a copy of the original.</summary>
     /// <param name="path">The subtitle.</param>
     /// <param name="encodingName">"auto" or an encoding name such as windows-1252.</param>

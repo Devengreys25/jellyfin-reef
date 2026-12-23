@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.Plugin.HealthCheck.Configuration;
@@ -184,7 +183,7 @@ public class FileFixer
                     var first = await _verifier.CheckAsync(file, false, step, cancellationToken).ConfigureAwait(false);
                     if (StillThere(first, issue) && allowRewrite)
                     {
-                        var err = await RemuxAndRefreshAsync(item, step, cancellationToken).ConfigureAwait(false);
+                        var err = await RemuxAndRefreshAsync(item, step, cancellationToken, wrongLength: true).ConfigureAwait(false);
                         if (err is not null)
                         {
                             return Failed(outcome, err.Value.Code, err.Value.Detail);
@@ -396,7 +395,7 @@ public class FileFixer
             return NoFix(outcome, "subtitle_empty");
         }
 
-        if (!SubtitleRepair.TextExtensions.Contains(Path.GetExtension(path)))
+        if (!SubtitleRepair.TextExtensions.Contains(Path.GetExtension(path)) || SubtitleRepair.IsPictures(path))
         {
             return NoFix(outcome, "subtitle_picture");
         }
@@ -448,7 +447,7 @@ public class FileFixer
             {
                 string? text = null;
                 var stream = streams.FirstOrDefault(s => s.Index == track.Index && s.IsExternal == track.External);
-                if (track.External && stream?.Path is string subPath && SubtitleRepair.TextExtensions.Contains(Path.GetExtension(subPath)))
+                if (track.External && stream?.Path is string subPath && SubtitleRepair.TextExtensions.Contains(Path.GetExtension(subPath)) && !SubtitleRepair.IsPictures(subPath))
                 {
                     text = SubtitleRepair.ReadText(subPath);
                 }
@@ -513,7 +512,26 @@ public class FileFixer
         return args;
     }
 
-    private async Task<(string Code, string? Detail)?> RemuxAndRefreshAsync(BaseItem item, Action<string>? step, CancellationToken cancellationToken, List<string>? extra = null)
+    /// <summary>What the rebuilt file has to hold: what the original holds, or what Jellyfin knew of it when it no longer opens.</summary>
+    private static FileShape Expected(FileShape? original, BaseItem item, bool wrongLength, bool extraAudio)
+    {
+        var known = item.GetMediaStreams().Where(s => !s.IsExternal).ToList();
+        var length = item.RunTimeTicks is long ticks && ticks > 0 ? TimeSpan.FromTicks(ticks).TotalSeconds : 0;
+        if (known.Count == 0 || wrongLength)
+        {
+            length *= 0.7; // from an online database, or the very thing being doubted: good only to notice a film cut in half
+        }
+
+        var shape = original ?? new FileShape(
+            known.Count(s => s.Type == MediaStreamType.Video),
+            known.Count(s => s.Type == MediaStreamType.Audio),
+            known.Count(s => s.Type == MediaStreamType.Subtitle),
+            0);
+        var duration = shape.Duration <= 0 ? length : (wrongLength && length > 0 ? Math.Min(shape.Duration, length) : shape.Duration);
+        return shape with { Audio = shape.Audio + (extraAudio ? 1 : 0), Duration = duration };
+    }
+
+    private async Task<(string Code, string? Detail)?> RemuxAndRefreshAsync(BaseItem item, Action<string>? step, CancellationToken cancellationToken, List<string>? extra = null, bool wrongLength = false)
     {
         step?.Invoke(extra is null ? "remux" : "aac");
         var info = new FileInfo(item.Path);
@@ -551,42 +569,24 @@ public class FileFixer
             args.AddRange(new[] { "-map_metadata", "0", "-map_chapters", "0", "-strict", "-2", temp });
             var result = await _tools.RunAsync(_tools.FfmpegPath, args, TimeSpan.FromHours(3), cancellationToken).ConfigureAwait(false);
             var tempInfo = new FileInfo(temp);
-            if (result.TimedOut || !tempInfo.Exists || tempInfo.Length == 0)
+
+            // On a damaged file ffmpeg can end with an error and still have saved everything there was: the checks below
+            // decide. On a good one (a track being added) an error is an error.
+            if (result.TimedOut || !tempInfo.Exists || tempInfo.Length == 0 || (extra is not null && result.ExitCode != 0))
             {
                 return ("tool_failed", result.Errors.FirstOrDefault() ?? "ffmpeg exit code " + result.ExitCode.ToString(CultureInfo.InvariantCulture));
             }
 
-            // The new file must open, with a video track and a length.
-            var (video, duration) = await ProbeVideoAsync(temp, cancellationToken).ConfigureAwait(false);
-            if (video == 0 || duration <= 0)
+            // The new file must open and hold what the original held: every track, the whole length.
+            var original = await VideoFiles.ShapeAsync(_tools, info.FullName, cancellationToken).ConfigureAwait(false);
+            var copy = await VideoFiles.ShapeAsync(_tools, temp, cancellationToken).ConfigureAwait(false);
+            if (VideoFiles.Refuse(copy, Expected(original, item, wrongLength, extra is not null)) is { } refused)
             {
-                return ("verify_failed", result.Errors.FirstOrDefault());
+                _logger.LogWarning("Health Check: the rebuilt copy of {Path} was thrown away: {Code} {Detail}", info.FullName, refused.Code, refused.Detail);
+                return (refused.Code, refused.Detail ?? result.Errors.FirstOrDefault());
             }
 
-            if (Config.FixKeepBackup)
-            {
-                var backup = info.FullName + ".hc-backup";
-                if (File.Exists(backup))
-                {
-                    backup = info.FullName + "." + DateTime.UtcNow.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture) + ".hc-backup";
-                }
-
-                File.Move(info.FullName, backup);
-                try
-                {
-                    File.Move(temp, info.FullName);
-                }
-                catch
-                {
-                    File.Move(backup, info.FullName);
-                    throw;
-                }
-            }
-            else
-            {
-                File.Move(temp, info.FullName, true);
-            }
-
+            VideoFiles.Replace(temp, info, Config.FixKeepBackup);
             _logger.LogInformation("Health Check: rebuilt the container of {Path} (stream copy)", info.FullName);
         }
         finally
@@ -609,34 +609,6 @@ public class FileFixer
         step?.Invoke("refresh");
         await _languages.RefreshAndWaitAsync(item, cancellationToken).ConfigureAwait(false);
         return null;
-    }
-
-    private async Task<(int Video, double Duration)> ProbeVideoAsync(string path, CancellationToken cancellationToken)
-    {
-        var r = await _tools.RunAsync(_tools.FfprobePath, new[] { "-v", "error", "-show_entries", "format=duration:stream=codec_type", "-of", "json", path }, TimeSpan.FromMinutes(10), cancellationToken).ConfigureAwait(false);
-        if (r.ExitCode != 0)
-        {
-            return (0, 0);
-        }
-
-        try
-        {
-            using var doc = JsonDocument.Parse(r.Output);
-            var video = doc.RootElement.TryGetProperty("streams", out var s)
-                ? s.EnumerateArray().Count(x => x.TryGetProperty("codec_type", out var t) && t.GetString() == "video")
-                : 0;
-            double duration = 0;
-            if (doc.RootElement.TryGetProperty("format", out var f) && f.TryGetProperty("duration", out var d))
-            {
-                double.TryParse(d.GetString(), NumberStyles.Float, CultureInfo.InvariantCulture, out duration);
-            }
-
-            return (video, duration);
-        }
-        catch (JsonException)
-        {
-            return (0, 0);
-        }
     }
 
     private static bool HasRoomFor(FileInfo info)

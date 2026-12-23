@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
@@ -222,16 +221,40 @@ public class LanguageFixer
             }
 
             // External subtitles: put the language in the file name.
+            var renamed = new HashSet<string>(StringComparer.Ordinal);
             foreach (var t in tracks.Where(t => t.External))
             {
                 var stream = all.First(s => s.Index == t.Index && s.IsExternal);
+                if (renamed.Contains(stream.Path))
+                {
+                    changed++; // the other half of a pair already renamed
+                    continue;
+                }
+
                 var target = SubtitleNameWithLanguage(item.Path, stream.Path, languages[t.Index]);
-                if (File.Exists(target))
+                var other = OtherHalf(stream.Path);
+                var otherTarget = other is null ? null : Path.ChangeExtension(target, Path.GetExtension(other));
+                if (File.Exists(target) || (otherTarget is not null && File.Exists(otherTarget)))
                 {
                     return new FixResult(false, "exists", Path.GetFileName(target), changed);
                 }
 
                 File.Move(stream.Path, target);
+                if (other is not null)
+                {
+                    try
+                    {
+                        File.Move(other, otherTarget!);
+                    }
+                    catch
+                    {
+                        File.Move(target, stream.Path);
+                        throw;
+                    }
+
+                    renamed.Add(other);
+                }
+
                 _logger.LogInformation("Health Check: renamed {From} to {To}", stream.Path, target);
                 changed++;
             }
@@ -307,6 +330,14 @@ public class LanguageFixer
         }
 
         return Path.Combine(dir, newName);
+    }
+
+    // DVD subtitles are two files, .idx and .sub, that only work together and with the same name.
+    private static string? OtherHalf(string path)
+    {
+        var ext = Path.GetExtension(path);
+        var wanted = ext.Equals(".sub", StringComparison.OrdinalIgnoreCase) ? ".idx" : ext.Equals(".idx", StringComparison.OrdinalIgnoreCase) ? ".sub" : null;
+        return wanted is null ? null : new[] { wanted, wanted.ToUpperInvariant() }.Select(e => Path.ChangeExtension(path, e)).FirstOrDefault(File.Exists);
     }
 
     private static string IetfFor(string code)
@@ -510,15 +541,20 @@ public class LanguageFixer
                 return new FixResult(false, "tool_failed", result.Errors.FirstOrDefault() ?? "ffmpeg exit code " + result.ExitCode.ToString(CultureInfo.InvariantCulture), 0);
             }
 
-            // The copy must have the same audio, video and subtitle tracks as the original.
-            var before = await CountStreamsAsync(info.FullName, cancellationToken).ConfigureAwait(false);
-            var after = await CountStreamsAsync(temp, cancellationToken).ConfigureAwait(false);
-            if (before < 0 || after != before)
+            // The copy must have the same tracks as the original, and all of its length.
+            var before = await VideoFiles.ShapeAsync(_tools, info.FullName, cancellationToken).ConfigureAwait(false);
+            var after = await VideoFiles.ShapeAsync(_tools, temp, cancellationToken).ConfigureAwait(false);
+            if (before is null)
             {
-                return new FixResult(false, "verify_failed", before.ToString(CultureInfo.InvariantCulture) + " -> " + after.ToString(CultureInfo.InvariantCulture), 0);
+                return new FixResult(false, "verify_failed", null, 0);
             }
 
-            File.Move(temp, info.FullName, true);
+            if (VideoFiles.Refuse(after, before) is { } refused)
+            {
+                return new FixResult(false, refused.Code, refused.Detail, 0);
+            }
+
+            VideoFiles.Replace(temp, info, Plugin.Instance?.Configuration.FixKeepBackup ?? true);
             _logger.LogInformation("Health Check: set {Count} track languages in {Path} with ffmpeg (stream copy)", tracks.Count, info.FullName);
             return new FixResult(true, null, null, tracks.Count);
         }
@@ -537,31 +573,6 @@ public class LanguageFixer
             catch (UnauthorizedAccessException)
             {
             }
-        }
-    }
-
-    private async Task<int> CountStreamsAsync(string path, CancellationToken cancellationToken)
-    {
-        var result = await _tools.RunAsync(_tools.FfprobePath, new[] { "-v", "error", "-show_entries", "stream=codec_type", "-of", "json", path }, TimeSpan.FromMinutes(2), cancellationToken).ConfigureAwait(false);
-        if (result.ExitCode != 0)
-        {
-            return -1;
-        }
-
-        try
-        {
-            using var doc = JsonDocument.Parse(result.Output);
-            if (!doc.RootElement.TryGetProperty("streams", out var streams))
-            {
-                return 0;
-            }
-
-            return streams.EnumerateArray().Count(s =>
-                s.TryGetProperty("codec_type", out var ct) && ct.GetString() is "audio" or "video" or "subtitle");
-        }
-        catch (JsonException)
-        {
-            return -1;
         }
     }
 

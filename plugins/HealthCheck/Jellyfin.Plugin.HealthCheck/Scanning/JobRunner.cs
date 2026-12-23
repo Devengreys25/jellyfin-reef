@@ -164,6 +164,8 @@ public class JobRunner
         var probe = TimeSpan.FromMinutes(probeMinutes > 0 ? Math.Min(probeMinutes, 360) : 360);
         return Start("fix", string.Empty, list.Count, async (job, ct) =>
         {
+            // A scan that comes due meanwhile waits for the last fix, instead of reading files as they change.
+            using var held = await _scans.HoldAsync(ct).ConfigureAwait(false);
             foreach (var id in list)
             {
                 ct.ThrowIfCancellationRequested();

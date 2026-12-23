@@ -194,9 +194,10 @@ public class HealthCheckController : ControllerBase
     [HttpPost("Issues/{id}/Language")]
     public async Task<ActionResult<FixResult>> SetLanguage([FromRoute] long id, [FromBody] LanguageRequest request)
     {
-        if (_scans.RunningMode is not null)
+        using var held = _scans.TryHold();
+        if (held is null)
         {
-            return new FixResult(false, "scan_running", null, 0);
+            return new FixResult(false, _jobs.FixRunning ? "busy" : "scan_running", null, 0);
         }
 
         return await _fixer.ApplyAsync(id, request?.Languages ?? new Dictionary<int, string>(), HttpContext.RequestAborted).ConfigureAwait(false);

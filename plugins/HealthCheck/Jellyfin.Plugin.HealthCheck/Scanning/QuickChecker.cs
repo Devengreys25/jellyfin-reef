@@ -236,6 +236,16 @@ public class QuickChecker
 
                 read += n;
             }
+
+            if (SubtitleRepair.IsPictures(bytes))
+            {
+                return null; // a DVD subtitle: pictures, whatever its extension says
+            }
+
+            if (info.Length > len && Array.LastIndexOf(bytes, (byte)'\n') is > 0 and var end)
+            {
+                Array.Resize(ref bytes, end); // only the first part was read: stop at a whole line, not in the middle of a letter
+            }
         }
         catch (Exception ex)
         {

@@ -101,6 +101,28 @@ public class ScanCoordinator
         }
     }
 
+    /// <summary>Keeps scans waiting while files are being changed; waits first for a scan in progress to end.</summary>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <returns>Dispose it to let the scans go.</returns>
+    public async Task<IDisposable> HoldAsync(CancellationToken cancellationToken)
+    {
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        return new Hold(_gate);
+    }
+
+    /// <summary>The same without waiting.</summary>
+    /// <returns>Null when a scan or a fix is in progress.</returns>
+    public IDisposable? TryHold() => _gate.Wait(0) ? new Hold(_gate) : null;
+
+    private sealed class Hold : IDisposable
+    {
+        private SemaphoreSlim? _held;
+
+        public Hold(SemaphoreSlim held) => _held = held;
+
+        public void Dispose() => Interlocked.Exchange(ref _held, null)?.Release();
+    }
+
     private static PluginConfiguration Config => Plugin.Instance?.Configuration ?? new PluginConfiguration();
 
     /// <summary>The quick scan of every file.</summary>

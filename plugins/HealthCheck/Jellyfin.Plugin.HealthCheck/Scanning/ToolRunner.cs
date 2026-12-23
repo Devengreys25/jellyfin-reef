@@ -48,8 +48,9 @@ public class ToolRunner
     /// <param name="args">Its arguments.</param>
     /// <param name="timeout">Time limit.</param>
     /// <param name="cancellationToken">Cancellation.</param>
+    /// <param name="ignore">Error lines that don't count.</param>
     /// <returns>What happened.</returns>
-    public async Task<ToolResult> RunAsync(string exe, IEnumerable<string> args, TimeSpan timeout, CancellationToken cancellationToken)
+    public async Task<ToolResult> RunAsync(string exe, IEnumerable<string> args, TimeSpan timeout, CancellationToken cancellationToken, Func<string, bool>? ignore = null)
     {
         if (string.IsNullOrEmpty(exe))
         {
@@ -87,7 +88,7 @@ public class ToolRunner
         };
         process.ErrorDataReceived += (_, e) =>
         {
-            if (string.IsNullOrWhiteSpace(e.Data))
+            if (string.IsNullOrWhiteSpace(e.Data) || ignore?.Invoke(e.Data) == true)
             {
                 return;
             }

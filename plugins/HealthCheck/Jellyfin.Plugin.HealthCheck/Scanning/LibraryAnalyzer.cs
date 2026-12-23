@@ -330,8 +330,9 @@ public class LibraryAnalyzer
             // Gaps inside each season (specials left out).
             foreach (var season in present.Select(p => p.Item1).Where(x => x > 0).Distinct())
             {
-                var max = present.Where(p => p.Item1 == season).Max(p => p.Item2);
-                for (var n = 1; n < max; n++)
+                var numbers = present.Where(p => p.Item1 == season).Select(p => p.Item2).ToList();
+                var max = numbers.Max();
+                for (var n = FirstOf(season, numbers.Min(), present); n < max; n++)
                 {
                     if (!present.Contains((season, n)))
                     {
@@ -361,6 +362,19 @@ public class LibraryAnalyzer
 
             yield return Make(file, IssueKind.MissingEpisodes, Severity.Warning, Describe(missing));
         }
+    }
+
+    // Where a season starts. Usually at 1; but some series number their episodes straight through (season 2 starting at
+    // 25, season 10 at 326), and there everything before the first one would be reported missing for nothing.
+    private static int FirstOf(int season, int first, HashSet<(int Season, int Episode)> present)
+    {
+        if (first <= 1)
+        {
+            return first;
+        }
+
+        var before = present.Where(p => p.Season == season - 1).Select(p => p.Episode).DefaultIfEmpty(0).Max();
+        return first > 40 || (before > 0 && first == before + 1) ? first : 1;
     }
 
     // "S02: E06–E07, E10 · S04: E01–E10"
