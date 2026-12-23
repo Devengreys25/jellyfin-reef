@@ -340,23 +340,24 @@ public sealed class Pipeline
                 entry.AudioSeconds = item.RunTimeTicks is long ticks && ticks > 0 ? ticks / 10_000_000.0 : source[^1].End;
             }
 
-            if (audioLang is not null && targets.Contains(audioLang))
+            var spoken = audioLang ?? targets[0];
+            if (targets.Contains(spoken))
             {
-                Write(item, outDir, audioLang, source, c, dossier.Glossary.Title);
-                entry.Languages.Add(audioLang);
+                Write(item, outDir, spoken, source, c, dossier.Glossary.Title);
+                entry.Languages.Add(spoken);
                 entry.Cues = source.Count;
             }
 
             // 3. The other languages: translated scene by scene, or English from the engine itself.
             //    Online translators (DeepL, LibreTranslate) do all languages at once; a language model one at a time.
-            var others = targets.Where(t => t != audioLang).ToList();
+            var others = targets.Where(t => t != spoken).ToList();
             var skipped = new List<string>();
             var context = new TranslationContext(dossier.Glossary.Title, dossier.Plot, dossier.AllTerms);
             async Task<List<Cue>?> TranslateOne(string to)
             {
                 try
                 {
-                    var texts = await translator!.TranslateAsync(source.Select(s => s.Text).ToList(), audioLang, to, context, ct).ConfigureAwait(false);
+                    var texts = await translator!.TranslateAsync(source.Select(s => s.Text).ToList(), spoken, to, context, ct).ConfigureAwait(false);
                     return source.Select((s, k) => new Cue
                     {
                         Start = s.Start,
@@ -415,9 +416,9 @@ public sealed class Pipeline
                     else if (to == "en" && c.EnglishFromEngine)
                     {
                         engine ??= await EngineAsync(c, ct).ConfigureAwait(false);
-                        var english = await ListenAsync(item, audio, c, engine, audioLang, prompt, true, work, from, 0.12, progress, ct).ConfigureAwait(false);
+                        var english = await ListenAsync(item, audio, c, engine, spoken, prompt, true, work, from, 0.12, progress, ct).ConfigureAwait(false);
                         engine = english.Engine;
-                        results[to] = await CuesAsync(english, audioLang, "en", c, rules, dossier, work, null, progress, from + 0.15, gapMemory, ct).ConfigureAwait(false);
+                        results[to] = await CuesAsync(english, spoken, "en", c, rules, dossier, work, null, progress, from + 0.15, gapMemory, ct).ConfigureAwait(false);
                     }
                     else
                     {
@@ -436,9 +437,9 @@ public sealed class Pipeline
                 }
             }
 
-            if (!targets.Contains(audioLang) && entry.Languages.Count == 0)
+            if (!targets.Contains(spoken) && entry.Languages.Count == 0)
             {
-                skipped.Insert(0, "audio_is:" + audioLang);
+                skipped.Insert(0, "audio_is:" + spoken);
             }
 
             entry.Message = string.Join("; ", skipped);
@@ -500,8 +501,9 @@ public sealed class Pipeline
             {
                 found = await _subtitles.SearchSubtitles(video, iso3, null, true, ct).ConfigureAwait(false);
             }
-            catch (Exception e) when (e is not OperationCanceledException)
+            catch (Exception e) when (!ct.IsCancellationRequested)
             {
+                // A site that doesn't answer in time counts too (it comes as a cancellation): the next language goes on.
                 _logger.LogWarning("Scribe: searching subtitles in {Lang} for {Name} failed: {Message}", lang, video.Name, e.Message);
                 continue;
             }
@@ -531,7 +533,7 @@ public sealed class Pipeline
                     _logger.LogInformation("Scribe: downloaded {Lang} subtitles for {Name} from {Provider} ({File})", lang, video.Name, pick.ProviderName, pick.Name);
                     break;
                 }
-                catch (Exception e) when (e is not OperationCanceledException)
+                catch (Exception e) when (!ct.IsCancellationRequested)
                 {
                     _logger.LogWarning("Scribe: downloading {File} failed: {Message}", pick.Name, e.Message);
                 }

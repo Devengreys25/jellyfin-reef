@@ -4,6 +4,8 @@
 
 - Il motore di ascolto e i modelli scaricati vengono controllati prima di usarli: se un file non è quello previsto (arrivato rovinato o cambiato sulla sua pagina), Scribe lo scarta e lo dice, senza avviarlo.
   The listening engine and the models are checked after the download and before use: a file that isn't the expected one (damaged on the way, or changed on its page) is discarded, never run, and Scribe says so.
+- Un sito di sottotitoli che non risponde in tempo non ferma più il lavoro: Scribe passa alla lingua successiva o genera i sottotitoli da sé.
+  A subtitle site that doesn't answer in time no longer stops the job: Scribe goes on to the next language or makes the subtitles itself.
 
 ## 1.0.19
 

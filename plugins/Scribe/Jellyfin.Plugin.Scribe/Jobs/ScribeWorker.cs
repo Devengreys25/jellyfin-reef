@@ -208,11 +208,11 @@ public sealed class ScribeWorker : BackgroundService
                 // Jellyfin is shutting down: the request stays first in the saved queue and goes on at the next start.
                 keep = true;
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException) when (cts.IsCancellationRequested)
             {
                 entry = new HistoryEntry { ItemId = next.ItemId.ToString("N"), Name = next.Name, At = DateTime.UtcNow, Ok = false, Message = _stopAsked ? "stopped" : "cancelled" };
             }
-            catch (Exception e) when (e is not OperationCanceledException)
+            catch (Exception e)
             {
                 _logger.LogError(e, "Scribe: subtitles for {Name} failed", next.Name);
                 entry = new HistoryEntry { ItemId = next.ItemId.ToString("N"), Name = next.Name, At = DateTime.UtcNow, Ok = false, Message = e.Message };
