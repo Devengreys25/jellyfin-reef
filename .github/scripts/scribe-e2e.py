@@ -65,7 +65,11 @@ item = wait("the film in the library", lambda: (call("GET", "/Items?Recursive=tr
 iid = item["Id"]
 print("film:", item.get("Name"), item.get("Path"))
 
-state = wait("Scribe state", lambda: call("GET", f"/Scribe/Item/{iid}"))
+# Jellyfin lists the film before it has read its streams: wait for the subtitle file to be seen.
+try:
+    state = wait("the subtitle file read by Jellyfin", lambda: (lambda s: s if "it" in (s.get("Have") or []) else None)(call("GET", f"/Scribe/Item/{iid}")), 120)
+except SystemExit:
+    state = call("GET", f"/Scribe/Item/{iid}")
 expect("dialog sees the Italian subtitles", "it" in (state.get("Have") or []), str(state.get("Have")))
 expect("dialog has a look preview", bool(state.get("Look")), str(state.get("LookName")))
 
