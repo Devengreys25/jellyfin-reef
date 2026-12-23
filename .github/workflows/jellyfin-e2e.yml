@@ -1,0 +1,53 @@
+name: Jellyfin test
+
+# Scribe on a real Jellyfin 12 in Docker: a fresh server, a short film with subtitles 2.5 s early, then the request
+# from the title dialog, checked on disk and through Scribe's own API (see .github/scripts/scribe-e2e.py).
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'plugins/Scribe/Jellyfin.Plugin.Scribe/**'
+      - '.github/workflows/jellyfin-e2e.yml'
+      - '.github/scripts/scribe-e2e*.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jellyfin-e2e
+  cancel-in-progress: true
+
+jobs:
+  scribe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build Scribe and put it in a fresh Jellyfin config
+        run: |
+          VERSION=1.0.99.0
+          P=$(python3 -c "import json; p=[x for x in json.load(open('plugins.json')) if x['slug']=='scribe'][0]; print(p['dir'] + '/' + p['project'])")
+          dotnet publish "$P" -c Release -o out -p:Version=$VERSION -p:AssemblyVersion=$VERSION -p:FileVersion=$VERSION
+          python3 scripts/release.py package scribe $VERSION out scribe.zip
+          mkdir -p e2e/config/plugins/Scribe_$VERSION e2e/media e2e/cache
+          unzip -q scribe.zip -d e2e/config/plugins/Scribe_$VERSION
+          ls -la e2e/config/plugins/Scribe_$VERSION
+      - name: Make the test film
+        run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg > /dev/null
+          python3 .github/scripts/scribe-e2e-media.py e2e/media
+          sudo chmod -R a+rwX e2e
+      - name: Start Jellyfin 12
+        run: |
+          docker run -d --name jellyfin -p 8096:8096 --user "$(id -u):$(id -g)" \
+            -v "$PWD/e2e/config:/config" -v "$PWD/e2e/cache:/cache" -v "$PWD/e2e/media:/media" jellyfin/jellyfin:12
+      - name: Scribe end to end
+        run: python3 .github/scripts/scribe-e2e.py http://localhost:8096 e2e/media
+      - name: Jellyfin log
+        if: always()
+        run: |
+          docker logs jellyfin 2>&1 | grep -iE "scribe|error|exception" | tail -n 80 || true
+          ls -la e2e/media
