@@ -681,11 +681,35 @@ public sealed class Pipeline
             return (heard.Words, new List<ForeignStretch>());
         }
 
+        var words = heard.Words;
+        if (c.FillGaps)
+        {
+            progress.Report(new JobProgress("filling_gaps", written, 0.75));
+            try
+            {
+                var (filled, found) = await GapFill.RunAsync(whisper, full, words, spoken, written == "en" && spoken != "en", work, ct).ConfigureAwait(false);
+                words = filled;
+                if (entry is not null)
+                {
+                    entry.GapLines = found;
+                }
+
+                if (found > 0)
+                {
+                    _logger.LogInformation("Scribe: {Found} lines found again in the silences of {Name}", found, heard.AudioPath);
+                }
+            }
+            catch (Exception e) when (e is InvalidOperationException or IOException)
+            {
+                _logger.LogWarning("Scribe: listening again to the silences failed ({Message}); going on without", e.Message);
+            }
+        }
+
         progress.Report(new JobProgress("checking_languages", written, 0.76));
         try
         {
             var known = await _setup.WordsAsync(written, ct).ConfigureAwait(false);
-            var r = await LanguageCheck.RunAsync(whisper, full, heard.Words, spoken, written, c.MarkForeign, work, ct, null, known).ConfigureAwait(false);
+            var r = await LanguageCheck.RunAsync(whisper, full, words, spoken, written, c.MarkForeign, work, ct, null, known).ConfigureAwait(false);
             if (entry is not null)
             {
                 entry.Foreign = r.Foreign.Count;
@@ -702,7 +726,7 @@ public sealed class Pipeline
         catch (Exception e) when (e is InvalidOperationException or IOException or System.ComponentModel.Win32Exception)
         {
             _logger.LogWarning("Scribe: language check skipped: {Message}", e.Message);
-            return (heard.Words, new List<ForeignStretch>());
+            return (words, new List<ForeignStretch>());
         }
     }
 

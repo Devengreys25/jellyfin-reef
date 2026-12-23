@@ -62,6 +62,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets a value indicating whether to listen to the dialogue alone (the centre of a 5.1 mix, the voices of a stereo one).</summary>
     public bool DialogueFocus { get; set; } = true;
 
+    /// <summary>Gets or sets a value indicating whether to listen again where nothing was written but there is sound.</summary>
+    public bool FillGaps { get; set; } = true;
+
     /// <summary>Gets or sets a value indicating whether to listen to the original-language track when there is one and a translator is set.</summary>
     public bool PreferOriginal { get; set; }
 

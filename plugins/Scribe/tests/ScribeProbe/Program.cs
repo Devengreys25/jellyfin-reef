@@ -92,6 +92,17 @@ var named = string.Join(' ', GlossaryFixer.Fix(said, terms, out _).Select(w => w
 Console.WriteLine("names: " + named);
 var namesOk = named == "Muad'Dib guida i Fremen , Feyd-Rautha Harkonnen è una Bene Gesserit? fate qui . Un uomo";
 
+// Silences heard again: the second line taken out (as if the voice filter had skipped it) is found again, and
+// nothing is invented over the minute of music.
+var gapWords = Segmenter.Clean(gapHeard.Words);
+var lastWord = gapWords.Last(w => w.Start > 70);
+var missing = gapWords.Where(w => w.Start < 40 || w == lastWord).ToList();
+var refill = await GapFill.RunAsync(engine, Path.Combine(work, "gap.wav"), missing, "en", false, work, CancellationToken.None, m => Console.WriteLine("  gap " + m));
+var overMusic = refill.Words.Where(w => w.Start > 13 && w.Start < 69).Select(w => w.Text).ToList();
+var refound = string.Join(' ', refill.Words.Where(w => w.Start > 69 && w != lastWord).Select(w => w.Text)).ToLowerInvariant();
+var fillOk = overMusic.Count == 0 && refound.Contains("country", StringComparison.Ordinal);
+Console.WriteLine($"=== silences heard again: {refill.Found} lines; found again: '{refound}'; over the music: '{string.Join(' ', overMusic)}' -> {fillOk}");
+
 // Dialogue only: the line heard from a 5.1 mix with loud music around it, and from a stereo mix.
 static void Ffmpeg(params string[] a)
 {
@@ -147,6 +158,6 @@ var spellOut = string.Join(' ', SpellFix.Fix(spelt, counts, new[] { "Chani" }, o
 Console.WriteLine($"spelling: {spellOut} ({spellN} fixed)");
 var spellOk = spellOut == "vileno il veleno e lusingata reverende Vileno dell'acqua" && spellN == 1;
 
-ok = ok && gapOk && loopOk && nonsenseOk && fireOk && namesOk && focusOk && spellOk;
+ok = ok && gapOk && fillOk && loopOk && nonsenseOk && fireOk && namesOk && focusOk && spellOk;
 Console.WriteLine(ok ? "PROBE OK" : "PROBE FAILED");
 return ok ? 0 : 1;

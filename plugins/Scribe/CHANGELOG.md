@@ -2,6 +2,8 @@
 
 ## 1.0.12
 
+- Riascolto dei silenzi: dove nel testo resta un silenzio lungo ma l'audio dei dialoghi ha suono (una voce roca o sussurrata sopra la folla, come Feyd-Rautha nell'arena), Scribe riascolta quel pezzo senza il filtro della voce e con le impostazioni più attente. Tiene solo le frasi di cui è abbastanza sicuro. Si può spegnere (Audio → Riascolta i silenzi).
+  Silences heard again: where the text has a long silence but the dialogue audio has sound, Scribe listens to it again without the voice filter and with the most careful settings, keeping only lines it is fairly sure of. Can be turned off.
 - Le battute brevi subito dopo un pezzo incomprensibile («Fuoco!», «Basta!») non spariscono più insieme al pezzo segnato «in un'altra lingua», anche quando Whisper le attacca in coda alla frase incomprensibile.
   Short lines right after a stretch in another language ("Fire!") are no longer swallowed by it, even when Whisper writes them on the end of the invented words.
 

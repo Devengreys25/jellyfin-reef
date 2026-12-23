@@ -115,9 +115,10 @@ public sealed class WhisperCppEngine : ISpeechEngine
     /// <param name="language">The language to write.</param>
     /// <param name="toEnglish">Translate into English.</param>
     /// <param name="ct">Cancellation.</param>
+    /// <param name="vad">Skip what the voice-activity filter takes for silence; off to hear a voice it missed.</param>
     /// <returns>The words.</returns>
-    public Task<Transcript> ListenFreshAsync(string audioPath, string language, bool toEnglish, CancellationToken ct)
-        => ListenAsync(audioPath, language, string.Empty, toEnglish, fresh: true, null, ct);
+    public Task<Transcript> ListenFreshAsync(string audioPath, string language, bool toEnglish, CancellationToken ct, bool vad = true)
+        => ListenAsync(audioPath, language, string.Empty, toEnglish, fresh: true, null, ct, vad);
 
     /// <summary>Which language a stretch of audio is in, as Whisper hears it.</summary>
     /// <param name="audioPath">The stretch (16 kHz mono WAV).</param>
@@ -144,7 +145,7 @@ public sealed class WhisperCppEngine : ISpeechEngine
         return m.Success && double.TryParse(m.Groups[2].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var pr) ? (m.Groups[1].Value, pr) : (string.Empty, 0);
     }
 
-    private async Task<Transcript> ListenAsync(string audioPath, string? language, string prompt, bool toEnglish, bool fresh, IProgress<double>? progress, CancellationToken ct)
+    private async Task<Transcript> ListenAsync(string audioPath, string? language, string prompt, bool toEnglish, bool fresh, IProgress<double>? progress, CancellationToken ct, bool vad = true)
     {
         var outBase = Path.Combine(Path.GetDirectoryName(audioPath)!, Path.GetFileNameWithoutExtension(audioPath) + ".whisper");
         // A second listen of a short stretch always gets the most careful search: it costs little there.
@@ -180,7 +181,7 @@ public sealed class WhisperCppEngine : ISpeechEngine
             args.Add("-tr");
         }
 
-        if (!string.IsNullOrEmpty(_vadModel) && File.Exists(_vadModel))
+        if (vad && !string.IsNullOrEmpty(_vadModel) && File.Exists(_vadModel))
         {
             args.Add("--vad");
             args.Add("-vm");

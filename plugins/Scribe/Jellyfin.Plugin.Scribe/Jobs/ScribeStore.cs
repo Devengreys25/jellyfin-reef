@@ -70,6 +70,9 @@ public sealed class HistoryEntry
     /// <summary>Gets or sets the Scribe version that did the job: tells at a glance whether an update was in use.</summary>
     public string Version { get; set; } = string.Empty;
 
+    /// <summary>Gets or sets how many lines were found by listening again to the silences.</summary>
+    public int GapLines { get; set; }
+
     /// <summary>Gets or sets how many stretches in another language were marked.</summary>
     public int Foreign { get; set; }
 
