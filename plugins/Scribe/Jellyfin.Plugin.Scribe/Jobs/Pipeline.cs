@@ -390,6 +390,29 @@ public sealed class Pipeline
         => ((wanted is { Count: > 0 } ? wanted : c.Targets) ?? Array.Empty<string>()).Select(t => Languages.Find(t)?.Code).OfType<string>().Distinct().ToList();
 
     // A full refresh reads the file's streams again, so the new subtitles show at once; nothing already there is replaced.
+    /// <summary>Deletes one of Scribe's subtitle files for a title and has Jellyfin read the folder again.</summary>
+    /// <param name="item">The film or episode.</param>
+    /// <param name="where">"media" or "metadata".</param>
+    /// <param name="name">The file name, as <see cref="ScribeFiles.Find"/> gives it.</param>
+    /// <returns>Whether a file was deleted.</returns>
+    public bool DeleteSubtitle(BaseItem item, string where, string name)
+    {
+        var file = ScribeFiles.Find(item).FirstOrDefault(f => f.Where == where && f.Name == name);
+        if (file is null)
+        {
+            return false;
+        }
+
+        File.Delete(file.FullPath);
+        _logger.LogInformation("Scribe: deleted {File} on request", file.FullPath);
+        Refresh(item);
+        return true;
+    }
+
+    /// <summary>Has Jellyfin read a title's folders again, so the subtitle list matches the files.</summary>
+    /// <param name="item">The film or episode.</param>
+    public void RefreshItem(BaseItem item) => Refresh(item);
+
     private void Refresh(BaseItem item) => _providers.QueueRefresh(item.Id, new MetadataRefreshOptions(new DirectoryService(_fileSystem))
     {
         MetadataRefreshMode = MetadataRefreshMode.FullRefresh,
@@ -1005,31 +1028,21 @@ public sealed class Pipeline
         var name = Path.GetFileNameWithoutExtension(item.Path!);
         var basePath = Path.Combine(dir, name + "." + lang + ".scribe");
 
-        // Subtitles made when Scribe was called Echo: replaced by the new ones, not left beside them.
-        // Also Scribe's own older copies that the new ones would sit beside: in the other folder (film folder or
-        // Jellyfin's metadata folder, when the film's folder became writable or stopped being) or in a format no
-        // longer chosen. Otherwise Jellyfin would list two tracks of the same language.
-        var folders = new[] { Path.GetDirectoryName(item.Path!)!, item.GetInternalMetadataPath() };
+        // Scribe's older files for this language are replaced, not left beside the new ones: in the other folder
+        // (film folder or Jellyfin's metadata folder), in a format no longer chosen, made when Scribe was called Echo,
+        // or with the language written another way ("ita", "Italian"). Otherwise Jellyfin lists two tracks.
         var making = c.Format switch { "ass" => new[] { ".ass" }, "both" => new[] { ".srt", ".ass" }, _ => new[] { ".srt" } };
-        foreach (var folder in folders)
+        var keep = making.Select(ext => Path.GetFullPath(basePath + ext)).ToHashSet(StringComparer.Ordinal);
+        foreach (var old in ScribeFiles.Find(item).Where(f => f.Language == lang && !keep.Contains(Path.GetFullPath(f.FullPath))))
         {
-            foreach (var ext in new[] { ".srt", ".ass" })
+            try
             {
-                foreach (var old in new[] { name + "." + lang + ".echo" + ext, name + "." + lang + ".scribe" + ext })
-                {
-                    var path = Path.Combine(folder, old);
-                    var isNew = string.Equals(Path.GetFullPath(path), Path.GetFullPath(basePath + ext), StringComparison.Ordinal) && making.Contains(ext);
-                    try
-                    {
-                        if (!isNew && File.Exists(path))
-                        {
-                            File.Delete(path);
-                        }
-                    }
-                    catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-                    {
-                    }
-                }
+                File.Delete(old.FullPath);
+                _logger.LogInformation("Scribe: removed the older {File}", old.FullPath);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                _logger.LogWarning("Scribe: could not remove the older {File}: {Message}", old.FullPath, e.Message);
             }
         }
 

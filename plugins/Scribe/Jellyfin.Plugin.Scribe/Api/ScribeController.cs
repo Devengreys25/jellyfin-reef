@@ -159,7 +159,17 @@ public class ScribeController : ControllerBase
     [ScribeRequest]
     public ActionResult<object> AllLanguages() => Text.Languages.All.Select(l => new { l.Code, l.NameEn, l.NameIt, l.Native, DeepL = !string.IsNullOrEmpty(l.DeepL) }).ToList();
 
-    /// <summary>Body of a queue request.</summary>
+    /// <summary>Which subtitle file.</summary>
+    public sealed class FileBody
+    {
+        /// <summary>Gets or sets "media" or "metadata".</summary>
+        public string Where { get; set; } = string.Empty;
+
+        /// <summary>Gets or sets the file name.</summary>
+        public string Name { get; set; } = string.Empty;
+    }
+
+    /// <summary>A history entry.</summary>
     public sealed class HistoryBody
     {
         /// <summary>Gets or sets the entry's id.</summary>
@@ -232,7 +242,51 @@ public class ScribeController : ControllerBase
             Ahead = queue.TakeWhile(q => !ids.Contains(q.ItemId)).Count(),
             Last = last is { Hidden: false } ? last : null,
             CanStop = User.IsInRole("Administrator"),
+            Files = episodes ? new List<object>() : ScribeFiles.Find(item).Select(f => (object)new { f.Name, f.Where, f.Language, f.Format, Modified = f.Modified.ToString("o", CultureInfo.InvariantCulture) }).ToList(),
+
+            // Jellyfin still lists one of Scribe's tracks whose file is gone: its list needs reading again.
+            Stale = !episodes && (item.GetMediaStreams() ?? new List<MediaStream>()).Any(s => s.Type == MediaStreamType.Subtitle && s.IsExternal && !string.IsNullOrEmpty(s.Path)
+                && (s.Path.Contains(".scribe.", StringComparison.OrdinalIgnoreCase) || s.Path.Contains(".echo.", StringComparison.OrdinalIgnoreCase)) && !System.IO.File.Exists(s.Path)),
         };
+    }
+
+    /// <summary>Deletes one of Scribe's subtitle files for a title.</summary>
+    /// <param name="itemId">Film or episode.</param>
+    /// <param name="body">Which file.</param>
+    /// <returns>No content, or not found.</returns>
+    [HttpPost("Item/{itemId}/Files/Delete")]
+    [ScribeRequest]
+    public ActionResult DeleteFile([FromRoute] string itemId, [FromBody] FileBody body)
+    {
+        if (!Guid.TryParse(itemId, out var id) || _library.GetItemById(id) is not { } item)
+        {
+            return NotFound();
+        }
+
+        try
+        {
+            return _pipeline.DeleteSubtitle(item, body.Where, body.Name) ? NoContent() : NotFound();
+        }
+        catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException)
+        {
+            return Problem(e.Message);
+        }
+    }
+
+    /// <summary>Has Jellyfin read a title's folders again.</summary>
+    /// <param name="itemId">Film or episode.</param>
+    /// <returns>No content.</returns>
+    [HttpPost("Item/{itemId}/Refresh")]
+    [ScribeRequest]
+    public ActionResult RefreshItem([FromRoute] string itemId)
+    {
+        if (!Guid.TryParse(itemId, out var id) || _library.GetItemById(id) is not { } item)
+        {
+            return NotFound();
+        }
+
+        _pipeline.RefreshItem(item);
+        return NoContent();
     }
 
     /// <summary>Removes a title from the queue.</summary>
