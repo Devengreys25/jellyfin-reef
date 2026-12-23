@@ -103,6 +103,14 @@
     "guid": "5f4a5630-6733-4461-b0be-19a821c2a6f8",
     "versions": [
       {
+        "version": "1.0.14.0",
+        "changelog": "- Il riascolto dei silenzi è più severo con quello che Whisper inventa quando c'è poco da sentire: niente più «Grazie a tutti», indirizzi web o frasi identiche ripetute in tanti silenzi diversi. Le parole di lingue inventate sentite nei silenzi («Acapsa», «Osallaveji») non vengono più scritte: una frase ritrovata deve essere fatta soprattutto di parole vere della lingua o di nomi della trama.\nDove il primo ascolto non aveva sentito nulla, una frase viene scritta solo se Whisper è più sicuro del solito, e ancora di più per le frasi di una o due parole: meglio una battuta in meno che una inventata.\nListening again to silences is stricter with what Whisper invents: no more \"thanks for watching\", web addresses or the same line in many silences, and invented-language words heard there are no longer written. Lines found there must be surer than usual, short ones surer still.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-reef/releases/download/scribe-v1.0.14/scribe_1.0.14.0.zip",
+        "checksum": "94804c8937c88f3725b004e7d39bfba3",
+        "timestamp": "2026-12-23T15:01:45Z"
+      },
+      {
         "version": "1.0.13.0",
         "changelog": "- Nella finestra «Sottotitoli con Scribe» c'è la lista dei file creati da Scribe per quel titolo (lingua, formato, cartella, data), ognuno con un cestino per eliminarlo. Se Jellyfin mostra ancora un sottotitolo il cui file non c'è più, un pulsante gli fa rileggere la cartella.\nThe title dialog lists the files Scribe made (language, format, folder, date), each with a bin to delete it, and offers to refresh Jellyfin's list when it shows a file that is gone.\n- I vecchi file della stessa lingua vengono sostituiti anche quando la lingua era scritta in un altro modo («ita», «Italian»), così non restano due tracce uguali.\nOlder files of the same language are replaced even when the language was written another way, so two identical tracks no longer stay.",
         "targetAbi": "12.0.0.0",
