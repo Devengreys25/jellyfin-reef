@@ -80,7 +80,7 @@ public static class GapFill
         foreach (var (from, to) in Gaps(words, energy))
         {
             ct.ThrowIfCancellationRequested();
-            var slice = Path.Combine(work, "gap.wav");
+            var slice = Path.Combine(work, "silence-slice-" + Guid.NewGuid().ToString("N")[..8] + ".wav");
             WavAudio.WriteSlice(audio, wav, from, to, slice);
             using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
             limit.CancelAfter(TimeSpan.FromMinutes(4));
