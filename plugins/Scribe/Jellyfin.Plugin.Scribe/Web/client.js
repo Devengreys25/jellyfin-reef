@@ -31,14 +31,14 @@
   var it = /^it/i.test(document.documentElement.lang || navigator.language || '');
   var T = it ? {
     button: 'Sottotitoli', title: 'Sottotitoli con Scribe', has: 'Ci sono gi\u00e0: {l}', hasNone: 'Non ci sono ancora sottotitoli.', episodes: '{n} episodi: Scribe li fa uno dopo l\u2019altro.',
-    pick: 'Lingue', more: 'Aggiungi una lingua\u2026', web: 'Cerca su internet', lookIs: 'Stile dei sottotitoli: {n}', sample1: 'Cos\u00ec appariranno', sample2: 'i sottotitoli sullo schermo.', looks: { netflix: 'Netflix', cinema: 'Cinema', large: 'Grande', contrast: 'Contrasto', custom: 'personalizzato' }, go: 'Crea con Scribe', redo: 'Rifai anche quelle presenti', notFound: 'Non trovati su internet: {l}. Puoi crearli con \u00abCrea con Scribe\u00bb.', lastSame: 'Queste lingue c\u2019erano gi\u00e0: niente di nuovo. Per crearle di nuovo premi \u00abRifai anche quelle presenti\u00bb.', close: 'Chiudi', dismiss: 'Togli il messaggio', files: 'File di Scribe:', fromNet: '(scaricati da internet: {l})', styledMsg: '(copia con lo stile per le TV: {l})', syncedMsg: '(rimessi a tempo: {l})', styledKind: 'copia con lo stile', inMedia: 'cartella del film', inMeta: 'cartella di Jellyfin', del: 'Elimina questo file', delAsk: 'Eliminare {n}? Il file viene cancellato dal disco.', delFail: 'Non riesco a eliminarlo: controlla i permessi della cartella.', twoFiles: 'Ci sono due file uguali per la stessa lingua: di solito basta tenere il pi\u00f9 recente.', stale: 'Jellyfin mostra ancora un sottotitolo di Scribe il cui file non c\u2019\u00e8 pi\u00f9.', reread: 'Aggiorna la lista', rereadDone: 'Fatto, ricarica la pagina tra poco', none: 'Scegli almeno una lingua.',
+    pick: 'Lingue', more: 'Aggiungi una lingua\u2026', web: 'Cerca su internet', lookIs: 'Stile dei sottotitoli: {n}', lookEdit: 'Modifica lo stile', lookPreset: 'Stile', lookSize: 'Grandezza', lookHeight: 'Altezza', lookColor: 'Colore', lookBold: 'Grassetto', lookBox: 'Riquadro scuro', lookSave: 'Salva lo stile', lookSaved: 'Salvato: vale per tutti, dalla prossima riproduzione.', lookFail: 'Non salvato.', sample1: 'Cos\u00ec appariranno', sample2: 'i sottotitoli sullo schermo.', looks: { netflix: 'Netflix', cinema: 'Cinema', large: 'Grande', contrast: 'Contrasto', custom: 'personalizzato' }, go: 'Crea con Scribe', redo: 'Rifai anche quelle presenti', notFound: 'Non trovati su internet: {l}. Puoi crearli con \u00abCrea con Scribe\u00bb.', lastSame: 'Queste lingue c\u2019erano gi\u00e0: niente di nuovo. Per crearle di nuovo premi \u00abRifai anche quelle presenti\u00bb.', close: 'Chiudi', dismiss: 'Togli il messaggio', files: 'File di Scribe:', fromNet: '(scaricati da internet: {l})', styledMsg: '(copia con lo stile per le TV: {l})', syncedMsg: '(rimessi a tempo: {l})', styledKind: 'copia con lo stile', inMedia: 'cartella del film', inMeta: 'cartella di Jellyfin', del: 'Elimina questo file', delAsk: 'Eliminare {n}? Il file viene cancellato dal disco.', delFail: 'Non riesco a eliminarlo: controlla i permessi della cartella.', twoFiles: 'Ci sono due file uguali per la stessa lingua: di solito basta tenere il pi\u00f9 recente.', stale: 'Jellyfin mostra ancora un sottotitolo di Scribe il cui file non c\u2019\u00e8 pi\u00f9.', reread: 'Aggiorna la lista', rereadDone: 'Fatto, ricarica la pagina tra poco', none: 'Scegli almeno una lingua.',
     notReady: 'Scribe non \u00e8 ancora pronto: un amministratore deve installare il motore nelle impostazioni di Scribe.', noTr: 'Senza traduttore Scribe crea solo la lingua parlata nel film (e l\u2019inglese).',
     left: 'mancano circa {t}', queued: 'In coda: {n} titoli prima di questo.', queuedNow: 'In coda, parte subito.', queuedEp: '{n} episodi in coda.', working: 'Al lavoro: {s} \u00b7 {p}%', stop: 'Ferma',
     lastOk: 'Ultimo lavoro: fatto ({l}).', lastKo: 'Ultimo lavoro non riuscito: {m}', sent: 'Richiesta inviata.',
     st: { syncing: 'controllo i tempi', styling: 'applico lo stile', downloading: 'cerco sottotitoli su internet', filling_gaps: 'riascolto i silenzi', starting: 'preparo', dossier: 'cerco trama e nomi', reading_subtitles: 'leggo i sottotitoli esistenti', reading_audio: 'leggo l\u2019audio', checking_languages: 'controllo le altre lingue', listening: 'ascolto ({d})', english: 'inglese ({d})', writing: 'scrivo', translating: 'traduco', done: 'fatto' }
   } : {
     button: 'Subtitles', title: 'Subtitles with Scribe', has: 'Already there: {l}', hasNone: 'No subtitles yet.', episodes: '{n} episodes: Scribe does them one after another.',
-    pick: 'Languages', more: 'Add a language\u2026', web: 'Look online', lookIs: 'Subtitle look: {n}', sample1: 'This is how subtitles', sample2: 'will look on screen.', looks: { netflix: 'Netflix', cinema: 'Cinema', large: 'Large', contrast: 'Contrast', custom: 'custom' }, go: 'Make with Scribe', redo: 'Redo those present too', notFound: 'Not found online: {l}. You can make them with "Make with Scribe".', lastSame: 'These languages were already there: nothing new. To make them again press "Redo those present too".', close: 'Close', dismiss: 'Remove the message', files: 'Scribe\u2019s files:', fromNet: '(downloaded: {l})', styledMsg: '(copy in the look for TVs: {l})', syncedMsg: '(put back in time: {l})', styledKind: 'copy in the look', inMedia: 'film folder', inMeta: 'Jellyfin folder', del: 'Delete this file', delAsk: 'Delete {n}? The file is removed from disk.', delFail: 'Could not delete it: check the folder permissions.', twoFiles: 'There are two alike files for the same language: keeping the newest is usually enough.', stale: 'Jellyfin still lists a Scribe subtitle whose file is gone.', reread: 'Refresh the list', rereadDone: 'Done, reload the page shortly', none: 'Choose at least one language.',
+    pick: 'Languages', more: 'Add a language\u2026', web: 'Look online', lookIs: 'Subtitle look: {n}', lookEdit: 'Change the look', lookPreset: 'Look', lookSize: 'Size', lookHeight: 'Height', lookColor: 'Colour', lookBold: 'Bold', lookBox: 'Dark box', lookSave: 'Save the look', lookSaved: 'Saved: for everyone, from the next playback.', lookFail: 'Not saved.', sample1: 'This is how subtitles', sample2: 'will look on screen.', looks: { netflix: 'Netflix', cinema: 'Cinema', large: 'Large', contrast: 'Contrast', custom: 'custom' }, go: 'Make with Scribe', redo: 'Redo those present too', notFound: 'Not found online: {l}. You can make them with "Make with Scribe".', lastSame: 'These languages were already there: nothing new. To make them again press "Redo those present too".', close: 'Close', dismiss: 'Remove the message', files: 'Scribe\u2019s files:', fromNet: '(downloaded: {l})', styledMsg: '(copy in the look for TVs: {l})', syncedMsg: '(put back in time: {l})', styledKind: 'copy in the look', inMedia: 'film folder', inMeta: 'Jellyfin folder', del: 'Delete this file', delAsk: 'Delete {n}? The file is removed from disk.', delFail: 'Could not delete it: check the folder permissions.', twoFiles: 'There are two alike files for the same language: keeping the newest is usually enough.', stale: 'Jellyfin still lists a Scribe subtitle whose file is gone.', reread: 'Refresh the list', rereadDone: 'Done, reload the page shortly', none: 'Choose at least one language.',
     notReady: 'Scribe isn\u2019t ready yet: an administrator has to install the engine in Scribe\u2019s settings.', noTr: 'Without a translator Scribe makes only the language spoken in the film (and English).',
     left: 'about {t} left', queued: 'Queued: {n} titles before this one.', queuedNow: 'Queued, starting now.', queuedEp: '{n} episodes queued.', working: 'Working: {s} \u00b7 {p}%', stop: 'Stop',
     lastOk: 'Last job: done ({l}).', lastKo: 'Last job failed: {m}', sent: 'Request sent.',
@@ -83,6 +83,9 @@
     '.scribeDlg .bar{height:6px;background:#333;border-radius:3px;overflow:hidden;margin:6px 0}.scribeDlg .bar i{display:block;height:100%;background:#00a4dc}' +
     '.scribeDlg .ko{color:#ff9a9d}.scribeDlg .ok{color:#8fe0ad}' +
     '.scribeDlg .pv{position:relative;width:384px;max-width:100%;margin-top:4px;border-radius:6px;overflow:hidden;background:linear-gradient(160deg,#3b4a5e 0%,#1e2836 45%,#47392c 100%)}' +
+    '.scribeDlg .lookedit{margin-top:6px}.scribeDlg .lookedit summary{cursor:pointer;opacity:.8;font-size:13px}' +
+    '.scribeDlg .lrow{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:8px;font-size:13px}.scribeDlg .lrow label{display:flex;align-items:center;gap:6px}' +
+    '.scribeDlg input[type=range]{width:110px}.scribeDlg input[type=color]{width:34px;height:24px;padding:0;border:1px solid #444;background:none}' +
     '.scribeDlg .files{margin-top:12px}.scribeDlg .file{display:flex;align-items:center;gap:8px;padding:4px 0;border-top:1px solid #333}' +
     '.scribeDlg .file span{flex:1;font-size:.9em}.scribeDlg button.bin{padding:4px 8px;min-width:0;background:transparent;color:#ff9a9d}' +
     '.scribeDlg button.bin .material-icons{font-size:20px;vertical-align:middle}' +
@@ -106,6 +109,27 @@
       '<div class="pv" style="height:' + h + 'px"><span style="position:absolute;left:0;right:0;bottom:' + look.BottomPercent + '%;text-align:center;font-size:' + px.toFixed(1) + 'px;line-height:1.3"><span style="' + style + '">' + esc(T.sample1) + '<br>' + esc(T.sample2) + '</span></span></div>';
   }
 
+  // A small editor of the look under the preview, for administrators: a ready-made look, or your own size, colour,
+  // outline or box and height on the picture. The preview follows every change; Save keeps it for everyone.
+  var PRESETS = {
+    netflix: { Font: 'Helvetica Neue', SizePercent: 4.6, Bold: false, Color: '#FFFFFF', OutlineColor: '#000000', OutlinePercent: 0.16, ShadowPercent: 0.12, Box: false, BoxColor: '#000000', BoxOpacity: 60, BottomPercent: 7 },
+    cinema: { Font: 'Arial', SizePercent: 5.2, Bold: true, Color: '#F5F5F5', OutlineColor: '#000000', OutlinePercent: 0.24, ShadowPercent: 0.1, Box: false, BoxColor: '#000000', BoxOpacity: 60, BottomPercent: 5.5 },
+    large: { Font: 'Arial', SizePercent: 6.4, Bold: true, Color: '#FFFFFF', OutlineColor: '#000000', OutlinePercent: 0.1, ShadowPercent: 0, Box: true, BoxColor: '#000000', BoxOpacity: 65, BottomPercent: 6 },
+    contrast: { Font: 'Arial', SizePercent: 5.6, Bold: true, Color: '#FFE600', OutlineColor: '#000000', OutlinePercent: 0.1, ShadowPercent: 0, Box: true, BoxColor: '#000000', BoxOpacity: 90, BottomPercent: 6 }
+  };
+  function lookEditor(look, name) {
+    var l = look || PRESETS.netflix;
+    var opt = function (v) { return '<option value="' + v + '"' + (v === (name || 'netflix') ? ' selected' : '') + '>' + esc(T.looks[v] || v) + '</option>'; };
+    return '<details class="lookedit"><summary>' + esc(T.lookEdit) + '</summary>' +
+      '<div class="lrow"><label>' + esc(T.lookPreset) + ' <select data-l="preset">' + ['netflix', 'cinema', 'large', 'contrast', 'custom'].map(opt).join('') + '</select></label></div>' +
+      '<div class="lrow"><label>' + esc(T.lookSize) + ' <input type="range" data-l="SizePercent" min="3" max="8" step="0.1" value="' + l.SizePercent + '"></label>' +
+      '<label>' + esc(T.lookHeight) + ' <input type="range" data-l="BottomPercent" min="3" max="20" step="0.5" value="' + l.BottomPercent + '"></label></div>' +
+      '<div class="lrow"><label>' + esc(T.lookColor) + ' <input type="color" data-l="Color" value="' + esc(l.Color) + '"></label>' +
+      '<label><input type="checkbox" data-l="Bold"' + (l.Bold ? ' checked' : '') + '> ' + esc(T.lookBold) + '</label>' +
+      '<label><input type="checkbox" data-l="Box"' + (l.Box ? ' checked' : '') + '> ' + esc(T.lookBox) + '</label></div>' +
+      '<div class="lrow"><button type="button" class="main" data-a="savelook">' + esc(T.lookSave) + '</button><span class="small lookmsg"></span></div></details>';
+  }
+
   function openDialog(id) {
     var dlg = document.createElement('div');
     dlg.className = 'scribeDlg';
@@ -124,11 +148,31 @@
         '<div class="small">' + esc(s.Episodes ? f(T.episodes, { n: s.Episodes }) : (s.Have && s.Have.length ? f(T.has, { l: s.Have.map(langName).join(', ') }) : T.hasNone)) + '</div>' +
         (s.Ready ? '' : '<div class="small ko">' + esc(T.notReady) + '</div>') +
         (s.Translator ? '' : '<div class="small">' + esc(T.noTr) + '</div>') +
-        preview(s.Look, s.LookName) +
+        '<div class="lookbox">' + preview(s.Look, s.LookName) + '</div>' + (s.CanStop ? lookEditor(s.Look, s.LookName) : '') +
         '<div class="state"></div>' +
         '<div class="small" style="margin-top:10px">' + esc(T.pick) + '</div><div class="langs">' + chips(defaults) + '</div>' +
         '<select class="more"><option value="">' + esc(T.more) + '</option>' + others.map(function (l) { return '<option value="' + esc(l.Code) + '">' + esc(langName(l.Code)) + '</option>'; }).join('') + '</select>' +
         '<div class="row"><button type="button" class="main" data-a="web">' + esc(T.web) + '</button><button type="button" class="main" data-a="make"' + (s.Ready ? '' : ' disabled') + '>' + esc(T.go) + '</button><button type="button" data-a="redo"' + (s.Ready ? '' : ' disabled') + '>' + esc(T.redo) + '</button><span style="flex:1"></span><button type="button" data-a="close">' + esc(T.close) + '</button></div>';
+      var edit = { name: s.LookName || 'netflix', look: Object.assign({}, s.Look || PRESETS.netflix) };
+      box.addEventListener('input', function (e) {
+        var k = e.target.getAttribute && e.target.getAttribute('data-l');
+        if (!k) return;
+        if (k === 'preset') {
+          edit.name = e.target.value;
+          if (PRESETS[edit.name]) edit.look = Object.assign({}, PRESETS[edit.name]);
+          ['SizePercent', 'BottomPercent', 'Color', 'Bold', 'Box'].forEach(function (f) {
+            var el = box.querySelector('[data-l="' + f + '"]');
+            if (!el) return;
+            if (el.type === 'checkbox') el.checked = !!edit.look[f]; else el.value = edit.look[f];
+          });
+        } else {
+          edit.look[k] = e.target.type === 'checkbox' ? e.target.checked : (e.target.type === 'range' ? parseFloat(e.target.value) : e.target.value);
+          edit.name = 'custom';
+          var sel = box.querySelector('[data-l="preset"]');
+          if (sel) sel.value = 'custom';
+        }
+        box.querySelector('.lookbox').innerHTML = preview(edit.look, edit.name);
+      });
       box.querySelector('.more').addEventListener('change', function () {
         if (!this.value) return;
         box.querySelector('.langs').insertAdjacentHTML('beforeend', chips([this.value]));
@@ -184,6 +228,14 @@
           api('Item/' + id + '/Files/Delete', 'POST', { Where: b.getAttribute('data-where'), Name: b.getAttribute('data-name') })
             .then(function () { return api('Item/' + id); }, function () { b.disabled = false; alert(T.delFail); })
             .then(function (st) { if (st) showState(st); });
+          return;
+        }
+        if (a === 'savelook') {
+          b.disabled = true;
+          var msg = box.querySelector('.lookmsg');
+          api('Look', 'POST', { Preset: edit.name, Style: edit.look }).then(function () {
+            b.disabled = false; msg.textContent = T.lookSaved; loadLook();
+          }, function () { b.disabled = false; msg.textContent = T.lookFail; });
           return;
         }
         if (a === 'reread') { b.disabled = true; api('Item/' + id + '/Refresh', 'POST').then(function () { b.textContent = T.rereadDone; }, function () { b.disabled = false; }); return; }

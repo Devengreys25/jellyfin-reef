@@ -586,6 +586,34 @@ public class ScribeController : ControllerBase
     /// <summary>The CSS of a look, for the preview on the settings page.</summary>
     /// <param name="body">The look.</param>
     /// <returns>CSS.</returns>
+    /// <summary>Saves the look chosen in a title's Subtitles window (administrators only).</summary>
+    /// <param name="body">The preset and, for "custom", the look.</param>
+    /// <returns>No content.</returns>
+    [HttpPost("Look")]
+    public ActionResult SaveLook([FromBody] StyleBody body)
+    {
+        var plugin = Plugin.Instance;
+        if (plugin is null || body.Preset is not ("netflix" or "cinema" or "large" or "contrast" or "custom" or "off"))
+        {
+            return BadRequest();
+        }
+
+        plugin.Configuration.StylePreset = body.Preset;
+        if (body.Preset == "custom" && body.Style is not null)
+        {
+            var st = body.Style;
+            st.SizePercent = Math.Clamp(st.SizePercent, 2.5, 10);
+            st.BottomPercent = Math.Clamp(st.BottomPercent, 2, 30);
+            st.OutlinePercent = Math.Clamp(st.OutlinePercent, 0, 1);
+            st.ShadowPercent = Math.Clamp(st.ShadowPercent, 0, 1);
+            st.BoxOpacity = Math.Clamp(st.BoxOpacity, 0, 100);
+            plugin.Configuration.Style = st;
+        }
+
+        plugin.SaveConfiguration();
+        return NoContent();
+    }
+
     [HttpPost("StylePreview")]
     public ActionResult StylePreview([FromBody] StyleBody body)
     {

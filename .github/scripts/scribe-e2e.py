@@ -108,6 +108,15 @@ if styledFile:
     expect("bin deletes the copy", not os.path.exists(styled))
     expect("bin leaves the original", os.path.exists(original))
 
+# The look saved from the title's window is the one the dialog shows and the web player gets.
+look = dict(state.get("Look") or {})
+look.update({"SizePercent": 6.1, "Color": "#FFE066", "Box": True})
+call("POST", "/Scribe/Look", {"Preset": "custom", "Style": look})
+after = call("GET", f"/Scribe/Item/{iid}")
+css = urllib.request.urlopen(BASE + "/Scribe/Style.css", timeout=30).read().decode()
+expect("look saved from the window", after.get("LookName") == "custom" and abs((after.get("Look") or {}).get("SizePercent", 0) - 6.1) < 0.01, str(after.get("Look")))
+expect("web player gets the saved look", "#FFE066" in css and "6.1vh" in css)
+
 call("POST", f"/Scribe/Item/{iid}/Dismiss")
 expect("message closed", call("GET", f"/Scribe/Item/{iid}").get("Last") is None)
 
