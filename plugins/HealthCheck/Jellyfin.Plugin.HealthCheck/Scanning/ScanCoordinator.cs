@@ -190,13 +190,13 @@ public class ScanCoordinator
                 _logger.LogWarning(ex, "Health Check: library checks failed");
             }
 
-            var pruned = _store.Prune(seen);
+            var pruned = _store.Prune(seen, config.ExcludedLibraries);
             if (pruned > 0)
             {
                 _logger.LogInformation("Health Check: forgot {Count} files no longer in the libraries", pruned);
             }
 
-            foreach (var path in _store.PathsWithMode(LibraryAnalyzer.Mode).Union(library.Keys, StringComparer.Ordinal).ToList())
+            foreach (var path in _store.PathsWithMode(LibraryAnalyzer.Mode).Where(seen.Contains).Union(library.Keys, StringComparer.Ordinal).ToList())
             {
                 var list = library.TryGetValue(path, out var l) ? l : new List<Issue>();
                 found += list.Count;

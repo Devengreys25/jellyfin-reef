@@ -2,8 +2,6 @@
 
 ## 1.0.14
 
-- Il controllo profondo non segnala più come rovinati film perfettamente sani: a 24 fotogrammi al secondo con audio AAC ffmpeg si lamenta dei tempi della propria uscita, e Health Check lo scambiava per un danno. Gli avvisi falsi già in elenco spariscono da soli, e quei film vengono ricontrollati al prossimo controllo profondo.
-  The deep scan no longer reports perfectly good films as damaged: at 24 frames a second with AAC sound, ffmpeg complains about the timing of its own output, and Health Check took that for damage. The false reports already on the list go away by themselves, and those films are checked again at the next deep scan.
 - Un file ricostruito prende il posto dell'originale solo se ha le stesse tracce e la stessa durata. Prima bastava che si aprisse: di un film tagliato a metà restava una copia lunga la metà, e il problema spariva dall'elenco.
   A rebuilt file replaces the original only if it has the same tracks and the same length. Before, it was enough that it opened: a film cut in half was replaced by a copy half as long, and the problem left the list.
 - «Conserva l'originale» vale anche quando il file viene riscritto per mettere la lingua alle tracce.
@@ -14,6 +12,10 @@
   DVD subtitles (.sub with its .idx) are pictures: they are no longer taken for badly written text, and when they get a language in their name the two files are renamed together.
 - Le serie numerate di seguito (la stagione 2 che parte dall'episodio 25) non risultano più piene di episodi mancanti.
   Series numbered straight through (season 2 starting at episode 25) no longer show up full of missing episodes.
+- Con alcune versioni di ffmpeg (per esempio la 6.1 di Ubuntu 24.04, non quella di Jellyfin) il controllo profondo segnava come rovinati film sani a 24 fotogrammi al secondo: ffmpeg si lamentava dei tempi della propria uscita. Gli avvisi falsi già in elenco spariscono da soli, e quei film vengono ricontrollati.
+  With some versions of ffmpeg (for instance 6.1 of Ubuntu 24.04, not Jellyfin's own) the deep scan reported good films at 24 frames a second as damaged: ffmpeg was complaining about the timing of its own output. The false reports already on the list go away by themselves, and those films are checked again.
+- Escludere una libreria per un po' non fa più perdere i problemi che avevi ignorato o messo nei da fare.
+  Leaving a library out for a while no longer loses the problems you had ignored or put on the to-do list.
 - Un controllo pianificato aspetta la fine delle correzioni in corso.
   A scheduled scan waits for the fixes in progress to end.
 - Se l'elenco delle librerie o delle lingue non si carica, salvare le impostazioni non cancella più la scelta fatta.

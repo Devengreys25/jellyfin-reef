@@ -129,8 +129,6 @@ def deep(title):
     return {i["Kind"]: i for i in job["Report"]["Issues"]}
 
 
-noise = subprocess.run(["docker", "exec", CONTAINER, "/usr/lib/jellyfin-ffmpeg/ffmpeg", "-nostdin", "-hide_banner", "-v", "error", "-i", "/media/movies/The Red Lantern (2001)/The Red Lantern (2001).mkv", "-f", "null", "-"], capture_output=True, text=True).stderr.splitlines()
-print(f"what ffmpeg says of a good film: {len(noise)} lines", noise[:1])
 good = deep("The Red Lantern")
 expect("a deep check finds nothing wrong in a good film", "decode_errors" not in good, json.dumps(good.get("decode_errors", {}).get("Detail")))
 half = os.path.join(MEDIA, "movies", "Cut In Half (2010)", "Cut In Half (2010).mkv")
@@ -143,6 +141,28 @@ if "decode_errors" in damage:
     expect("which rebuilding can't mend, and it says so", job["Results"][0]["Status"] == "failed" and job["Results"][0]["Code"] == "cut_short", json.dumps(job["Results"][0]))
     expect("the file is as it was, with nothing next to it", md5(half) == whole and sorted(os.listdir(os.path.dirname(half))) == ["Cut In Half (2010).mkv", "Cut In Half (2010).nfo"], str(os.listdir(os.path.dirname(half))))
     expect("and the problem stays on the list", any(i["Kind"] == "decode_errors" and "Cut In Half" in i["Path"] for i in call("GET", "/HealthCheck/Issues")))
+
+
+
+def quick(excluded):
+    """A quick scan with some libraries left out."""
+    path = f"/Plugins/{IDS['Health Check']}/Configuration"
+    call("POST", path, call("GET", path) | {"ExcludedLibraries": excluded})
+    was = call("GET", "/HealthCheck/Summary")["Quick"]["Started"]
+    call("POST", "/HealthCheck/Scan/quick")
+    wait("the quick scan", lambda: (lambda q: q["Started"] != was and q.get("Finished"))(call("GET", "/HealthCheck/Summary")["Quick"]), 300)
+
+
+silent = found["Silent By Mistake (2003).mkv"]
+for kind in ("no_audio", "metadata_missing"):
+    call("POST", f"/HealthCheck/Issues/{silent[kind]['Id']}/Ignore?ignored=true")
+quick([silent["no_audio"]["LibraryId"]])
+expect("a library left out isn't counted", call("GET", "/HealthCheck/Summary")["Counts"]["error"] == 0, str(call("GET", "/HealthCheck/Summary")["Counts"]))
+quick([])
+expect("back in, what was ignored still is", {i["Kind"] for i in call("GET", "/HealthCheck/Issues?ignored=true") if i["Ignored"]} == {"no_audio", "metadata_missing"})
+found = {}
+for i in call("GET", "/HealthCheck/Issues"):
+    found.setdefault(os.path.basename(i["Path"]), {})[i["Kind"]] = i
 
 target = os.path.join(MEDIA, "movies", "Track Without Language (2002)", "Track Without Language (2002).mkv")
 others = {f: content(f) for f in (os.path.join(MEDIA, "movies", d, d + ".mkv") for d in ("The Red Lantern (2001)", "Quiet Harbour (2004)"))}

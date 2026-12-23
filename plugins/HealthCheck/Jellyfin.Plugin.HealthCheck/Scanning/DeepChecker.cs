@@ -60,8 +60,9 @@ public class DeepChecker
         return (issues, true);
     }
 
-    // Decoding to nowhere, ffmpeg complains about the timestamps it gives to that nowhere: at 23.976 and 24 frames a
-    // second, with AAC sound starting 21 thousandths early (most films), one frame in three. It says nothing of the file.
+    // Decoding to nowhere, some versions of ffmpeg (6.1, the one of Ubuntu 24.04) complain about the timestamps they give
+    // to that nowhere: at 23.976 and 24 frames a second, with AAC sound starting 21 thousandths early, one frame in three.
+    // It says nothing of the file. Jellyfin's own ffmpeg 8 doesn't do it.
     private static bool NotAboutTheFile(string line) => line.Contains("increasing dts to muxer", StringComparison.Ordinal);
 
     private static Issue Make(MediaFile file, string kind, string severity, string detail) => new()

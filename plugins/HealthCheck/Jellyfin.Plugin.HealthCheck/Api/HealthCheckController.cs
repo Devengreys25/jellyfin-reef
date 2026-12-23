@@ -68,7 +68,7 @@ public class HealthCheckController : ControllerBase
     {
         return new
         {
-            Counts = _store.Counts(),
+            Counts = _store.Counts(Plugin.Instance?.Configuration.ExcludedLibraries ?? Array.Empty<string>()),
             Quick = _store.LastRun("quick"),
             Deep = _store.LastRun("deep"),
             LibrariesWithIssues = _store.LibrariesWithIssues().Select(p => new { Id = p.Key, Name = p.Value }),

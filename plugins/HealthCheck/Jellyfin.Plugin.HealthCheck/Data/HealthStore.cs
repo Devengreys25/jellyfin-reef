@@ -207,11 +207,16 @@ public class HealthStore
 
     /// <summary>Forgets files (and their problems) that are no longer in any scanned library.</summary>
     /// <param name="stillThere">Paths seen in this full pass.</param>
+    /// <param name="excluded">Libraries left out in the settings: what was ignored or noted there is kept for when they come back.</param>
     /// <returns>How many files were forgotten.</returns>
-    public int Prune(ISet<string> stillThere)
+    public int Prune(ISet<string> stillThere, IEnumerable<string> excluded)
     {
-        return PruneCore(stillThere);
+        return PruneCore(stillThere, LibraryList(excluded));
     }
+
+    // Library ids as they are stored, ready for an SQL list (letters and digits only: nothing else gets through).
+    private static string LibraryList(IEnumerable<string> ids) =>
+        string.Join(",", ids.Select(x => Guid.TryParse(x, out var id) ? "'" + id.ToString("N") + "'" : null).Where(x => x is not null));
 
     /// <summary>Forgets every check, so the next scans start from zero.</summary>
     /// <param name="keepIgnored">Keep the problems marked as ignored, so they stay ignored if found again.</param>
@@ -235,15 +240,16 @@ public class HealthStore
         _logger.LogInformation("Health Check: all checks reset (ignored problems kept: {Keep})", keepIgnored);
     }
 
-    private int PruneCore(ISet<string> stillThere)
+    private int PruneCore(ISet<string> stillThere, string aside)
     {
+        var forget = "NOT (library_id IN (" + aside + ") AND (ignored = 1 OR todo = 1))";
         lock (_lock)
         {
             using var db = Open();
             var gone = new List<string>();
             using (var sel = db.CreateCommand())
             {
-                sel.CommandText = "SELECT path FROM files UNION SELECT path FROM issues";
+                sel.CommandText = "SELECT path FROM files UNION SELECT path FROM issues WHERE " + forget;
                 using var r = sel.ExecuteReader();
                 while (r.Read())
                 {
@@ -258,7 +264,7 @@ public class HealthStore
             using var tx = db.BeginTransaction();
             foreach (var p in gone)
             {
-                foreach (var sql in new[] { "DELETE FROM files WHERE path = $p", "DELETE FROM issues WHERE path = $p" })
+                foreach (var sql in new[] { "DELETE FROM files WHERE path = $p", "DELETE FROM issues WHERE path = $p AND " + forget })
                 {
                     using var cmd = db.CreateCommand();
                     cmd.Transaction = tx;
@@ -452,18 +458,20 @@ public class HealthStore
     }
 
     /// <summary>Counts of problems (not ignored) by severity, plus file counts.</summary>
+    /// <param name="excluded">Libraries left out in the settings, not counted.</param>
     /// <returns>Name to count.</returns>
-    public Dictionary<string, long> Counts()
+    public Dictionary<string, long> Counts(IEnumerable<string> excluded)
     {
+        var shown = " AND library_id NOT IN (" + LibraryList(excluded) + ")";
         lock (_lock)
         {
             using var db = Open();
             var result = new Dictionary<string, long> { ["error"] = 0, ["warning"] = 0, ["info"] = 0, ["ignored"] = 0, ["todo"] = 0, ["files"] = 0, ["deepChecked"] = 0 };
             foreach (var (sql, key) in new[]
             {
-                ("SELECT severity, COUNT(*) FROM issues WHERE ignored = 0 GROUP BY severity", (string?)null),
-                ("SELECT 'ignored', COUNT(*) FROM issues WHERE ignored = 1", null),
-                ("SELECT 'todo', COUNT(*) FROM issues WHERE todo = 1", null),
+                ("SELECT severity, COUNT(*) FROM issues WHERE ignored = 0" + shown + " GROUP BY severity", (string?)null),
+                ("SELECT 'ignored', COUNT(*) FROM issues WHERE ignored = 1" + shown, null),
+                ("SELECT 'todo', COUNT(*) FROM issues WHERE todo = 1" + shown, null),
                 ("SELECT 'files', COUNT(*) FROM files", null),
                 ("SELECT 'deepChecked', COUNT(*) FROM files WHERE deep_at IS NOT NULL", null)
             })
