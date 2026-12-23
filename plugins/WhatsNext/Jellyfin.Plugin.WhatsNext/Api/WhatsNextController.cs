@@ -112,7 +112,7 @@ public class WhatsNextController : ControllerBase
             var result = await _service.SendAsync(user, r, cfg, ct, test: true).ConfigureAwait(false);
             return Ok(new { result.Sent, result.Failed });
         }
-        catch (Exception e) when (e is not OperationCanceledException)
+        catch (Exception e) when (!ct.IsCancellationRequested)
         {
             _logger.LogError(e, "What's Next: test send failed");
             return BadRequest(e.GetBaseException().Message);

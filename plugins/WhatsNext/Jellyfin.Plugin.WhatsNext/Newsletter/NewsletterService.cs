@@ -785,7 +785,17 @@ public partial class NewsletterService
             client.Credentials = new NetworkCredential(cfg.SmtpUser, cfg.SmtpPassword);
         }
 
-        await client.SendMailAsync(msg, ct).ConfigureAwait(false);
+        // SmtpClient has no time limit of its own here: a server that goes silent would keep the task running for good.
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limit.CancelAfter(TimeSpan.FromMinutes(5));
+        try
+        {
+            await client.SendMailAsync(msg, limit.Token).ConfigureAwait(false);
+        }
+        catch (Exception) when (limit.IsCancellationRequested && !ct.IsCancellationRequested)
+        {
+            throw new TimeoutException(t.ErrSmtpTimeout);
+        }
     }
 
     // ------------------------------------------------------------------ //

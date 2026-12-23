@@ -17,7 +17,8 @@ namespace Jellyfin.Plugin.WhatsNext;
 /// <item>when Jellyfin starts, to send an email that was missed while the server was off;</item>
 /// <item>at the scheduled time, to send it on time.</item>
 /// </list>
-/// In between it sleeps. If a send fails (e.g. the mail server can't be reached) it tries again an hour later.
+/// In between it sleeps. If a send fails (e.g. the mail server can't be reached) it tries again an hour later, only
+/// for who got nothing.
 /// </summary>
 public sealed class SendScheduler : IHostedService, IDisposable
 {
@@ -203,7 +204,14 @@ public sealed class SendScheduler : IHostedService, IDisposable
                         return; // started recently: still running, or failed and waiting to retry
                     }
 
-                    st.PendingDueUtc = due;
+                    if (st.PendingDueUtc != due)
+                    {
+                        st.PendingDueUtc = due;
+                        st.DoneFor = [];
+                        st.Attempts = 0;
+                    }
+
+                    st.Attempts++;
                     st.LastAttemptUtc = utcNow;
                     start = true;
                 });

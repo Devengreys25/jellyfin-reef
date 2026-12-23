@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 
@@ -23,6 +24,12 @@ public sealed class SendState
     /// <summary>Gets or sets when a scheduled send was last started (UTC), to wait before retrying a failed one.</summary>
     public DateTime? LastAttemptUtc { get; set; }
 
+    /// <summary>Gets or sets who already got the emails of <see cref="PendingDueUtc"/>, so a retry leaves them alone.</summary>
+    public List<string> DoneFor { get; set; } = [];
+
+    /// <summary>Gets or sets how many times the send of <see cref="PendingDueUtc"/> was started.</summary>
+    public int Attempts { get; set; }
+
     /// <summary>Gets or sets the schedule (frequency, day, hour) the state refers to.</summary>
     public string? ScheduleKey { get; set; }
 
@@ -45,7 +52,7 @@ public sealed class SendState
             {
                 File.WriteAllText(Storage.File("state.json"), JsonSerializer.Serialize(state));
             }
-            catch (IOException)
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
                 // Next check tries again.
             }

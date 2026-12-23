@@ -85,7 +85,7 @@ The script builds the plugin, removes older versions, installs it and restarts J
 
 The plugin sends the emails at the chosen time by itself. If the server is off then, they go out when Jellyfin starts
 again (after a long time off, just one email; if the next one is less than 12 hours away, it waits for that). If sending
-fails, it tries again every hour. The settings page shows when the last email went out. The task *Send What's Next
+fails, it tries again every hour, only for who got nothing. The settings page shows when the last email went out. The task *Send What's Next
 emails* (Dashboard → Scheduled Tasks) has no trigger of its own: run it by hand to send the emails at once.
 
 ## How the picks are made

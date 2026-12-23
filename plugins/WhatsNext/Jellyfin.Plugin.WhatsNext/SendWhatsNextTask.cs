@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -28,6 +29,9 @@ public class SendWhatsNextTask : IScheduledTask
         _logger = logger;
     }
 
+    /// <summary>After this many tries, an hour apart, who still can't be reached waits for the next email.</summary>
+    private const int MostAttempts = 6;
+
     private static Texts T => Texts.For(Plugin.Instance?.Configuration.EmailLanguage);
 
     public string Name => T.TaskName;
@@ -47,7 +51,9 @@ public class SendWhatsNextTask : IScheduledTask
         }
 
         // Set by the scheduler when it starts a scheduled send; null when the task is started by hand.
-        var pendingDue = SendState.Load().PendingDueUtc;
+        var state = SendState.Load();
+        var pendingDue = state.PendingDueUtc;
+        var done = pendingDue is null ? [] : state.DoneFor.ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         var recipients = cfg.Recipients
             .Where(r => r.Enabled && NewsletterService.HasChannel(r, cfg) && Guid.TryParse(r.UserId, out _))
@@ -59,7 +65,7 @@ public class SendWhatsNextTask : IScheduledTask
             return;
         }
 
-        var errors = 0;
+        var failed = new List<string>();
         for (var i = 0; i < recipients.Count; i++)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -71,23 +77,50 @@ public class SendWhatsNextTask : IScheduledTask
                 continue;
             }
 
+            if (done.Contains(r.UserId))
+            {
+                continue; // got it on an earlier try
+            }
+
             try
             {
                 await _service.SendAsync(user, r, cfg, cancellationToken).ConfigureAwait(false);
+                done.Add(r.UserId);
+                if (pendingDue is not null)
+                {
+                    SendState.Update(st =>
+                    {
+                        if (st.PendingDueUtc == pendingDue && !st.DoneFor.Contains(r.UserId))
+                        {
+                            st.DoneFor.Add(r.UserId);
+                        }
+                    });
+                }
             }
-            catch (Exception e) when (e is not OperationCanceledException)
+            catch (Exception e) when (!cancellationToken.IsCancellationRequested)
             {
-                errors++;
+                failed.Add(user.Username);
                 _logger.LogError(e, "What's Next: sending to {User} failed", user.Username);
             }
 
             progress.Report(100.0 * (i + 1) / recipients.Count);
         }
 
-        if (errors == recipients.Count)
+        if (failed.Count > 0 && done.Count == 0)
         {
             // Nothing went out: the scheduler tries again in an hour.
             throw new InvalidOperationException(Texts.For(cfg.EmailLanguage).ErrNothingSent);
+        }
+
+        if (failed.Count > 0 && pendingDue is not null)
+        {
+            if (state.Attempts < MostAttempts)
+            {
+                // Someone got nothing: the scheduler tries again in an hour, for them alone.
+                throw new InvalidOperationException(string.Format(CultureInfo.InvariantCulture, Texts.For(cfg.EmailLanguage).ErrSomeNotSent, string.Join(", ", failed)));
+            }
+
+            _logger.LogWarning("What's Next: giving up on {Users} until the next email, after {Count} tries", string.Join(", ", failed), state.Attempts);
         }
 
         MarkSent(pendingDue);
@@ -110,6 +143,8 @@ public class SendWhatsNextTask : IScheduledTask
 
             st.LastSentUtc = DateTime.UtcNow;
             st.PendingDueUtc = null;
+            st.DoneFor = [];
+            st.Attempts = 0;
         });
     }
 

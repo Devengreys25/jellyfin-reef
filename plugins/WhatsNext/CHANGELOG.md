@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.6.2.0
+
+- When the email reaches some people and not others, What's Next tries again every hour (six tries in all), only for who got nothing. Before, they had to wait for the next one.
+  Se l'email arriva ad alcuni e non ad altri, What's Next riprova ogni ora (sei tentativi in tutto), solo per chi non ha ricevuto nulla. Prima dovevano aspettare la volta dopo.
+- A mail server, Telegram, Discord or ntfy that doesn't answer no longer stops the send for the people who come after, and no longer makes the ones before get it twice.
+  Un server di posta, Telegram, Discord o ntfy che non risponde non ferma più l'invio per chi viene dopo, e non lo fa arrivare due volte a chi viene prima.
+- Long messages on ntfy are shortened to its limit, instead of arriving as a file to open.
+  I messaggi lunghi su ntfy vengono accorciati al suo limite, invece di arrivare come file da aprire.
+- Saving the settings no longer signs up again who unsubscribed while the page was open, and no longer changes the libraries or the collection of an occasion when their lists don't load.
+  Salvare le impostazioni non iscrive più di nuovo chi si è cancellato mentre la pagina era aperta, e non cambia più le librerie o la collezione di un'occasione quando i loro elenchi non si caricano.
+
 ## Licence change
 
 From the next version What's Next is under the MIT licence, like the rest of Reef. Versions already published stay under GPL-3.0.

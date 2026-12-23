@@ -127,6 +127,8 @@ const strings = {
         customGenre: 'Genre',
         customTag: 'Keyword, in English (e.g. carnival)',
         customIntro: 'Line under the title (optional)',
+        missingCollection: 'The collection chosen before (not found now)',
+        notLoaded: 'The settings could not be loaded: reload the page before saving.',
         noCollections: 'No collections in your library',
         remove: 'Remove',
         occasionNames: {
@@ -328,6 +330,8 @@ const strings = {
         customGenre: 'Genere',
         customTag: 'Parola chiave, in inglese (es. carnival)',
         customIntro: 'Riga sotto il titolo (facoltativa)',
+        missingCollection: 'La collezione scelta prima (ora non si trova)',
+        notLoaded: 'Le impostazioni non si sono caricate: ricarica la pagina prima di salvare.',
         noCollections: 'Nessuna collezione nella libreria',
         remove: 'Rimuovi',
         occasionNames: {
@@ -639,9 +643,10 @@ function monthOptions(selected) {
 // The field for the source's value: a list of collections, a list of genres, or a free keyword.
 function valueField(source, value) {
     if (source === 'Collection') {
-        const items = sources.collections.length
-            ? sources.collections.map(c => [c.Id, c.Name])
-            : [['', S.noCollections]];
+        const items = sources.collections.map(c => [c.Id, c.Name]);
+        // The chosen one isn't in the list (deleted, or the list didn't load): keep it, or saving would pick another one
+        if (value && !items.some(([id]) => normId(id) === normId(value))) { items.unshift([value, S.missingCollection]); }
+        if (!items.length) { items.push(['', S.noCollections]); }
         return `<select is="emby-select" class="cValue" label="${escapeHtml(S.customCollection)}">${options(items, value)}</select>`;
     }
     if (source === 'Genre') {
@@ -714,11 +719,22 @@ function readForm(view, config) {
     config.Frequency = view.querySelector('#Frequency').value;
     config.SendDay = view.querySelector('#SendDay').value;
     config.SendHour = parseInt(view.querySelector('#SendHour').value, 10) || 0;
-    config.LibraryIds = Array.from(view.querySelectorAll('.wpLibrary'))
-        .filter(cb => cb.checked)
-        .map(cb => cb.dataset.id);
+    // A list that didn't load says nothing about what was chosen: leave the setting as it is
+    if (view.querySelector('.wpLibrary')) {
+        config.LibraryIds = Array.from(view.querySelectorAll('.wpLibrary'))
+            .filter(cb => cb.checked)
+            .map(cb => cb.dataset.id);
+    }
     channelFields.forEach(f => { config[f] = view.querySelector('#' + f).checked; });
+    // Who unsubscribed while this page was open stays unsubscribed
+    const left = {};
+    (config.Recipients || []).forEach(r => { if (!r.Enabled && r.UnsubscribedUtc) { left[normId(r.UserId)] = r.UnsubscribedUtc; } });
     config.Recipients = Array.from(view.querySelectorAll('.wpRecipient')).map(row => {
+        const since = left[normId(row.dataset.userid)];
+        if (since && since !== row.dataset.unsub) {
+            row.dataset.unsub = since;
+            row.querySelector('.wpEnabled').checked = false;
+        }
         const enabled = row.querySelector('.wpEnabled').checked;
         return {
             UserId: row.dataset.userid,
@@ -735,6 +751,7 @@ function readForm(view, config) {
 }
 
 function load(view) {
+    view.dataset.loaded = '';
     Dashboard.showLoadingMsg();
     Promise.all([
         ApiClient.getPluginConfiguration(pluginId),
@@ -769,13 +786,20 @@ function load(view) {
         toggleBoxes(view);
         renderLibraries(view, folders, config.LibraryIds);
         loadStatus(view);
+        view.dataset.loaded = 'yes';
         Dashboard.hideLoadingMsg();
     }).catch(() => {
         Dashboard.hideLoadingMsg();
+        Dashboard.alert(S.notLoaded);
     });
 }
 
 function save(view, quiet) {
+    // Never write an empty form over the saved settings
+    if (view.dataset.loaded !== 'yes') {
+        Dashboard.alert(S.notLoaded);
+        return Promise.reject(new Error('not loaded'));
+    }
     Dashboard.showLoadingMsg();
     return ApiClient.getPluginConfiguration(pluginId).then(config => {
         return ApiClient.updatePluginConfiguration(pluginId, readForm(view, config)).then(result => {
@@ -890,7 +914,7 @@ export default function (view) {
 
     view.querySelector('#watchPicksForm').addEventListener('submit', e => {
         e.preventDefault();
-        save(view, false);
+        save(view, false).catch(() => Dashboard.hideLoadingMsg());
         return false;
     });
 

@@ -54,6 +54,8 @@ public sealed class Texts
         ErrNoSmtp = "SMTP server not configured",
         ErrNoEmail = "Email address missing",
         ErrNothingSent = "No email was sent: check the SMTP settings and the server log.",
+        ErrSomeNotSent = "Not sent to {0}: another try in an hour, only for them. The reason is in the server log.",
+        ErrSmtpTimeout = "The mail server didn't answer in time.",
         Rewatch = "Worth a rewatch",
         PlaylistName = "What's Next",
         ErrNoChannel = "This recipient has no email address and no channel switched on.",
@@ -155,6 +157,8 @@ public sealed class Texts
         ErrNoSmtp = "Server SMTP non configurato",
         ErrNoEmail = "Indirizzo email mancante",
         ErrNothingSent = "Nessuna email inviata: controlla le impostazioni SMTP e il log del server.",
+        ErrSomeNotSent = "Non inviata a {0}: nuovo tentativo tra un'ora, solo per loro. Il motivo è nel log del server.",
+        ErrSmtpTimeout = "Il server di posta non ha risposto in tempo.",
         Rewatch = "Da rivedere",
         PlaylistName = "Da vedere",
         ErrNoChannel = "Questo destinatario non ha né un indirizzo email né un canale attivo.",
@@ -330,6 +334,10 @@ public sealed class Texts
     public required string ErrNoEmail { get; init; }
 
     public required string ErrNothingSent { get; init; }
+
+    public required string ErrSomeNotSent { get; init; }
+
+    public required string ErrSmtpTimeout { get; init; }
 
     public required string PlaylistName { get; init; }
 

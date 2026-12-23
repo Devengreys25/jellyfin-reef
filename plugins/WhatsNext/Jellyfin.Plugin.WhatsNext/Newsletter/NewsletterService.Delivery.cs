@@ -61,8 +61,9 @@ public partial class NewsletterService
                 await send().ConfigureAwait(false);
                 result.Sent.Add(channel);
             }
-            catch (Exception e) when (e is not OperationCanceledException)
+            catch (Exception e) when (!ct.IsCancellationRequested)
             {
+                // A service that doesn't answer in time counts as a failure of its channel (it comes as a cancellation).
                 _logger.LogError(e, "What's Next: sending to {User} by {Channel} failed", user.Username, channel);
                 result.Failed.Add(channel + ": " + e.GetBaseException().Message);
             }
@@ -297,7 +298,7 @@ public partial class NewsletterService
                         null,
                         ct).ConfigureAwait(false);
                 }
-                catch (Exception e) when (e is not OperationCanceledException)
+                catch (Exception e) when (!ct.IsCancellationRequested)
                 {
                     _logger.LogWarning(e, "What's Next: could not tell the administrator about the unsubscription");
                 }
@@ -523,12 +524,19 @@ public partial class NewsletterService
             sb.Append('\n');
         }
 
+        // ntfy takes up to 4096 bytes: anything longer arrives as a file to open instead of a message.
+        var message = sb.ToString().TrimEnd();
+        while (Encoding.UTF8.GetByteCount(message) > 3900 && message.LastIndexOf('\n') is > 0 and var end)
+        {
+            message = message[..end].TrimEnd();
+        }
+
         var server = string.IsNullOrWhiteSpace(cfg.NtfyServer) ? "https://ntfy.sh" : cfg.NtfyServer.Trim().TrimEnd('/');
         var body = new Dictionary<string, object>
         {
             ["topic"] = topic,
             ["title"] = c.Subject,
-            ["message"] = sb.ToString().TrimEnd(),
+            ["message"] = message,
             ["markdown"] = true,
         };
         if (!string.IsNullOrWhiteSpace(cfg.PublicUrl))
