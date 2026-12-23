@@ -73,6 +73,14 @@
     "guid": "b4ae6f9e-d438-4dd3-8150-4de92132b06d",
     "versions": [
       {
+        "version": "2.6.2.0",
+        "changelog": "- When the email reaches some people and not others, What's Next tries again every hour (six tries in all), only for who got nothing. Before, they had to wait for the next one.\nSe l'email arriva ad alcuni e non ad altri, What's Next riprova ogni ora (sei tentativi in tutto), solo per chi non ha ricevuto nulla. Prima dovevano aspettare la volta dopo.\n- A mail server, Telegram, Discord or ntfy that doesn't answer no longer stops the send for the people who come after, and no longer makes the ones before get it twice.\nUn server di posta, Telegram, Discord o ntfy che non risponde non ferma più l'invio per chi viene dopo, e non lo fa arrivare due volte a chi viene prima.\n- Long messages on ntfy are shortened to its limit, instead of arriving as a file to open.\nI messaggi lunghi su ntfy vengono accorciati al suo limite, invece di arrivare come file da aprire.\n- Saving the settings no longer signs up again who unsubscribed while the page was open, and no longer changes the libraries or the collection of an occasion when their lists don't load.\nSalvare le impostazioni non iscrive più di nuovo chi si è cancellato mentre la pagina era aperta, e non cambia più le librerie o la collezione di un'occasione quando i loro elenchi non si caricano.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-reef/releases/download/whatsnext-v2.6.2.0/whats-next_2.6.2.0.zip",
+        "checksum": "dd2f8379ebe6dd41e56206c9beeaeed6",
+        "timestamp": "2026-12-23T23:59:08Z"
+      },
+      {
         "version": "2.6.1.0",
         "changelog": "- With **Popcorn Match** installed, the smart picks use your swipes: a like counts as a title you enjoyed, a no as\none you don't want, and a title you liked but haven't watched yet can come back as a pick (\"You liked it in Popcorn\nMatch\"). It can be turned off in *Content*.\n- What's Next now lives in the [Reef](https://github.com/Devengreys25/jellyfin-reef) repository,\nwith the other plugins: one address in Jellyfin for all of them.",
         "targetAbi": "12.0.0.0",
