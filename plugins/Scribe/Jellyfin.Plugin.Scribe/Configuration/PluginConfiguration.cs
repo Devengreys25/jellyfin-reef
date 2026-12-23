@@ -67,7 +67,11 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Gets or sets a value indicating whether to download subtitles that already exist (with the subtitle
     /// sources installed in Jellyfin) before making them.</summary>
-    public bool InternetFirst { get; set; }
+    public bool InternetFirst { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether to make a copy in the chosen look (.styled.ass) of subtitles
+    /// downloaded or already there, for the apps that don't take the web player's look.</summary>
+    public bool StyledCopy { get; set; } = true;
 
     /// <summary>Gets or sets a value indicating whether to listen to the original-language track when there is one and a translator is set.</summary>
     public bool PreferOriginal { get; set; }

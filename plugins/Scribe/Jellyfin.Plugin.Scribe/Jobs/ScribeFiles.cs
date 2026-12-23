@@ -14,7 +14,8 @@ namespace Jellyfin.Plugin.Scribe.Jobs;
 /// <param name="Format">"srt" or "ass".</param>
 /// <param name="Modified">When it was written (UTC).</param>
 /// <param name="FullPath">Where it is.</param>
-public sealed record ScribeFile(string Name, string Where, string Language, string Format, DateTime Modified, string FullPath);
+/// <param name="Kind">"made" (made by Scribe) or "styled" (a copy of others' subtitles in Scribe's look).</param>
+public sealed record ScribeFile(string Name, string Where, string Language, string Format, DateTime Modified, string FullPath, string Kind);
 
 /// <summary>Finds the subtitle files Scribe (or Echo, its old name) made for a title, in both folders it may use.</summary>
 public static class ScribeFiles
@@ -31,7 +32,7 @@ public static class ScribeFiles
         }
 
         var name = Path.GetFileNameWithoutExtension(item.Path);
-        var pattern = new Regex("^" + Regex.Escape(name) + @"\.(?<lang>[^.]+)\.(?:scribe|echo)\.(?<ext>srt|ass)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        var pattern = new Regex("^" + Regex.Escape(name) + @"\.(?<lang>[^.]+)\.(?<kind>scribe|echo|styled)\.(?<ext>srt|ass)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         foreach (var (folder, where) in new[] { (Path.GetDirectoryName(item.Path), "media"), (item.GetInternalMetadataPath(), "metadata") })
         {
             if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder))
@@ -50,7 +51,7 @@ public static class ScribeFiles
                     }
 
                     var tag = m.Groups["lang"].Value;
-                    result.Add(new ScribeFile(Path.GetFileName(path), where, Text.Languages.Find(tag)?.Code ?? tag.ToLowerInvariant(), m.Groups["ext"].Value.ToLowerInvariant(), File.GetLastWriteTimeUtc(path), path));
+                    result.Add(new ScribeFile(Path.GetFileName(path), where, Text.Languages.Find(tag)?.Code ?? tag.ToLowerInvariant(), m.Groups["ext"].Value.ToLowerInvariant(), File.GetLastWriteTimeUtc(path), path, m.Groups["kind"].Value.Equals("styled", StringComparison.OrdinalIgnoreCase) ? "styled" : "made"));
                 }
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)

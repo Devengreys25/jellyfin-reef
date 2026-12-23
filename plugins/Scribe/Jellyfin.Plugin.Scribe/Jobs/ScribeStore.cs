@@ -70,6 +70,9 @@ public sealed class HistoryEntry
     /// <summary>Gets or sets the Scribe version that did the job: tells at a glance whether an update was in use.</summary>
     public string Version { get; set; } = string.Empty;
 
+    /// <summary>Gets the languages given a copy in the chosen look.</summary>
+    public List<string> Styled { get; init; } = new();
+
     /// <summary>Gets the languages downloaded instead of made, with where from ("it: Open Subtitles (hash)").</summary>
     public List<string> Downloaded { get; init; } = new();
 

@@ -166,7 +166,11 @@ public sealed class Pipeline
         var watch = Stopwatch.StartNew();
         var entry = new HistoryEntry { ItemId = item.Id.ToString("N"), Name = Title(item), At = DateTime.UtcNow, Version = typeof(Pipeline).Assembly.GetName().Version?.ToString(3) ?? string.Empty };
         var targets = force ? Wanted(c, languages) : Missing(item, c, languages);
-        if (targets.Count == 0)
+
+        // Languages already there, made by someone else, with no copy in the chosen look yet: the copy is made, the
+        // original is left as it is.
+        var restyle = force || !c.StyledCopy ? new List<string>() : Wanted(c, languages).Where(l => !targets.Contains(l) && NeedsStyledCopy(item, l)).ToList();
+        if (targets.Count == 0 && restyle.Count == 0)
         {
             entry.Ok = true;
             entry.Message = "nothing_missing";
@@ -178,14 +182,52 @@ public sealed class Pipeline
             throw new InvalidOperationException("The video file can't be read: " + item.Path);
         }
 
+        var styleWork = Path.Combine(_setup.Temp, item.Id.ToString("N"));
+        Directory.CreateDirectory(styleWork);
+        foreach (var lang in restyle)
+        {
+            progress.Report(new JobProgress("styling", lang, 0.01));
+            var cues = await ExistingAsync(item, lang, styleWork, ct, original: true).ConfigureAwait(false);
+            if (cues is { Count: > 0 })
+            {
+                WriteStyledCopy(item, OutputFolder(item, entry), lang, cues, c);
+                entry.Styled.Add(lang);
+            }
+        }
+
+        if (targets.Count == 0)
+        {
+            entry.Ok = true;
+            entry.Seconds = watch.Elapsed.TotalSeconds;
+            Refresh(item);
+            progress.Report(new JobProgress("done", string.Empty, 1));
+            return entry;
+        }
+
         // Subtitles someone already made, from the subtitle sources installed in Jellyfin (such as the Open
         // Subtitles plugin): downloaded instead of made, when the setting asks for it. Not when making again.
         if (c.InternetFirst && !force && item is Video video)
         {
-            var got = await DownloadAsync(video, targets, entry, progress, ct).ConfigureAwait(false);
+            var downloaded = new Dictionary<string, (byte[] Data, string Format)>();
+            var got = await DownloadAsync(video, targets, entry, downloaded, progress, ct).ConfigureAwait(false);
             if (got.Count > 0)
             {
                 entry.Languages.AddRange(got);
+                if (c.StyledCopy)
+                {
+                    foreach (var (lang, file) in downloaded)
+                    {
+                        var cues = await ReadAnyAsync(file.Data, file.Format, styleWork, ct).ConfigureAwait(false);
+                        if (cues.Count > 0)
+                        {
+                            WriteStyledCopy(item, OutputFolder(item, entry), lang, cues, c);
+                            entry.Styled.Add(lang);
+                        }
+                    }
+
+                    Refresh(item);
+                }
+
                 targets = targets.Except(got).ToList();
                 if (targets.Count == 0)
                 {
@@ -413,13 +455,12 @@ public sealed class Pipeline
     public static List<string> Wanted(PluginConfiguration c, IReadOnlyCollection<string>? wanted)
         => ((wanted is { Count: > 0 } ? wanted : c.Targets) ?? Array.Empty<string>()).Select(t => Languages.Find(t)?.Code).OfType<string>().Distinct().ToList();
 
-    // A full refresh reads the file's streams again, so the new subtitles show at once; nothing already there is replaced.
     /// <summary>
     /// Looks for subtitles of each language with the subtitle sources installed in Jellyfin and downloads the best
     /// one: made for this very file first (hash match), then the most downloaded. Machine or AI translations and
     /// forced-only tracks are left out. Jellyfin saves them as it does its own downloads.
     /// </summary>
-    private async Task<List<string>> DownloadAsync(Video video, List<string> targets, HistoryEntry entry, IProgress<JobProgress> progress, CancellationToken ct)
+    private async Task<List<string>> DownloadAsync(Video video, List<string> targets, HistoryEntry entry, Dictionary<string, (byte[] Data, string Format)> downloaded, IProgress<JobProgress> progress, CancellationToken ct)
     {
         var got = new List<string>();
         if (_subtitles.GetSupportedProviders(video).Length == 0)
@@ -460,7 +501,14 @@ public sealed class Pipeline
             {
                 try
                 {
-                    await _subtitles.DownloadSubtitles(video, pick.Id, ct).ConfigureAwait(false);
+                    // Fetched once: saved as it came (the way Jellyfin saves an uploaded subtitle), and kept for the
+                    // copy with the look.
+                    var remote = await _subtitles.GetRemoteSubtitles(pick.Id, ct).ConfigureAwait(false);
+                    using var bytes = new MemoryStream();
+                    await remote.Stream.CopyToAsync(bytes, ct).ConfigureAwait(false);
+                    var data = bytes.ToArray();
+                    await _subtitles.UploadSubtitle(video, new SubtitleResponse { Language = remote.Language ?? iso3, Format = remote.Format ?? "srt", IsForced = false, IsHearingImpaired = remote.IsHearingImpaired, Stream = new MemoryStream(data) }).ConfigureAwait(false);
+                    downloaded[lang] = (data, remote.Format ?? "srt");
                     got.Add(lang);
                     entry.Downloaded.Add(lang + ": " + (pick.ProviderName ?? string.Empty) + (pick.IsHashMatch == true ? " (hash)" : string.Empty));
                     _logger.LogInformation("Scribe: downloaded {Lang} subtitles for {Name} from {Provider} ({File})", lang, video.Name, pick.ProviderName, pick.Name);
@@ -499,6 +547,7 @@ public sealed class Pipeline
     /// <param name="item">The film or episode.</param>
     public void RefreshItem(BaseItem item) => Refresh(item);
 
+    // A full refresh reads the file's streams again, so the new subtitles show at once; nothing already there is replaced.
     private void Refresh(BaseItem item) => _providers.QueueRefresh(item.Id, new MetadataRefreshOptions(new DirectoryService(_fileSystem))
     {
         MetadataRefreshMode = MetadataRefreshMode.FullRefresh,
@@ -898,11 +947,13 @@ public sealed class Pipeline
     }
 
     /// <summary>Subtitles in the spoken language that came with the title (a text file next to it, or text inside it).</summary>
-    private async Task<List<Cue>?> ExistingAsync(BaseItem item, string lang, string work, CancellationToken ct)
+    /// <param name="original">Only others' subtitles (not Scribe's own or its copies), and their text as it is.</param>
+    private async Task<List<Cue>?> ExistingAsync(BaseItem item, string lang, string work, CancellationToken ct, bool original = false)
     {
         var text = new[] { "subrip", "srt", "ass", "ssa", "webvtt", "vtt", "mov_text", "text" };
         var candidates = (item.GetMediaStreams() ?? new List<MediaStream>())
             .Where(s => s.Type == MediaStreamType.Subtitle && !s.IsForced && Languages.Find(s.Language)?.Code == lang && text.Contains((s.Codec ?? string.Empty).ToLowerInvariant()))
+            .Where(s => !original || !IsScribes(s))
             .OrderBy(s => (s.Title ?? string.Empty).Contains("SDH", StringComparison.OrdinalIgnoreCase) ? 1 : 0)
             .ThenBy(s => s.IsExternal ? 0 : 1)
             .ToList();
@@ -926,8 +977,8 @@ public sealed class Pipeline
                     File.Delete(file);
                 }
 
-                var cues = SubtitleCleaner.Clean(SubtitleWriter.ReadSrt(srt));
-                if (cues.Count >= 20)
+                var cues = original ? SubtitleWriter.ReadSrt(srt) : SubtitleCleaner.Clean(SubtitleWriter.ReadSrt(srt));
+                if (cues.Count >= (original ? 1 : 20))
                 {
                     return cues;
                 }
@@ -939,6 +990,71 @@ public sealed class Pipeline
         }
 
         return null;
+    }
+
+    private static bool IsScribes(MediaStream s) => s.IsExternal && !string.IsNullOrEmpty(s.Path)
+        && (s.Path.Contains(".scribe.", StringComparison.OrdinalIgnoreCase) || s.Path.Contains(".echo.", StringComparison.OrdinalIgnoreCase) || s.Path.Contains(".styled.", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Whether a language has others' text subtitles and no copy in Scribe's look yet.</summary>
+    private static bool NeedsStyledCopy(BaseItem item, string lang)
+    {
+        var streams = (item.GetMediaStreams() ?? new List<MediaStream>()).Where(s => s.Type == MediaStreamType.Subtitle && !s.IsForced && Languages.Find(s.Language)?.Code == lang).ToList();
+        var text = new[] { "subrip", "srt", "ass", "ssa", "webvtt", "vtt", "mov_text", "text" };
+        return streams.Any(s => !IsScribes(s) && text.Contains((s.Codec ?? string.Empty).ToLowerInvariant()))
+            && !ScribeFiles.Find(item).Any(f => f.Language == lang && f.Kind == "styled");
+    }
+
+    /// <summary>Reads a subtitle file of any text format (srt, ass, vtt…) through ffmpeg.</summary>
+    private async Task<List<Cue>> ReadAnyAsync(byte[] data, string format, string work, CancellationToken ct)
+    {
+        var ext = new string((format ?? "srt").ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray());
+        var input = Path.Combine(work, "downloaded." + (ext.Length > 0 ? ext : "srt"));
+        await File.WriteAllBytesAsync(input, data, ct).ConfigureAwait(false);
+        try
+        {
+            if (ext is "srt" or "subrip")
+            {
+                return SubtitleWriter.ReadSrt(Encoding.UTF8.GetString(data));
+            }
+
+            var output = Path.Combine(work, "downloaded-read.srt");
+            await FfmpegAsync(new[] { "-i", input, "-f", "srt", output }, ct).ConfigureAwait(false);
+            var cues = SubtitleWriter.ReadSrt(await File.ReadAllTextAsync(output, ct).ConfigureAwait(false));
+            File.Delete(output);
+            return cues;
+        }
+        catch (Exception e) when (e is IOException or InvalidOperationException)
+        {
+            _logger.LogWarning("Scribe: could not read the downloaded subtitles for the copy with the look: {Message}", e.Message);
+            return new List<Cue>();
+        }
+        finally
+        {
+            File.Delete(input);
+        }
+    }
+
+    /// <summary>
+    /// Writes a copy of others' subtitles in the chosen look (.styled.ass), for the apps that don't take the web
+    /// player's look (TVs). The text and times are those of the original, untouched.
+    /// </summary>
+    private void WriteStyledCopy(BaseItem item, string dir, string lang, List<Cue> cues, PluginConfiguration c)
+    {
+        var name = Path.GetFileNameWithoutExtension(item.Path!);
+        foreach (var old in ScribeFiles.Find(item).Where(f => f.Language == lang && f.Kind == "styled"))
+        {
+            try
+            {
+                File.Delete(old.FullPath);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+            }
+        }
+
+        var path = Path.Combine(dir, name + "." + lang + ".styled.ass");
+        File.WriteAllText(path, SubtitleWriter.Ass(cues, StylePresets.Resolve(c), Title(item)), new UTF8Encoding(false));
+        _logger.LogInformation("Scribe: wrote a copy in the chosen look of the {Lang} subtitles of {Name}", lang, item.Name);
     }
 
     private async Task FfmpegAsync(IEnumerable<string> args, CancellationToken ct)
@@ -1120,7 +1236,7 @@ public sealed class Pipeline
         // or with the language written another way ("ita", "Italian"). Otherwise Jellyfin lists two tracks.
         var making = c.Format switch { "ass" => new[] { ".ass" }, "both" => new[] { ".srt", ".ass" }, _ => new[] { ".srt" } };
         var keep = making.Select(ext => Path.GetFullPath(basePath + ext)).ToHashSet(StringComparer.Ordinal);
-        foreach (var old in ScribeFiles.Find(item).Where(f => f.Language == lang && !keep.Contains(Path.GetFullPath(f.FullPath))))
+        foreach (var old in ScribeFiles.Find(item).Where(f => f.Language == lang && f.Kind == "made" && !keep.Contains(Path.GetFullPath(f.FullPath))))
         {
             try
             {

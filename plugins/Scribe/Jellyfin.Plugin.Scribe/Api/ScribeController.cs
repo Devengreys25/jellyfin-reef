@@ -242,11 +242,11 @@ public class ScribeController : ControllerBase
             Ahead = queue.TakeWhile(q => !ids.Contains(q.ItemId)).Count(),
             Last = last is { Hidden: false } ? last : null,
             CanStop = User.IsInRole("Administrator"),
-            Files = episodes ? new List<object>() : ScribeFiles.Find(item).Select(f => (object)new { f.Name, f.Where, f.Language, f.Format, Modified = f.Modified.ToString("o", CultureInfo.InvariantCulture) }).ToList(),
+            Files = episodes ? new List<object>() : ScribeFiles.Find(item).Select(f => (object)new { f.Name, f.Where, f.Language, f.Format, f.Kind, Modified = f.Modified.ToString("o", CultureInfo.InvariantCulture) }).ToList(),
 
             // Jellyfin still lists one of Scribe's tracks whose file is gone: its list needs reading again.
             Stale = !episodes && (item.GetMediaStreams() ?? new List<MediaStream>()).Any(s => s.Type == MediaStreamType.Subtitle && s.IsExternal && !string.IsNullOrEmpty(s.Path)
-                && (s.Path.Contains(".scribe.", StringComparison.OrdinalIgnoreCase) || s.Path.Contains(".echo.", StringComparison.OrdinalIgnoreCase)) && !System.IO.File.Exists(s.Path)),
+                && (s.Path.Contains(".scribe.", StringComparison.OrdinalIgnoreCase) || s.Path.Contains(".echo.", StringComparison.OrdinalIgnoreCase) || s.Path.Contains(".styled.", StringComparison.OrdinalIgnoreCase)) && !System.IO.File.Exists(s.Path)),
         };
     }
 
