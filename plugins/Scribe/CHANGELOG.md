@@ -1,9 +1,12 @@
 # Changelog
 
-## 1.0.10
+## 1.0.11
 
 - Una X per togliere il messaggio dell'ultimo lavoro dalla finestra del film (resta nella cronologia), una X su ogni riga della cronologia nella scheda Stato e un pulsante «Svuota la cronologia». I sottotitoli creati non vengono toccati.
   An X to close the last job's message on the title's page, an X on each history row and an "Empty the history" button. Subtitles made are not touched.
+
+## 1.0.10
+
 - Corretto «ffmpeg could not read the audio: Stream map '' matches no streams»: la traccia audio ora si sceglie per posizione tra le tracce audio, non con il numero di Jellyfin, che su alcuni file non coincide con quello di ffmpeg. Se la traccia non si trova, Scribe usa la prima invece di fermarsi.
   Fixed "Stream map '' matches no streams": the audio track is now picked by its place among the audio tracks, not by Jellyfin's stream number; if it can't be found, the first one is used.
 
