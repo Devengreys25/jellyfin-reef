@@ -50,7 +50,8 @@ def expect(name, cond, detail=""):
 
 
 wait("Jellyfin", lambda: call("GET", "/System/Info/Public"))
-call("POST", "/Startup/Configuration", {"UICulture": "en-US", "MetadataCountryCode": "US", "PreferredMetadataLanguage": "en"})
+# The server answers "starting" (503) for a while after its first page is up: wait for the setup wizard itself.
+wait("the setup wizard", lambda: call("POST", "/Startup/Configuration", {"UICulture": "en-US", "MetadataCountryCode": "US", "PreferredMetadataLanguage": "en"}) or True, 240)
 call("GET", "/Startup/User")
 call("POST", "/Startup/User", {"Name": "reef", "Password": "reef-e2e"})
 call("POST", "/Startup/Complete")
