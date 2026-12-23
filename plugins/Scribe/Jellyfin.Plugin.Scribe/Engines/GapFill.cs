@@ -22,7 +22,10 @@ public static class GapFill
     private const double Frame = 0.1;
     private const double Loud = 0.02;
     private const double LongestSlice = 28;
-    private const double SureFrom = 0.6;
+    // Where the first listen heard nothing, a line must be surer than usual to be written: a line missing is
+    // better than a line invented. Very short lines ("Sì", "Ah!") are what is most often invented, so surer still.
+    private const double SureFrom = 0.75;
+    private const double ShortSureFrom = 0.85;
     private const int MostSlices = 120;
 
     private static readonly string[] SilencePhrases =
@@ -171,7 +174,7 @@ public static class GapFill
 
             var text = string.Join(' ', cur.Select(w => w.Text));
             var distinct = cur.Select(w => Hallucinations.Key(w.Text)).Where(k => k.Length > 0).Distinct().Count();
-            if (cur.Average(w => w.P) >= SureFrom && !Hallucinations.IsCredit(text) && (cur.Count < 3 || distinct > 1) && RealEnough(cur, known, names))
+            if (cur.Average(w => w.P) >= (cur.Count <= 2 ? ShortSureFrom : SureFrom) && !Hallucinations.IsCredit(text) && (cur.Count < 3 || distinct > 1) && RealEnough(cur, known, names))
             {
                 keep.Add(cur);
             }

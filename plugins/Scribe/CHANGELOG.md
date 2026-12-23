@@ -3,7 +3,8 @@
 ## 1.0.14
 
 - Il riascolto dei silenzi è più severo con quello che Whisper inventa quando c'è poco da sentire: niente più «Grazie a tutti», indirizzi web o frasi identiche ripetute in tanti silenzi diversi. Le parole di lingue inventate sentite nei silenzi («Acapsa», «Osallaveji») non vengono più scritte: una frase ritrovata deve essere fatta soprattutto di parole vere della lingua o di nomi della trama.
-  Listening again to silences is stricter with what Whisper invents: no more "thanks for watching", web addresses or the same line in many silences, and invented-language words heard there are no longer written.
+  Dove il primo ascolto non aveva sentito nulla, una frase viene scritta solo se Whisper è più sicuro del solito, e ancora di più per le frasi di una o due parole: meglio una battuta in meno che una inventata.
+  Listening again to silences is stricter with what Whisper invents: no more "thanks for watching", web addresses or the same line in many silences, and invented-language words heard there are no longer written. Lines found there must be surer than usual, short ones surer still.
 
 ## 1.0.13
 
