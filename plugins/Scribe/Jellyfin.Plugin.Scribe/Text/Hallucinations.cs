@@ -25,6 +25,8 @@ public static class Hallucinations
         "amara org",
     ];
 
+    private static readonly System.Text.RegularExpressions.Regex WebAddress = new(@"(www\.|https?://|\b[a-z0-9-]+\.(com|info|org|net|tv)\b)", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
     private static readonly string[] Credits =
     [
         "amara org", "opensubtitles", "addic7ed", "subscene", "podnapisi", "subsfactory", "italiansubs", "itasa", "subspedia",
@@ -39,6 +41,12 @@ public static class Hallucinations
     /// <returns>True for credits.</returns>
     public static bool IsCredit(string text)
     {
+        // A web address is never dialogue: Whisper writes them over silence and music ("www.….info").
+        if (WebAddress.IsMatch(text))
+        {
+            return true;
+        }
+
         var key = Key(text);
         return key.Length > 0 && Credits.Any(k => key.Contains(k, StringComparison.Ordinal));
     }

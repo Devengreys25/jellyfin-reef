@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.14
+
+- Il riascolto dei silenzi è più severo con quello che Whisper inventa quando c'è poco da sentire: niente più «Grazie a tutti», indirizzi web o frasi identiche ripetute in tanti silenzi diversi. Le parole di lingue inventate sentite nei silenzi («Acapsa», «Osallaveji») non vengono più scritte: una frase ritrovata deve essere fatta soprattutto di parole vere della lingua o di nomi della trama.
+  Listening again to silences is stricter with what Whisper invents: no more "thanks for watching", web addresses or the same line in many silences, and invented-language words heard there are no longer written.
+
 ## 1.0.13
 
 - Nella finestra «Sottotitoli con Scribe» c'è la lista dei file creati da Scribe per quel titolo (lingua, formato, cartella, data), ognuno con un cestino per eliminarlo. Se Jellyfin mostra ancora un sottotitolo il cui file non c'è più, un pulsante gli fa rileggere la cartella.

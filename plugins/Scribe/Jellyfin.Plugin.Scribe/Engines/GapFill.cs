@@ -25,6 +25,13 @@ public static class GapFill
     private const double SureFrom = 0.6;
     private const int MostSlices = 120;
 
+    private static readonly string[] SilencePhrases =
+    [
+        "grazie a tutti", "grazie per la visione", "grazie per l attenzione", "grazie per aver guardato",
+        "thank you for watching", "thanks for watching", "thank you very much for watching",
+        "merci d avoir regarde", "danke furs zuschauen", "gracias por ver",
+    ];
+
     /// <summary>The stretches to hear again: long silences in the text with enough sound in the audio.</summary>
     /// <param name="words">The words heard.</param>
     /// <param name="energy">Loudness of the dialogue audio, one value per <paramref name="frameSeconds"/>.</param>
@@ -71,12 +78,15 @@ public static class GapFill
     /// <param name="ct">Cancellation.</param>
     /// <param name="log">Optional log of each decision.</param>
     /// <returns>All the words, and how many lines were found.</returns>
-    public static async Task<(List<Word> Words, int Found)> RunAsync(WhisperCppEngine engine, string audio, List<Word> words, string language, bool toEnglish, string work, CancellationToken ct, Action<string>? log = null)
+    /// <param name="known">Optional words of the language: a line heard in a gap must be mostly real words.</param>
+    /// <param name="terms">Optional names from the plot (Stilgar, Muad'Dib), counted as real words.</param>
+    public static async Task<(List<Word> Words, int Found)> RunAsync(WhisperCppEngine engine, string audio, List<Word> words, string language, bool toEnglish, string work, CancellationToken ct, Action<string>? log = null, IReadOnlyDictionary<string, int>? known = null, IEnumerable<string>? terms = null)
     {
         var wav = WavAudio.Read(audio);
         var energy = WavAudio.Energy(audio, wav, Frame);
-        var all = words.ToList();
-        var found = 0;
+        var names = Names(terms);
+        var heardLines = new List<(int Gap, List<Word> Line)>();
+        var gapIndex = 0;
         foreach (var (from, to) in Gaps(words, energy))
         {
             ct.ThrowIfCancellationRequested();
@@ -91,13 +101,9 @@ public static class GapFill
                     .Select(w => w with { Start = w.Start + from, End = Math.Min(w.End + from, to) })
                     .Where(w => w.Start < to)
                     .ToList()));
-                var kept = Keep(fresh);
-                log?.Invoke($"{from:0.0}-{to:0.0}: " + (kept.Count > 0 ? string.Join(' ', kept.Select(w => w.Text)) : "nothing sure (" + string.Join(' ', fresh.Select(w => w.Text)) + ")"));
-                if (kept.Count > 0)
-                {
-                    all.AddRange(kept);
-                    found += Lines(kept);
-                }
+                var kept = KeepLines(fresh, known, names);
+                log?.Invoke($"{from:0.0}-{to:0.0}: " + (kept.Count > 0 ? string.Join(" | ", kept.Select(l => string.Join(' ', l.Select(w => w.Text)))) : "nothing sure (" + string.Join(' ', fresh.Select(w => w.Text)) + ")"));
+                heardLines.AddRange(kept.Select(l => (gapIndex, l)));
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
             {
@@ -106,18 +112,39 @@ public static class GapFill
             finally
             {
                 File.Delete(slice);
+                gapIndex++;
             }
         }
 
-        return (all.OrderBy(w => w.Start).ToList(), found);
+        // The same line in three or more separate silences is what Whisper says over silence ("Grazie a tutti"),
+        // not dialogue.
+        var invented = heardLines.GroupBy(h => Hallucinations.Key(string.Join(' ', h.Line.Select(w => w.Text))))
+            .Where(g => g.Select(h => h.Gap).Distinct().Count() >= 3)
+            .Select(g => g.Key)
+            .ToHashSet(StringComparer.Ordinal);
+        var keptLines = heardLines.Where(h => !invented.Contains(Hallucinations.Key(string.Join(' ', h.Line.Select(w => w.Text))))).ToList();
+        foreach (var key in invented)
+        {
+            log?.Invoke($"heard in many silences, left out: {key}");
+        }
+
+        var all = words.Concat(keptLines.SelectMany(h => h.Line)).OrderBy(w => w.Start).ToList();
+        return (all, keptLines.Count);
     }
 
     /// <summary>The sentences Whisper was fairly sure of, and that aren't credits or one word over and over.</summary>
     /// <param name="words">The words heard in a gap.</param>
     /// <returns>The words to keep.</returns>
-    public static List<Word> Keep(IReadOnlyList<Word> words)
+    public static List<Word> Keep(IReadOnlyList<Word> words) => KeepLines(words, null, null).SelectMany(l => l).ToList();
+
+    /// <summary>The lines heard in a gap that are worth keeping.</summary>
+    /// <param name="words">The words heard in a gap.</param>
+    /// <param name="known">Optional words of the language: then most words of a line must be in it.</param>
+    /// <param name="names">Optional names counted as real words (lower case).</param>
+    /// <returns>One list of words per line kept.</returns>
+    public static List<List<Word>> KeepLines(IReadOnlyList<Word> words, IReadOnlyDictionary<string, int>? known, ISet<string>? names)
     {
-        var keep = new List<Word>();
+        var keep = new List<List<Word>>();
         var cur = new List<Word>();
         void Close()
         {
@@ -126,11 +153,27 @@ public static class GapFill
                 return;
             }
 
+            // What Whisper says over silence, also when stuck on the end of a real line ("Lo schiavo non Grazie a tutti").
+            foreach (var tail in SilencePhrases)
+            {
+                var n = tail.Split(' ').Length;
+                if (cur.Count >= n && Hallucinations.Key(string.Join(' ', cur.Skip(cur.Count - n).Select(w => w.Text))) == tail)
+                {
+                    cur.RemoveRange(cur.Count - n, n);
+                    break;
+                }
+            }
+
+            if (cur.Count == 0)
+            {
+                return;
+            }
+
             var text = string.Join(' ', cur.Select(w => w.Text));
             var distinct = cur.Select(w => Hallucinations.Key(w.Text)).Where(k => k.Length > 0).Distinct().Count();
-            if (cur.Average(w => w.P) >= SureFrom && !Hallucinations.IsCredit(text) && (cur.Count < 3 || distinct > 1))
+            if (cur.Average(w => w.P) >= SureFrom && !Hallucinations.IsCredit(text) && (cur.Count < 3 || distinct > 1) && RealEnough(cur, known, names))
             {
-                keep.AddRange(cur);
+                keep.Add(cur);
             }
 
             cur = new List<Word>();
@@ -148,6 +191,43 @@ public static class GapFill
 
         Close();
         return keep;
+    }
+
+    // An invented language heard in a gap ("Acapsa", "Osallaveji") is not the film's: most words must be real ones
+    // of the language, or names from the plot.
+    private static bool RealEnough(List<Word> line, IReadOnlyDictionary<string, int>? known, ISet<string>? names)
+    {
+        if (known is null)
+        {
+            return true;
+        }
+
+        var parts = line.Select(w => new string(w.Text.Where(ch => char.IsLetter(ch) || ch == '\'' || ch == '-').ToArray()).Trim('\'', '-').ToLowerInvariant()).Where(p => p.Length > 1).ToList();
+        if (parts.Count == 0)
+        {
+            return false;
+        }
+
+        var real = parts.Count(p => known.ContainsKey(p) || (names?.Contains(p) ?? false) || (p.Contains('\'') && known.ContainsKey(p[(p.IndexOf('\'') + 1)..])));
+        return real * 2 > parts.Count;
+    }
+
+    private static HashSet<string> Names(IEnumerable<string>? terms)
+    {
+        var set = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var t in terms ?? Array.Empty<string>())
+        {
+            foreach (var p in t.Split(' ', '-'))
+            {
+                var w = new string(p.Where(ch => char.IsLetter(ch) || ch == '\'').ToArray()).ToLowerInvariant();
+                if (w.Length > 1)
+                {
+                    set.Add(w);
+                }
+            }
+        }
+
+        return set;
     }
 
     private static int Lines(List<Word> words) => Math.Max(1, words.Count(w => w.Text.TrimEnd('"', '»', '”', ')').EndsWith('.') || w.Text.EndsWith('!') || w.Text.EndsWith('?')));

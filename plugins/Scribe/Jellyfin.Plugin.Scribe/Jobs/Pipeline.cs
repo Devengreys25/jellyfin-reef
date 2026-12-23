@@ -218,7 +218,7 @@ public sealed class Pipeline
                 entry.Skipped = english.Skipped;
                 entry.AudioSeconds = english.Seconds;
                 var spokenLang = audioLang ?? english.Lang;
-                var (checkedWords, foreignEn) = await CheckLanguagesAsync(english, spokenLang, "en", c, work, entry, progress, ct).ConfigureAwait(false);
+                var (checkedWords, foreignEn) = await CheckLanguagesAsync(english, spokenLang, "en", c, work, entry, progress, ct, dossier.AllTerms).ConfigureAwait(false);
                 progress.Report(new JobProgress("writing", "en", 0.95));
                 var words = GlossaryFixer.Fix(Hallucinations.Remove(checkedWords), dossier.AllTerms, out var fixes);
                 entry.NameFixes = fixes;
@@ -252,7 +252,7 @@ public sealed class Pipeline
                 audioLang ??= string.IsNullOrEmpty(heard.Lang) ? targets[0] : heard.Lang;
 
                 // 2. Stretches in another language: marked, or heard again when Whisper was dragged into it.
-                var (checkedWords, foreign) = await CheckLanguagesAsync(heard, audioLang, audioLang, c, work, entry, progress, ct).ConfigureAwait(false);
+                var (checkedWords, foreign) = await CheckLanguagesAsync(heard, audioLang, audioLang, c, work, entry, progress, ct, dossier.AllTerms).ConfigureAwait(false);
 
                 // 3. Clean what was invented, fix the names, cut by the rules.
                 progress.Report(new JobProgress("writing", audioLang, 0.78));
@@ -333,7 +333,7 @@ public sealed class Pipeline
                         engine ??= await EngineAsync(c, ct).ConfigureAwait(false);
                         var english = await ListenAsync(item, audio, c, engine, audioLang, prompt, true, work, from, 0.15, progress, ct).ConfigureAwait(false);
                         engine = english.Engine;
-                        var (checkedEn, foreignEn) = await CheckLanguagesAsync(english, audioLang, "en", c, work, null, progress, ct).ConfigureAwait(false);
+                        var (checkedEn, foreignEn) = await CheckLanguagesAsync(english, audioLang, "en", c, work, null, progress, ct, dossier.AllTerms).ConfigureAwait(false);
                         results[to] = WithLabels(Segmenter.Build(GlossaryFixer.Fix(Hallucinations.Remove(checkedEn), dossier.AllTerms, out _), rules, "en"), foreignEn, "en", rules);
                     }
                     else
@@ -696,7 +696,7 @@ public sealed class Pipeline
     /// spoken there, and either hears them again (the film's language: Whisper was dragged along by a scene before)
     /// or takes them out to mark them. Only with whisper.cpp, which can say how sure it is and detect the language.
     /// </summary>
-    private async Task<(List<Word> Words, List<ForeignStretch> Foreign)> CheckLanguagesAsync(Heard heard, string spoken, string written, PluginConfiguration c, string work, HistoryEntry? entry, IProgress<JobProgress> progress, CancellationToken ct)
+    private async Task<(List<Word> Words, List<ForeignStretch> Foreign)> CheckLanguagesAsync(Heard heard, string spoken, string written, PluginConfiguration c, string work, HistoryEntry? entry, IProgress<JobProgress> progress, CancellationToken ct, IReadOnlyCollection<string>? terms = null)
     {
         var full = heard.AudioPath;
         if (heard.Engine is not WhisperCppEngine whisper || !File.Exists(full) || string.IsNullOrEmpty(spoken))
@@ -710,7 +710,8 @@ public sealed class Pipeline
             progress.Report(new JobProgress("filling_gaps", written, 0.75));
             try
             {
-                var (filled, found) = await GapFill.RunAsync(whisper, full, words, spoken, written == "en" && spoken != "en", work, ct).ConfigureAwait(false);
+                var gapWords = await _setup.WordsAsync(written, ct).ConfigureAwait(false);
+                var (filled, found) = await GapFill.RunAsync(whisper, full, words, spoken, written == "en" && spoken != "en", work, ct, null, gapWords, terms).ConfigureAwait(false);
                 words = filled;
                 if (entry is not null)
                 {
