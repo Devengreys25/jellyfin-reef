@@ -81,8 +81,8 @@
       "Jellyfin.Plugin.Scribe/Configuration/configPage.html"
     ],
     "category": "General",
-    "overview": "Sottotitoli automatici con Whisper, scritti come quelli professionali / Automatic subtitles with Whisper, written like professional ones",
-    "description": "Scribe crea i sottotitoli che chiedi ascoltando l'audio con Whisper (sul server o su un servizio a scelta), cerca trama e nomi dei personaggi per scriverli giusti, divide le battute con le regole dei sottotitolatori professionisti, li traduce nelle lingue europee e dà loro uno stile configurabile nel lettore web. Scribe creates the subtitles you ask for by listening to the audio with Whisper (on the server or on a service you choose), looks up the plot and character names to spell them right, cuts lines by professional subtitling rules, translates them into European languages and gives them a configurable look in the web player. Italian and English.",
+    "overview": "Sottotitoli belli da vedere: stile, download e creazione con Whisper / Good-looking subtitles: look, download, and making them with Whisper",
+    "description": "Scribe rende belli da vedere i sottotitoli con uno stile configurabile (nel lettore web per tutti, e con una copia per le app TV), scarica quelli che esistono già con i fornitori di sottotitoli installati in Jellyfin e, per i titoli che non trovano niente, li crea ascoltando l'audio con Whisper, scritti come quelli professionali e tradotti nelle lingue europee. Tutto su richiesta. Scribe makes subtitles good to look at with a configurable look (in the web player for every subtitle, and a copy for TV apps), downloads those that already exist through the subtitle sources installed in Jellyfin and, for titles with nothing found, makes them by listening to the audio with Whisper, written like professional ones and translated into European languages. All on request. Italian and English.",
     "aliases": [
       "echo"
     ]

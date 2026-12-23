@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.16
+
+- Scribe ora fa tre cose, in quest'ordine, quando premi Crea: rende belli da vedere i sottotitoli, scarica quelli che esistono già, crea solo quelli che non trova.
+  Scribe now does three things, in this order, when you press Make: gives subtitles a good look, downloads those that already exist, makes only those it can't find.
+- Copia con lo stile per le TV: per i sottotitoli scaricati o già presenti (fatti da altri) Scribe crea una copia «.styled.ass» con lo stesso testo e lo stile scelto, per le app che ignorano lo stile del lettore web. L'originale non viene toccato. Si può spegnere.
+  Copy in the look for TVs: subtitles downloaded or already there get a ".styled.ass" copy with the same text and the chosen look, for apps that ignore the web player's look. The original is untouched. Can be turned off.
+- «Prima cerca sottotitoli già fatti su internet» ora è attiva all'inizio. I sottotitoli scaricati vengono salvati così come arrivano.
+  "First look for subtitles already made online" is now on by default. Downloaded subtitles are saved as they come.
+- «Crea» non rifà più le lingue già presenti: per quelle crea solo la copia con lo stile, se manca. Per farle di nuovo con Scribe c'è «Rifai anche quelle presenti».
+  "Make" no longer redoes languages already there: it only adds the copy in the look if missing. "Redo those present too" makes them again with Scribe.
+
 ## 1.0.15
 
 - Nuova opzione «Prima cerca sottotitoli già fatti su internet»: per ogni lingua Scribe chiede prima ai fornitori di sottotitoli installati in Jellyfin (per esempio il plugin Open Subtitles) e scarica quelli fatti da persone, preferendo quelli per lo stesso file; le traduzioni automatiche vengono scartate. Crea solo le lingue che non trova. Spenta all'inizio.

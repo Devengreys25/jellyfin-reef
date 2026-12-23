@@ -4,9 +4,14 @@
 
 *[Read in English](README.md)* · **[Guida con le immagini](https://devengreys25.github.io/jellyfin-reef/scribe/)** · fa parte di [Reef](https://github.com/Devengreys25/jellyfin-reef)
 
-Scribe crea i sottotitoli che mancano a film ed episodi **ascoltando l'audio con Whisper**, e li scrive **come i
-sottotitolatori professionisti**. Poi li traduce nelle **lingue europee** che scegli e dà loro lo **stile** che vuoi nel
-lettore.
+Scribe si occupa dei sottotitoli di film ed episodi, in quest'ordine, quando glielo chiedi:
+
+1. **Li rende belli da vedere.** Uno stile a scelta (Netflix, Cinema, Grande, Contrasto o tuo) vale per tutti i
+   sottotitoli nel lettore web e nelle app desktop; per le app TV crea una copia con lo stile, lasciando l'originale com'è.
+2. **Scarica quelli che esistono già** con i fornitori di sottotitoli installati in Jellyfin (per esempio il plugin
+   Open Subtitles), preferendo quelli fatti per lo stesso file e scartando le traduzioni automatiche.
+3. **Crea quelli che non trova**, **ascoltando l'audio con Whisper**, scritti **come quelli dei sottotitolatori
+   professionisti** e tradotti nelle **lingue europee** che scegli.
 
 - **Conosce il film prima di ascoltarlo.** Cerca trama e nomi dei personaggi (Jellyfin, TVmaze, Wikipedia nella lingua
   dell'audio, TMDB se vuoi) e costruisce un **glossario**, così i nomi vengono scritti giusti. Per i film doppiati trova

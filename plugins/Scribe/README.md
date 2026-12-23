@@ -4,9 +4,14 @@
 
 *[Leggi in italiano](README.it.md)* · **[Guide with screenshots](https://devengreys25.github.io/jellyfin-reef/scribe/)** · part of [Reef](https://github.com/Devengreys25/jellyfin-reef)
 
-Scribe creates the subtitles your films and episodes are missing by **listening to the audio with Whisper**, and writes
-them **like professional subtitlers do**. Then it translates them into the **European languages** you choose and gives
-them the **look** you want in the player.
+Scribe takes care of the subtitles of films and episodes, in this order, when you ask:
+
+1. **Makes them good to look at.** A look of your choice (Netflix, Cinema, Large, Contrast or your own) applies to every
+   subtitle in the web player and desktop apps; for TV apps it makes a copy in the look, leaving the original as it is.
+2. **Downloads those that already exist** through the subtitle sources installed in Jellyfin (such as the Open
+   Subtitles plugin), preferring those made for the very same file and leaving out machine translations.
+3. **Makes those it can't find** by **listening to the audio with Whisper**, written **like professional subtitlers
+   do** and translated into the **European languages** you choose.
 
 - **Knows the film before listening.** It looks up the plot and the character names (Jellyfin, TVmaze, Wikipedia in the
   language of the audio, TMDB if you want) and builds a **glossary**, so names come out spelled right. For dubbed films it
