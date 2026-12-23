@@ -5,6 +5,9 @@
 - Lo stile dei sottotitoli si cambia anche dalla finestra del titolo, sotto l'anteprima («Modifica lo stile»): uno stile pronto, oppure grandezza, altezza, colore, grassetto e riquadro scuro. L'anteprima segue ogni modifica; «Salva lo stile» lo tiene per tutti. Solo per gli amministratori. Le copie con lo stile già create restano com'erano: per aggiornarle eliminale e premi di nuovo un pulsante.
   The subtitle look can be changed from the title's window too, under the preview: a ready-made look, or size, height, colour, bold and a dark box. Administrators only. Copies in the look already made stay as they were.
 
+- Nel lettore web, quando compare la barra in basso (muovendo il mouse o in pausa), i sottotitoli salgono sopra di essa e tornano giù quando sparisce. Vale con qualsiasi stile, anche senza.
+  In the web player, while the bar at the bottom is shown, subtitles go up above it and come back down when it hides.
+
 ## 1.0.17
 
 - La copia con lo stile viene rimessa a tempo con il film quando i sottotitoli sono chiaramente in anticipo, in ritardo o scivolano piano (fatti per un'altra copia o con un altro frame rate). Scribe confronta i tempi con l'audio dei dialoghi e corregge solo se lo spostamento è chiaro e uguale nelle tre parti del film. L'originale non viene toccato. Si può spegnere.

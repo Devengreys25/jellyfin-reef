@@ -27,6 +27,26 @@
     if (e.target && e.target.tagName === 'VIDEO') loadLook();
   }, true);
 
+  // ---- 1b. subtitles out of the way of the player's bar
+  // While the bar at the bottom of the player is shown (mouse moved, paused), subtitles go up above it, then back
+  // down when it hides. Jellyfin marks the hidden bar with "videoOsdBottom-hidden". Works with any look, even none.
+  var raise = document.createElement('style');
+  raise.textContent = '.videoSubtitles{transition:bottom .2s ease}' +
+    'html.scribe-osd-up .videoSubtitles{bottom:calc(var(--scribe-osd,0px) + 1.5vh) !important}' +
+    'video::-webkit-media-text-track-container{transition:transform .2s ease}' +
+    'html.scribe-osd-up video::-webkit-media-text-track-container{transform:translateY(calc(-1 * var(--scribe-osd,0px)))}';
+  document.head.appendChild(raise);
+  setInterval(function () {
+    var bar = document.querySelector('.videoOsdBottom');
+    var shown = !!bar && !bar.classList.contains('videoOsdBottom-hidden') && !bar.classList.contains('hide') && bar.offsetHeight > 0 && !!document.querySelector('video');
+    var html = document.documentElement;
+    if (shown) {
+      var top = bar.getBoundingClientRect().top;
+      html.style.setProperty('--scribe-osd', Math.max(0, Math.round(window.innerHeight - top)) + 'px');
+    }
+    html.classList.toggle('scribe-osd-up', shown);
+  }, 250);
+
   // ---- 2. the button
   var it = /^it/i.test(document.documentElement.lang || navigator.language || '');
   var T = it ? {
