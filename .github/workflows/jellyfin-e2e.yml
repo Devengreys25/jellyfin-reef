@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: jellyfin-e2e
+  group: jellyfin-e2e-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

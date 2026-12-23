@@ -3,7 +3,7 @@ name: Engine test
 # Listens to real recordings with the published engine and Scribe's own listening code, at every speed and on every
 # system, so a change in how Scribe uses whisper.cpp is proven before it ships. It uses the engine release.
 concurrency:
-  group: engine-test
+  group: engine-test-${{ github.ref }}
   cancel-in-progress: true
 
 on:
