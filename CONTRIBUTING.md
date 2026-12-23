@@ -29,6 +29,11 @@ python3 scripts/release.py check
 python3 scripts/check_page.py plugins/Scribe/Jellyfin.Plugin.Scribe/Configuration/configPage.html
 ```
 
+Every change to a plugin is also tried on a real Jellyfin 12, with all the plugins installed together: see
+`.github/scripts/plugins-e2e.py` and `scribe-e2e.py`. A new feature deserves a line there. / *Ogni modifica a un plugin
+viene provata anche su un Jellyfin 12 vero, con tutti i plugin installati insieme: vedi `.github/scripts/plugins-e2e.py`
+e `scribe-e2e.py`. Una funzione nuova merita una riga lì.*
+
 To try a build, unzip it into Jellyfin's `plugins/` folder (in a subfolder named after the plugin) and restart
 Jellyfin. Every push also builds all plugins: the zips are under *Actions → the run → Artifacts*.
 
