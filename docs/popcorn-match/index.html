@@ -345,7 +345,9 @@ cd jellyfin-reef/plugins/PopcornMatch
     <tr><td>Titles per deck</td><td>40</td><td>From 5 to 200. "Draw more titles" adds another deck.</td></tr>
     <tr><td>Suggested maximum length</td><td>150 min</td><td>Preselected when creating a session. 0 = any.</td></tr>
     <tr><td>Update interval</td><td>3 s</td><td>How often phones check for news (1–10 s).</td></tr>
-    <tr><td>Close idle sessions after</td><td>240 min</td><td>Sessions live in memory only.</td></tr>
+    <tr><td>Titles everyone refused: not again for</td><td>30 days</td><td>0 = they can come back at once. With fewer than 10 titles left they come back at the end of the deck.</td></tr>
+    <tr><td>Keep the matches of past evenings</td><td>On</td><td>"Past evenings" on the start screen, only for who was there.</td></tr>
+    <tr><td>Close idle sessions after</td><td>240 min</td><td>A closed session keeps only its matches.</td></tr>
     <tr><td>Watch later playlist name</td><td>Da vedere / Watch later</td><td>One playlist per user.</td></tr>
     <tr><td>Provocations and heartbreak lines</td><td>Built-in</td><td>Your own, one per line, in Italian and English.</td></tr>
   </tbody></table></div>
@@ -365,7 +367,9 @@ cd jellyfin-reef/plugins/PopcornMatch
     <tr><td>Titoli per mazzo</td><td>40</td><td>Da 5 a 200. «Pesca altri titoli» aggiunge un altro mazzo.</td></tr>
     <tr><td>Durata massima proposta</td><td>150 min</td><td>Preselezionata quando crei la serata. 0 = qualsiasi.</td></tr>
     <tr><td>Aggiornamenti tra telefoni</td><td>3 s</td><td>Ogni quanto i telefoni controllano le novità (1–10 s).</td></tr>
-    <tr><td>Chiudi le serate inattive dopo</td><td>240 min</td><td>Le serate restano solo in memoria.</td></tr>
+    <tr><td>Titoli rifiutati da tutti: non riproporli per</td><td>30 giorni</td><td>0 = possono tornare subito. Se restano meno di 10 titoli, tornano in fondo al mazzo.</td></tr>
+    <tr><td>Conserva i match delle serate passate</td><td>Attivo</td><td>«Serate passate» nella schermata iniziale, solo per chi c'era.</td></tr>
+    <tr><td>Chiudi le serate inattive dopo</td><td>240 min</td><td>Di una serata chiusa restano solo i match.</td></tr>
     <tr><td>Nome della playlist</td><td>Da vedere / Watch later</td><td>Una playlist per utente.</td></tr>
     <tr><td>Provocazioni e messaggi spezzacuore</td><td>Quelli del plugin</td><td>I tuoi, uno per riga, in italiano e inglese.</td></tr>
   </tbody></table></div>
@@ -388,7 +392,7 @@ cd jellyfin-reef/plugins/PopcornMatch
     <details><summary>No Rotten Tomatoes score</summary><p>Jellyfin stores it as the critic rating, usually from the OMDb metadata provider. Enable it for the library and refresh metadata.</p></details>
     <details><summary>No devices to play on</summary><p>The TV must have the Jellyfin app open, signed in with your own user. Native apps like Swiftfin or Android TV can receive the title even though they don't show the swipe screen.</p></details>
     <details><summary>Several people, one Jellyfin profile</summary><p>That's fine: each phone counts as its own person, with its own votes. Fill in <b>Your name in the session</b> so you can tell each other apart.</p></details>
-    <details><summary>What do the others see about me?</summary><p>During a session: how many ♥ you gave (if that setting is on), your super likes and message and, at the end of a deck with no match, which titles you liked. Nothing is saved: sessions end on restart or after the idle timeout.</p></details>
+    <details><summary>What do the others see about me?</summary><p>During a session: how many ♥ you gave (if that setting is on), your super likes and message and, at the end of a deck with no match, which titles you liked. Votes end with the session. What stays: the matches of the evening, in <b>Past evenings</b> on the start screen, only for who was there (each can remove them from their own list); the titles everyone refused, so they aren't dealt again for a while; and each user's likes and nos for What's Next. All three can be turned off.</p></details>
     <details><summary>Parental controls</summary><p>Respected, for everyone in the session. The deck is dealt from the library of whoever creates the session, with their permissions. When someone comes in who can't see some of those titles in Jellyfin (parental control, a library that isn't theirs), those titles go out of play for everyone and others you can all watch take their place; they come back when that person leaves. Guests without an account see what the people in the session can all see.</p></details>
   </div>
   <div class="l-it">
@@ -400,7 +404,7 @@ cd jellyfin-reef/plugins/PopcornMatch
     <details><summary>Non vedo il punteggio Rotten Tomatoes</summary><p>Jellyfin lo salva come voto della critica, di solito dal provider di metadati OMDb. Attivalo nella libreria e aggiorna i metadati.</p></details>
     <details><summary>Nessun dispositivo su cui avviare</summary><p>Sulla TV deve essere aperta l'app Jellyfin con il tuo stesso utente. Le app native come Swiftfin o Android TV ricevono il titolo anche se non mostrano lo swipe.</p></details>
     <details><summary>Più persone, un solo profilo Jellyfin</summary><p>Nessun problema: ogni telefono conta come una persona, con i suoi voti. Compilate <b>Il tuo nome nella serata</b> per distinguervi.</p></details>
-    <details><summary>Cosa vedono gli altri di me?</summary><p>Durante la serata: quanti ♥ hai messo (se l'opzione è attiva), i tuoi super ♥ con il messaggio e, a fine mazzo senza match, i titoli a cui hai messo ♥. Non si salva niente: le serate finiscono al riavvio o dopo il tempo di inattività.</p></details>
+    <details><summary>Cosa vedono gli altri di me?</summary><p>Durante la serata: quanti ♥ hai messo (se l'opzione è attiva), i tuoi super ♥ con il messaggio e, a fine mazzo senza match, i titoli a cui hai messo ♥. I voti finiscono con la serata. Quello che resta: i match della serata, in <b>Serate passate</b> nella schermata iniziale, solo per chi c'era (ognuno può toglierli dal proprio elenco); i titoli rifiutati da tutti, così per un po' non tornano nel mazzo; e i mi piace e i no di ogni utente per What's Next. Si possono spegnere tutti e tre.</p></details>
     <details><summary>Controllo parentale</summary><p>Rispettato, per tutti quelli che entrano. Il mazzo viene dalla libreria di chi crea la serata, con i suoi permessi. Se entra qualcuno che in Jellyfin non può vedere alcuni di quei titoli (controllo parentale, una libreria che non è sua), quei titoli escono dal gioco per tutti e al loro posto ne arrivano altri che potete vedere insieme; tornano quando quella persona esce. Gli ospiti senza account vedono quello che possono vedere tutti i presenti.</p></details>
   </div>
 </div></section>

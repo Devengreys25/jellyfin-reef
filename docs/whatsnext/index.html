@@ -250,8 +250,8 @@ ol.plain b{display:block}
           <dt><span class="l-en">User</span><span class="l-it">Utente</span></dt><dd><span class="l-en">your full address</span><span class="l-it">il tuo indirizzo completo</span></dd>
           <dt><span class="l-en">Password</span><span class="l-it">Password</span></dt><dd><span class="l-en">the app password</span><span class="l-it">la password per le app</span></dd>
         </dl>
-        <p class="l-en" style="margin:12px 0 0;color:var(--muted);font-size:15px">Port 465 (SSL from the start) is not supported: use 587. Other providers work the same way with their own server.</p>
-        <p class="l-it" style="margin:12px 0 0;color:var(--muted);font-size:15px">La porta 465 (SSL dall'inizio) non è supportata: usa la 587. Gli altri provider funzionano allo stesso modo, con il loro server.</p>
+        <p class="l-en" style="margin:12px 0 0;color:var(--muted);font-size:15px">Other providers work the same way with their own server and the port they give: 587 (STARTTLS) or 465 (encrypted from the start, used for example by Libero, Virgilio and Tiscali).</p>
+        <p class="l-it" style="margin:12px 0 0;color:var(--muted);font-size:15px">Gli altri provider funzionano allo stesso modo, con il loro server e la porta che indicano: 587 (STARTTLS) oppure 465 (cifrata dall'inizio, usata per esempio da Libero, Virgilio e Tiscali).</p>
       </div>
     </div>
     <figure class="shot" style="margin:0">
@@ -341,7 +341,7 @@ ol.plain b{display:block}
   <tr><td>At most one film per saga in each email</td><td>On</td><td>"Paddington" but not also "Paddington 2"; for a saga not started yet, the first film.</td></tr>
   <tr><td>Don't recommend sequels of a saga already started</td><td>On</td><td>One "Harry Potter" seen or started, the others are left out.</td></tr>
   <tr><td>Cover everything watched since the previous email</td><td>On</td><td>Off: a fixed number of days of history (7).</td></tr>
-  <tr><td>Public address of Jellyfin</td><td>empty</td><td>Needed for the button, posters without attachments, unsubscribe and header pictures. Must be reachable from the internet.</td></tr>
+  <tr><td>Public address of Jellyfin</td><td>empty</td><td>Needed for the button, posters without attachments, "Not interested" and "Already seen", unsubscribe and header pictures. Must be reachable from the internet.</td></tr>
   <tr><td>Playlist for each user</td><td>On</td><td>Refilled with the picks at every send. A series goes in as its first unwatched episode. Name: your choice.</td></tr>
   </tbody></table>
   <h3>Email sections and occasions</h3>
@@ -368,7 +368,7 @@ ol.plain b{display:block}
   <tr><td>Al massimo un film per saga in ogni email</td><td>Attivo</td><td>"Paddington" ma non anche "Paddington 2"; per una saga non iniziata, il primo film.</td></tr>
   <tr><td>Non consigliare seguiti di saghe già iniziate</td><td>Attivo</td><td>Visto o iniziato un "Harry Potter", gli altri restano fuori.</td></tr>
   <tr><td>Considera tutto quello visto dall'email precedente</td><td>Attivo</td><td>Spento: un numero fisso di giorni (7).</td></tr>
-  <tr><td>Indirizzo pubblico di Jellyfin</td><td>vuoto</td><td>Serve per il pulsante, le copertine senza allegati, la disiscrizione e le immagini in alto. Deve essere raggiungibile da internet.</td></tr>
+  <tr><td>Indirizzo pubblico di Jellyfin</td><td>vuoto</td><td>Serve per il pulsante, le copertine senza allegati, «Non mi interessa» e «Già visto», la disiscrizione e le immagini in alto. Deve essere raggiungibile da internet.</td></tr>
   <tr><td>Playlist per ogni utente</td><td>Attivo</td><td>Riempita con i consigli a ogni invio. Una serie entra con il primo episodio non visto. Nome a scelta.</td></tr>
   </tbody></table>
   <h3>Sezioni e occasioni</h3>
@@ -392,7 +392,7 @@ ol.plain b{display:block}
       <tr><td>Main colour</td><td>#7b5bd6</td><td>Header, buttons and labels.</td></tr>
       <tr><td>Posters</td><td>Automatic</td><td>From the server (no attachments), attached (named after the title), or none.</td></tr>
       <tr><td>Top of the email</td><td>Shade of the main colour</td><td>Small line (your text or hidden), dates, centred text, text colour, and the background: one colour, two colours, the backdrop of the first pick, or a picture from a web address, darkened for reading.</td></tr>
-      <tr><td>Details of each title</td><td>All on</td><td>Year, genres and length · rating · reason · tagline · plot (up to 260 characters) · "Open in Jellyfin" button.</td></tr>
+      <tr><td>Details of each title</td><td>All on</td><td>Year, genres and length · rating · reason · tagline · plot (up to 260 characters) · "Open in Jellyfin" button · "Not interested" and "Already seen" links.</td></tr>
       <tr><td>"What you watched"</td><td>On · 8</td><td>How many watched titles to list.</td></tr>
       <tr><td>Order of the sections</td><td>Watched, numbers, to finish, picks, themed, anniversaries</td><td>Arrows ↑ ↓. Also used for Telegram, Discord and ntfy.</td></tr>
       <tr><td>Your texts</td><td>empty</td><td>Subject, title, greeting, footer. Placeholders <code>{name}</code>, <code>{range}</code>, <code>{count}</code>.</td></tr>
@@ -406,7 +406,7 @@ ol.plain b{display:block}
       <tr><td>Colore principale</td><td>#7b5bd6</td><td>Intestazione, pulsanti ed etichette.</td></tr>
       <tr><td>Copertine</td><td>Automatico</td><td>Dal server (niente allegati), allegate (con il nome del titolo), o nessuna.</td></tr>
       <tr><td>Parte in alto</td><td>Sfumatura del colore principale</td><td>Riga piccola (tuo testo o nascosta), date, testo centrato, colore del testo, e lo sfondo: tinta unita, due colori, lo sfondo del primo consiglio, o un'immagine da un indirizzo web, scurita per leggere bene.</td></tr>
-      <tr><td>Dettagli di ogni titolo</td><td>Tutti attivi</td><td>Anno, generi e durata · voto · motivo · frase di lancio · trama (fino a 260 caratteri) · pulsante "Apri in Jellyfin".</td></tr>
+      <tr><td>Dettagli di ogni titolo</td><td>Tutti attivi</td><td>Anno, generi e durata · voto · motivo · frase di lancio · trama (fino a 260 caratteri) · pulsante "Apri in Jellyfin" · link «Non mi interessa» e «Già visto».</td></tr>
       <tr><td>"Cosa hai guardato"</td><td>Attivo · 8</td><td>Quanti titoli visti elencare.</td></tr>
       <tr><td>Ordine delle sezioni</td><td>Guardato, numeri, da finire, consigli, a tema, anniversari</td><td>Frecce ↑ ↓. Vale anche per Telegram, Discord e ntfy.</td></tr>
       <tr><td>I tuoi testi</td><td>vuoti</td><td>Oggetto, titolo, saluto, riga in fondo. Segnaposto <code>{nome}</code>, <code>{periodo}</code>, <code>{numero}</code>.</td></tr>
@@ -424,7 +424,7 @@ ol.plain b{display:block}
   <div class="l-en">
   <h3>Email account and unsubscribing</h3>
   <table class="stack"><thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead><tbody>
-  <tr><td>SMTP server, port, STARTTLS</td><td>— · 587 · on</td><td>Port 465 is not supported.</td></tr>
+  <tr><td>SMTP server, port, STARTTLS</td><td>— · 587 · on</td><td>587 or 465: with 465 the connection is always encrypted.</td></tr>
   <tr><td>Sender address and name</td><td>SMTP user · Jellyfin</td><td>What recipients see as the sender.</td></tr>
   <tr><td>Address told when someone unsubscribes</td><td>the sender</td><td>Every email has an unsubscribe link and supports the one-click button of Gmail and other apps. The recipient is switched off and you get an email. Ticking them again turns them back on.</td></tr>
   </tbody></table>
@@ -432,7 +432,7 @@ ol.plain b{display:block}
   <div class="l-it">
   <h3>Account email e disiscrizione</h3>
   <table class="stack"><thead><tr><th>Impostazione</th><th>Di base</th><th>Cosa fa</th></tr></thead><tbody>
-  <tr><td>Server SMTP, porta, STARTTLS</td><td>— · 587 · attivo</td><td>La porta 465 non è supportata.</td></tr>
+  <tr><td>Server SMTP, porta, STARTTLS</td><td>— · 587 · attivo</td><td>587 oppure 465: con la 465 la connessione è sempre cifrata.</td></tr>
   <tr><td>Indirizzo e nome del mittente</td><td>utente SMTP · Jellyfin</td><td>Quello che i destinatari vedono come mittente.</td></tr>
   <tr><td>Indirizzo avvisato quando qualcuno si disiscrive</td><td>il mittente</td><td>Ogni email ha un link per disiscriversi e supporta il pulsante di Gmail e delle altre app. Il destinatario viene spento e ricevi un'email. Rispuntarlo lo riattiva.</td></tr>
   </tbody></table>
@@ -517,6 +517,7 @@ ol.plain b{display:block}
   <div class="rules l-en">
     <p>Titles watched or started are left out. A series counts as started from its first episode.</p>
     <p>A title recommended in the last weeks (8 by default) doesn't come back yet.</p>
+    <p>"Not interested" and "Already seen", under each title of the email, take one tap and no sign-in: that title doesn't come back for that person, and a "Not interested" also counts against titles like it. The page that opens has Undo.</p>
     <p>Sagas come from the TMDB collection in the metadata, or from the title ("… Part 1", "Cars 2") when it is missing.</p>
     <p>Not enough picks? The best-rated unwatched titles fill the list. Nothing watched in the period? The whole history is used.</p>
     <p>With Series Radar installed, "Your series" adds new episodes and coming seasons of the series each user watches.</p>
@@ -526,6 +527,7 @@ ol.plain b{display:block}
   <div class="rules l-it">
     <p>I titoli visti o iniziati restano fuori. Una serie conta come iniziata dal primo episodio.</p>
     <p>Un titolo consigliato nelle ultime settimane (8 di base) non torna ancora.</p>
+    <p>«Non mi interessa» e «Già visto», sotto ogni titolo dell'email, chiedono un tocco e nessun accesso: quel titolo non torna più per quella persona, e un «Non mi interessa» conta anche contro i titoli che gli somigliano. La pagina che si apre ha Annulla.</p>
     <p>Le saghe vengono dalla collezione TMDB nei metadati, o dal titolo ("… Parte 1", "Cars 2") quando manca.</p>
     <p>Pochi consigli? La lista si completa con i titoli non visti meglio valutati. Niente guardato nel periodo? Si usa tutta la cronologia.</p>
     <p>Con Series Radar installato, «Le tue serie» aggiunge i nuovi episodi e le stagioni in arrivo delle serie che ogni utente guarda.</p>

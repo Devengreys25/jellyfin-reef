@@ -17,6 +17,7 @@ haven't watched yet**, picked from what they watched recently.
   Future Day on 21 October…), a section with up to 3 titles for the occasion.
 - **To finish**: films started and series with a next episode, left for a few days.
 - **In numbers**: a monthly summary of what was watched (films, episodes, hours, genres), and a year in review in January.
+- **"Not interested" and "Already seen"** under each title of the email: one tap, no sign-in, and it doesn't come back.
 - **Anniversaries**: films in your library that turn 10, 20, 25, 30… years before the next email.
 - **Your own occasions**: switch off the built-in ones you don't want and add yours (a name, the days, and a collection,
   genre or keyword to take the titles from).
@@ -114,7 +115,7 @@ counts in June. Jellyfin doesn't keep a full viewing history, so the numbers are
 - **The plugin doesn't show up or says "NotSupported"**: check that the plugin folder holds
   `Jellyfin.Plugin.WhatsNext.dll` and `meta.json`, and that Jellyfin is 12.x. The Jellyfin log says why.
 - **Sending fails**: the "Send test" message shows the SMTP server's error. With Gmail it is almost always the app password.
-- **Port 465**: not supported, use 587 with STARTTLS.
+- **Port**: 587 with STARTTLS or 465, whichever your provider gives.
 - **No posters**: they come from the images Jellyfin saved; a title without a primary image gets a grey box.
 - **Few picks**: check the ticked libraries. With only a movie library ticked, series are never suggested.
 

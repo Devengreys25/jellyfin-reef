@@ -17,6 +17,7 @@ che non ha ancora visto**, scelti in base a cosa ha guardato di recente.
   Ritorno al futuro il 21 ottobre…), una sezione con fino a 3 titoli per l'occasione.
 - **Da finire**: film iniziati e serie con il prossimo episodio da vedere, fermi da qualche giorno.
 - **In numeri**: un riepilogo mensile di cosa si è guardato (film, episodi, ore, generi), e il riepilogo dell'anno a gennaio.
+- **«Non mi interessa» e «Già visto»** sotto ogni titolo dell'email: un tocco, senza accedere, e non torna più.
 - **Anniversari**: film della libreria che compiono 10, 20, 25, 30… anni prima della prossima email.
 - **Le tue occasioni**: spegni quelle già pronte che non vuoi e aggiungi le tue (un nome, i giorni e una collezione,
   un genere o una parola chiave da cui prendere i titoli).
@@ -116,7 +117,7 @@ approssimazione, non un registro.
 - **Il plugin non compare o risulta "NotSupported"**: controlla che la cartella del plugin contenga
   `Jellyfin.Plugin.WhatsNext.dll` e `meta.json` e che Jellyfin sia una 12.x. Il log di Jellyfin dice il motivo.
 - **Invio non riuscito**: il messaggio di "Invia prova" riporta l'errore del server SMTP. Con Gmail è quasi sempre la password per le app.
-- **Porta 465**: non è supportata, usa la 587 con STARTTLS.
+- **Porta**: 587 con STARTTLS oppure 465, quella indicata dal tuo provider.
 - **Niente locandine**: vengono dalle immagini salvate da Jellyfin; un titolo senza immagine principale ha un riquadro grigio.
 - **Pochi consigli**: controlla le librerie spuntate. Con spuntata solo una libreria di film, le serie non vengono mai proposte.
 

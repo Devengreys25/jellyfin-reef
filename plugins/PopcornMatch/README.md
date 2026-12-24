@@ -13,7 +13,7 @@ likes a title it's a **match**. Start it on the TV and get the popcorn.
 - **Together or alone**: a session for the whole sofa with matches, or a solo round that ends with your own shortlist.
 - **Join with a QR**: a big QR and a 4-character code on screen. The others scan it with the phone camera, tap
   **Scan the QR** in the app, or type the code.
-- **Filters**: movies or TV shows, genres, maximum length, only titles you haven't watched.
+- **Filters**: movies or TV shows, genres, maximum length, only titles none of you has watched.
 - **Details on tap**: plot, tagline, director, cast, runtime, audio and subtitle languages, quality (1080p, 4K, HDR).
 - **Scores**: audience rating and, when your metadata has it, the **Rotten Tomatoes** score.
 - **Undo**: go back up to 3 swipes. Matches already found are kept.
@@ -33,6 +33,7 @@ likes a title it's a **match**. Start it on the TV and get the popcorn.
 - **Others' likes**: each avatar shows how many ♥ that person gave so far (can be turned off).
 - **Watch later**: the bookmark saves a title to your own playlist, visible in every Jellyfin app.
 - **Play on TV**: from a match, start the title on any of your devices with Jellyfin open.
+- **Past evenings**: the matches stay on the start screen for who was there; titles everyone refused stay out of the deck for a while.
 - **No match?** See the **possible matches** (yours and the others', with "♥ Me too") or **draw more titles** and keep going.
 - **⋯ menu**: restart the deck, show the QR again, or end the session for everyone.
 - **English and Italian**, for both the swipe screen and the settings page.
@@ -152,7 +153,9 @@ What keeps it safe:
 | Titles per deck | 40 | From 5 to 200 |
 | Suggested maximum length | 150 min | Preselected when creating a session; 0 = any |
 | Update interval | 3 s | How often phones check for news (1–10 s) |
-| Close idle sessions after | 240 min | Sessions live in memory only |
+| Titles everyone refused: not again for | 30 days | 0 = they can come back at once; with fewer than 10 titles left they come back at the end of the deck |
+| Keep the matches of past evenings | On | "Past evenings" on the start screen, only for who was there |
+| Close idle sessions after | 240 min | A closed session keeps only its matches |
 | Watch later playlist name | Da vedere / Watch later | One playlist per user |
 | Provocations and heartbreak lines | Built-in | Your own, one per line, per language |
 

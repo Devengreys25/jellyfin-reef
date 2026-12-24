@@ -23,8 +23,11 @@ Trova i file video delle librerie Jellyfin **rotti, incompleti o etichettati mal
   per esecuzione e un tempo massimo per file. Quali file sono già stati controllati resta nel database **SQLite** del plugin.
 - **Pagina dei risultati** nel pannello di controllo: totali, ultime esecuzioni, tabella con **filtri** (gravità,
   libreria, problema, ricerca), link a ogni titolo e **Ignora** per quelli che ti vanno bene così.
-- **Webhook** (facoltativo) dopo ogni controllo, solo se ci sono problemi **nuovi** dalla gravità che scegli in su:
-  JSON generico, **Discord** o **ntfy**.
+- **Webhook** (facoltativo) dopo ogni controllo, solo se ci sono problemi **nuovi** dalla gravità che scegli in su,
+  scritto in parole semplici: JSON generico, **Discord** o **ntfy**. Quello che ha appena corretto da solo non viene annunciato.
+- **Un disco scollegato è un avviso solo**, non migliaia di file mancanti, e quello che avevi ignorato o annotato resta.
+- **Titoli senza sottotitoli** nelle lingue che vuoi (spento finché non le scegli); con Scribe installato, **Crea con
+  Scribe** li passa a lui.
 - **Controlli sulla libreria** dopo ogni controllo veloce: **duplicati** (stesso film o episodio più volte, copia
   migliore segnata con ★), **episodi mancanti** nelle serie, **metadati mancanti** (locandina, trama, anno, non
   riconosciuto) e **compatibilità con i dispositivi** (audio, video o sottotitoli che costringono Jellyfin a transcodificare
@@ -32,7 +35,8 @@ Trova i file video delle librerie Jellyfin **rotti, incompleti o etichettati mal
 - **Italiano e inglese.**
 
 Usa l'`ffmpeg` e l'`ffprobe` di Jellyfin (quelli impostati in Pannello di controllo → Riproduzione → Transcodifica), li
-avvia a bassa priorità e non modifica mai i tuoi file.
+avvia a bassa priorità e legge soltanto: un file cambia solo quando chiedi una correzione, o se spunti un tipo di
+problema nella correzione automatica.
 
 ## Installazione
 
@@ -60,14 +64,16 @@ Serve **Jellyfin 12.x**.
 |---|---|---|
 | Librerie | tutte | Togli la spunta a quelle da non controllare |
 | ffprobe sui file nuovi o modificati | attivo | Spento = il controllo veloce usa solo i dati di Jellyfin |
-| Tempo massimo di ffprobe | 30 s | Per file |
+| Tempo massimo di ffprobe | 2 min | Per file |
 | Differenza di durata tollerata | 10% e 120 s | Segnalata solo oltre entrambe |
 | Tracce senza lingua | attivo | |
 | Sottotitoli esterni | attivo | |
+| Sottotitoli che vuoi | nessuno | Elenca i titoli che non li hanno; se vuoi, solo per i film in un'altra lingua |
 | Profondo: solo nuovi o modificati | attivo | Spento = tutti i file, dai controllati da più tempo |
 | Profondo: file per esecuzione | 50 | 0 = nessun limite |
 | Profondo: ore per esecuzione | 6 | 0 = nessun limite; il resto passa all'esecuzione dopo |
 | Profondo: tempo per file | 240 min | |
+| Profondo: aspetta mentre qualcuno guarda | attivo | Si ferma dov'è e riprende quando ha finito |
 | Webhook | spento | Indirizzo, formato (JSON, Discord, ntfy), gravità minima |
 
 Per far girare il controllo profondo con regolarità, aggiungi una pianificazione a **Health Check: deep scan** in

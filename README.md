@@ -31,10 +31,12 @@ are. Add the address above and remove the old ones, so the Catalog doesn't show 
 
 ## Working together
 
-Every plugin works on its own. Two of them, installed together with What's Next, also pass it what they know:
+Every plugin works on its own. Installed together, they also pass each other what they know:
 
 - **Series Radar → What's Next:** the email gets a "Your series" section, with new episodes and coming seasons of the series each user watches.
 - **Popcorn Match → What's Next:** each user's swipes become taste for the picks (a like as a title enjoyed, a no as one not wanted). Guests' swipes are never kept.
+- **Series Radar → Health Check:** the missing episodes are one list, the same in both.
+- **Health Check → Scribe:** the titles without subtitles in the languages you want have "Create with Scribe". Nothing starts by itself.
 
 ## Support
 

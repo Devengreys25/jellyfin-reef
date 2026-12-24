@@ -13,7 +13,7 @@ quando un titolo piace a tutti scatta il **match**. Lo avviate sulla TV e via co
 - **Insieme o da soli**: una serata per tutto il divano con i match, oppure un giro da soli che finisce con la tua lista.
 - **Si entra con un QR**: a schermo compaiono un QR grande e un codice di 4 caratteri. Gli altri lo inquadrano con la
   fotocamera, toccano **Inquadra il QR** nell'app, o scrivono il codice.
-- **Filtri**: film o serie, generi, durata massima, solo titoli non visti.
+- **Filtri**: film o serie, generi, durata massima, solo titoli che nessuno di voi ha visto.
 - **Dettagli al tocco**: trama, slogan, regia, cast, durata, lingue audio e sottotitoli, qualità (1080p, 4K, HDR).
 - **Voti**: il voto del pubblico e, se i metadati ce l'hanno, il punteggio **Rotten Tomatoes**.
 - **Annulla**: torni indietro fino a 3 swipe. I match già trovati restano.
@@ -31,6 +31,7 @@ quando un titolo piace a tutti scatta il **match**. Lo avviate sulla TV e via co
 - **SyncPlay**: guardate un match insieme, in sincrono, con il SyncPlay di Jellyfin (nei browser; non nell'app iOS).
 - **Ospiti senza account** (spento di default): approvati dall'host, solo swipe. Vedi sotto.
 - **I mi piace degli altri**: accanto agli avatar compare quanti ♥ ha messo finora ciascuno (si può disattivare).
+- **Serate passate**: i match restano nella schermata iniziale per chi c'era; i titoli rifiutati da tutti restano fuori dal mazzo per un po'.
 - **Da vedere**: il segnalibro salva un titolo nella tua playlist, visibile in tutte le app Jellyfin.
 - **Avvio sulla TV**: dal match avvii il titolo su un tuo dispositivo con Jellyfin aperto.
 - **Nessun match?** Guardate i **possibili match** (i vostri e quelli degli altri, con «♥ Anche a me») o **pescate altri titoli** e continuate.
@@ -151,7 +152,9 @@ Cosa lo rende sicuro:
 | Titoli per mazzo | 40 | Da 5 a 200 |
 | Durata massima proposta | 150 min | Preselezionata quando crei la serata; 0 = qualsiasi |
 | Aggiornamenti tra telefoni | 3 s | Ogni quanto i telefoni controllano le novità (1–10 s) |
-| Chiudi le serate inattive dopo | 240 min | Le serate restano solo in memoria |
+| Titoli rifiutati da tutti: non riproporli per | 30 giorni | 0 = possono tornare subito; se restano meno di 10 titoli, tornano in fondo al mazzo |
+| Conserva i match delle serate passate | Attivo | «Serate passate» nella schermata iniziale, solo per chi c'era |
+| Chiudi le serate inattive dopo | 240 min | Di una serata chiusa restano solo i match |
 | Nome della playlist | Da vedere / Watch later | Una playlist per utente |
 | Provocazioni e messaggi spezzacuore | Quelli del plugin | I tuoi, uno per riga, per lingua |
 

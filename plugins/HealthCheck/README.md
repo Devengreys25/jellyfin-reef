@@ -24,15 +24,18 @@ halfway through a film.
   were already checked is kept in the plugin's own **SQLite** database.
 - **Results page** in the dashboard: totals, last runs, a table with **filters** (severity, library, problem, search),
   a link to each title, and **Ignore** for the ones you're fine with.
-- **Webhook** (optional) after each scan, only when there are **new** problems at or above the severity you choose:
-  generic JSON, **Discord** or **ntfy**.
+- **Webhook** (optional) after each scan, only when there are **new** problems at or above the severity you choose, in
+  plain words: generic JSON, **Discord** or **ntfy**. What it has just fixed by itself isn't announced.
+- **A disk that isn't connected is one notice**, not thousands of missing files, and what you ignored or noted stays.
+- **Titles without subtitles** in the languages you want (off until you choose them); with Scribe installed, **Create
+  with Scribe** hands them over.
 - **Library checks** after each quick scan: **duplicates** (same film or episode more than once, best copy marked ★),
   **missing episodes** in series, **missing metadata** (poster, plot, year, not identified), and **device compatibility**
   (audio, video or subtitles that make Jellyfin transcode on phones and browsers).
 - **Italian and English.**
 
 It uses Jellyfin's own `ffmpeg` and `ffprobe` (the ones set in Dashboard → Playback → Transcoding), runs them at low
-priority, and never changes your files.
+priority, and only reads: a file changes only when you ask for a fix, or tick a kind of problem under automatic fixes.
 
 ## Install
 
@@ -60,14 +63,16 @@ Requires **Jellyfin 12.x**.
 |---|---|---|
 | Libraries | all | Untick the ones not to check |
 | ffprobe on new or changed files | on | Off = quick scan uses only Jellyfin's data |
-| ffprobe time limit | 30 s | Per file |
+| ffprobe time limit | 2 min | Per file |
 | Length difference allowed | 10% and 120 s | Reported only above both |
 | Tracks without language | on | |
 | External subtitles | on | |
+| Subtitles you want | none | Titles without them are listed; only for films in another language, if you like |
 | Deep scan: only new or changed | on | Off = every file, oldest-checked first |
 | Deep scan: files per run | 50 | 0 = no limit |
 | Deep scan: hours per run | 6 | 0 = no limit; the rest goes to the next run |
 | Deep scan: time per file | 240 min | |
+| Deep scan: wait while someone watches | on | It stops where it is and goes on when they finish |
 | Webhook | off | Address, format (JSON, Discord, ntfy), minimum severity |
 
 To run the deep scan regularly, add a trigger to **Health Check: deep scan** in **Dashboard → Scheduled tasks**
@@ -112,7 +117,7 @@ JSON (default):
   "mode": "quick",
   "filesChecked": 1520,
   "newIssues": [
-    { "severity": "error", "kind": "unreadable", "name": "Film (2021)", "library": "Movies",
+    { "severity": "error", "kind": "unreadable", "problem": "unreadable file", "name": "Film (2021)", "library": "Movies",
       "path": "/media/movies/Film.mkv", "subPath": "", "detail": "Invalid data found when processing input", "itemId": "…" }
   ],
   "text": "Health Check (quick): 1 new problems in 1520 files checked (1 errors, 0 warnings)."

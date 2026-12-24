@@ -31,10 +31,12 @@ sono. Aggiungi l'indirizzo qui sopra e togli i vecchi, così il Catalogo non mos
 
 ## Come collaborano
 
-Ogni plugin funziona da solo. Due di loro, installati insieme a What's Next, gli passano anche quello che sanno:
+Ogni plugin funziona da solo. Installati insieme, si passano anche quello che sanno:
 
 - **Series Radar → What's Next:** l'email ha la sezione «Le tue serie», con nuovi episodi e stagioni in arrivo delle serie che ogni utente guarda.
 - **Popcorn Match → What's Next:** gli swipe di ogni utente diventano gusti per i consigli (un like come un titolo piaciuto, un no come uno che non vuoi). Gli swipe degli ospiti non vengono mai tenuti.
+- **Series Radar → Health Check:** gli episodi mancanti sono un elenco solo, uguale in tutti e due.
+- **Health Check → Scribe:** i titoli senza sottotitoli nelle lingue che vuoi hanno «Crea con Scribe». Niente parte da solo.
 
 ## Supporto
 
