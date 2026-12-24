@@ -2,6 +2,20 @@
 
 ## 1.0.15
 
+- Un disco scollegato non fa più risultare mancanti tutti i suoi file: compare una riga sola, «Disco o cartella non raggiungibile», con quanti titoli contiene. Quello che avevi ignorato o annotato resta, e quando lo ricolleghi torna tutto com'era, senza notifiche.
+  A disk that isn't connected no longer makes all its files look missing: there is one line, "Disk or folder out of reach", with how many titles it holds. What you ignored or noted stays, and when you connect it again everything is as it was, without notifications.
+- Le notifiche sono scritte in parole semplici, in italiano o in inglese («Dune: durata diversa dai metadati»), non più con i codici («duration_mismatch»).
+  Notifications are in plain words, in Italian or English ("Dune: length different from the metadata"), no longer with codes ("duration_mismatch").
+- Le notifiche non annunciano più i problemi che Health Check ha appena corretto da solo.
+  Notifications no longer announce the problems Health Check has just fixed by itself.
+- Nuovo: i titoli senza sottotitoli nelle lingue che vuoi. Scegli le lingue nelle impostazioni e, con Scribe installato, ognuno ha «Crea con Scribe». Spento finché non scegli una lingua; niente parte da solo.
+  New: titles without subtitles in the languages you want. Choose the languages in the settings and, with Scribe installed, each has "Create with Scribe". Off until you choose a language; nothing starts by itself.
+- Il controllo profondo si ferma mentre qualcuno guarda qualcosa, anche a metà di un file, e riprende da lì quando ha finito. Si può spegnere.
+  The deep scan stops while someone is watching, even halfway through a file, and goes on from there when they finish. It can be turned off.
+- Con Series Radar installato gli episodi mancanti sono gli stessi nei due plugin; le serie che ignori lì restano fuori anche qui.
+  With Series Radar installed the missing episodes are the same in both plugins; the series you ignore there are left out here too.
+- La guida diceva che Health Check non modifica mai i tuoi file: li modifica quando chiedi una correzione, o se spunti la correzione automatica. Ora lo dice.
+  The guide said Health Check never changes your files: it does when you ask for a fix, or if you tick automatic fixes. Now it says so.
 - Se il server si riavvia mentre un controllo o una correzione è in corso, la pagina aperta se ne accorge e smette di chiedere notizie di un lavoro che non c'è più.
   If the server restarts while a check or a fix is running, the open page notices and stops asking about a job that is gone.
 

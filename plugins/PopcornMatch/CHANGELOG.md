@@ -2,6 +2,15 @@
 
 Tutte le modifiche rilevanti / All notable changes.
 
+## 1.0.18
+
+- **«Solo titoli non visti» vale per tutti.** Finora contava solo chi creava la serata. Ora il mazzo tiene i titoli che nessuno di voi ha visto: quando entra qualcuno, quelli che ha già visto escono dal gioco e ne arrivano altri. Vale per chi entra con il proprio profilo Jellyfin; i match già fatti restano.
+  **"Only unwatched titles" counts for everyone.** Until now only whoever created the session counted. Now the deck keeps the titles none of you has watched: when someone comes in, the ones they have already seen go out of play and others take their place. It counts for those who join with their own Jellyfin profile; the matches already made stay.
+- **Serate passate.** I match di una serata non spariscono più quando la chiudi: li ritrovi nella schermata iniziale, solo se c'eri. Ognuno può togliere una serata dal proprio elenco.
+  **Past evenings.** The matches of a session no longer disappear when you close it: you find them on the start screen, only if you were there. Everyone can remove an evening from their own list.
+- I titoli rifiutati da tutti non tornano nel mazzo per 30 giorni (si cambia nelle impostazioni). Se con i filtri scelti restano pochi titoli, tornano in fondo.
+  Titles everyone refused don't come back in the deck for 30 days (you can change it in the settings). When the chosen filters leave few titles, they come back at the end.
+
 ## 1.0.17
 
 - **Controllo parentale per tutti.** Finora contavano solo i permessi di chi creava la serata: un profilo con limiti poteva entrare e vedere titoli, locandine e trame che in Jellyfin gli sono nascosti. Ora i titoli che qualcuno non può vedere escono dal gioco finché è dentro, al loro posto ne arrivano altri che potete vedere tutti, e tornano quando esce. Vale anche per lo schermo grande.

@@ -114,7 +114,7 @@ counts in June. Jellyfin doesn't keep a full viewing history, so the numbers are
 - **The plugin doesn't show up or says "NotSupported"**: check that the plugin folder holds
   `Jellyfin.Plugin.WhatsNext.dll` and `meta.json`, and that Jellyfin is 12.x. The Jellyfin log says why.
 - **Sending fails**: the "Send test" message shows the SMTP server's error. With Gmail it is almost always the app password.
-- **Port**: 587 with STARTTLS or 465, whichever your provider gives.
+- **Port 465**: not supported, use 587 with STARTTLS.
 - **No posters**: they come from the images Jellyfin saved; a title without a primary image gets a grey box.
 - **Few picks**: check the ticked libraries. With only a movie library ticked, series are never suggested.
 

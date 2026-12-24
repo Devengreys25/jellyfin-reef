@@ -116,7 +116,7 @@ approssimazione, non un registro.
 - **Il plugin non compare o risulta "NotSupported"**: controlla che la cartella del plugin contenga
   `Jellyfin.Plugin.WhatsNext.dll` e `meta.json` e che Jellyfin sia una 12.x. Il log di Jellyfin dice il motivo.
 - **Invio non riuscito**: il messaggio di "Invia prova" riporta l'errore del server SMTP. Con Gmail è quasi sempre la password per le app.
-- **Porta**: 587 con STARTTLS oppure 465, quella indicata dal tuo provider.
+- **Porta 465**: non è supportata, usa la 587 con STARTTLS.
 - **Niente locandine**: vengono dalle immagini salvate da Jellyfin; un titolo senza immagine principale ha un riquadro grigio.
 - **Pochi consigli**: controlla le librerie spuntate. Con spuntata solo una libreria di film, le serie non vengono mai proposte.
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.6.3.0
+
+- Port 465 works too: some providers (Libero, Virgilio and Tiscali among them) offer only that one. It is encrypted from the start; just write 465 as the port.
+  Funziona anche la porta 465: alcuni provider (tra cui Libero, Virgilio e Tiscali) offrono solo quella. È cifrata dall'inizio; basta scrivere 465 come porta.
+- New: "Not interested" and "Already seen" under each title of the email. One tap, no sign-in, with Undo: that title isn't suggested to that person again, and a "Not interested" also counts for the next picks. They need the public address of Jellyfin and can be turned off.
+  Nuovo: «Non mi interessa» e «Già visto» sotto ogni titolo dell'email. Un tocco, senza accedere, con Annulla: quel titolo non viene più proposto a quella persona, e un «Non mi interessa» conta anche per i consigli successivi. Serve l'indirizzo pubblico di Jellyfin e si possono spegnere.
+- A power cut while What's Next writes its files no longer makes it forget what it had already suggested, or send the same email again.
+  Se manca la corrente mentre What's Next scrive i suoi file, non dimentica più cosa aveva già consigliato e non rimanda la stessa email.
+
 ## 2.6.2.0
 
 - When the email reaches some people and not others, What's Next tries again every hour (six tries in all), only for who got nothing. Before, they had to wait for the next one.

@@ -6,6 +6,8 @@
   The bin in the title's window: the file was deleted, but "Could not delete it: check the permissions" showed up anyway. The message now appears only when deleting really fails. The same went for "Save the look", which said "Not saved" after saving.
 - Nella pagina di Scribe, togliere un lavoro dalla cronologia o una richiesta dalla coda aggiorna subito l'elenco.
   On Scribe's page, removing a job from the history or a request from the queue refreshes the list at once.
+- Health Check può passare a Scribe i titoli senza sottotitoli, quando premi «Crea con Scribe» nel suo elenco.
+  Health Check can hand Scribe the titles without subtitles, when you press "Create with Scribe" in its list.
 
 ## 1.0.21
 

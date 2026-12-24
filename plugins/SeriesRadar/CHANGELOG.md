@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.10
+
+- Un episodio che aggiungi alla libreria smette di risultare mancante nel giro di un minuto, senza aspettare l'aggiornamento; lo stesso se lo togli. Vale anche per l'email di What's Next.
+  An episode you add to the library stops being missing within a minute, without waiting for the update; the same if you remove it. It holds for What's Next's email too.
+- Nuovo: notifiche su Telegram, Discord o ntfy. Dopo ogni aggiornamento, un solo messaggio: gli episodi usciti che non hai, le stagioni annunciate o con una data nuova, le serie concluse. Scegli tu quali, e c'è un messaggio di prova.
+  New: notifications on Telegram, Discord or ntfy. After each update, a single message: episodes out that you don't have, seasons announced or with a new date, series that ended. You choose which, and there is a test message.
+- Le serie numerate di seguito, come tanti anime (la stagione 2 che parte dall'episodio 13, o una sola stagione lunga), vengono confrontate in base al posto degli episodi. Prima risultava mancante tutto quello dopo la prima stagione.
+  Series numbered straight through, as many anime are (season 2 starting at episode 13, or a single long season), are compared by the place of their episodes. Before, everything past the first season looked missing.
+- Quando i numeri dei tuoi episodi non esistono su TVmaze, la serie è segnata «Numerazione diversa» e va tra quelle da verificare, invece di mostrare un elenco di mancanti sbagliato.
+  When your episodes have numbers TVmaze doesn't have, the series is marked "Different numbering" and goes among those to check, instead of showing a wrong list of missing ones.
+
 ## 1.0.9
 
 - Una serie che TVmaze non ha riconosciuto la prima volta viene cercata di nuovo a ogni aggiornamento: spesso Jellyfin non ha ancora i suoi dati quando la aggiungi. Quelle che scolleghi a mano restano scollegate.
