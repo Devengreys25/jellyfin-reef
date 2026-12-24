@@ -616,7 +616,9 @@ if Mailbox.mails:
     for address in (htmllib.unescape(a) for a in re.findall(r'href="([^"]*/WhatsNext/Feedback[^"]*)"', html)):
         links.setdefault(re.search(r"item=(\w+)", address).group(1), {})[re.search(r"what=(\w+)", address).group(1)] = address.replace(BASE, "")
     expect("each title in the email has its two answers", len(links) >= 3 and all(set(x) == {"no", "seen"} for x in links.values()), str(len(links)))
-    title = next(t for t in fresh if films[t] in links and t in html)
+    # One with a genre of its own if there is: among the many dramas, all alike, the occasion below may take others
+    genres = {"Paper Moons": "Comedy", "The Long Way Down": "Thriller", "Northern Lights": "Adventure", "A Winter Map": "Adventure", "Glass Orchard": "Science Fiction", "The Ninth Bell": "Mystery"}
+    title = min((t for t in fresh if films[t] in links and t in html), key=lambda t: t not in genres)
     mine, stranger = links[films[title]], Server(BASE)
     suggested = lambda: title in admin.raw("GET", f"/WhatsNext/Preview/{admin.user}")[1].decode("utf-8")
     status, body = stranger.raw("GET", mine["no"])
@@ -626,7 +628,7 @@ if Mailbox.mails:
     done = stranger.raw("POST", mine["no"])[1].decode()
     expect("confirmed, the title isn't suggested any more", "won't be suggested" in htmllib.unescape(done) and not suggested())
     # Nor in the section for an occasion, which takes its titles by genre whatever was suggested before
-    genre = {"Paper Moons": "Comedy", "The Long Way Down": "Thriller", "Northern Lights": "Adventure", "A Winter Map": "Adventure", "Glass Orchard": "Science Fiction", "The Ninth Bell": "Mystery"}.get(title, "Drama")
+    genre = genres.get(title, "Drama")
     occasion = lambda which: setting(NEXT, CustomOccasions=[{"Name": "Reef week", "Enabled": True, "FromMonth": 1, "FromDay": 1, "ToMonth": 12, "ToDay": 31, "Source": "Genre", "Value": which, "Intro": ""}])
     page = lambda: htmllib.unescape(admin.raw("GET", f"/WhatsNext/Preview/{admin.user}")[1].decode("utf-8"))
     occasion("Drama")
