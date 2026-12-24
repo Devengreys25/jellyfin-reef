@@ -14,6 +14,7 @@ on:
       - '.github/workflows/plugins-e2e.yml'
       - '.github/scripts/plugins-e2e*.py'
       - '.github/scripts/reef_test.py'
+      - '.github/scripts/popcorn-page.py'
   pull_request:
     paths: [ 'plugins/**', '!plugins/**/*.md' ]
   workflow_dispatch:
@@ -26,6 +27,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Popcorn Match on a phone, in a real browser: slow network, no https, someone typing, the big screen.
+  page:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: What people see
+        run: |
+          pip install -q playwright
+          python3 .github/scripts/popcorn-page.py
+
   plugins:
     runs-on: ubuntu-latest
     timeout-minutes: 30

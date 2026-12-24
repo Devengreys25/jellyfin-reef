@@ -2444,7 +2444,7 @@ var qrcode = function() {
   /* ---------------------------------------------------------------- state */
   var S = {
     cfg: null, lang: 'en', root: null, view: 'start', layer: null, queue: [], toast: '', toastTimer: null,
-    session: null, deck: [], since: 0, poll: null, busy: false, genres: [], genresFor: null,
+    session: null, deck: [], voted: {}, typed: 0, since: 0, poll: null, busy: false, genres: [], genresFor: null,
     form: { mode: 'group', itemType: 'Movie', genres: [], maxRuntime: 150, unwatched: true, code: '', name: '' }
   };
 
@@ -2868,9 +2868,10 @@ var qrcode = function() {
     var type = S.form.itemType;
     if (S.genresFor === type) return;
     api('Genres?itemType=' + encodeURIComponent(type)).then(function (g) {
+      if (S.form.itemType !== type) return;   // changed meanwhile
       S.genres = g || []; S.genresFor = type;
       S.form.genres = S.form.genres.filter(function (x) { return S.genres.indexOf(x) >= 0; });
-      if (S.view === 'start') render();
+      if (S.view === 'start') renderNews(true);
     }).catch(function () {});
   }
 
@@ -2901,17 +2902,22 @@ var qrcode = function() {
       return afterJoin(state, 'lobby');
     }).catch(function (e) {
       S.busy = false;
-      if (resume) setKey('localStorage', 'pm-last', null);
-      S.form.resume = null; S.view = 'start';
+      // Gone for good only if the server says so: after a moment without network one can still go back in.
+      if (e && e.status === 404) {
+        if (resume) setKey('localStorage', 'pm-last', null);
+        if (S.form.resume === code) S.form.resume = null;
+      }
+      S.view = 'start';
       showToast(errorText(e)); render(); loadGenres();
     });
   }
 
   function afterJoin(state, view) {
-    S.session = state; S.since = state.LastSeq || 0;
     setKey('localStorage', 'pm-last', JSON.stringify({ code: state.Code, client: clientId() }));
+    S.form.resume = state.Code;
     return api('Sessions/' + state.Code + '/Deck?lang=' + S.lang).then(function (deck) {
-      S.deck = deck || [];
+      S.session = state; S.since = state.LastSeq || 0;
+      S.deck = deck || []; S.voted = {};
       S.busy = false;
       S.view = currentIndex() > 0 ? 'swipe' : view;
       render();
@@ -2994,7 +3000,7 @@ var qrcode = function() {
     api('Sessions').then(function (list) {
       var before = JSON.stringify(S.open || []);
       S.open = list || [];
-      if (S.view === 'start' && S.root && S.root.parentNode && JSON.stringify(S.open) !== before) render();
+      renderNews(JSON.stringify(S.open) !== before);
     }).catch(function () {});
   }
   function loadPast() {
@@ -3002,7 +3008,7 @@ var qrcode = function() {
     api('Evenings').then(function (list) {
       var before = JSON.stringify(S.past || []);
       S.past = list || [];
-      if ((S.view === 'start' || S.view === 'past') && S.root && S.root.parentNode && JSON.stringify(S.past) !== before) render();
+      renderNews(JSON.stringify(S.past) !== before);
     }).catch(function () {});
   }
   setInterval(function () {
@@ -3018,7 +3024,13 @@ var qrcode = function() {
 
   function pollOnce() {
     if (!S.session || document.hidden) return;
-    api('Sessions/' + S.session.Code + '?since=' + S.since).then(function (state) {
+    // One question at a time: on a slow network several answers would bring the same news.
+    if (S.asking && Date.now() - S.asking < 20000) return;
+    var code = S.session.Code, since = S.since, mine = S.asking = Date.now();
+    var over = function () { if (S.asking === mine) S.asking = 0; return !!S.session && S.session.Code === code; };
+    api('Sessions/' + code + '?since=' + since).then(function (state) {
+      // Not for a session left meanwhile, nor news already told.
+      if (!over() || S.since !== since) return;
       var events = state.Events || [];
       // Someone just made their first vote: tell the room.
       var before = {};
@@ -3029,6 +3041,7 @@ var qrcode = function() {
       S.session = state;
       S.since = Math.max(S.since, state.LastSeq || 0);
       S.deck.forEach(function (d) { d.Matched = (state.Matches || []).indexOf(d.Card.Id) >= 0; });
+      if (S.deckOld && !events.some(function (e) { return e.Type === 'deck' || e.Type === 'titles'; })) freshDeck();
       events.forEach(handleEvent);
       // The wheel or the head-to-head was called off (someone came in who can't see one of its titles).
       if (S.layer && ((S.layer.type === 'wheel' && !state.Wheel && !S.wheelAnimating) || (S.layer.type === 'tourney' && !state.Tourney))) {
@@ -3052,6 +3065,7 @@ var qrcode = function() {
       else if (S.view === 'lobby' || S.view === 'list') render();
       else { refreshHeader(); refreshActions(); }
     }).catch(function (e) {
+      if (!over()) return;
       if (GUEST) { if (e && (e.status === 410 || e.status === 403 || e.status === 404)) guestDone(e.code); return; }
       if (e && e.status === 404) { resetLocal(); showToast(t('sessionClosed')); }
     });
@@ -3062,13 +3076,13 @@ var qrcode = function() {
     if (ev.Type === 'joined') showToast(t('joined', { name: ev.From }));
     else if (ev.Type === 'deck') {
       showToast(t('moreAdded', { name: ev.From, n: ev.Message }) + ((S.cfg || {}).EnableSuperLike !== false ? ' · ' + t('superBack') : ''));
-      reloadDeck();
+      freshDeck();
     }
     else if (ev.Type === 'left') showToast(t('left', { name: ev.From }));
     else if (ev.Type === 'titles') {
       // Someone who can't see every title came in or went away: the deck is no longer the same.
       showToast(t(ev.Message === 'out' ? 'titlesOut' : ev.Message === 'seen' ? 'titlesSeen' : 'titlesIn', { name: ev.From }));
-      reloadDeck();
+      freshDeck();
     }
     else if (ev.Type === 'match' && entry) { entry.Matched = true; S.queue.push({ type: 'match', entry: entry }); }
     else if (ev.Type === 'super' && entry) {
@@ -3139,8 +3153,8 @@ var qrcode = function() {
     var tr = S.session && S.session.Tourney;
     if (!tr) return;
     if (!(S.root && S.root.parentNode)) { S.lang = resolveLang(); ensureRoot(); lockPage(); safe(showEntry); }
-    if (tr.Last && S.tourSeen !== tr.Last.Duel) {
-      S.tourSeen = tr.Last.Duel;
+    if (tr.Last && S.tourSeen !== tr.Id + ':' + tr.Last.Duel) {
+      S.tourSeen = tr.Id + ':' + tr.Last.Duel;
       showToast(tourResultText(tr.Last));
     }
     if (tr.Champion) {
@@ -3185,10 +3199,11 @@ var qrcode = function() {
       b.data = d;
       if (fresh) { b.party = true; }
       if (!b.animating && S.view === 'board') {
+        // The wheel must still be on screen when it starts to turn.
+        var w = d.Wheel, spin = w && w.Winner >= 0 && b.spun !== w.Id;
+        if (spin) { b.spun = w.Id; b.animating = true; }
         render();
-        var w = d.Wheel;
-        if (w && w.Winner >= 0 && b.spun !== w.Id) {
-          b.spun = w.Id; b.animating = true;
+        if (spin) {
           wheelSpinAnim(S.root, w, function () { b.animating = false; b.winner = w.Items[w.Winner]; b.party = true; render(); });
         }
       }
@@ -3265,7 +3280,8 @@ var qrcode = function() {
   // Spin to the winner (same result on every device: the server decided it).
   function wheelSpinAnim(root, w, done) {
     var g = root && root.querySelector('.sn-wheel-rot[data-wheel="' + w.Id + '"]');
-    if (!g || w.Winner < 0) return false;
+    if (w.Winner < 0) return false;
+    if (!g) { setTimeout(done, 0); return false; }   // no wheel on screen: straight to who won
     var seg = 360 / w.Items.length, centre = (w.Winner + 0.5) * seg;
     var angle = w.Turns * 360 + (360 - centre);
     g.style.transition = 'none'; g.style.transform = 'rotate(0deg)';
@@ -3294,6 +3310,7 @@ var qrcode = function() {
       try { if (navigator.vibrate) navigator.vibrate([30, 60, 30]); } catch (e) { /* none */ }
       wheelSpinAnim(S.root, w, function () {
         S.wheelAnimating = false;
+        if (!S.session) return;
         var card = w.Items[w.Winner], entry = entryById(card.Id) || { Card: card };
         S.layer = { type: 'match', entry: entry, wheel: true };
         render();
@@ -3312,13 +3329,13 @@ var qrcode = function() {
   }
   // Hold to charge: the bar goes up and down; let go at the right moment.
   function wheelHoldStart(btn) {
-    var fill = S.root.querySelector('.sn-power-fill');
     var t0 = performance.now(), power = 0, live = true;
     btn.textContent = t('wheelRelease');
     function step(now) {
       if (!live) return;
       var x = ((now - t0) / 900) % 2;
       power = Math.round((x < 1 ? x : 2 - x) * 100);
+      var fill = S.root.querySelector('.sn-power-fill');   // redrawn when someone else pushes meanwhile
       if (fill) fill.style.width = power + '%';
       requestAnimationFrame(step);
     }
@@ -3378,19 +3395,23 @@ var qrcode = function() {
   }
 
   /* ---------------------------------------------------------------- votes */
-  function vote(kind, message) {
-    var i = currentIndex();
-    if (i < 0) return;
-    var entry = S.deck[i];
+  // On the card on top, or on the title a pop-up is about: the titles may have changed behind it.
+  function vote(kind, message, about) {
+    var i = currentIndex(), entry = about ? entryById(about) : i >= 0 ? S.deck[i] : null;
+    if (!entry || entry.MyVote) { if (about) { S.layer = null; render(); } return; }
+    var code = S.session.Code, id = entry.Card.Id;
     var dir = kind === 'nope' ? -1 : 1;
     // Move on at once: the card flies away while the next one slides forward.
     var card = topCard();
     entry.MyVote = kind;
+    S.voted[id] = { kind: kind, at: Date.now() };
     S.layer = null;
     flyOut(card && card.getAttribute('data-id') === entry.Card.Id ? card : null, dir);
     updateSwipe();
-    api('Sessions/' + S.session.Code + '/Vote', 'POST', { ItemId: entry.Card.Id, Kind: kind, Message: message || null })
+    api('Sessions/' + code + '/Vote', 'POST', { ItemId: id, Kind: kind, Message: message || null })
       .then(function (r) {
+        if (!S.session || S.session.Code !== code) return;
+        entry = entryById(id) || entry;
         S.session.SuperLikesLeft = r.SuperLikesLeft;
         S.session.UndoLeft = r.UndoLeft;
         if (isSolo()) {
@@ -3412,7 +3433,9 @@ var qrcode = function() {
         setTimeout(function () { if (!S.layer) showQueued(); }, REDUCE ? 0 : 280);
       })
       .catch(function (e) {
-        entry.MyVote = null;
+        if (!S.session || S.session.Code !== code) return;
+        delete S.voted[id];
+        (entryById(id) || entry).MyVote = null;
         showToast(errorText(e)); render(true);
       });
   }
@@ -3424,6 +3447,7 @@ var qrcode = function() {
         S.session.SuperLikesLeft = r.SuperLikesLeft;
         S.session.UndoLeft = r.UndoLeft;
         if (entry) entry.MyVote = kind;
+        S.voted[id] = { kind: kind, at: Date.now() };
         if (r.NewMatch) {
           syncMatches(id, true);
           if (entry) entry.Matched = true;
@@ -3445,17 +3469,16 @@ var qrcode = function() {
     S.session.Matches = list;
   }
 
-  function tryNope() {
-    var i = currentIndex();
-    if (i < 0) return;
-    var entry = S.deck[i];
+  function tryNope(about) {
+    var i = currentIndex(), entry = about ? entryById(about) : i >= 0 ? S.deck[i] : null;
+    if (!entry) { if (about) render(); return; }
     if (!isSolo() && entry.SuperFrom && entry.SuperFrom.length) {
       snapBack();
       S.layer = { type: 'confirmNope', entry: entry };
       render();
       return;
     }
-    vote('nope');
+    vote('nope', null, about);
   }
 
   function undo() {
@@ -3463,6 +3486,7 @@ var qrcode = function() {
     S.busy = true;
     api('Sessions/' + S.session.Code + '/Undo', 'POST').then(function (r) {
       var entry = entryById(r.ItemId);
+      delete S.voted[r.ItemId];
       if (entry) { entry.MyVote = null; entry.Matched = false; }
       syncMatches(r.ItemId, false);
       S.session.UndoLeft = r.UndoLeft;
@@ -3474,8 +3498,12 @@ var qrcode = function() {
   }
 
   function reloadDeck() {
-    return api('Sessions/' + S.session.Code + '/Deck?lang=' + S.lang).then(function (deck) {
+    var code = S.session.Code, asked = Date.now();
+    return api('Sessions/' + code + '/Deck?lang=' + S.lang).then(function (deck) {
+      if (!S.session || S.session.Code !== code) return;
       S.deck = deck || [];
+      // What was voted while the answer was on its way isn't in it: those cards would come back.
+      S.deck.forEach(function (d) { var v = S.voted[d.Card.Id]; if (v && !d.MyVote && v.at >= asked - 5000) d.MyVote = v.kind; });
       if (!S.layer && S.view === 'swipe') render();
     });
   }
@@ -3626,6 +3654,12 @@ var qrcode = function() {
     }).catch(function (e) { S.busy = false; render(); showToast(errorText(e)); });
   }
 
+  // After the titles changed; if they don't arrive, again at the next round.
+  function freshDeck() {
+    S.deckOld = false;
+    reloadDeck().catch(function () { S.deckOld = true; });
+  }
+
   function restartDeck() {
     if (S.busy || !S.session) return;
     S.busy = true;
@@ -3633,7 +3667,7 @@ var qrcode = function() {
       S.session = state;
       return api('Sessions/' + state.Code + '/Deck?lang=' + S.lang);
     }).then(function (deck) {
-      S.deck = deck || [];
+      S.deck = deck || []; S.voted = {};
       S.busy = false; S.layer = null; S.view = 'swipe';
       render();
       showToast(t('restarted'));
@@ -3705,9 +3739,25 @@ var qrcode = function() {
     var link = joinLink(S.session.Code);
     if (navigator.share) {
       navigator.share({ title: 'Popcorn Match', text: t('sessionCode') + ': ' + S.session.Code, url: link }).catch(function () {});
-    } else if (navigator.clipboard) {
-      navigator.clipboard.writeText(link).then(function () { showToast(t('copied')); });
-    }
+    } else copyText(link);
+  }
+  // Pages without https (most servers at home) have no clipboard: there the old way still works, and if it doesn't
+  // the text is shown.
+  function copyText(text) {
+    var old = function () {
+      var box = document.createElement('textarea'), ok = false;
+      box.value = text;
+      box.setAttribute('readonly', '');
+      box.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+      (S.root || document.body).appendChild(box);
+      box.select();
+      box.setSelectionRange(0, text.length);
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      box.remove();
+      showToast(ok ? t('copied') : text);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { showToast(t('copied')); }, old);
+    else old();
   }
 
   /* ---------------------------------------------------------------- toast */
@@ -3746,6 +3796,40 @@ var qrcode = function() {
 
   // Rebuilds only what changed: overlays live in their own layer, and the swipe
   // screen is updated in place, so posters are not reloaded at every tap.
+  // What a redraw must not lose: where a list was, who is typing, the camera. Lists and typing only on the same
+  // screen (or the same pop-up): a new one starts from the top.
+  function hold(box, same, sameLayer) {
+    var lists = {}, at = document.activeElement, typing = null;
+    [['.sn-scroll', same], ['.sn-board-side', same], ['.sn-board-main', same], ['.sn-sheet', sameLayer], ['.sn-layer.full', sameLayer], ['.sn-coll-list', sameLayer], ['.sn-many', sameLayer]].forEach(function (x) {
+      var el = x[1] && box.querySelector(x[0]);
+      if (el && el.scrollTop > 0) lists[x[0]] = el.scrollTop;
+    });
+    if (isTyping(at) && box.contains(at)) typing = { id: at.id, from: at.selectionStart, to: at.selectionEnd };
+    var video = scan.stream && box.querySelector('.sn-scan-video');
+    return function () {
+      Object.keys(lists).forEach(function (k) { var el = box.querySelector(k); if (el) el.scrollTop = lists[k]; });
+      var shown = video && box.querySelector('.sn-scan-video');
+      if (shown && shown !== video) {
+        shown.parentNode.replaceChild(video, shown);
+        try { var pl = video.play(); if (pl && pl.catch) pl.catch(function () {}); } catch (e) { /* autoplay */ }
+      }
+      var field = typing && document.getElementById(typing.id);
+      if (!field) return false;
+      field.focus({ preventScroll: true });
+      try { field.setSelectionRange(typing.from, typing.to); } catch (e) { /* not a text field */ }
+      return true;
+    };
+  }
+  function isTyping(el) { return !!el && el.tagName === 'INPUT' && el.type !== 'checkbox' && !!el.id && !!S.root && S.root.contains(el); }
+  // Something new for the start screen came from the server: not in the middle of a word (on a phone the keyboard
+  // would close), but at the next round.
+  function renderNews(changed) {
+    S.stale = S.stale || changed;
+    if (!S.stale || !(S.root && S.root.parentNode) || (S.view !== 'start' && S.view !== 'past') || (isTyping(document.activeElement) && Date.now() - S.typed < 4000)) return;
+    S.stale = false;
+    render();
+  }
+
   function render(full) {
     if (!S.root) return;
     var screen = S.root.querySelector('.sn-screen');
@@ -3758,12 +3842,14 @@ var qrcode = function() {
       renderLayer();
       return;
     }
+    var restore = hold(S.root, S.view === S.rendered, S.layer === S.layerShown);
     S.rendered = S.view;
     S.renderedHtml = html;
+    S.layerShown = S.layer;
     S.root.innerHTML = '<div class="sn-screen' + (S.view === 'board' ? ' sn-wide' : '') + '">' + html + '<div class="sn-layer-host">' + layerHtml() + '</div></div>';
     renderToast();
     if (S.view === 'swipe') { var top = topCard(); if (top) bindDrag(top); preload(currentIndex()); }
-    focusLayer();
+    if (!restore()) focusLayer();
   }
 
   function renderLayer() {
@@ -3771,9 +3857,11 @@ var qrcode = function() {
     if (!host) return;
     var html = layerHtml();
     if (host.getAttribute('data-html') === html) return;
+    var restore = hold(host, false, S.layer === S.layerShown);
+    S.layerShown = S.layer;
     host.setAttribute('data-html', html);
     host.innerHTML = html;
-    focusLayer();
+    if (!restore()) focusLayer();
   }
 
   function focusLayer() {
@@ -4476,7 +4564,8 @@ var qrcode = function() {
   }
 
   /* ---------------------------------------------------------------- events */
-  function closeLayer() { stopScan(); S.layer = null; render(); setTimeout(showQueued, 50); }
+  function closeLayer() { stopScan(); S.layer = null; render(); setTimeout(showNext, 50); }
+  function showNext() { if (!S.layer) showQueued(); }
 
   function onClick(e) {
     var el = e.target.closest('[data-a]');
@@ -4486,6 +4575,7 @@ var qrcode = function() {
     var a = el.getAttribute('data-a'), v = el.getAttribute('data-v');
     if (GUEST && !GUEST_ALLOWED[a]) return;
     var i = currentIndex(), entry = i >= 0 ? S.deck[i] : null;
+    var about = S.layer && /^(details|confirmNope|super)$/.test(S.layer.type) && S.layer.entry ? S.layer.entry.Card.Id : null;
     switch (a) {
       case 'close': close(); break;
       case 'mode': S.form.mode = v; render(); break;
@@ -4587,11 +4677,11 @@ var qrcode = function() {
         if (entry) { S.layer = { type: 'details', entry: entry }; render(); }
         break;
       case 'closeLayer': closeLayer(); break;
-      case 'like': if (S.layer && S.layer.type !== 'details' && S.layer.type !== 'confirmNope') break; vote('like'); break;
-      case 'nope': S.layer = null; tryNope(); break;
+      case 'like': if (S.layer && S.layer.type !== 'details' && S.layer.type !== 'confirmNope') break; vote('like', null, about); break;
+      case 'nope': S.layer = null; tryNope(about); break;
       case 'forceNope': {
         var fan = S.layer.entry.SuperFrom[0];
-        S.layer = null; vote('nope'); showToast(t('theyWillKnow', { name: fan.Name })); break;
+        S.layer = null; vote('nope', null, about); showToast(t('theyWillKnow', { name: fan.Name })); break;
       }
       case 'super':
         if (!entry) break;
@@ -4605,7 +4695,7 @@ var qrcode = function() {
         var list = (S.layer && S.layer.provos) || [];
         var msg = v === 'rnd' ? provoSample(1)[0] : (idx >= 0 ? list[idx] : null);
         S.layer = null; render();
-        vote('super', msg);
+        vote('super', msg, about);
         showToast(t(msg ? 'superSentMsg' : 'superSent'));
         break;
       }
@@ -4622,7 +4712,7 @@ var qrcode = function() {
       case 'watchHere': watchHere(S.layer.entry); break;
       case 'sad': {
         var hb = S.layer;
-        S.layer = null; render(); setTimeout(showQueued, 50);
+        S.layer = null; render(); setTimeout(showNext, 50);
         if (!hb || !hb.item) { showToast(t('sadFailed')); break; }
         api('Sessions/' + S.session.Code + '/Sad', 'POST', { ItemId: hb.item })
           .then(function () { showToast(t('sadSent')); })
@@ -4663,7 +4753,7 @@ var qrcode = function() {
         } catch (e) { /* ignore */ }
         break;
       case 'iosSyncCopy':
-        try { navigator.clipboard.writeText(webAddress()).then(function () { showToast(t('copied')); }); } catch (e) { showToast(webAddress()); }
+        copyText(webAddress());
         break;
       case 'syncStart': {
         var sEntry = entryById(v);
@@ -4702,7 +4792,7 @@ var qrcode = function() {
         if (S.syncTimer) clearTimeout(S.syncTimer);
         S.layer = null; render();
         jf('SyncPlay/Leave', 'POST').catch(function () {});
-        setTimeout(showQueued, 50);
+        setTimeout(showNext, 50);
         break;
       case 'syncJoin': {
         var si = S.layer;
@@ -4752,6 +4842,7 @@ var qrcode = function() {
     if (e.target.getAttribute('data-c') === 'unwatched') S.form.unwatched = e.target.checked;
   }
   function onInput(e) {
+    S.typed = Date.now();
     if (e.target.getAttribute('data-c') === 'collName' && S.layer && S.layer.type === 'collection') {
       S.layer.name = e.target.value.slice(0, 80);
       return;

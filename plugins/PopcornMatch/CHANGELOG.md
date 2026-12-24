@@ -8,6 +8,14 @@ Tutte le modifiche rilevanti / All notable changes.
   When a user is deleted from Jellyfin, their swipes and past evenings go too. The others who were there keep theirs.
 - L'installazione dai sorgenti (install.sh) mette la versione giusta, e funziona di nuovo anche con Docker.
   Installing from source (install.sh) sets the right version, and works again with Docker too.
+- Grande schermo: quando la ruota girava, lo schermo della TV si bloccava lì e non mostrava più niente. Ora fa vedere la ruota che gira, il film uscito e tutto quello che viene dopo.
+  Big screen: when the wheel turned, the TV froze there and showed nothing more. Now it shows the wheel turning, the film that came out and everything after it.
+- Schermata iniziale: scegliere un genere o una durata non riporta più in cima alla pagina, e se qualcuno apre una serata mentre scrivi il codice o inquadri il QR, il testo e la fotocamera restano dove sono.
+  Start screen: choosing a genre or a length no longer takes you back to the top, and when someone opens a session while you type the code or frame the QR, your text and the camera stay as they are.
+- «Condividi» copia il link anche quando Jellyfin è aperto senza https, come succede in quasi tutte le case. Prima il pulsante non faceva niente.
+  "Share" copies the link even when Jellyfin is opened without https, as in most homes. Before, the button did nothing.
+- Rete lenta: lo stesso avviso non compare più due o tre volte, una carta già votata non torna, una serata chiusa resta chiusa, e se la rete manca per un momento si può ancora rientrare con «Riprendi».
+  Slow network: the same news no longer comes up two or three times, a card already voted doesn't come back, a closed session stays closed, and after a moment without network you can still go back in with "Resume".
 
 ## 1.0.18
 
