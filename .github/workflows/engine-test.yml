@@ -77,8 +77,8 @@ jobs:
       - name: Run Scribe's listening code
         run: dotnet run --project plugins/Scribe/tests/ScribeProbe -c Release -- "$PWD/e"
 
-  # An Italian film of seven minutes: talk, an invented language with Italian in between, a battle, another language,
-  # a lone line in a minute of loud music, low voices. Every line must come out, and only the other languages may be
+  # An Italian film of eight minutes: talk, an invented language with Italian in between, a battle, another language,
+  # a lone line in a minute of loud music, low voices, whispers under a chant. Every line must come out, and only the other languages may be
   # marked as such.
   film:
     runs-on: ubuntu-latest
@@ -99,7 +99,7 @@ jobs:
           curl -sSfL --retry 4 -o it.txt "${words}it/it_full.txt"
       - name: Make the film
         run: |
-          pip install -q numpy soundfile
+          pip install -q numpy scipy soundfile
           mkdir film && cd film && python3 ../.github/scripts/scribe-film.py make
       - name: Listen to it with Scribe's own code
         run: |

@@ -34,7 +34,7 @@ public sealed class JobClock
     /// <summary>What asking only for the language of a window costs, against hearing it.</summary>
     public const double Ask = 0.6;
 
-    /// <summary>What a silence costs in all, in windows: heard again, and once more where something is found.</summary>
+    /// <summary>What a silence costs in all, in windows: heard again, some without the deep sounds, and once more where something is found.</summary>
     public const double Gap = 1.4;
 
     /// <summary>What a doubtful line costs in all, in windows: its language, heard again, often twice.</summary>

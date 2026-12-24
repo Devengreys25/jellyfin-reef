@@ -517,20 +517,30 @@ public class HealthStore
         }
     }
 
-    /// <summary>Marks a problem as ignored (or not).</summary>
-    /// <param name="id">The problem.</param>
-    /// <param name="ignored">Ignored or not.</param>
-    /// <returns>False if not found.</returns>
-    public bool SetIgnored(long id, bool ignored)
+    /// <summary>Ignores problems, or brings them back.</summary>
+    /// <param name="ids">The problems.</param>
+    /// <param name="ignored">True to ignore them.</param>
+    /// <returns>How many changed.</returns>
+    public int SetIgnored(IEnumerable<long> ids, bool ignored)
     {
         lock (_lock)
         {
             using var db = Open();
+            using var tx = db.BeginTransaction();
             using var cmd = db.CreateCommand();
+            cmd.Transaction = tx;
             cmd.CommandText = "UPDATE issues SET ignored = $i WHERE id = $id";
             cmd.Parameters.AddWithValue("$i", ignored ? 1 : 0);
-            cmd.Parameters.AddWithValue("$id", id);
-            return cmd.ExecuteNonQuery() > 0;
+            var one = cmd.Parameters.AddWithValue("$id", 0L);
+            var n = 0;
+            foreach (var id in ids)
+            {
+                one.Value = id;
+                n += cmd.ExecuteNonQuery();
+            }
+
+            tx.Commit();
+            return n;
         }
     }
 

@@ -18,6 +18,10 @@
   A file the server couldn't read (disk slow or away at that moment) is tried again at every quick scan. Before, it stayed "unreadable" forever unless the file changed. Those that ran out of time are tried again when you allow more time in the settings.
 - Lingua delle tracce: se una traccia non si può sistemare ma un'altra sì, Jellyfin vede subito quella sistemata.
   Track languages: when one track can't be fixed but another was, Jellyfin sees the fixed one at once.
+- Pagina: se scegli un tipo di problema «da sistemare» (doppioni, senza sottotitoli, compatibilità) lo vedi anche con «nascondi» attivo; prima l'elenco restava vuoto. I nomi delle lingue seguono la lingua della pagina. Se il server non risponde mentre salvi, ignori o annoti, adesso lo dice, e «Salva e avvia» non avvia più un controllo con le impostazioni vecchie.
+  Page: when you pick a "to tidy up" kind of problem (duplicates, no subtitles, compatibility) you see it even with "hide" on; before, the list stayed empty. Language names follow the page's language. When the server doesn't answer while you save, ignore or note, the page now says so, and "Save and start" no longer starts a scan with the old settings.
+- Ignorare molti problemi insieme è una sola richiesta al server, non una per problema.
+  Ignoring many problems at once is a single request to the server, not one for each.
 
 ## 1.0.15
 

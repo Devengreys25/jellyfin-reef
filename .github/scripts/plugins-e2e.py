@@ -179,8 +179,8 @@ def quick(excluded=()):
 
 
 silent = found["Silent By Mistake (2003).mkv"]
-for kind in ("no_audio", "metadata_missing"):
-    call("POST", f"/HealthCheck/Issues/{silent[kind]['Id']}/Ignore?ignored=true")
+call("POST", f"/HealthCheck/Issues/{silent['no_audio']['Id']}/Ignore?ignored=true")
+expect("several problems are ignored in one go, and counted", call("POST", "/HealthCheck/Ignore", {"Ids": [silent["no_audio"]["Id"], silent["metadata_missing"]["Id"], 999999], "Ignored": True}) == 2)
 quick([silent["no_audio"]["LibraryId"]])
 expect("a library left out isn't counted", call("GET", "/HealthCheck/Summary")["Counts"]["error"] == 0, str(call("GET", "/HealthCheck/Summary")["Counts"]))
 quick([])

@@ -10,10 +10,12 @@ using Jellyfin.Plugin.Scribe.Text;
 namespace Jellyfin.Plugin.Scribe.Engines;
 
 /// <summary>
-/// Listens again where nothing was written but the dialogue audio is not quiet. The voice-activity filter that
-/// spares Whisper the music can also skip a rasping or whispered voice over a loud crowd; these stretches are heard
-/// again on their own, without the filter and with the most careful settings. What comes back is kept only if Whisper
-/// was fairly sure of it, it is not one of the phrases it invents over music, and it comes out the same twice.
+/// Listens again where nothing was written but there is a voice, or the dialogue audio is not quiet. In a window with
+/// a voice in another language Whisper can stop writing altogether, and the voice detection can miss a rasping voice
+/// over a loud crowd; these stretches are heard again on their own, with the most careful settings, and some once more
+/// without the deep sounds: a whisper has none, a chant or a rumble over it hardly anything else. What comes back is
+/// kept only if Whisper was fairly sure of it, it is not one of the phrases it invents over music, and it comes out
+/// the same twice.
 /// </summary>
 public static class GapFill
 {
@@ -22,6 +24,9 @@ public static class GapFill
 
     private const double Frame = 0.1;
     private const double Loud = 0.02;
+
+    // Where the voice detection heard somebody, much less is enough: a whisper is ten times quieter than a voice.
+    private const double Whispered = 0.003;
     private const double LongestSlice = 28;
 
     // Where the first listen heard nothing, a line must be surer than usual to be written: a line missing is
@@ -39,9 +44,13 @@ public static class GapFill
     // How much of a line must come out the same the second time.
     private const double SameFrom = 0.66;
 
-    // Most stretches heard again, whatever the film.
-    private const int MostOnCpu = 60;
-    private const int MostOnGpu = 150;
+    // Most stretches heard again, whatever the film; and for how many of these once more without the deep sounds.
+    private const int MostOnCpu = 55;
+    private const int MostOnGpu = 135;
+    private const int OnceMore = 5;
+
+    // The deep sounds go when they are most of what is heard, or the second time would be the same as the first.
+    private const double MostlyDeep = 0.6;
 
     /// <summary>The most stretches heard again in a film.</summary>
     /// <param name="engine">whisper.cpp.</param>
@@ -58,28 +67,44 @@ public static class GapFill
     /// <param name="energy">Loudness of the dialogue audio, one value per <paramref name="frameSeconds"/>.</param>
     /// <param name="frameSeconds">Frame length.</param>
     /// <param name="most">Most stretches: each costs as much as half a minute of film.</param>
+    /// <param name="voices">Optional: where there are voices in the film. A voice with nothing written comes first.</param>
+    /// <param name="log">Optional: told which silences are left alone, and why.</param>
     /// <returns>Start and end of each stretch, at most about 28 s each, in time order.</returns>
-    public static List<(double Start, double End)> Gaps(IReadOnlyList<Word> words, float[] energy, double frameSeconds = Frame, int most = MostOnCpu)
+    public static List<(double Start, double End)> Gaps(IReadOnlyList<Word> words, float[] energy, double frameSeconds = Frame, int most = MostOnCpu, IReadOnlyList<Stretch>? voices = null, Action<string>? log = null)
     {
         var sorted = words.OrderBy(w => w.Start).ToList();
         var found = new List<(double Start, double End, double Voiced, double Away)>();
-        for (var i = 0; i + 1 < sorted.Count; i++)
+        var quiet = new List<(double Start, double End)>();
+
+        // Frame by frame: whether there is a voice, and whether there is something to hear.
+        var voice = new bool[energy.Length];
+        foreach (var v in voices ?? [])
         {
-            var from = sorted[i].End + 0.2;
+            for (var i = Math.Max(0, (int)(v.Start / frameSeconds)); i < Math.Min(energy.Length, (int)(v.End / frameSeconds)); i++)
+            {
+                voice[i] = energy[i] > Whispered;
+            }
+        }
+
+        var sound = energy.Select((e, i) => e > Loud || voice[i]).ToArray();
+        for (var i = -1; i + 1 < sorted.Count; i++)
+        {
+            var from = i < 0 ? 0 : sorted[i].End + 0.2;
             var to = sorted[i + 1].Start - 0.2;
             if (to - from < ShortestGap)
             {
                 continue;
             }
 
-            foreach (var (a, b) in Sounds(energy, frameSeconds, from, to))
+            var before = found.Count;
+            foreach (var (a, b) in Sounds(sound, frameSeconds, from, to))
             {
                 // Cut long ones at their quietest moments, so none is longer than Whisper's window.
                 var start = a;
                 while (b - start > 0.5)
                 {
                     var end = b - start <= LongestSlice ? b : Quietest(energy, frameSeconds, start + (LongestSlice * 0.6), start + LongestSlice);
-                    var voiced = Voiced(energy, frameSeconds, start, end);
+                    var voiced = Voiced(sound, frameSeconds, start, end);
                     if (voiced >= ShortestSound)
                     {
                         found.Add((start, end, voiced, Math.Min(start - from, to - end)));
@@ -88,11 +113,37 @@ public static class GapFill
                     start = end;
                 }
             }
+
+            if (found.Count == before)
+            {
+                quiet.Add((from, to));
+            }
         }
 
-        // Lines are missed in the middle of a scene more than in the music between two: nearest to a line first. But
-        // a loud scene (a battle, a crowd) can hide minutes of dialogue with no line heard near: a third of the
-        // stretches is for those, spread over the film.
+        // First where there is a voice and no line; a fifth of the places is for loud moments where no voice was found.
+        var with = found.Where(g => voices is null || Voiced(voice, frameSeconds, g.Start, g.End) >= ShortestSound).ToList();
+        var without = found.Except(with).ToList();
+        var picked = Pick(with, most - Math.Min(without.Count, most / 5));
+        picked.AddRange(Pick(without, most - picked.Count));
+        string Times(IEnumerable<(double Start, double End)> l) => string.Join(", ", l.OrderBy(g => g.Start).Select(g => Clock(g.Start) + "-" + Clock(g.End)));
+        if (picked.Count < found.Count)
+        {
+            log?.Invoke($"left alone, {picked.Count} are already many: {Times(found.Except(picked).Select(g => (g.Start, g.End)))}");
+        }
+
+        if (quiet.Count > 0)
+        {
+            log?.Invoke($"left alone, nothing to hear: {Times(quiet)}");
+        }
+
+        return picked.OrderBy(g => g.Start).Select(g => (g.Start, g.End)).ToList();
+    }
+
+    // Lines are missed in the middle of a scene more than in the music between two: nearest to a line first. But a loud
+    // scene (a battle, a crowd) can hide minutes of dialogue with no line heard near: a third of the stretches is for
+    // those, spread over the film.
+    private static List<(double Start, double End, double Voiced, double Away)> Pick(List<(double Start, double End, double Voiced, double Away)> found, int most)
+    {
         var near = found.OrderBy(g => g.Away).ThenByDescending(g => g.Voiced).ToList();
         if (near.Count > most)
         {
@@ -102,16 +153,16 @@ public static class GapFill
             near = close.Concat(Enumerable.Range(0, few).Select(i => far[(int)((i + 0.5) * far.Count / few)])).ToList();
         }
 
-        return near.OrderBy(g => g.Start).Select(g => (g.Start, g.End)).ToList();
+        return near;
     }
 
     // The parts of a silence where there is sound, with quiet moments of up to two seconds inside and a little margin.
-    private static List<(double Start, double End)> Sounds(float[] energy, double frameSeconds, double from, double to)
+    private static List<(double Start, double End)> Sounds(bool[] sound, double frameSeconds, double from, double to)
     {
         var sounds = new List<(double Start, double End)>();
-        for (var i = Math.Max(0, (int)(from / frameSeconds)); i < Math.Min(energy.Length, (int)(to / frameSeconds)); i++)
+        for (var i = Math.Max(0, (int)(from / frameSeconds)); i < Math.Min(sound.Length, (int)(to / frameSeconds)); i++)
         {
-            if (energy[i] <= Loud)
+            if (!sound[i])
             {
                 continue;
             }
@@ -146,12 +197,15 @@ public static class GapFill
     /// <param name="memory">Optional: records where lines were found; when it already holds an earlier listen of the
     /// same film (the English one after the film's language), only those stretches are heard again.</param>
     /// <param name="work">Told how many windows are heard, and how many there are in all.</param>
-    public static async Task<(List<Word> Words, int Found)> RunAsync(WhisperCppEngine engine, string audio, List<Word> words, string language, bool toEnglish, string folder, CancellationToken ct, Action<string>? log = null, Vocabulary? vocabulary = null, GapMemory? memory = null, Action<double, double>? work = null)
+    /// <param name="voices">Optional: where there are voices in the film.</param>
+    public static async Task<(List<Word> Words, int Found)> RunAsync(WhisperCppEngine engine, string audio, List<Word> words, string language, bool toEnglish, string folder, CancellationToken ct, Action<string>? log = null, Vocabulary? vocabulary = null, GapMemory? memory = null, Action<double, double>? work = null, IReadOnlyList<Stretch>? voices = null)
     {
         var wav = WavAudio.Read(audio);
         var energy = WavAudio.Energy(audio, wav, Frame);
-        var heardLines = new List<(int Gap, List<Word> Line)>();
-        var slices = memory is { Done: true } ? memory.Hits.ToList() : Gaps(words, energy, most: Most(engine));
+        var sorted = words.OrderBy(w => w.Start).ToList();
+        var heardLines = new List<(int Gap, bool Thin, List<Word> Line)>();
+        var known = memory is { Done: true };
+        var slices = known ? memory!.Hits.Select(h => (h.Start, h.End)).ToList() : Gaps(words, energy, most: Most(engine), voices: voices, log: log);
         double total = slices.Count * JobClock.Gap, done = 0;
         IProgress<double>? Part(double cost)
         {
@@ -161,19 +215,35 @@ public static class GapFill
         }
 
         work?.Invoke(0, total);
-        var first = await HearAsync(engine, audio, wav, slices, language, toEnglish, folder, Part(slices.Count), ct).ConfigureAwait(false);
+        var first = await HearAsync(engine, audio, wav, slices, i => known && memory!.Hits[i].Thin, language, toEnglish, folder, Part(slices.Count), ct).ConfigureAwait(false);
         for (var i = 0; i < slices.Count; i++)
         {
             var kept = KeepLines(first[i], vocabulary, WorthAnotherListen);
             log?.Invoke($"{Clock(slices[i].Start)}-{Clock(slices[i].End)}: " + (kept.Count > 0 ? string.Join(" | ", kept.Select(Show)) : "nothing sure (" + Show(first[i]) + ")"));
-            heardLines.AddRange(kept.Select(l => (i, l)));
+            heardLines.AddRange(kept.Select(l => (i, known && memory!.Hits[i].Thin, l)));
         }
+
+        // A voice, nothing understood, and deep sounds over it: once more without them, nearest to other lines first.
+        var under = known ? [] : Enumerable.Range(0, slices.Count)
+            .Where(i => heardLines.All(h => h.Gap != i) && (voices is null || voices.Any(v => Math.Min(v.End, slices[i].End) - Math.Max(v.Start, slices[i].Start) >= ShortestSound)))
+            .Where(i => WavAudio.Deep(audio, wav, slices[i].Start, slices[i].End, Frame) is var (deep, thin) && deep >= MostlyDeep && Voiced(thin.Select(e => e > Whispered).ToArray(), Frame, 0, slices[i].End - slices[i].Start) >= ShortestSound)
+            .OrderBy(i => Math.Min(slices[i].Start - (sorted.LastOrDefault(w => w.Start <= slices[i].Start)?.End ?? 0), (sorted.FirstOrDefault(w => w.Start >= slices[i].End)?.Start ?? wav.Seconds) - slices[i].End))
+            .Take(Math.Max(1, Most(engine) / OnceMore)).Order().ToList();
+        total = Math.Max(total, done + (under.Count * JobClock.Gap));
+        var thinly = await HearAsync(engine, audio, wav, under.Select(i => slices[i]).ToList(), _ => true, language, toEnglish, folder, Part(under.Count), ct).ConfigureAwait(false);
+        for (var k = 0; k < under.Count; k++)
+        {
+            var kept = KeepLines(thinly[k], vocabulary, WorthAnotherListen);
+            log?.Invoke($"   without the deep sounds {Clock(slices[under[k]].Start)}-{Clock(slices[under[k]].End)}: " + (kept.Count > 0 ? string.Join(" | ", kept.Select(Show)) : "nothing sure (" + Show(thinly[k]) + ")"));
+            heardLines.AddRange(kept.Select(l => (under[k], true, l)));
+        }
+
+        heardLines = heardLines.OrderBy(h => h.Gap).ThenBy(h => h.Line[0].Start).ToList();
 
         // Heard twice the same way: each line found is listened to once more, on its own and cut a little differently.
         // What is really said comes out again; what Whisper invents over music changes with the slightest change.
-        var sorted = words.OrderBy(w => w.Start).ToList();
-        var groups = new List<(int Gap, List<Word> Lines)>();
-        foreach (var (gap, line) in heardLines)
+        var groups = new List<(int Gap, bool Thin, List<Word> Lines)>();
+        foreach (var (gap, thin, line) in heardLines)
         {
             if (groups.Count > 0 && groups[^1].Gap == gap && line[0].Start - groups[^1].Lines[^1].End < 2)
             {
@@ -181,15 +251,15 @@ public static class GapFill
             }
             else
             {
-                groups.Add((gap, line.ToList()));
+                groups.Add((gap, thin, line.ToList()));
             }
         }
 
         var close = groups.Select(g => (
             Start: Math.Max(g.Lines[0].Start - 1, sorted.LastOrDefault(w => w.Start <= g.Lines[0].Start)?.End + 0.1 ?? 0),
             End: Math.Min(g.Lines[^1].End + 1, sorted.FirstOrDefault(w => w.Start >= g.Lines[^1].End)?.Start - 0.1 ?? wav.Seconds))).ToList();
-        total = slices.Count + (close.Count * (1 + JobClock.Ask));
-        var second = await HearAsync(engine, audio, wav, close, language, toEnglish, folder, Part(close.Count), ct).ConfigureAwait(false);
+        total = slices.Count + under.Count + (close.Count * (1 + JobClock.Ask));
+        var second = await HearAsync(engine, audio, wav, close, i => groups[i].Thin, language, toEnglish, folder, Part(close.Count), ct).ConfigureAwait(false);
         heardLines.Clear();
         for (var i = 0; i < groups.Count; i++)
         {
@@ -203,7 +273,7 @@ public static class GapFill
                 log?.Invoke($"   again {Clock(close[i].Start)}-{Clock(close[i].End)}: {Show(line)} (the same for {same:0%}) -> {(keep ? "kept" : "left out")}");
                 if (keep)
                 {
-                    heardLines.Add((groups[i].Gap, line));
+                    heardLines.Add((groups[i].Gap, groups[i].Thin, line));
                 }
             }
         }
@@ -213,7 +283,7 @@ public static class GapFill
         // the film's, or if the audio isn't sure and nearly every word is a real one.
         if (heardLines.Count > 0)
         {
-            var said = await LanguagesAsync(engine, audio, wav, heardLines.Select(h => h.Line).ToList(), folder, Part(heardLines.Count * JobClock.Ask), ct).ConfigureAwait(false);
+            var said = await LanguagesAsync(engine, audio, wav, heardLines.Select(h => (h.Line, h.Thin)).ToList(), folder, Part(heardLines.Count * JobClock.Ask), ct).ConfigureAwait(false);
             for (var i = heardLines.Count - 1; i >= 0; i--)
             {
                 var line = heardLines[i].Line;
@@ -242,7 +312,7 @@ public static class GapFill
         var together = words.Concat(keptLines.SelectMany(h => h.Line)).OrderBy(w => w.Start).ToList();
         if (memory is { Done: false })
         {
-            memory.Hits.AddRange(keptLines.Select(h => h.Gap).Distinct().Select(g => slices[g]));
+            memory.Hits.AddRange(keptLines.Select(h => (h.Gap, h.Thin)).Distinct().Select(h => (slices[h.Gap].Start, slices[h.Gap].End, h.Thin)));
             memory.Done = true;
         }
 
@@ -253,7 +323,7 @@ public static class GapFill
     /// Listens to some stretches in one run, each in a window of its own: with several in one, a sentence Whisper
     /// invents over the first goes on over the others, and the real lines among them are lost.
     /// </summary>
-    private static async Task<List<List<Word>>> HearAsync(WhisperCppEngine engine, string audio, WavInfo wav, List<(double Start, double End)> stretches, string language, bool toEnglish, string work, IProgress<double>? progress, CancellationToken ct)
+    private static async Task<List<List<Word>>> HearAsync(WhisperCppEngine engine, string audio, WavInfo wav, List<(double Start, double End)> stretches, Func<int, bool> thin, string language, bool toEnglish, string work, IProgress<double>? progress, CancellationToken ct)
     {
         if (stretches.Count == 0)
         {
@@ -269,6 +339,10 @@ public static class GapFill
             for (var i = 0; i < windows.Count; i++)
             {
                 VoiceWindows.Write(audio, wav, windows[i], Path.Combine(folder, files[i]));
+                if (thin(i))
+                {
+                    WavAudio.WithoutDeep(Path.Combine(folder, files[i]));
+                }
             }
 
             var said = await engine.TranscribeManyAsync(folder, files, language, string.Empty, toEnglish, true, progress, ct).ConfigureAwait(false);
@@ -280,7 +354,7 @@ public static class GapFill
         }
     }
 
-    private static async Task<List<(string Code, double P)>> LanguagesAsync(WhisperCppEngine engine, string audio, WavInfo wav, List<List<Word>> lines, string work, IProgress<double>? progress, CancellationToken ct)
+    private static async Task<List<(string Code, double P)>> LanguagesAsync(WhisperCppEngine engine, string audio, WavInfo wav, List<(List<Word> Words, bool Thin)> lines, string work, IProgress<double>? progress, CancellationToken ct)
     {
         var folder = Path.Combine(work, "silences-" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(folder);
@@ -289,7 +363,11 @@ public static class GapFill
             var files = lines.Select((_, i) => i.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".wav").ToList();
             for (var i = 0; i < lines.Count; i++)
             {
-                WavAudio.WriteSlice(audio, wav, Math.Max(0, lines[i][0].Start - 0.3), Math.Min(wav.Seconds, lines[i][^1].End + 0.3), Path.Combine(folder, files[i]));
+                WavAudio.WriteSlice(audio, wav, Math.Max(0, lines[i].Words[0].Start - 0.3), Math.Min(wav.Seconds, lines[i].Words[^1].End + 0.3), Path.Combine(folder, files[i]));
+                if (lines[i].Thin)
+                {
+                    WavAudio.WithoutDeep(Path.Combine(folder, files[i]));
+                }
             }
 
             return await engine.DetectManyAsync(folder, files, ct, progress).ConfigureAwait(false);
@@ -438,14 +516,14 @@ public static class GapFill
         return parts.Count > 0 && parts.Sum(vocabulary.Strange) * 2 < parts.Count;
     }
 
-    private static double Voiced(float[] energy, double frameSeconds, double from, double to)
+    private static double Voiced(bool[] sound, double frameSeconds, double from, double to)
     {
         var a = Math.Max(0, (int)(from / frameSeconds));
-        var b = Math.Min(energy.Length, (int)(to / frameSeconds));
+        var b = Math.Min(sound.Length, (int)(to / frameSeconds));
         var n = 0;
         for (var i = a; i < b; i++)
         {
-            if (energy[i] > Loud)
+            if (sound[i])
             {
                 n++;
             }
@@ -479,8 +557,8 @@ public static class GapFill
 /// <summary>Where the first listen of a film found lines in its silences, so a second listen hears only those.</summary>
 public sealed class GapMemory
 {
-    /// <summary>Gets the stretches where lines were found.</summary>
-    public List<(double Start, double End)> Hits { get; } = new();
+    /// <summary>Gets the stretches where lines were found, and whether only without the deep sounds.</summary>
+    public List<(double Start, double End, bool Thin)> Hits { get; } = new();
 
     /// <summary>Gets or sets a value indicating whether the first listen is done.</summary>
     public bool Done { get; set; }

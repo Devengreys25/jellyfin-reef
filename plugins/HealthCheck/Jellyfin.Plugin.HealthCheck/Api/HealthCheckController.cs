@@ -353,6 +353,20 @@ public class HealthCheckController : ControllerBase
         return _store.SetTodo(request.Ids.Distinct().Take(10000), request.Todo, request.Note);
     }
 
+    /// <summary>Ignores problems, or brings them back.</summary>
+    /// <param name="request">Which problems, and whether to ignore them.</param>
+    /// <returns>How many changed.</returns>
+    [HttpPost("Ignore")]
+    public ActionResult<int> IgnoreMany([FromBody] IgnoreRequest request)
+    {
+        if (request?.Ids is null || request.Ids.Count == 0)
+        {
+            return BadRequest();
+        }
+
+        return _store.SetIgnored(request.Ids.Distinct().Take(10000), request.Ignored);
+    }
+
     /// <summary>Ignores a problem (or brings it back).</summary>
     /// <param name="id">The problem.</param>
     /// <param name="ignored">True to ignore.</param>
@@ -360,7 +374,7 @@ public class HealthCheckController : ControllerBase
     [HttpPost("Issues/{id}/Ignore")]
     public ActionResult Ignore([FromRoute] long id, [FromQuery] bool ignored = true)
     {
-        if (!_store.SetIgnored(id, ignored))
+        if (_store.SetIgnored([id], ignored) == 0)
         {
             return NotFound();
         }
@@ -443,6 +457,16 @@ public class FixRequest
 
     /// <summary>Gets or sets the new ffprobe time limit in minutes for ffprobe timeouts (0 = up to 6 hours).</summary>
     public int ProbeMinutes { get; set; }
+}
+
+/// <summary>Problems to ignore, or to bring back.</summary>
+public class IgnoreRequest
+{
+    /// <summary>Gets or sets the problems.</summary>
+    public List<long> Ids { get; set; } = new();
+
+    /// <summary>Gets or sets a value indicating whether they are ignored (true) or brought back (false).</summary>
+    public bool Ignored { get; set; } = true;
 }
 
 /// <summary>Problems to put on or take off the to-do list.</summary>

@@ -770,7 +770,7 @@ public sealed class Pipeline
     /// <param name="Resumed">How much was already heard before an earlier stop, 0 to 1.</param>
     /// <param name="Skipped">Seconds of intro and credits not listened to.</param>
     /// <param name="Engine">The engine that finished the work (the processor if the graphics card failed).</param>
-    private sealed record Heard(string Lang, List<Word> Words, double Seconds, double Resumed, double Skipped, ISpeechEngine Engine, string AudioPath);
+    private sealed record Heard(string Lang, List<Word> Words, double Seconds, double Resumed, double Skipped, ISpeechEngine Engine, string AudioPath, IReadOnlyList<Stretch>? Voices = null);
 
     /// <summary>
     /// The audio of the whole film (16 kHz mono: about 115 MB an hour), read once and kept while the job lasts, so
@@ -861,7 +861,7 @@ public sealed class Pipeline
     /// How much there will be to hear again, from the part of the film heard so far, for the time left. Now and then,
     /// beside the listening, and only a forecast: whatever goes wrong here changes nothing in the subtitles.
     /// </summary>
-    private void Foresee(JobClock clock, string key, string audio, WhisperCppEngine engine, List<Word> words, double heard, string written, IReadOnlyCollection<string> terms, bool gaps, GapMemory? memory, double seconds)
+    private void Foresee(JobClock clock, string key, string audio, WhisperCppEngine engine, List<Word> words, double heard, string written, IReadOnlyCollection<string> terms, bool gaps, GapMemory? memory, double seconds, IReadOnlyList<Stretch>? voices)
     {
         if (Interlocked.CompareExchange(ref _foreseeing, 1, 0) != 0)
         {
@@ -877,7 +877,7 @@ public sealed class Pipeline
                 var names = known is null ? null : new Vocabulary(known, terms);
                 var silences = !gaps ? 0
                     : memory is { Done: true } ? (int)Math.Round(memory.Hits.Count * heard)
-                    : GapFill.Gaps(words, GapFill.Loudness(audio), most: int.MaxValue).Count;
+                    : GapFill.Gaps(words, GapFill.Loudness(audio), most: int.MaxValue, voices: voices).Count;
                 words = GlossaryFixer.Fix(words, terms, out _, names);
                 var doubts = LanguageCheck.Questions(words.OrderBy(w => w.Start).ToList(), written, TextLanguage.Knows(written) ? names : null, seconds).Count;
                 clock.Forecast(key, heard, silences, doubts, GapFill.Most(engine), LanguageCheck.Most(engine));
@@ -946,7 +946,7 @@ public sealed class Pipeline
 
             if (voices.Stretches.Count == 0)
             {
-                return new Heard(detected ?? string.Empty, new List<Word>(), wav.Seconds, 0, skipped, engine, full);
+                return new Heard(detected ?? string.Empty, new List<Word>(), wav.Seconds, 0, skipped, engine, full, voices.Stretches);
             }
         }
 
@@ -987,7 +987,7 @@ public sealed class Pipeline
             var ready = heard.TakeWhile(h => h is not null).ToList();
             if (engine is WhisperCppEngine whisper && ready.Count > 0 && !string.IsNullOrEmpty(detected))
             {
-                Foresee(_clock, key, full, whisper, ready.SelectMany(h => h!).ToList(), plan.Take(ready.Count).Sum(p => p.Weight) / total, written ?? detected, terms, c.FillGaps, memory, wav.Seconds);
+                Foresee(_clock, key, full, whisper, ready.SelectMany(h => h!).ToList(), plan.Take(ready.Count).Sum(p => p.Weight) / total, written ?? detected, terms, c.FillGaps, memory, wav.Seconds, voices?.Stretches);
             }
         }
 
@@ -1122,7 +1122,7 @@ public sealed class Pipeline
         }
 
         var words = heard.SelectMany(h => h ?? new List<Word>()).ToList();
-        return new Heard(detected ?? string.Empty, Segmenter.Clean(words), wav.Seconds, resumed, skipped, engine, full);
+        return new Heard(detected ?? string.Empty, Segmenter.Clean(words), wav.Seconds, resumed, skipped, engine, full, voices?.Stretches);
     }
 
     /// <summary>What is heard in one go: a piece of the film, or the windows of one run of whisper.cpp.</summary>
@@ -1183,7 +1183,7 @@ public sealed class Pipeline
             try
             {
                 report?.Part("Silences heard again, " + written);
-                var (filled, found) = await GapFill.RunAsync(whisper, full, words, spoken, written == "en" && spoken != "en", work, ct, report is null ? null : report.Add, vocabulary, memory, Work("gaps", "filling_gaps")).ConfigureAwait(false);
+                var (filled, found) = await GapFill.RunAsync(whisper, full, words, spoken, written == "en" && spoken != "en", work, ct, report is null ? null : report.Add, vocabulary, memory, Work("gaps", "filling_gaps"), heard.Voices).ConfigureAwait(false);
                 words = filled;
                 if (entry is not null)
                 {

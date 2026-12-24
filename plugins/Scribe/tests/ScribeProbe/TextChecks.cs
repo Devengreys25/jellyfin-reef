@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Jellyfin.Plugin.Scribe.Dossier;
 using Jellyfin.Plugin.Scribe.Engines;
@@ -259,6 +260,30 @@ public static class TextChecks
         var energy = Enumerable.Repeat(0.1f, 26100).ToArray();
         var gaps = GapFill.Gaps(words, energy, 0.1, 60);
         Expect("a line going round and round", GapFill.Repeats(Say(0, "Ora è stato un po' di più, e non è stato un po' di più, e non è stato un po' di più.")) && !GapFill.Repeats(Say(0, "Non lo so, non lo so, ma vieni qui e non dirlo.")));
+
+        // A voice with nothing written comes before any noise, however low it is; a low noise is left alone.
+        var whispers = energy.Select((e, f) => f is < 19950 or >= 26000 ? e : f is (>= 21000 and < 21300) or (>= 22000 and < 22300) ? 0.008f : 0.001f).ToArray();
+        var notes = new List<string>();
+
+        var heardThere = GapFill.Gaps(words, whispers, 0.1, 60, [new Stretch(2100, 2130)], notes.Add);
+        Expect("a whisper with nothing written is heard again, a low noise isn't", heardThere.Count == 60 && heardThere.Any(g => g.Start is > 2050 and < 2101) && heardThere.Any(g => g.End > 2125) && !heardThere.Any(g => g.Start > 2190) && notes.Any(n => n.Contains("already many", StringComparison.Ordinal)), string.Join(", ", heardThere.Where(g => g.Start > 2000)));
+        Expect("nor without knowing where the voices are", !GapFill.Gaps(words, whispers, 0.1, 60).Any(g => g.Start > 2010));
+
+        // A deep chant over a thin voice: the chant goes, the voice stays and is as loud as it can be.
+        var file = Path.Combine(Path.GetTempPath(), "scribe-thin-" + Guid.NewGuid().ToString("N")[..8] + ".wav");
+        double[] Tones(double deep, double thin) => Enumerable.Range(0, 32000).Select(k => (deep * Math.Sin(2 * Math.PI * 150 * k / 16000)) + (thin * Math.Sin(2 * Math.PI * 3000 * k / 16000))).ToArray();
+        var pcm = Tones(0.4, 0.04).SelectMany(x => BitConverter.GetBytes((short)(x * 32767))).ToArray();
+        using (var f = new BinaryWriter(File.Create(file)))
+        {
+            f.Write("RIFF"u8); f.Write(36 + pcm.Length); f.Write("WAVEfmt "u8); f.Write(16); f.Write((short)1); f.Write((short)1); f.Write(16000); f.Write(32000); f.Write((short)2); f.Write((short)16); f.Write("data"u8); f.Write(pcm.Length); f.Write(pcm);
+        }
+
+        var (share, stays) = WavAudio.Deep(file, WavAudio.Read(file), 0, 2, 0.1);
+        WavAudio.WithoutDeep(file);
+        var after = WavAudio.Deep(file, WavAudio.Read(file), 0, 2, 0.1);
+        var loudness = WavAudio.Energy(file, WavAudio.Read(file));
+        File.Delete(file);
+        Expect("without the deep sounds a thin voice stays", share > 0.95 && stays.Length == 20 && stays[10] is > 0.02f and < 0.05f && after.Deep < 0.3 && loudness.Length == 20 && loudness[10] > 0.3f, $"{share:0.00}, {stays[10]:0.000}, {after.Deep:0.00}, {loudness[10]:0.00}");
         Expect("a long loud scene is heard again too", gaps.Count == 60 && gaps.Count(g => g.Start > 2000) >= 2 && gaps.Count(g => g.Start < 2000) >= 40, $"{gaps.Count(g => g.Start > 2000)} of {gaps.Count}");
     }
 

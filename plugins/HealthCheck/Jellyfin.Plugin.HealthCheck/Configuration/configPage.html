@@ -640,7 +640,7 @@
                     waitDeep: 'C\u2019\u00e8 un controllo profondo in corso: due decodifiche complete insieme rallenterebbero tutto. Usa il controllo veloce del file o aspetta la fine.',
                     e_scan_running: 'C\u2019\u00e8 un controllo in corso: riprova quando ha finito.', close: 'Chiudi',
                     selAll: 'Seleziona tutti i mostrati ({n})', selCount: '{n} selezionati', selFix: 'Correggi i selezionati', selTodo: 'Da fare', selIgnore: 'Ignora', selClear: 'Deseleziona',
-                    selNoneFixable: 'Tra i selezionati non ci sono problemi correggibili.', selIgnored: 'Ignorati {n} problemi.',
+                    selNoneFixable: 'Tra i selezionati non ci sono problemi correggibili.', selIgnored: 'Ignorati {n} problemi.', actFail: 'Non ha funzionato: il server non ha risposto. Riprova.', saveFail: 'Impostazioni non salvate: il server non ha risposto. Riprova.', loadFail: 'Le impostazioni non si sono caricate: ricarica la pagina.', countFirst: 'solo i {n} pi\u00f9 gravi',
                     fixSelTitle: 'Correggi i selezionati', fixSelHelp: 'Correggo i problemi selezionati, uno alla volta, e ricontrollo ogni file. Togli la spunta ai tipi che vuoi lasciare:',
                     scopeShown: 'I problemi mostrati, con i filtri attuali ({n})', scopeAll: 'Tutti i problemi trovati, senza filtri ({n})', kindsAll: 'Tutti', kindsNone: 'Nessuno', fixCountGo: 'Correggi {n} problemi',
                     sumTitle: 'Riepilogo', sumKind: 'Problema', sumFixed: 'Risolti', sumNot: 'Non risolti', sumManual: 'A mano', sumErr: 'Errori', sumTotal: 'Totale', sumDetails: 'Dettaglio di ogni file ({n})',
@@ -805,7 +805,7 @@
                     waitDeep: 'A deep scan is running: two full decodes at once would slow everything down. Use the quick check of the file or wait for the end.',
                     e_scan_running: 'A scan is running: try again when it has finished.', close: 'Close',
                     selAll: 'Select all shown ({n})', selCount: '{n} selected', selFix: 'Fix selected', selTodo: 'To do', selIgnore: 'Ignore', selClear: 'Clear selection',
-                    selNoneFixable: 'There are no fixable problems among the selected ones.', selIgnored: 'Ignored {n} problems.',
+                    selNoneFixable: 'There are no fixable problems among the selected ones.', selIgnored: 'Ignored {n} problems.', actFail: 'That didn\u2019t work: the server didn\u2019t answer. Try again.', saveFail: 'Settings not saved: the server didn\u2019t answer. Try again.', loadFail: 'The settings didn\u2019t load: reload the page.', countFirst: 'only the {n} worst',
                     fixSelTitle: 'Fix selected', fixSelHelp: 'I fix the selected problems one at a time and check each file again. Untick the kinds you want to leave:',
                     scopeShown: 'The problems shown, with the current filters ({n})', scopeAll: 'Every problem found, no filters ({n})', kindsAll: 'All', kindsNone: 'None', fixCountGo: 'Fix {n} problems',
                     sumTitle: 'Summary', sumKind: 'Problem', sumFixed: 'Fixed', sumNot: 'Not fixed', sumManual: 'By hand', sumErr: 'Errors', sumTotal: 'Total', sumDetails: 'Detail of each file ({n})',
@@ -918,6 +918,7 @@
             }
 
             function translate() {
+                if (cultures && culturesIn !== lang()) { cultures = null; fillWanted(); fillDefAudio(); }
                 page.querySelectorAll('[data-hc]').forEach(function (el) { el.textContent = t(el.getAttribute('data-hc')); });
                 page.querySelector('#hcFSearch').setAttribute('placeholder', '');
                 fillKinds();
@@ -1038,7 +1039,7 @@
                 var sevOn = anySel(sevSel), kindOn = anySel(kindSel), libOn = page.querySelector('#hcFLibrary').value;
                 var libOpt = page.querySelector('#hcFLibrary').selectedOptions[0], libName = libOpt ? libOpt.getAttribute('data-name') : null;
                 var onlyTodo = page.querySelector('#hcFTodo').checked;
-                var hideInfo = !keepInfo && !onlyTodo && page.querySelector('#hcFHideInfo').checked && !sevSel.info && !kindSel.no_language;
+                var hideInfo = !keepInfo && !onlyTodo && page.querySelector('#hcFHideInfo').checked && !sevSel.info && !KINDS.some(function (k) { return kindSel[k] && kindSeverity(k) === 'info'; });
                 var excl = ((config && config.ExcludedLibraries) || []).map(function (x) { return String(x).replace(/-/g, '').toLowerCase(); });
                 return issues.filter(function (i) {
                     if (excl.length && excl.indexOf(String(i.LibraryId || '').replace(/-/g, '').toLowerCase()) >= 0) return false;
@@ -1158,6 +1159,7 @@
                 }
                 var count = grouped ? t('countGrouped', { n: rows.length, t: units.length }) : t('count', { n: rows.length });
                 if (hidden) count += ' \u00b7 ' + t('countHidden', { h: hidden });
+                if (issues.length >= 10000) count += ' \u00b7 ' + t('countFirst', { n: 10000 });
                 page.querySelector('#hcCount').textContent = count;
                 page.querySelector('#hcPage').textContent = t('pageOf', { p: pageNo + 1, n: pages });
                 page.querySelector('#hcPrev').disabled = pageNo === 0;
@@ -1290,7 +1292,7 @@
 
 
             var COMMON = ['ita', 'eng', 'jpn', 'fre', 'ger', 'spa', 'por', 'rus', 'kor', 'chi'];
-            var cultures = null, langIssue = null, langBusy = false;
+            var cultures = null, culturesIn = '', langIssue = null, langBusy = false;
             function loadCultures() {
                 if (cultures) return Promise.resolve(cultures);
                 return ApiClient.ajax({ type: 'GET', url: ApiClient.getUrl('Localization/Cultures'), dataType: 'json' }).then(function (list) {
@@ -1304,6 +1306,7 @@
                         return { code: c.ThreeLetterISOLanguageName, name: n.charAt(0).toUpperCase() + n.slice(1) };
                     }).filter(function (c) { if (seen[c.code]) return false; seen[c.code] = true; return true; });
                     cultures.sort(function (a, b) { return a.name.localeCompare(b.name); });
+                    culturesIn = lang();
                     return cultures;
                 }, function () { cultures = []; return cultures; });
             }
@@ -1473,7 +1476,7 @@
                 var kinds = KINDS.filter(function (k) { return kindsHere[k]; });
                 html += kinds.length
                     ? '<div class="hc-kindtools"><a data-kinds="all">' + esc(t('kindsAll')) + '</a> \u00b7 <a data-kinds="none">' + esc(t('kindsNone')) + '</a></div><div class="hc-kinds">' + kinds.map(function (k) {
-                        var on = prev ? !!prev[k] : (fixMode === 'sel' || (!NEEDS_REWRITE[k] && k !== 'no_subtitles'));
+                        var on = prev && page.querySelector('[data-fixkind="' + k + '"]') ? !!prev[k] : (fixMode === 'sel' || (!NEEDS_REWRITE[k] && k !== 'no_subtitles'));
                         return '<label><input type="checkbox" data-fixkind="' + k + '"' + (on ? ' checked' : '') + '><span class="hc-dot ' + kindSeverity(k) + '"></span><span><b>' + esc(t('k_' + k)) + '</b> (' + kindsHere[k] + ')<div class="hc-small">' + esc(t('fx_' + k)) + '</div></span></label>';
                     }).join('') + '</div>'
                     : '<div class="hc-note">' + esc(fixMode === 'sel' ? t('selNoneFixable') : t('fixManyNone')) + '</div>';
@@ -1635,10 +1638,10 @@
             }
             function fillDefAudio() {
                 loadCultures().then(function (list) {
-                    var sel = page.querySelector('#hcDefAudio');
+                    var sel = page.querySelector('#hcDefAudio'), chosen = sel.options.length > 1 ? sel.value : null;
                     sel.innerHTML = '<option value="">' + esc(t('defAudioNone')) + '</option>' + list.map(function (c) { return '<option value="' + c.code + '">' + esc(c.name) + ' (' + c.code + ')</option>'; }).join('');
-                    sel.value = (config && config.DefaultAudioLanguage) || '';
-                    if (snapshot !== null) snapshot = formState();
+                    sel.value = chosen !== null ? chosen : (config && config.DefaultAudioLanguage) || '';
+                    if (snapshot !== null && chosen === null) snapshot = formState();
                 });
             }
             function renderUsers() {
@@ -1678,8 +1681,15 @@
                 return ApiClient.ajax({
                     type: 'POST', url: ApiClient.getUrl('HealthCheck/Todo'), contentType: 'application/json', dataType: 'json',
                     data: JSON.stringify({ Ids: ids, Todo: on, Note: note })
-                }).then(function (n) { return Promise.all([loadIssues(), loadSummary()]).then(function () { return n; }); });
+                }).then(function (n) { return Promise.all([loadIssues(), loadSummary()]).then(function () { return n; }); }).catch(actFail);
             }
+            function ignore(ids, on) {
+                return ApiClient.ajax({
+                    type: 'POST', url: ApiClient.getUrl('HealthCheck/Ignore'), contentType: 'application/json', dataType: 'json',
+                    data: JSON.stringify({ Ids: ids, Ignored: on })
+                }).then(function (n) { loadIssues(); loadSummary(); return n; }, actFail);
+            }
+            function actFail() { Dashboard.alert(t('actFail')); return null; }
             function todoClick(e) {
                 var a = e.target.closest('[data-note]');
                 if (!a) return false;
@@ -1722,7 +1732,7 @@
             page.querySelector('#hcTodoMany').addEventListener('click', function () {
                 var ids = visibleIssues().filter(function (i) { return !i.Todo && !i.Ignored; }).map(function (i) { return i.Id; });
                 if (!ids.length) { Dashboard.alert(t('todoNone')); return; }
-                saveTodo(ids, true, null).then(function (n) { Dashboard.alert(t('todoAdded', { n: n || ids.length })); });
+                saveTodo(ids, true, null).then(function (n) { if (n !== null) Dashboard.alert(t('todoAdded', { n: n || ids.length })); });
             });
             page.querySelector('#hcNoteCancel').addEventListener('click', function () { page.querySelector('#hcNoteAsk').classList.remove('on'); });
             page.querySelector('#hcNoteAsk').addEventListener('click', function (e) { if (e.target.id === 'hcNoteAsk') page.querySelector('#hcNoteAsk').classList.remove('on'); });
@@ -1761,14 +1771,15 @@
             });
             page.querySelector('#hcSelTodo').addEventListener('click', function () {
                 var ids = selIds();
-                if (ids.length) saveTodo(ids, true, null).then(function (n) { Dashboard.alert(t('todoAdded', { n: n || ids.length })); });
+                if (ids.length) saveTodo(ids, true, null).then(function (n) { if (n !== null) Dashboard.alert(t('todoAdded', { n: n || ids.length })); });
             });
             page.querySelector('#hcSelIgnore').addEventListener('click', function () {
                 var ids = selIds();
-                Promise.all(ids.map(function (id) { return api('Issues/' + id + '/Ignore?ignored=true', 'POST'); })).then(function () {
+                if (!ids.length) return;
+                ignore(ids, true).then(function (n) {
+                    if (n === null) return;
                     selected = {};
-                    Dashboard.alert(t('selIgnored', { n: ids.length }));
-                    loadIssues(); loadSummary();
+                    Dashboard.alert(t('selIgnored', { n: n || ids.length }));
                 });
             });
             page.querySelector('#hcRows').addEventListener('change', function (e) {
@@ -1784,7 +1795,7 @@
                     var have = {}; issues.forEach(function (i) { have[i.Id] = i; });
                     var ids = lastResults.filter(function (o) { return o.Status !== 'fixed' && have[o.IssueId] && !have[o.IssueId].Todo; }).map(function (o) { return o.IssueId; });
                     if (!ids.length) { Dashboard.alert(t('sumTodoNone')); return; }
-                    saveTodo(ids, true, null).then(function (n) { Dashboard.alert(t('sumTodoDone', { n: n || ids.length })); });
+                    saveTodo(ids, true, null).then(function (n) { if (n !== null) Dashboard.alert(t('sumTodoDone', { n: n || ids.length })); });
                 } else {
                     var sep = lang() === 'it' ? ';' : ',';
                     var cell = function (v) { v = String(v === null || v === undefined ? '' : v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
@@ -1817,7 +1828,7 @@
                 var l = e.target.closest('[data-lang]');
                 if (l) { e.preventDefault(); openLanguage(l.getAttribute('data-lang')); return; }
                 var a = e.target.closest('[data-ignore]');
-                if (a) { e.preventDefault(); api('Issues/' + a.getAttribute('data-ignore') + '/Ignore?ignored=' + a.getAttribute('data-to'), 'POST').then(function () { loadIssues(); loadSummary(); }); }
+                if (a) { e.preventDefault(); ignore([Number(a.getAttribute('data-ignore'))], a.getAttribute('data-to') === 'true'); }
             });
             page.querySelector('#hcOneSearch').addEventListener('input', function () { clearTimeout(oneTimer); oneTimer = setTimeout(searchOne, 300); });
             page.querySelector('#hcOneResults').addEventListener('click', function (e) {
@@ -1839,7 +1850,7 @@
                 var m = askMode;
                 page.querySelector('#hcAsk').classList.remove('on');
                 askMode = null;
-                saveConfig().then(function () { if (m) startScan(m); });
+                saveConfig().then(function (ok) { if (ok && m) startScan(m); });
             });
             page.querySelector('#hcStop').addEventListener('click', stopScan);
             page.querySelector('#hcStopTop').addEventListener('click', stopScan);
@@ -1877,7 +1888,7 @@
                 var a = e.target.closest('[data-ignore]');
                 if (!a) return;
                 e.preventDefault();
-                api('Issues/' + a.getAttribute('data-ignore') + '/Ignore?ignored=' + a.getAttribute('data-to'), 'POST').then(function () { loadIssues(); loadSummary(); });
+                ignore([Number(a.getAttribute('data-ignore'))], a.getAttribute('data-to') === 'true');
             });
             page.querySelector('#hcWantAdd').addEventListener('change', function () {
                 if (this.value && wanted.indexOf(this.value) < 0) wanted.push(this.value);
@@ -2007,7 +2018,7 @@
                     translate();
                     check().then(function (running) { if (running) watch(); });
                     return refresh();
-                }).then(function () { Dashboard.hideLoadingMsg(); });
+                }).then(function () { Dashboard.hideLoadingMsg(); }, function () { Dashboard.hideLoadingMsg(); Dashboard.alert(t('loadFail')); });
             });
 
             var snapshot = null, askMode = null;
@@ -2069,7 +2080,7 @@
                         renderRows();
                         Dashboard.processPluginConfigurationUpdateResult(r);
                     });
-                }).then(function () { Dashboard.hideLoadingMsg(); }, function () { Dashboard.hideLoadingMsg(); });
+                }).then(function () { Dashboard.hideLoadingMsg(); return true; }, function () { Dashboard.hideLoadingMsg(); Dashboard.alert(t('saveFail')); return false; });
             }
 
             page.querySelector('#HealthCheckConfigForm').addEventListener('submit', function (e) {

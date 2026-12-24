@@ -123,6 +123,94 @@ public static class WavAudio
         return energy;
     }
 
+    /// <summary>Takes the deep sounds out of a short file, in place: the chest of a voice, a chant, an engine, a drum.</summary>
+    /// <param name="path">A WAV file (16-bit PCM, one channel).</param>
+    public static void WithoutDeep(string path)
+    {
+        var w = Read(path);
+        var thin = HighPass(Samples(path, w, 0, w.Seconds), w.SampleRate);
+
+        // As loud as it can be: what is left is quiet.
+        var peak = thin.Length == 0 ? 0 : thin.Max(Math.Abs);
+        var gain = peak > 0 ? Math.Min(20, 0.7 / peak) : 1;
+        var bytes = new byte[thin.Length * 2];
+        for (var i = 0; i < thin.Length; i++)
+        {
+            var s = (short)Math.Clamp(thin[i] * gain * 32767, short.MinValue, short.MaxValue);
+            bytes[2 * i] = (byte)s;
+            bytes[(2 * i) + 1] = (byte)(s >> 8);
+        }
+
+        using var f = File.Create(path);
+        WriteHeader(f, bytes.Length, w.SampleRate, 1);
+        f.Write(bytes, 0, bytes.Length);
+    }
+
+    /// <summary>How much of a stretch is deep sound, and how loud the rest is, moment by moment.</summary>
+    /// <param name="path">The audio.</param>
+    /// <param name="w">Its header.</param>
+    /// <param name="start">Start, in seconds.</param>
+    /// <param name="end">End, in seconds.</param>
+    /// <param name="frameSeconds">Frame length.</param>
+    /// <returns>The share of the sound that goes without the deep part (0 to 1), and the loudness of what stays.</returns>
+    public static (double Deep, float[] Thin) Deep(string path, WavInfo w, double start, double end, double frameSeconds)
+    {
+        var all = Samples(path, w, start, end);
+        var thin = HighPass(all, w.SampleRate);
+        var frame = Math.Max(1, (int)(w.SampleRate * frameSeconds));
+        var left = new float[thin.Length / frame];
+        for (var i = 0; i < left.Length; i++)
+        {
+            double sum = 0;
+            for (var k = i * frame; k < (i + 1) * frame; k++)
+            {
+                sum += thin[k] * thin[k];
+            }
+
+            left[i] = (float)Math.Sqrt(sum / frame);
+        }
+
+        var whole = all.Sum(x => x * x);
+        return (whole <= 0 ? 0 : Math.Clamp(1 - (thin.Sum(x => x * x) / whole), 0, 1), left);
+    }
+
+    // The samples of the first channel, -1 to 1.
+    private static double[] Samples(string path, WavInfo w, double start, double end)
+    {
+        var block = w.Channels * 2;
+        var from = Math.Clamp((long)(start * w.SampleRate) * block, 0, w.DataLength);
+        var to = Math.Clamp((long)(end * w.SampleRate) * block, from, w.DataLength);
+        var bytes = new byte[to - from];
+        using var f = File.OpenRead(path);
+        f.Position = w.DataOffset + from;
+        var read = f.ReadAtLeast(bytes, bytes.Length, false);
+        var samples = new double[read / block];
+        for (var i = 0; i < samples.Length; i++)
+        {
+            samples[i] = (short)(bytes[i * block] | (bytes[(i * block) + 1] << 8)) / 32768.0;
+        }
+
+        return samples;
+    }
+
+    // A second-order Butterworth filter: what is under 800 Hz goes, 12 dB an octave.
+    private static double[] HighPass(double[] x, int rate)
+    {
+        var k = Math.Tan(Math.PI * 800 / rate);
+        var norm = 1 / (1 + (Math.Sqrt(2) * k) + (k * k));
+        double a1 = 2 * ((k * k) - 1) * norm, a2 = (1 - (Math.Sqrt(2) * k) + (k * k)) * norm;
+        double x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+        var y = new double[x.Length];
+        for (var i = 0; i < x.Length; i++)
+        {
+            var v = (norm * (x[i] - (2 * x1) + x2)) - (a1 * y1) - (a2 * y2);
+            (x2, x1, y2, y1) = (x1, x[i], y1, v);
+            y[i] = v;
+        }
+
+        return y;
+    }
+
     /// <summary>
     /// Splits the audio into pieces of about <paramref name="pieceSeconds"/>, each cut at the quietest half second
     /// found a little before (or just after) the planned point, so no word or sentence is cut in two.

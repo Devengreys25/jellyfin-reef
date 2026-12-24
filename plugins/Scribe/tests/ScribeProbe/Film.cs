@@ -12,10 +12,14 @@ using Jellyfin.Plugin.Scribe.Text;
 /// <summary>A whole film the way Scribe's pipeline hears it, without Jellyfin: used by the tests and the benchmark.</summary>
 public static class Film
 {
+    /// <summary>Gets where there were voices at the last first listen.</summary>
+    public static List<Stretch>? Voices { get; private set; }
+
     /// <summary>The first listen: voices, windows, words with their times in the film.</summary>
     public static async Task<Transcript> ListenAsync(WhisperCppEngine engine, string audio, string? language, string prompt, string work, bool toEnglish = false)
     {
         var voices = await FilmVoices.FindAsync(engine, audio, work, null, CancellationToken.None) ?? throw new InvalidOperationException("no voice detection");
+        Voices = voices.Stretches;
         var windows = VoiceWindows.Windows(voices.Stretches);
         Console.WriteLine($"  {Path.GetFileName(audio)}: {voices.Stretches.Count} stretches, {voices.Stretches.Sum(s => s.Length):0} s, {windows.Count} windows, language {voices.Language(null)} ({string.Join(", ", voices.Languages.Select(l => $"{l.Code} {l.P:0.00}"))})");
         return windows.Count == 0 ? new Transcript(string.Empty, new List<Word>()) : await FilmVoices.ListenAsync(engine, audio, windows, Path.Combine(work, "run"), voices.Language(language), prompt, toEnglish, null, CancellationToken.None);
@@ -49,7 +53,7 @@ public static class Film
         var known = list is null ? null : SpellFix.Load(list[6..]);
         var vocabulary = known is null ? null : new Vocabulary(known, terms);
         var steps = new Dictionary<string, List<Word>> { ["listen"] = words };
-        var (filled, found) = await GapFill.RunAsync(engine, audio, words, language, toEnglish, work, CancellationToken.None, m => Console.WriteLine("    gap " + m), vocabulary);
+        var (filled, found) = await GapFill.RunAsync(engine, audio, words, language, toEnglish, work, CancellationToken.None, m => Console.WriteLine("    gap " + m), vocabulary, voices: Voices);
         words = filled;
         steps["gaps"] = words;
         Step($"silences heard again: {found} lines");

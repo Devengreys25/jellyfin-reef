@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""An "Italian film" of seven minutes for Scribe's listening test, and its score.
+"""An "Italian film" of eight minutes for Scribe's listening test, and its score.
   scribe-film.py make   builds film.wav and film.json: real Italian sentences (FLEURS, CC-BY) over a real film's music
                         and effects with no voices (Sintel, CC-BY, Blender Foundation), with an invented language
                         (Italian played backwards), a language of another film (Icelandic), a loud battle, a lone line
-                        in a minute of loud music, and lines spoken low.
+                        in a minute of loud music, lines spoken low, and lines whispered under a chant.
   scribe-film.py score  reads out.json (written by "ScribeProbe film") and tells, scene by scene, which lines came out,
                         which were taken for another language, and what was written that nobody says."""
 import csv, glob, json, os, random, re, sys, tarfile, unicodedata, urllib.request, wave
@@ -14,6 +14,7 @@ RATE = 16000
 def make():
     import numpy as np
     import soundfile as sf
+    from scipy.signal import butter, fftconvolve, lfilter
     random.seed(23)
     hf = "https://huggingface.co/datasets/google/fleurs/resolve/main/data/"
 
@@ -57,6 +58,34 @@ def make():
     film, ref, t = np.zeros(int(9 * 60 * RATE), np.float32), [], 4.0
     scenes = []
 
+    def whispered(a, seed):
+        """The same mouth with breath in place of the voice: linear prediction, with noise as the source."""
+        order, n, hop, noise = 20, 400, 100, np.random.default_rng(seed).standard_normal(len(a) + 400)
+        w, out, norm = np.hanning(n), np.zeros(len(a) + n), np.zeros(len(a) + n)
+        pre = np.append(a[0], a[1:] - 0.95 * a[:-1])
+        for i in range(0, len(a) - n, hop):
+            f = pre[i:i + n] * w
+            c = np.correlate(f, f, "full")[n - 1:n + order]
+            if c[0] < 1e-7:
+                continue
+            c[0] *= 1.001
+            k = np.linalg.solve(np.array([[c[abs(p - q)] for q in range(order)] for p in range(order)]), c[1:order + 1])
+            gain = np.sqrt(max(1e-12, c[0] - k @ c[1:order + 1]) / (w ** 2).sum())
+            out[i:i + n] += lfilter([gain], np.append(1, -k), noise[i:i + n]) * w
+            norm[i:i + n] += w ** 2
+        y = lfilter([1], [1, -0.7], (out / np.maximum(norm, 1e-3))[:len(a)])
+        y = lfilter(*butter(2, 300 / (RATE / 2), "high"), y)
+        return (y * (0.09 / np.sqrt((y ** 2).mean()))).astype(np.float32)
+
+    def chant(a, seconds):
+        """A deep voice, slow, in a big room: hardly anything over 1.5 kHz."""
+        slow = np.interp(np.arange(int(len(a) * 1.5)) / 1.5, np.arange(len(a)), a)
+        room = np.random.default_rng(3).standard_normal(int(1.6 * RATE)) * np.exp(-np.arange(int(1.6 * RATE)) / (0.35 * RATE))
+        room = lfilter(*butter(1, 2500 / (RATE / 2)), room)
+        room[0] = room.std() * 25
+        y = fftconvolve(np.tile(slow, int(seconds * RATE / len(slow)) + 2), room)[len(slow):len(slow) + int(seconds * RATE)]
+        return (y * (0.09 / np.sqrt((y ** 2).mean()))).astype(np.float32)
+
     def say(kind, sound, text, gain=1.0):
         nonlocal t
         s = int(t * RATE)
@@ -93,6 +122,15 @@ def make():
     scene("low", 14)
     for _ in range(6):
         line("low", 0.18); t += random.uniform(0.6, 2)
+    t += 1.5
+    scene("whispers", 25)
+    from_, under = t, np.concatenate([other.pop()[0][::-1], italian.pop()[0][::-1]])
+    t += 2
+    for k in range(6):
+        a, text = italian.pop()
+        say("whispered", whispered(a, k), text, 0.11 if k < 3 else 0.06); t += random.uniform(1.2, 2.5)
+    a = chant(under, t + 1.5 - from_)
+    film[int(from_ * RATE):int(from_ * RATE) + len(a)] += a * 0.2
     t += 4
     film = film[:int(t * RATE)]
     ends = [s[1] for s in scenes[1:]] + [t]
@@ -100,7 +138,7 @@ def make():
         a, b = int(start * RATE), int(end * RATE)
         part = bed[60 * RATE + a:60 * RATE + b]
         level = np.sort([np.sqrt((part[k:k + 1600] ** 2).mean()) for k in range(0, len(part) - 1600, 1600)])
-        film[a:b] += part * (0.09 / 10 ** (snr / 20) / max(1e-4, level[int(len(level) * 0.9)]))
+        film[a:b] += part * ((0.018 if name == "whispers" else 0.09) / 10 ** (snr / 20) / max(1e-4, level[int(len(level) * 0.9)]))
     with wave.open("film.wav", "wb") as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(RATE)
         w.writeframes((np.clip(film, -0.99, 0.99) * 32767).astype(np.int16).tobytes())
@@ -157,7 +195,7 @@ def score():
         nobody = [w[2] for i, w in enumerate(words) if i not in used]
         print(f"== {step:7s}", ", ".join(f"{k}: {sum(v)} words" if k in ("invented", "foreign") else f"{k}: {sum(v) / len(v):.0%}" for k, v in kinds.items()), f"| said by nobody: {len(nobody)} {' '.join(nobody)[:200]}")
         if step == "final":
-            for kind, least in (("talk", 0.88), ("beside invented", 0.8), ("battle", 0.7), ("beside foreign", 0.75), ("low", 0.75)):
+            for kind, least in (("talk", 0.88), ("beside invented", 0.8), ("battle", 0.7), ("beside foreign", 0.75), ("low", 0.75), ("whispered", 0.5)):
                 share = sum(kinds[kind]) / len(kinds[kind])
                 if share < least:
                     failures.append(f"{kind}: {share:.0%}, at least {least:.0%} expected")
