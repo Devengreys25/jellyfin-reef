@@ -7,6 +7,7 @@ using Jellyfin.Plugin.Scribe.Text;
 
 // Usage: ScribeProbe <folder with whisper-cli, turbo.bin, vad.bin, mixed.wav>
 //        ScribeProbe film <folder with whisper-cli, turbo.bin, vad.bin> <audio.wav> <language> <names> <out.json> [speed] [translate] [words=<list>]
+//        ScribeProbe silences <folder with whisper-cli, turbo.bin, vad.bin> <audio.wav> <language> <lines.json> [words=<list>]
 //        ScribeProbe text
 if (args.Length > 0 && args[0] == "text")
 {
@@ -16,6 +17,11 @@ if (args.Length > 0 && args[0] == "text")
 if (args.Length > 0 && args[0] == "film")
 {
     return await Film.RunAsync(args);
+}
+
+if (args.Length > 0 && args[0] == "silences")
+{
+    return await Film.SilencesAsync(args);
 }
 
 var dir = Path.GetFullPath(args.Length > 0 ? args[0] : ".");

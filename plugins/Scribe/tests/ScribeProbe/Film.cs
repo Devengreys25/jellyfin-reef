@@ -25,6 +25,53 @@ public static class Film
         return windows.Count == 0 ? new Transcript(string.Empty, new List<Word>()) : await FilmVoices.ListenAsync(engine, audio, windows, Path.Combine(work, "run"), voices.Language(language), prompt, toEnglish, null, CancellationToken.None);
     }
 
+    /// <summary>
+    /// silences &lt;folder&gt; &lt;audio.wav&gt; &lt;language&gt; &lt;lines.json&gt; [words=&lt;list&gt;]: only the lines said aloud are given as heard;
+    /// the whispered ones must come back when the silences are heard again.
+    /// </summary>
+    public static async Task<int> SilencesAsync(string[] a)
+    {
+        var dir = Path.GetFullPath(a[1]);
+        var audio = Path.GetFullPath(a[2]);
+        var engine = new WhisperCppEngine(Path.Combine(dir, "whisper-cli"), Path.Combine(dir, "turbo.bin"), Path.Combine(dir, "vad.bin"), Environment.ProcessorCount, "balanced", "cpu");
+        var work = Path.Combine(Path.GetTempPath(), "silences-" + Guid.NewGuid().ToString("N")[..8]);
+        Directory.CreateDirectory(work);
+        var lines = JsonSerializer.Deserialize<List<Said>>(await File.ReadAllTextAsync(a[4]), new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
+        var list = a.FirstOrDefault(x => x.StartsWith("words=", StringComparison.Ordinal));
+        var known = list is null ? null : SpellFix.Load(list[6..]);
+        var words = new List<Word>();
+        foreach (var l in lines.Where(l => l.Kind == "talk"))
+        {
+            var texts = l.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            words.AddRange(texts.Select((x, i) => new Word(l.Start + ((l.End - l.Start) * i / texts.Length), l.Start + ((l.End - l.Start) * (i + 1) / texts.Length), x, 0.95)));
+        }
+
+        var first = await ListenAsync(engine, audio, a[3], string.Empty, work);
+        string Between(IEnumerable<Word> l) => string.Join(' ', l.Where(w => lines.Any(x => x.Kind == "whispered" && w.Start < x.End + 0.5 && w.End > x.Start - 0.5)).Select(w => w.Text));
+        Console.WriteLine("the first listen, there: " + Between(first.Words));
+        Console.WriteLine($"stretches found by loudness alone: {GapFill.Gaps(words, GapFill.Loudness(audio)).Count}, voices: {string.Join(", ", Voices!.Select(v => $"{v.Start:0.0}-{v.End:0.0}"))}");
+        var (filled, found) = await GapFill.RunAsync(engine, audio, words, a[3], false, work, CancellationToken.None, m => Console.WriteLine("    " + m), known is null ? null : new Vocabulary(known, []), voices: Voices);
+        Directory.Delete(work, true);
+        var got = filled.Except(words).ToList();
+        double all = 0, right = 0;
+        foreach (var l in lines.Where(l => l.Kind == "whispered"))
+        {
+            var want = l.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(x => new Word(0, 0, x)).ToList();
+            var near = got.Where(w => w.Start < l.End + 1 && w.End > l.Start - 1).ToList();
+            var share = GapFill.Agreement(want, near);
+            all += want.Count;
+            right += share * want.Count;
+            Console.WriteLine($"{l.Start,6:0.0}  {share:0%}  \"{l.Text}\"  got \"{string.Join(' ', near.Select(w => w.Text))}\"");
+        }
+
+        var extra = got.Count - right;
+        var ok = right / all >= 0.4 && extra <= Math.Max(4, got.Count * 0.4);
+        Console.WriteLine($"{found} lines, {right / all:0%} of the whispered words, {extra:0} words that nobody says -> {(ok ? "SILENCES OK" : "SILENCES FAILED")}");
+        return ok ? 0 : 1;
+    }
+
+    private sealed record Said(double Start, double End, string Kind, string Text);
+
     /// <summary>film &lt;folder&gt; &lt;audio.wav&gt; &lt;language&gt; &lt;names&gt; &lt;out.json&gt; [speed] [translate] [words=&lt;list&gt;].</summary>
     public static async Task<int> RunAsync(string[] a)
     {

@@ -5,13 +5,16 @@
                         (Italian played backwards), a language of another film (Icelandic), a loud battle, a lone line
                         in a minute of loud music, lines spoken low, and lines whispered under a chant.
   scribe-film.py score  reads out.json (written by "ScribeProbe film") and tells, scene by scene, which lines came out,
-                        which were taken for another language, and what was written that nobody says."""
+                        which were taken for another language, and what was written that nobody says.
+  scribe-film.py whispers  builds whispers.wav and whispers.json: two lines, and between them half a minute of a low
+                        chant with four lines whispered under it, each lower than the one before: the place where the
+                        first listen writes nothing ("ScribeProbe silences" hears it again)."""
 import csv, glob, json, os, random, re, sys, tarfile, unicodedata, urllib.request, wave
 
 RATE = 16000
 
 
-def make():
+def make(whispers=False):
     import numpy as np
     import soundfile as sf
     from scipy.signal import butter, fftconvolve, lfilter
@@ -50,10 +53,6 @@ def make():
         return out
 
     italian, other = sentences("it_it", 2.5, 9), sentences("is_is", 3, 12)
-    get("https://download.blender.org/durian/movies/sintel-m+e-st.flac", "me.flac")
-    bed, rate = sf.read("me.flac", dtype="float32")
-    bed = bed.mean(1)
-    bed = np.interp(np.arange(int(len(bed) * RATE / rate)) * rate / RATE, np.arange(len(bed)), bed).astype(np.float32)
 
     film, ref, t = np.zeros(int(9 * 60 * RATE), np.float32), [], 4.0
     scenes = []
@@ -100,6 +99,31 @@ def make():
         a, text = italian.pop()
         say(kind, a, text, gain)
 
+    def write(name, sound):
+        with wave.open(name + ".wav", "wb") as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(RATE)
+            w.writeframes((np.clip(sound, -0.99, 0.99) * 32767).astype(np.int16).tobytes())
+        json.dump(ref, open(name + ".json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+
+    if whispers:
+        line("talk"); t += 1
+        start = t; t += 3
+        for k, gain in enumerate((0.09, 0.07, 0.055, 0.045)):
+            a, text = italian.pop()
+            say("whispered", whispered(a, k), text, gain); t += 2
+        a = chant(np.concatenate([other.pop()[0][::-1], italian.pop()[0][::-1]]), t + 1 - start) * 0.16
+        film[int(start * RATE):int(start * RATE) + len(a)] += a
+        t += 3; line("talk"); t += 1
+        film += np.random.default_rng(9).standard_normal(len(film)).astype(np.float32) * 0.0005
+        write("whispers", film[:int(t * RATE)])
+        print(f"{t:.0f} s, the chant from {start:.0f} s")
+        return
+
+    get("https://download.blender.org/durian/movies/sintel-m+e-st.flac", "me.flac")
+    bed, rate = sf.read("me.flac", dtype="float32")
+    bed = bed.mean(1)
+    bed = np.interp(np.arange(int(len(bed) * RATE / rate)) * rate / RATE, np.arange(len(bed)), bed).astype(np.float32)
+
     scene("talk", 15)
     for _ in range(9):
         line("talk"); t += random.uniform(0.4, 1.6)
@@ -139,10 +163,7 @@ def make():
         part = bed[60 * RATE + a:60 * RATE + b]
         level = np.sort([np.sqrt((part[k:k + 1600] ** 2).mean()) for k in range(0, len(part) - 1600, 1600)])
         film[a:b] += part * ((0.018 if name == "whispers" else 0.09) / 10 ** (snr / 20) / max(1e-4, level[int(len(level) * 0.9)]))
-    with wave.open("film.wav", "wb") as w:
-        w.setnchannels(1); w.setsampwidth(2); w.setframerate(RATE)
-        w.writeframes((np.clip(film, -0.99, 0.99) * 32767).astype(np.int16).tobytes())
-    json.dump(ref, open("film.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    write("film", film)
     print(f"{t:.0f} s, {len(ref)} lines:", ", ".join(f"{n} from {s:.0f} s" for n, s, _ in scenes))
 
 
@@ -212,4 +233,4 @@ def score():
     sys.exit(1 if failures else 0)
 
 
-make() if sys.argv[1] == "make" else score()
+score() if sys.argv[1] == "score" else make(sys.argv[1] == "whispers")
