@@ -17,6 +17,9 @@ namespace Jellyfin.Plugin.PopcornMatch.Services;
 /// </summary>
 public class CardBuilder
 {
+    // With fewer titles left than this, those refused lately come back, after the others.
+    private const int SmallDeck = 10;
+
     private readonly ILibraryManager _libraryManager;
     private readonly ILogger<CardBuilder> _logger;
 
@@ -34,9 +37,10 @@ public class CardBuilder
     /// <param name="request">Filters.</param>
     /// <param name="deckSize">How many cards.</param>
     /// <param name="exclude">Items already used, to leave out.</param>
-    /// <param name="others">The other people in the session: only titles they can see too.</param>
+    /// <param name="others">The other people in the session: only titles they can see too, and haven't watched if that was asked.</param>
+    /// <param name="refused">Titles everybody refused lately: only if there is little else.</param>
     /// <returns>The cards.</returns>
-    public List<CardDto> BuildDeck(User user, CreateSessionRequest request, int deckSize, ISet<Guid>? exclude = null, IEnumerable<User>? others = null)
+    public List<CardDto> BuildDeck(User user, CreateSessionRequest request, int deckSize, ISet<Guid>? exclude = null, IEnumerable<User>? others = null, ISet<Guid>? refused = null)
     {
         var kind = string.Equals(request.ItemType, "Series", StringComparison.OrdinalIgnoreCase)
             ? BaseItemKind.Series
@@ -74,12 +78,23 @@ public class CardBuilder
 
         foreach (var other in others ?? Array.Empty<User>())
         {
-            var seen = Visible(other, request);
-            items = items.Where(i => seen.Contains(i.Id));
+            var good = Visible(other, request, request.UnwatchedOnly);
+            items = items.Where(i => good.Contains(i.Id));
         }
 
         var list = items.ToList();
         Shuffle(list);
+        if (refused is { Count: > 0 })
+        {
+            var fresh = list.Where(i => !refused.Contains(i.Id)).ToList();
+            var few = Math.Min(SmallDeck, deckSize);
+            if (fresh.Count < few)
+            {
+                fresh.AddRange(list.Where(i => refused.Contains(i.Id)).Take(few - fresh.Count));
+            }
+
+            list = fresh;
+        }
 
         return list.Take(Math.Clamp(deckSize, 1, 200)).Select(BuildCard).ToList();
     }
@@ -91,11 +106,37 @@ public class CardBuilder
     /// <returns>The ones to keep from them.</returns>
     public HashSet<Guid> HiddenFrom(User user, CreateSessionRequest request, IEnumerable<Guid> titles)
     {
-        var seen = Visible(user, request);
+        var seen = Visible(user, request, false);
         return titles.Where(id => !seen.Contains(id)).ToHashSet();
     }
 
-    private HashSet<Guid> Visible(User user, CreateSessionRequest request)
+    /// <summary>Which of these titles a user has already watched.</summary>
+    /// <param name="user">The user.</param>
+    /// <param name="request">The session's filters.</param>
+    /// <param name="titles">The titles.</param>
+    /// <returns>The ones they have watched.</returns>
+    public HashSet<Guid> WatchedBy(User user, CreateSessionRequest request, IEnumerable<Guid> titles)
+    {
+        var all = Visible(user, request, false);
+        var unwatched = Visible(user, request, true);
+        return titles.Where(id => all.Contains(id) && !unwatched.Contains(id)).ToHashSet();
+    }
+
+    /// <summary>The matches of past evenings, with what a user can still see of them in Jellyfin.</summary>
+    /// <param name="user">The user.</param>
+    /// <param name="evenings">The evenings.</param>
+    /// <returns>Those with something left to show.</returns>
+    public List<EveningDto> Evenings(User user, IEnumerable<EveningLog.Evening> evenings) => evenings.Select(e => new EveningDto
+    {
+        Id = e.Id,
+        At = e.At,
+        ItemType = e.ItemType,
+        Names = e.Names,
+        Titles = e.Matches.Select(id => _libraryManager.GetItemById<BaseItem>(id, user)).OfType<BaseItem>()
+            .Select(i => new EveningTitleDto { Id = i.Id, Title = i.Name ?? string.Empty, Year = i.ProductionYear, Watched = i.IsPlayed(user, null!) }).ToList(),
+    }).Where(e => e.Titles.Count > 0).ToList();
+
+    private HashSet<Guid> Visible(User user, CreateSessionRequest request, bool unwatched)
     {
         var kind = string.Equals(request.ItemType, "Series", StringComparison.OrdinalIgnoreCase)
             ? BaseItemKind.Series
@@ -105,6 +146,7 @@ public class CardBuilder
             IncludeItemTypes = new[] { kind },
             Recursive = true,
             IsVirtualItem = false,
+            IsPlayed = unwatched ? false : null,
             GroupByPresentationUniqueKey = false
         }).ToHashSet();
     }

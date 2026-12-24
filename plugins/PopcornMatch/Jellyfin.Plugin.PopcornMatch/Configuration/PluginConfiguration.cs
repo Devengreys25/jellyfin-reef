@@ -37,6 +37,12 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets a value indicating whether each user's swipes are remembered as taste for other plugins (What's Next). Guests never are.</summary>
     public bool RememberTaste { get; set; } = true;
 
+    /// <summary>Gets or sets a value indicating whether the matches of a finished evening can be found again by who was there.</summary>
+    public bool KeepEvenings { get; set; } = true;
+
+    /// <summary>Gets or sets for how many days a title that everybody refused isn't dealt again (0 = it can come back at once).</summary>
+    public int SkipRefusedDays { get; set; } = 30;
+
     /// <summary>Gets or sets a value indicating whether the super like is offered.</summary>
     public bool EnableSuperLike { get; set; } = true;
 

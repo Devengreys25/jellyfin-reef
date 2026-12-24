@@ -117,6 +117,18 @@
                     <div class="fieldDescription" data-sn="runtimeHelp"></div>
                 </div>
                 <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="snRefused" data-sn="refused"></label>
+                    <input is="emby-input" type="number" id="snRefused" min="0" max="365">
+                    <div class="fieldDescription" data-sn="refusedHelp"></div>
+                </div>
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label class="emby-checkbox-label">
+                        <input is="emby-checkbox" type="checkbox" id="snEvenings">
+                        <span data-sn="evenings"></span>
+                    </label>
+                    <div class="fieldDescription checkboxFieldDescription" data-sn="eveningsHelp"></div>
+                </div>
+                <div class="inputContainer">
                     <label class="inputLabel inputLabelUnfocused" for="snPoll" data-sn="poll"></label>
                     <input is="emby-input" type="number" id="snPoll" min="1" max="10">
                     <div class="fieldDescription" data-sn="pollHelp"></div>
@@ -207,6 +219,8 @@ document.head.appendChild(s);</pre>
                     deck: 'Titoli per mazzo',
                     runtime: 'Durata massima proposta (minuti)',
                     runtimeHelp: '0 = qualsiasi durata. Ognuno pu\u00f2 cambiarla quando crea la serata.',
+                    refused: 'Titoli rifiutati da tutti: non riproporli per (giorni)', refusedHelp: '0 = possono tornare subito. Se con i filtri scelti restano meno di 10 titoli, tornano in fondo al mazzo.',
+                    evenings: 'Conserva i match delle serate passate', eveningsHelp: 'Nella schermata iniziale, \u00abSerate passate\u00bb: ognuno vede solo le serate a cui ha partecipato, e pu\u00f2 toglierle dal proprio elenco.',
                     timeout: 'Chiudi le serate inattive dopo (minuti)',
                     playlist: 'Nome della playlist \u00abDa vedere\u00bb',
                     playlistHelp: 'Vuoto = \u00abDa vedere\u00bb in italiano, \u00abWatch later\u00bb in inglese. Ogni utente ha la sua.',
@@ -255,6 +269,8 @@ document.head.appendChild(s);</pre>
                     deck: 'Titles per deck',
                     runtime: 'Suggested maximum runtime (minutes)',
                     runtimeHelp: '0 = any length. Everyone can change it when starting a session.',
+                    refused: 'Titles everyone refused: don\u2019t deal them again for (days)', refusedHelp: '0 = they can come back at once. When the chosen filters leave fewer than 10 titles, they come back at the end of the deck.',
+                    evenings: 'Keep the matches of past evenings', eveningsHelp: 'On the start screen, "Past evenings": everyone sees only the evenings they took part in, and can remove them from their own list.',
                     timeout: 'Close idle sessions after (minutes)',
                     playlist: 'Name of the \u201cWatch later\u201d playlist',
                     playlistHelp: 'Empty = \u201cDa vedere\u201d in Italian, \u201cWatch later\u201d in English. Each user has their own.',
@@ -319,6 +335,8 @@ document.head.appendChild(s);</pre>
                     set('snDeck', c.DeckSize);
                     set('snRuntime', c.DefaultMaxRuntimeMinutes);
                     set('snTimeout', c.SessionTimeoutMinutes);
+                    set('snRefused', c.SkipRefusedDays === undefined ? 30 : c.SkipRefusedDays);
+                    set('snEvenings', c.KeepEvenings !== false);
                     set('snCritic', c.ShowCriticRating !== false);
                     set('snPick', c.PickStrategy || 'top3');
                     set('snPoll', c.PollSeconds || 3);
@@ -350,6 +368,8 @@ document.head.appendChild(s);</pre>
                     c.DeckSize = Math.max(5, Math.min(200, num('snDeck', 40)));
                     c.DefaultMaxRuntimeMinutes = Math.max(0, num('snRuntime', 150));
                     c.SessionTimeoutMinutes = Math.max(10, num('snTimeout', 240));
+                    c.SkipRefusedDays = Math.max(0, Math.min(365, num('snRefused', 30)));
+                    c.KeepEvenings = page.querySelector('#snEvenings').checked;
                     c.ShowCriticRating = page.querySelector('#snCritic').checked;
                     c.PickStrategy = page.querySelector('#snPick').value;
                     c.PollSeconds = Math.max(1, Math.min(10, num('snPoll', 3)));

@@ -2317,7 +2317,8 @@ var qrcode = function() {
       open: 'Popcorn Match: cosa guardiamo?', close: 'Chiudi', back: 'Indietro',
       newSession: 'Nuova serata', together: 'Insieme', alone: 'Da solo', withWho: 'Con chi',
       what: 'Cosa guardiamo', movies: 'Film', series: 'Serie TV', genres: 'Generi', all: 'Tutti',
-      maxRuntime: 'Durata massima', any: 'Tutte', unwatched: 'Solo titoli che non hai visto',
+      maxRuntime: 'Durata massima', any: 'Tutte', unwatched: 'Solo titoli che nessuno di voi ha visto', unwatchedSolo: 'Solo titoli che non hai visto', unwatchedHelp: 'Vale per chi entra con il proprio profilo Jellyfin.',
+      pastBtn: 'Serate passate', pastTitle: 'Serate passate', pastHelp: 'I match delle serate a cui hai partecipato. Tocca un titolo per aprirlo in Jellyfin.', pastEmpty: 'Non c’è ancora nessuna serata: qui trovi i match quando ne chiudi una.', pastSeen: 'già visto', pastForget: 'Togli dall’elenco', pastForgotten: 'Serata tolta dal tuo elenco',
       create: 'Crea la serata e mostra il QR', startSolo: 'Inizia da solo', haveCode: 'Ti hanno dato un codice?', join: 'Entra',
       codePlaceholder: 'CODICE', resume: 'Riprendi la serata {code}', openTitle: 'Serate in corso', openHelp: 'Tocca «Entra» per unirti: niente QR, niente codice.', openOf: 'Serata di {host}', openEnter: 'Entra', openBack: 'Rientra',
       soloHow: 'Metti ♥ ai titoli che ti ispirano. Quando vuoi premi «Fatto»: vedi la tua lista e scegli tu, oppure lascio decidere a me.',
@@ -2348,7 +2349,7 @@ var qrcode = function() {
       playing: 'In riproduzione su {device}', retry: 'Riprova',
       heartbreakKicker: 'SUPER ♥ RESPINTO', heartbreakTitle: '{name} ha passato {title}',
       sendSad: 'Manda una faccina affranta', survive: 'Sopravviverò', sadSent: 'Faccina affranta inviata. Drammatico, ma efficace.',
-      superFrom: '{name} ha usato il super ♥ su {title}', joined: '{name} è entrato nella serata', titlesIn: '{name} è entrato: restano i titoli che potete vedere tutti', titlesOut: '{name} è uscito: tornano anche gli altri titoli', left: '{name} è uscito dalla serata',
+      superFrom: '{name} ha usato il super ♥ su {title}', joined: '{name} è entrato nella serata', titlesIn: '{name} è entrato: restano i titoli che potete vedere tutti', titlesSeen: '{name} è entrato: tolti i titoli che ha già visto', titlesOut: '{name} è uscito: tornano anche gli altri titoli', left: '{name} è uscito dalla serata',
       yourList: 'La tua lista di stasera', yourMatches: 'I vostri match',
       listIntro: 'Ecco i titoli a cui hai messo ♥. Sceglierai tu, oppure lascia decidere a me.',
       listEmpty: 'Ancora niente qui.', matchesIntro: 'I titoli che piacciono a tutti. Toccane uno per avviarlo.',
@@ -2374,7 +2375,8 @@ var qrcode = function() {
       open: 'Popcorn Match: what are we watching?', close: 'Close', back: 'Back',
       newSession: 'New session', together: 'Together', alone: 'Solo', withWho: 'Who with',
       what: 'What to watch', movies: 'Movies', series: 'TV shows', genres: 'Genres', all: 'All',
-      maxRuntime: 'Maximum length', any: 'Any', unwatched: 'Only titles you haven\u2019t watched',
+      maxRuntime: 'Maximum length', any: 'Any', unwatched: 'Only titles none of you has watched', unwatchedSolo: 'Only titles you haven\u2019t watched', unwatchedHelp: 'It counts for those who join with their own Jellyfin profile.',
+      pastBtn: 'Past evenings', pastTitle: 'Past evenings', pastHelp: 'The matches of the evenings you took part in. Tap a title to open it in Jellyfin.', pastEmpty: 'No evenings yet: you find the matches here once you close one.', pastSeen: 'already watched', pastForget: 'Remove from the list', pastForgotten: 'Evening removed from your list',
       create: 'Start and show the QR', startSolo: 'Start solo', haveCode: 'Were you given a code?', join: 'Join',
       codePlaceholder: 'CODE', openTitle: 'Sessions in progress', openHelp: 'Tap \u201cJoin\u201d to hop in: no QR, no code.', openOf: '{host}\u2019s session', openEnter: 'Join', openBack: 'Rejoin', resume: 'Resume session {code}',
       soloHow: 'Give ♥ to whatever tempts you. Tap \u201cDone\u201d whenever you like: see your list and choose, or let me pick.',
@@ -2405,7 +2407,7 @@ var qrcode = function() {
       playing: 'Playing on {device}', retry: 'Try again',
       heartbreakKicker: 'SUPER ♥ TURNED DOWN', heartbreakTitle: '{name} passed on {title}',
       sendSad: 'Send a heartbroken face', survive: 'I\u2019ll survive', sadSent: 'Heartbroken face sent. Dramatic, but effective.',
-      superFrom: '{name} super-liked {title}', joined: '{name} joined the session', titlesIn: '{name} joined: now only titles you can all watch', titlesOut: '{name} left: the other titles are back', left: '{name} left the session',
+      superFrom: '{name} super-liked {title}', joined: '{name} joined the session', titlesIn: '{name} joined: now only titles you can all watch', titlesSeen: '{name} joined: the titles they\u2019ve already watched are out', titlesOut: '{name} left: the other titles are back', left: '{name} left the session',
       yourList: 'Your list for tonight', yourMatches: 'Your matches',
       listIntro: 'These are the titles you gave ♥ to. Choose one, or let me decide.',
       listEmpty: 'Nothing here yet.', matchesIntro: 'Titles everyone likes. Tap one to start it.',
@@ -2816,6 +2818,7 @@ var qrcode = function() {
       render();
       loadGenres();
       loadOpen();
+      loadPast();
     };
     if (S.cfg) go();
     else api('Config').then(function (c) { S.cfg = c; go(); }).catch(function () { S.cfg = { Language: 'auto', EnableSoloMode: true, EnableSuperLike: true, MaxUndo: 3, DefaultMaxRuntimeMinutes: 150 }; go(); });
@@ -2857,6 +2860,7 @@ var qrcode = function() {
     render();
     loadGenres();
     loadOpen();
+    loadPast();
   }
 
   /* ---------------------------------------------------------------- sessions */
@@ -2993,6 +2997,14 @@ var qrcode = function() {
       if (S.view === 'start' && S.root && S.root.parentNode && JSON.stringify(S.open) !== before) render();
     }).catch(function () {});
   }
+  function loadPast() {
+    if (GUEST) return;
+    api('Evenings').then(function (list) {
+      var before = JSON.stringify(S.past || []);
+      S.past = list || [];
+      if ((S.view === 'start' || S.view === 'past') && S.root && S.root.parentNode && JSON.stringify(S.past) !== before) render();
+    }).catch(function () {});
+  }
   setInterval(function () {
     if (!GUEST && S.view === 'start' && S.root && S.root.parentNode && !document.hidden && !S.session) loadOpen();
   }, 5000);
@@ -3055,7 +3067,7 @@ var qrcode = function() {
     else if (ev.Type === 'left') showToast(t('left', { name: ev.From }));
     else if (ev.Type === 'titles') {
       // Someone who can't see every title came in or went away: the deck is no longer the same.
-      showToast(t(ev.Message === 'out' ? 'titlesOut' : 'titlesIn', { name: ev.From }));
+      showToast(t(ev.Message === 'out' ? 'titlesOut' : ev.Message === 'seen' ? 'titlesSeen' : 'titlesIn', { name: ev.From }));
       reloadDeck();
     }
     else if (ev.Type === 'match' && entry) { entry.Matched = true; S.queue.push({ type: 'match', entry: entry }); }
@@ -3660,11 +3672,12 @@ var qrcode = function() {
       S.layer = null; showToast(t('playing', { device: name })); render();
     }).catch(function (e) { showToast(errorText(e)); });
   }
-  function watchHere(entry) {
+  function watchHere(entry) { openItem(entry.Card.Id); }
+  function openItem(id) {
     close();
     var c = client();
     var serverId = c && typeof c.serverId === 'function' ? c.serverId() : '';
-    location.hash = '#/details?id=' + entry.Card.Id + (serverId ? '&serverId=' + serverId : '');
+    location.hash = '#/details?id=' + id + (serverId ? '&serverId=' + serverId : '');
   }
 
   function joinLink(code) {
@@ -3725,6 +3738,7 @@ var qrcode = function() {
     if (S.view === 'board') return viewBoard();
     if (S.view === 'start') return viewStart();
     if (S.view === 'lobby') return viewLobby();
+    if (S.view === 'past') return viewPast();
     if (S.view === 'list') return viewList();
     if (S.view === 'near') return viewNear();
     return viewSwipe();
@@ -3837,12 +3851,14 @@ var qrcode = function() {
       });
       h += '</div></div>';
     }
-    h += '<label class="sn-toggle"><span>' + esc(t('unwatched')) + '</span><input type="checkbox" data-c="unwatched"' + (f.unwatched ? ' checked' : '') + '></label>';
+    h += '<label class="sn-toggle"><span>' + esc(t(f.mode === 'solo' ? 'unwatchedSolo' : 'unwatched')) + '</span><input type="checkbox" data-c="unwatched"' + (f.unwatched ? ' checked' : '') + '></label>';
+    if (f.mode !== 'solo') h += '<p class="sn-meta">' + esc(t('unwatchedHelp')) + '</p>';
     if (f.mode === 'solo') {
       h += '<div class="sn-box"><p class="sn-help">' + esc(t('soloHow')) + '</p></div>';
     } else {
       h += '<p class="sn-meta">' + esc(t('startNewHelp')) + '</p>';
     }
+    if ((S.past || []).length) h += '<button class="sn-secondary" data-a="past">' + esc(t('pastBtn')) + '</button>';
     h += '</div><div class="sn-bottom"><button class="sn-primary" data-a="create"' + (S.busy ? ' disabled' : '') + '>' +
       esc(S.busy ? t('loading') : (f.mode === 'solo' ? t('startSolo') : t('create'))) + '</button></div>';
     return h;
@@ -4104,6 +4120,26 @@ var qrcode = function() {
     h += '</div><div class="sn-bottom"><button class="sn-primary" data-a="more">' + esc(t('moreCards')) + '</button>' +
       '<button class="sn-secondary" data-a="toSwipe">' + esc(t('backToSwipe')) + '</button></div>';
     return h;
+  }
+
+  // The matches of the evenings that are over, for who was there.
+  function viewPast() {
+    var h = '<div class="sn-top"><button class="sn-icon-btn" data-a="pastBack" aria-label="' + esc(t('back')) + '">' + I.back + '</button>' +
+      '<div class="sn-top-text"><h1>' + esc(t('pastTitle')) + '</h1></div></div><div class="sn-scroll">' +
+      '<p class="sn-help">' + esc((S.past || []).length ? t('pastHelp') : t('pastEmpty')) + '</p>';
+    (S.past || []).forEach(function (e) {
+      var d = new Date(e.At), o = { weekday: 'long', day: 'numeric', month: 'long' };
+      if (d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric';
+      h += '<div class="sn-box"><div class="sn-open-row" style="border:0;padding:0"><span class="sn-open-text"><strong>' + esc(d.toLocaleDateString(S.lang === 'it' ? 'it-IT' : 'en-GB', o)) + '</strong>' +
+        '<span class="sn-meta">' + esc((e.Names || []).join(', ')) + '</span></span>' +
+        '<button class="sn-secondary sn-open-btn sn-open-close" data-a="pastForget" data-v="' + esc(e.Id) + '" title="' + esc(t('pastForget')) + '" aria-label="' + esc(t('pastForget')) + '">' + I.close + '</button></div><div class="sn-list">' +
+        (e.Titles || []).map(function (x) {
+          var bits = [x.Year, x.Watched ? t('pastSeen') : ''].filter(Boolean).join(' · ');
+          return '<button class="sn-item" data-a="pastOpen" data-v="' + esc(x.Id) + '"><span class="sn-thumb">' + poster(x.Id, '', 240) + '</span>' +
+            '<span class="sn-item-text"><strong>' + esc(x.Title) + '</strong><span class="sn-meta">' + esc(bits) + '</span></span></button>';
+        }).join('') + '</div></div>';
+    });
+    return h + '</div>';
   }
 
   function viewList() {
@@ -4500,6 +4536,16 @@ var qrcode = function() {
         break;
       case 'wheelSpin':
         api('Sessions/' + S.session.Code + '/Wheel/Spin', 'POST').then(function (w) { S.session.Wheel = w; wheelShow(); }).catch(function () {});
+        break;
+      case 'past': S.view = 'past'; render(); break;
+      case 'pastBack': S.view = 'start'; render(); break;
+      case 'pastOpen': openItem(v); S.view = 'start'; break;
+      case 'pastForget':
+        api('Evenings/' + v, 'DELETE').then(function () {
+          S.past = (S.past || []).filter(function (e) { return e.Id !== v; });
+          showToast(t('pastForgotten'));
+          render();
+        }).catch(function (e) { showToast(errorText(e)); });
         break;
       case 'boardOpen': boardStart(v); break;
       case 'boardClose': boardStop(); S.view = 'start'; render(); loadOpen(); break;

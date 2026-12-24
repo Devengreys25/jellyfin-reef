@@ -174,6 +174,35 @@ public class PopcornMatchController : ControllerBase
         return NoContent();
     }
 
+    /// <summary>The past evenings of the caller, with their matches.</summary>
+    /// <returns>The evenings, the latest first.</returns>
+    [HttpGet("Evenings")]
+    public ActionResult<List<EveningDto>> Evenings()
+    {
+        var user = CurrentUser();
+        if (user is null)
+        {
+            return Unauthorized();
+        }
+
+        return _cards.Evenings(user, EveningLog.Of(user.Id).Where(e => !_store.InProgress(e.Id)).Take(30));
+    }
+
+    /// <summary>Takes a past evening off the caller's list.</summary>
+    /// <param name="id">The evening.</param>
+    /// <returns>No content.</returns>
+    [HttpDelete("Evenings/{id}")]
+    public ActionResult ForgetEvening([FromRoute] Guid id)
+    {
+        var user = CurrentUser();
+        if (user is null)
+        {
+            return Unauthorized();
+        }
+
+        return EveningLog.Forget(user.Id, id) ? NoContent() : NotFound();
+    }
+
     /// <summary>Starts a session.</summary>
     /// <param name="request">Filters and mode.</param>
     /// <returns>The state.</returns>
@@ -192,7 +221,7 @@ public class PopcornMatchController : ControllerBase
             return BadRequest("solo_disabled");
         }
 
-        var deck = _cards.BuildDeck(user, request, Config.DeckSize);
+        var deck = _cards.BuildDeck(user, request, Config.DeckSize, refused: EveningLog.Refused(new[] { user.Id }, Config.SkipRefusedDays));
         if (deck.Count == 0)
         {
             return NotFound("empty_deck");
@@ -223,8 +252,15 @@ public class PopcornMatchController : ControllerBase
         if (!session.HasParticipant(Pid()))
         {
             // The deck was dealt with the host's permissions: what this person can't see in Jellyfin goes out of play,
-            // and titles everyone can see take its place.
+            // and titles everyone can see take its place. The same for what they have already watched, when the session
+            // is only for titles nobody has seen; the matches made so far stay.
             var hidden = HiddenFrom(session, user);
+            var kept = hidden.Count;
+            if (session.Filters.UnwatchedOnly)
+            {
+                hidden = hidden.Concat(_cards.WatchedBy(user, session.Filters, session.NotMatched())).ToHashSet();
+            }
+
             if (!session.AddParticipant(Pid(), user.Id, NameFor(user, name), Config.SuperLikesPerSession, hidden))
             {
                 return BadRequest("solo_session");
@@ -233,12 +269,12 @@ public class PopcornMatchController : ControllerBase
             var needed = hidden.Count == 0 ? 0 : Math.Min(hidden.Count, Config.DeckSize - session.InPlayCount());
             if (needed > 0)
             {
-                session.AddCards(Pid(), _cards.BuildDeck(user, session.Filters, needed, session.DeckIds(), Others(session, user)), refill: true);
+                session.AddCards(Pid(), _cards.BuildDeck(user, session.Filters, needed, session.DeckIds(), Others(session, user), RefusedLately(session)), refill: true);
             }
 
             if (hidden.Count > 0)
             {
-                session.TitlesChanged(Pid());
+                session.TitlesChanged(Pid(), kept > 0 ? "in" : "seen");
             }
         }
 
@@ -499,7 +535,7 @@ public class PopcornMatchController : ControllerBase
             return NotFound("no_session");
         }
 
-        var cards = _cards.BuildDeck(user, session.Filters, Config.DeckSize, session.DeckIds(), Others(session, user));
+        var cards = _cards.BuildDeck(user, session.Filters, Config.DeckSize, session.DeckIds(), Others(session, user), RefusedLately(session));
         if (cards.Count == 0)
         {
             return NotFound("no_more");
@@ -850,6 +886,8 @@ public class PopcornMatchController : ControllerBase
 
     private HashSet<Guid> HiddenFrom(SwipeSession session, Jellyfin.Database.Implementations.Entities.User user) =>
         session.HiddenFrom(user.Id, titles => _cards.HiddenFrom(user, session.Filters, titles));
+
+    private static HashSet<Guid> RefusedLately(SwipeSession session) => EveningLog.Refused(session.UserIds(), Config.SkipRefusedDays);
 
     private List<Jellyfin.Database.Implementations.Entities.User> Others(SwipeSession session, Jellyfin.Database.Implementations.Entities.User user)
     {

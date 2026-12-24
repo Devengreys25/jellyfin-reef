@@ -603,3 +603,38 @@ public class ClientConfigDto
     /// <summary>Gets or sets custom heartbreak lines by language ("it", "en").</summary>
     public Dictionary<string, List<string>> Heartbreak { get; set; } = new();
 }
+
+/// <summary>A past evening with its matches.</summary>
+public class EveningDto
+{
+    /// <summary>Gets or sets its id.</summary>
+    public Guid Id { get; set; }
+
+    /// <summary>Gets or sets when it started (UTC).</summary>
+    public DateTime At { get; set; }
+
+    /// <summary>Gets or sets "Movie" or "Series".</summary>
+    public string ItemType { get; set; } = "Movie";
+
+    /// <summary>Gets or sets who was there.</summary>
+    public List<string> Names { get; set; } = new();
+
+    /// <summary>Gets or sets the titles everyone liked.</summary>
+    public List<EveningTitleDto> Titles { get; set; } = new();
+}
+
+/// <summary>A title of a past evening.</summary>
+public class EveningTitleDto
+{
+    /// <summary>Gets or sets the Jellyfin id.</summary>
+    public Guid Id { get; set; }
+
+    /// <summary>Gets or sets the title.</summary>
+    public string Title { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the year.</summary>
+    public int? Year { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the caller has watched it since.</summary>
+    public bool Watched { get; set; }
+}

@@ -69,6 +69,15 @@ public class SessionStore
         return null;
     }
 
+    /// <summary>Whether an evening is still going on.</summary>
+    /// <param name="id">The evening's id.</param>
+    /// <returns>True if so.</returns>
+    public bool InProgress(Guid id)
+    {
+        Cleanup();
+        return _sessions.Values.Any(s => s.Id == id);
+    }
+
     /// <summary>Removes a session.</summary>
     /// <param name="code">The code.</param>
     public void Remove(string code)
@@ -331,6 +340,9 @@ public class SwipeSession
     /// <summary>Gets the join code.</summary>
     public string Code { get; }
 
+    /// <summary>Gets what identifies this evening for good: codes come back.</summary>
+    public Guid Id { get; } = Guid.NewGuid();
+
     /// <summary>Gets the host.</summary>
     public string HostId { get; }
 
@@ -352,6 +364,40 @@ public class SwipeSession
             return new HashSet<Guid>(Deck);
         }
     }
+
+    /// <summary>The titles that aren't a match.</summary>
+    /// <returns>The ids.</returns>
+    public List<Guid> NotMatched()
+    {
+        lock (_lock)
+        {
+            return Deck.Where(id => !_matches.Contains(id)).ToList();
+        }
+    }
+
+    // Who has been here tonight, also if they left before the end.
+    private readonly List<(string Name, Guid User)> _people = new();
+    private readonly DateTime _started = DateTime.UtcNow;
+
+    private void Remember()
+    {
+        if (Solo || !Config.KeepEvenings)
+        {
+            return;
+        }
+
+        EveningLog.Keep(new EveningLog.Evening
+        {
+            Id = Id,
+            At = _started,
+            ItemType = Filters.ItemType,
+            Names = _people.Select(p => p.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
+            Users = _people.Select(p => p.User).Where(u => !u.Equals(Guid.Empty)).Distinct().ToList(),
+            Matches = _matches.ToList(),
+        });
+    }
+
+    private List<Guid> Accounts() => _participants.Values.Select(p => p.UserId).Where(u => !u.Equals(Guid.Empty)).Distinct().ToList();
 
     /// <summary>Adds more titles at the end of the deck, for everyone.</summary>
     /// <param name="pid">Who asked.</param>
@@ -472,7 +518,8 @@ public class SwipeSession
 
     /// <summary>Tells the others that the titles in play changed because this person came in.</summary>
     /// <param name="pid">Who came in.</param>
-    public void TitlesChanged(string pid)
+    /// <param name="why">in: titles they can't see in Jellyfin; seen: titles they have already watched.</param>
+    public void TitlesChanged(string pid, string why)
     {
         lock (_lock)
         {
@@ -480,7 +527,7 @@ public class SwipeSession
             {
                 foreach (var other in _participants.Values.Where(p => p.Id != pid))
                 {
-                    AddEvent(other, "titles", null, me.Name, "in");
+                    AddEvent(other, "titles", null, me.Name, why);
                 }
             }
         }
@@ -1185,6 +1232,7 @@ public class SwipeSession
         // What everyone still here likes is a match now: only the vote of who left was missing.
         if (_participants.Count > 1)
         {
+            var had = _matches.Count;
             foreach (var id in Playing().Where(id => !_matches.Contains(id)
                 && _participants.Values.All(p => p.Votes.TryGetValue(id, out var v) && v.Kind != VoteKind.Nope)))
             {
@@ -1193,6 +1241,11 @@ public class SwipeSession
                 {
                     AddEvent(p, "match", id, gone.Name, null);
                 }
+            }
+
+            if (_matches.Count > had)
+            {
+                Remember();
             }
         }
 
@@ -1223,6 +1276,12 @@ public class SwipeSession
         }
 
         _participants[pid] = new Participant(pid, userId, unique, Math.Max(0, superLikes)) { IsGuest = isGuest };
+        _people.Add((unique, userId));
+        if (_matches.Count > 0)
+        {
+            Remember();
+        }
+
         foreach (var other in _participants.Values.Where(p => p.Id != pid))
         {
             AddEvent(other, "joined", null, unique, null);
@@ -1300,6 +1359,7 @@ public class SwipeSession
 
             var result = new VoteResultDto();
             var positive = kind != VoteKind.Nope;
+            var before = _matches.Contains(itemId);
 
             if (Solo)
             {
@@ -1356,6 +1416,20 @@ public class SwipeSession
                 }
             }
 
+            if (!Solo && (result.NewMatch || before != _matches.Contains(itemId)))
+            {
+                Remember();
+            }
+
+            if (positive)
+            {
+                EveningLog.Reconsider(itemId, Accounts());
+            }
+            else if ((Solo || _participants.Count > 1) && _participants.Values.All(p => p.Votes.TryGetValue(itemId, out var v) && v.Kind == VoteKind.Nope))
+            {
+                EveningLog.Refuse(itemId, Accounts());
+            }
+
             // The last one to finish the deck: tell everyone (once per deck).
             if (!Solo && _participants.Count > 1 && _allDoneRound != _round && EveryoneDone())
             {
@@ -1399,7 +1473,15 @@ public class SwipeSession
             }
 
             // Without this vote it is no longer something everyone likes: liked again, it is a match again.
-            _matches.Remove(itemId);
+            if (_matches.Remove(itemId))
+            {
+                Remember();
+            }
+
+            if (vote?.Kind == VoteKind.Nope)
+            {
+                EveningLog.Reconsider(itemId, Accounts());
+            }
 
             if (!me.IsGuest)
             {
