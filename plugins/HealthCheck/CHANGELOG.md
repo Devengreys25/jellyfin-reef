@@ -14,6 +14,8 @@
   The deep scan stops while someone is watching, even halfway through a file, and goes on from there when they finish. It can be turned off.
 - Con Series Radar installato gli episodi mancanti sono gli stessi nei due plugin; le serie che ignori lì restano fuori anche qui.
   With Series Radar installed the missing episodes are the same in both plugins; the series you ignore there are left out here too.
+- Gli episodi a cui Jellyfin non dà un numero (succede nelle serie con i metadati bloccati) non risultano più mancanti: il numero viene letto dal nome del file.
+  Episodes Jellyfin gives no number to (it happens in series whose metadata is locked) no longer look missing: the number is read from the file name.
 - La guida diceva che Health Check non modifica mai i tuoi file: li modifica quando chiedi una correzione, o se spunti la correzione automatica. Ora lo dice.
   The guide said Health Check never changes your files: it does when you ask for a fix, or if you tick automatic fixes. Now it says so.
 - Se il server si riavvia mentre un controllo o una correzione è in corso, la pagina aperta se ne accorge e smette di chiedere notizie di un lavoro che non c'è più.
