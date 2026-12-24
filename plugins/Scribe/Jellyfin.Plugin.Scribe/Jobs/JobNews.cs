@@ -26,6 +26,10 @@ public sealed class JobNews
     private static readonly (string En, string It)[] Reasons =
     [
         ("The model is not downloaded yet", "il modello non è ancora scaricato: premi «Installa» nelle impostazioni di Scribe"),
+        ("whisper.cpp is not installed yet", "il motore non è ancora installato: premi «Installa» nelle impostazioni di Scribe"),
+        ("whisper-cli not found", "whisper-cli non si trova: controlla il percorso nelle impostazioni di Scribe"),
+        ("No ready-made whisper.cpp for this system", "non c'è un motore pronto per questo sistema: installa whisper.cpp tu, o usa un server"),
+        ("whisper.cpp failed", "il motore si è fermato con un errore: i dettagli sono nella cronologia di Scribe"),
         ("No speech found in the audio", "nell'audio non è stato trovato parlato"),
         ("No audio in the file", "il file non ha audio"),
         ("The video file can't be read", "il file video non si riesce a leggere"),
@@ -171,16 +175,20 @@ public sealed class JobNews
                 continue;
             }
 
-            // Several episodes: one line for those that worked, one for each that didn't.
+            // Several episodes: one line for those that worked, one for each reason of those that didn't.
+            var name = Series(list[0])?.Name ?? list[0].Name;
+            string Episodes(int n) => n + (it ? (n == 1 ? " episodio" : " episodi") : (n == 1 ? " episode" : " episodes"));
             var good = list.Where(h => h.Ok).ToList();
             if (good.Count > 0)
             {
-                var name = Series(good[0])?.Name ?? good[0].Name;
-                lines.Add("• " + name + ": " + good.Count + (it ? (good.Count == 1 ? " episodio" : " episodi") : (good.Count == 1 ? " episode" : " episodes"))
-                    + Comma(Names(good.SelectMany(h => h.Languages).Distinct(), it)) + Took(good.Sum(h => h.Seconds)));
+                lines.Add("• " + name + ": " + Episodes(good.Count) + Comma(Names(good.SelectMany(h => h.Languages).Distinct(), it)) + Took(good.Sum(h => h.Seconds)));
             }
 
-            lines.AddRange(list.Where(h => !h.Ok).Select(h => "• " + h.Name + ": " + Outcome(h, it)));
+            // The same reason for several is said once.
+            foreach (var same in list.Where(h => !h.Ok).GroupBy(h => Outcome(h, it)))
+            {
+                lines.Add("• " + (same.Count() == 1 ? same.First().Name : name + ", " + Episodes(same.Count())) + ": " + same.Key);
+            }
         }
 
         return (title, string.Join('\n', lines));

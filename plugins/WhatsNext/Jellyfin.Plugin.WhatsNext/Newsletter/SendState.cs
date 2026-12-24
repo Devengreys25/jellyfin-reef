@@ -33,6 +33,9 @@ public sealed class SendState
     /// </summary>
     public List<string> DoneChannels { get; set; } = [];
 
+    /// <summary>Gets or sets when the first try that reached only some channels started (UTC): a retry suggests its titles again.</summary>
+    public DateTime? PartlySentUtc { get; set; }
+
     /// <summary>Gets or sets how many times the send of <see cref="PendingDueUtc"/> was started.</summary>
     public int Attempts { get; set; }
 

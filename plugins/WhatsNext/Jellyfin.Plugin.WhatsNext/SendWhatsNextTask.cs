@@ -51,6 +51,7 @@ public class SendWhatsNextTask : IScheduledTask
         }
 
         // Set by the scheduler when it starts a scheduled send; null when the task is started by hand.
+        var started = DateTime.UtcNow;
         var state = SendState.Load();
         var pendingDue = state.PendingDueUtc;
         var done = pendingDue is null ? [] : state.DoneFor.ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -86,7 +87,7 @@ public class SendWhatsNextTask : IScheduledTask
             try
             {
                 var already = channels.Where(x => x.StartsWith(r.UserId + "|", StringComparison.OrdinalIgnoreCase)).Select(x => x[(r.UserId.Length + 1)..]).ToHashSet(StringComparer.Ordinal);
-                var result = await _service.SendAsync(user, r, cfg, cancellationToken, already: already, since: pendingDue).ConfigureAwait(false);
+                var result = await _service.SendAsync(user, r, cfg, cancellationToken, already: already, since: state.PartlySentUtc).ConfigureAwait(false);
                 if (pendingDue is null || result.Failed.Count == 0)
                 {
                     done.Add(r.UserId);
@@ -113,6 +114,10 @@ public class SendWhatsNextTask : IScheduledTask
                         }
 
                         st.DoneChannels = channels.ToList();
+                        if (channels.Count > 0)
+                        {
+                            st.PartlySentUtc ??= started;
+                        }
                     });
                 }
             }
@@ -164,6 +169,7 @@ public class SendWhatsNextTask : IScheduledTask
             st.PendingDueUtc = null;
             st.DoneFor = [];
             st.DoneChannels = [];
+            st.PartlySentUtc = null;
             st.Attempts = 0;
         });
     }

@@ -54,7 +54,7 @@ public partial class NewsletterService
     /// <param name="ct">Cancellation.</param>
     /// <param name="test">A test: nothing is remembered.</param>
     /// <param name="already">The channels that already got it on an earlier try.</param>
-    /// <param name="since">When that try was due: the titles it suggested are suggested again.</param>
+    /// <param name="since">When that try started: the titles it suggested are suggested again.</param>
     public async Task<DeliveryResult> SendAsync(User user, Recipient r, PluginConfiguration cfg, CancellationToken ct, bool test = false, IReadOnlySet<string>? already = null, DateTime? since = null)
     {
         var again = already is { Count: > 0 };

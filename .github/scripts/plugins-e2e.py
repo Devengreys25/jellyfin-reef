@@ -301,7 +301,7 @@ call("POST", "/Scribe/Queue", {"ItemId": serial, "Force": False, "Mode": "make",
 news = Inbox.take(60)
 time.sleep(5)
 news += Inbox.take(3)
-expect("three episodes that can't be made are one message, with the reason", len(news) == 1 and news[0]["title"] == "Scribe: subtitles not made" and news[0]["message"].count("\n") == 2 and "model is not downloaded" in news[0]["message"], str(news))
+expect("three episodes that can't be made are one message, with the reason", len(news) == 1 and news[0]["title"] == "Scribe: subtitles not made" and news[0]["message"].startswith("• Breaking Bad, 3 episodes: not made, ") and "press \"Install\"" in news[0]["message"], str(news))
 setting("Scribe", NtfyTopic="")
 
 # ---- Series Radar: knows the series and what is missing, and its calendar opens only with the secret
