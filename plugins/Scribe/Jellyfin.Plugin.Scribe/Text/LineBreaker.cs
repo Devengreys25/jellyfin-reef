@@ -5,7 +5,7 @@ using System.Linq;
 namespace Jellyfin.Plugin.Scribe.Text;
 
 /// <summary>Puts the text of a subtitle on one or two lines, breaking where a reader expects it.</summary>
-public static class LineBreaker
+public static partial class LineBreaker
 {
     private static readonly char[] Punct = ['.', ',', ';', ':', '!', '?', '…'];
 
@@ -103,6 +103,9 @@ public static class LineBreaker
     /// <returns>True if it fits.</returns>
     public static bool Fits(string text, SubtitleRules rules, string lang) => Break(text, rules.MaxCharsPerLine, rules.MaxLines, lang) is not null;
 
+    [System.Text.RegularExpressions.GeneratedRegex(@"\.{3} ?\.{3,}")]
+    private static partial System.Text.RegularExpressions.Regex TwiceTrailing();
+
     /// <summary>Single spaces, no space before punctuation.</summary>
     /// <param name="text">The text.</param>
     /// <returns>The clean text.</returns>
@@ -119,6 +122,12 @@ public static class LineBreaker
             }
 
             s = s.Replace(p, p.Trim(), StringComparison.Ordinal);
+        }
+
+        // A sentence trailing off and the next one starting with dots ("passo... ...o vecchio"): one set is enough.
+        if (s.Contains("....", StringComparison.Ordinal) || s.Contains("... ...", StringComparison.Ordinal))
+        {
+            s = TwiceTrailing().Replace(s, "... ");
         }
 
         return s.Trim();

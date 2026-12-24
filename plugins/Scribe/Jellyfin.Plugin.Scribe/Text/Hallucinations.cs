@@ -97,9 +97,11 @@ public static class Hallucinations
                 continue;
             }
 
-            // "Thanks everyone", not heard for sure, with nobody speaking for a while before or after: Whisper filling
-            // a silence.
-            if (SilencePhrases.Contains(key) && u.Average(w => w.P) < 0.9 && (i == 0 || u[0].Start - units[i - 1][^1].End > Alone) && (i == units.Count - 1 || units[i + 1][0].Start - u[^1].End > Alone))
+            // "Thanks everyone", not heard for sure, with nobody speaking for a while on one side and a pause on the
+            // other: Whisper filling a silence.
+            var before = i == 0 ? double.MaxValue : u[0].Start - units[i - 1][^1].End;
+            var after = i == units.Count - 1 ? double.MaxValue : units[i + 1][0].Start - u[^1].End;
+            if (SilencePhrases.Contains(key) && u.Average(w => w.P) < 0.9 && Math.Max(before, after) > Alone && Math.Min(before, after) > 1.5)
             {
                 continue;
             }

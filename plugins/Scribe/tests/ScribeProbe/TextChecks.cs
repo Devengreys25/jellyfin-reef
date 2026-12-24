@@ -27,6 +27,7 @@ public static class TextChecks
     {
         Doubtful();
         Languages();
+        Aliens();
         Names();
         Cleaning();
         Silences();
@@ -107,6 +108,40 @@ public static class TextChecks
         Expect("names learnt from the film's own lines", v.NamesIn([["Ho", "visto", "Kynes", "ieri", "sera."], ["Non", "lo", "sa", "Kynes."]]).SequenceEqual(["Kynes"]));
     }
 
+    // Words heard clearly, with a capital or alone, that can't be of the language: names, or another language?
+    private static void Aliens()
+    {
+        // The shape of the language's words comes from its list: here one made of Italian syllables.
+        string[] first = ["ca", "re", "mo", "ti", "par", "len", "fi", "sco", "ve", "do", "gra", "lu", "ma"], last = ["to", "re", "ne", "ta", "va", "no", "li", "ce", "do", "zio", "ro", "sa"];
+        var words = first.SelectMany(a => first.SelectMany(b => last.Select(c => a + b + c))).Distinct().Select((w, i) => (w, n: i % 3 == 0 ? 900 : 90)).ToDictionary(x => x.w, x => x.n);
+        foreach (var (w, n) in Italian)
+        {
+            words[w] = n;
+        }
+
+        var v = new Vocabulary(words, ["Stilgar", "Fedaykin"]);
+        List<(double Start, double End)> Asked(params string[] lines) => LanguageCheck.Suspicious(lines.SelectMany((l, i) => Say(10 + (i * 5), l, 0.95)).ToList(), "it", v);
+        Expect("one word that can't be of the language is asked about, also with a capital", Asked("Vieni qui, padre mio.", "Qovedjh!", "Non lo sa nessuno.") is [{ Start: 15 }] && Asked("Vieni qui, padre mio.", "Qasdjha Fedaykin!") is [{ Start: 15 }], string.Join(", ", Asked("Vieni qui, padre mio.", "Qovedjh!", "Non lo sa nessuno.")));
+        Expect("a rare word that looks like one of the language isn't", Asked("Vieni qui, padre mio.", "Parmota!", "Stilgar! Fedaykin!").Count == 0 && v.Alien(["Parmota"]) == 0 && v.Alien(["Stilgar,", "Fedaykin!"]) == 0);
+        Expect("a real line beside it isn't dragged along", LanguageCheck.Suspicious(Say(10, "Vieni qui, padre.").Concat(Say(11.6, "Qovedjh!", 0.95)).ToList(), "it", v) is [{ Start: 11.6 }]);
+        string Case(string had, bool ours, double p, string one, string two, bool near)
+        {
+            var w = Say(100, had, 0.9);
+            var q = new LanguageCheck.Question(100, w[^1].End, w, "it", v, 500);
+            List<Word> Heard(string t) => t.Length == 0 ? [] : Say(100, t, 0.85);
+            var r = LanguageCheck.Settle(q, ours, p, Heard(one), null, "it", v) ?? LanguageCheck.Settle(q, ours, p, Heard(one), Heard(two), "it", v, near);
+            return r!.Value.Verdict + " " + Text(r.Value.Words);
+        }
+
+        void Is(string what, string got, string right) => Expect(what, got == right, got);
+        Is("a name nobody lists, alone, the same twice", Case("Qovedjh!", false, 0.4, "Qovedjh!", "Qovedjh!", false), "Keep -");
+        Is("the same in a scene in another language", Case("Qovedjh!", false, 0.4, "Qovedjh!", "Qovedjh!", true), "Foreign -");
+        Is("the same, and the audio is sure of the film's language", Case("Qovedjh!", true, 0.9, "Qovedjh!", "Qovedjh!", true), "Keep -");
+        Is("never the same twice", Case("Qovedjh!", false, 0.4, "Fjhurk!", "Zahkj!", false), "Drop -");
+        Is("a whole line of them", Case("Qovedjh ruszkhlata zahkj", false, 0.4, "Qovedjh ruszkhlata zahkj", "Qovedjh ruszkhlata zahkj", false), "Foreign -");
+        Is("a real line, heard right this time", Case("Qovedjh ruszkhlata zahkj", true, 0.7, "Non lo sa nessuno.", "", false), "Replace Non lo sa nessuno.");
+    }
+
     private static void Names()
     {
         string[] terms = ["Baron", "Reverend", "Reverenda Madre", "Muad'Dib", "Kwisatz Haderach", "Feyd-Rautha", "Arrakis", "Arrakeen", "Maker", "Fremen"];
@@ -122,6 +157,19 @@ public static class TextChecks
         Is("Vieni, Barone.", "Vieni, Barone.");
         Is("Ho visto Arrakin.", "Ho visto Arrakin."); // Arrakis or Arrakeen: can't be told
         Is("Ho visto Jacker.", "Ho visto Jacker."); // not Maker
+        List<string> sands = ["Lisan al-Gaib", "Bene Gesserit", "Feyd-Rautha Harkonnen", "Paul Atreides"];
+        void Sand(string heard, string right)
+        {
+            var got = Text(GlossaryFixer.Fix(Say(0, heard), sands, out _, new Vocabulary(Italian, sands)));
+            Expect("names: " + heard, got == right, got);
+        }
+
+        Sand("La madre dell'Issan Al-Ghaib sarà qui.", "La madre del Lisan al-Gaib sarà qui.");
+        Sand("Non hai lì sana al gaib?", "Non hai Lisan al-Gaib?");
+        Sand("Siamo bene, Gesserit.", "Siamo Bene Gesserit.");
+        Sand("Sto bene, mio padre.", "Sto bene, mio padre.");
+        Sand("Feyd-Rautha, Harkonnen!", "Feyd-Rautha Harkonnen!");
+        Sand("L'acqua dell'uomo.", "L'acqua dell'uomo.");
         var same = GlossaryFixer.Unify(Say(0, "Nabarone qui. Nabarone, vieni. Vieni Nabarone. Il Naparone lo sa. Ho visto Marcovaldo."), v, out var n);
         Expect("one spelling for a name no list has", n == 1 && Text(same).Contains("Il Nabarone lo sa. Ho visto Marcovaldo.", StringComparison.Ordinal), Text(same));
     }
@@ -131,12 +179,20 @@ public static class TextChecks
         var cue = new Cue { Lines = ["Infatti è del sud.", "Non hai notato l'accento."] };
         Expect("only the last full stop of a subtitle goes", FinalPeriod.Drop([cue])[0].Lines.SequenceEqual(["Infatti è del sud.", "Non hai notato l'accento"]) && FinalPeriod.Line("Aspetta...") == "Aspetta...");
         var asked = Segmenter.Build(Say(0, "Stai bene? Sì."), new SubtitleRules(), "it");
+        string Cut(params (double At, string Text)[] said) => string.Join(" | ", Segmenter.Build(said.SelectMany(s => Say(s.At, s.Text)).ToList(), new SubtitleRules(), "it").Select(c => string.Join(' ', c.Lines)));
+        void Cues(string what, string right, params (double At, string Text)[] said) => Expect(what, Cut(said) == right, Cut(said));
+        Cues("three dots end a sentence when another one starts", "Stai bene... Non rigettare... | Non rigettare... Sto bene...", (0, "Stai bene... Non rigettare... Non rigettare... Sto bene..."));
+        Cues("three dots in the middle of one don't", "Altri... un falso profeta.", (0, "Altri... un falso profeta."));
+        Cues("an article goes with what follows the breath", "Quando avremo abbastanza acqua, | il Lisan al-Gaib cambierà tutto.", (0, "Quando avremo abbastanza acqua, il"), (4.5, "Lisan al-Gaib cambierà tutto."));
+        Cues("a new sentence starts with a capital", "Tutti morti. | E l'imperatore? | Si fa, ecc. e poi altro.", (0, "Tutti morti."), (5, "e l'imperatore?"), (9, "si fa, ecc. e poi altro."));
+        Cues("one set of dots where two sentences trail off", "Dal passo... o vecchio.", (0, "Dal passo... ...o vecchio."));
         Expect("a question and its answer on two lines", asked.Count == 1 && asked[0].Lines.SequenceEqual(["Stai bene?", "Sì."]), string.Join(" / ", asked[0].Lines));
         string Accented(string t) => Text(Accents.Fix(Say(0, t), "it", out _));
         Expect("accents put right", Accented("E' vero. Si, non puo. Si e' visto. Si sa.") == "È vero. Sì, non può. Si è visto. Si sa." && Accented("Sara e la meta.") == "Sara e la meta.", Accented("E' vero. Si, non puo. Si e' visto. Si sa."));
         Expect("other languages left alone", Text(Accents.Fix(Say(0, "Si, pero"), "es", out _)) == "Si, pero");
         string Kept(params (double At, string Text, double P)[] lines) => Text(Hallucinations.Remove(lines.SelectMany(l => Say(l.At, l.Text, l.P)).ToList()));
         Expect("rows of dots go", Kept((0, "Vieni qui.", 0.9), (3, "Grazie a tutti....", 0.95), (6, "Black........................", 0.9), (9, "Non lo sa.......", 0.9)) == "Vieni qui. Non lo sa...");
+        Expect("a silence phrase after a pause and before a long silence goes", Kept((0, "Vieni con me.", 0.9), (4, "Grazie a tutti.", 0.8), (30, "Vieni.", 0.9)) == "Vieni con me. Vieni." && Kept((0, "Vieni con me.", 0.9), (1.5, "Grazie a tutti.", 0.8), (30, "Vieni.", 0.9)).Contains("Grazie", StringComparison.Ordinal));
         Expect("a stray little word goes, a sentence going on stays", Kept((0, "Vieni qui.", 0.9), (6, "ma", 0.5), (12, "Non lo sa.", 0.9)) == "Vieni qui. Non lo sa." && Kept((0, "Lo sa", 0.9), (4, "nessuno", 0.5), (12, "Vieni.", 0.9)) == "Lo sa nessuno Vieni.");
     }
 

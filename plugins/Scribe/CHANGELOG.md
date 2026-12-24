@@ -8,6 +8,16 @@
   In the history, "not_found_online" is now in words.
 - Tempo rimanente: prima saliva e scendeva, perché la barra restava ferma mentre Scribe riascoltava i silenzi e le battute dubbie, che in un film difficile durano più del primo ascolto. Ora conta tutto il lavoro: già dopo i primi minuti prevede quanto ci sarà da riascoltare, misura la velocità del server mentre lavora e la ricorda per il film successivo. Finché non può saperlo scrive «calcolo quanto manca». Nel resoconto di ogni lavoro c'è quanto è durato ogni passaggio.
   Time left: it used to go up and down, because the bar stood still while Scribe listened again to the silences and the doubtful lines, which in a hard film takes longer than the first listen. Now all the work counts: after the first minutes it foresees how much there will be to hear again, measures how fast the server is as it goes, and remembers it for the next film. Until it can tell, it says "working out the time left". The report of each job says how long every step took.
+- Lingue inventate: le parole che non possono essere della lingua del film vengono riascoltate anche quando sono state sentite chiaramente, hanno la maiuscola o sono una sola. Prima passavano per nomi e restavano nei sottotitoli. Un nome vero che nessun elenco conosce resta; una parola rara ma con la forma giusta («decalitri») non viene toccata.
+  Invented languages: words that can't be of the film's language are heard again even when they came out clearly, have a capital or stand alone. Before, they passed for names and stayed in the subtitles. A real name no list knows stays; a rare word with the right shape isn't touched.
+- «[in inglese]» e simili compaiono solo quando l'audio è sicuro di quella lingua, non più per poche parole capitate per caso.
+  "[in English]" and the like appear only when the audio is sure of that language, no longer for a few words written by chance.
+- I nomi vengono riconosciuti anche dopo un articolo con l'apostrofo, spezzati in più parole o con una virgola in mezzo («Siamo bene, Gesserit» torna «Siamo Bene Gesserit»).
+  Names are recognised after an article with an apostrophe too, cut in several words, or with a comma in the middle.
+- Taglio delle battute: dopo i puntini, «?!» o «!!» una frase nuova va nel sottotitolo successivo; un sottotitolo non finisce più con un articolo prima di una pausa; ogni frase comincia con la maiuscola.
+  Cutting: after three dots, "?!" or "!!" a new sentence goes in the next subtitle; a subtitle no longer ends on an article before a pause; every sentence starts with a capital.
+- «Grazie a tutti» scritto da Whisper nel silenzio sparisce anche quando qualcuno ha parlato pochi secondi prima.
+  The "Thanks everyone" Whisper writes over silence goes also when somebody spoke a few seconds before.
 - Copia con lo stile: il corsivo resta corsivo e le battute messe in alto restano in alto. Prima si leggevano i codici, come «<i>» o «(\an8)».
   Copy in the look: italics stay italics and lines placed at the top stay at the top. Before, their codes showed up as text, such as "<i>" or "(\an8)".
 - I sottotitoli vecchi salvati con le lettere accentate di Windows vengono letti bene (prima «perché» diventava «perch�»), anche in greco, cirillico, polacco e nelle lingue baltiche.

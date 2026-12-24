@@ -13,6 +13,7 @@ public sealed class Vocabulary
 {
     private readonly IReadOnlyDictionary<string, int> _known;
     private readonly HashSet<string> _names;
+    private readonly Lazy<LetterPattern> _letters;
 
     // How many times a word must be in the list to count as ordinary, everyday, or frequent. The lists
     // are of very different sizes (Italian: 250 million words of subtitles, English: three times as many), so it is
@@ -25,17 +26,18 @@ public sealed class Vocabulary
     /// <param name="known">The words of the language and how often subtitles use them.</param>
     /// <param name="names">Names of the title ("Bene Gesserit", "Muad'Dib").</param>
     public Vocabulary(IReadOnlyDictionary<string, int> known, IEnumerable<string>? names = null)
-        : this(known, names, known.Values.Sum(n => (double)n))
+        : this(known, names, known.Values.Sum(n => (double)n), null)
     {
     }
 
-    private Vocabulary(IReadOnlyDictionary<string, int> known, IEnumerable<string>? names, double total)
+    private Vocabulary(IReadOnlyDictionary<string, int> known, IEnumerable<string>? names, double total, Lazy<LetterPattern>? letters)
     {
         Total = total;
         _known = known;
         _ordinary = Math.Max(10, total * 2e-7);
         _everyday = Math.Max(10, total * 2e-6);
         _frequent = Math.Max(20, total * 1.2e-5);
+        _letters = letters ?? new Lazy<LetterPattern>(() => new LetterPattern(known, _everyday, _ordinary));
         _names = new HashSet<string>((names ?? Array.Empty<string>()).SelectMany(Pieces), StringComparer.Ordinal);
     }
 
@@ -44,7 +46,7 @@ public sealed class Vocabulary
     /// <summary>The same words with more names.</summary>
     /// <param name="names">The names.</param>
     /// <returns>A new vocabulary.</returns>
-    public Vocabulary With(IEnumerable<string> names) => new(_known, _names.Concat(names), Total);
+    public Vocabulary With(IEnumerable<string> names) => new(_known, _names.Concat(names), Total, _letters);
 
     /// <summary>Whether a word is one of the names.</summary>
     /// <param name="word">The word, with or without punctuation.</param>
@@ -90,6 +92,11 @@ public sealed class Vocabulary
         return n >= (w.Length <= 3 ? _frequent : _ordinary) ? 0 : 0.5;
     }
 
+    /// <summary>Whether a word is in no dialogue of the language, name of the film or not.</summary>
+    /// <param name="word">The word, with or without punctuation.</param>
+    /// <returns>True if so.</returns>
+    public bool Unlisted(string word) => Bare(word) is { Length: >= 4 } w && _known.GetValueOrDefault(w) < _ordinary;
+
     /// <summary>How much of a sentence is out of place: 0 all real words or names, 1 none.</summary>
     /// <param name="words">The words.</param>
     /// <returns>0 to 1.</returns>
@@ -97,6 +104,39 @@ public sealed class Vocabulary
     {
         var parts = words.Where(w => w.Count(char.IsLetter) > 1).ToList();
         return parts.Count == 0 ? 0 : parts.Sum(Strange) / parts.Count;
+    }
+
+    /// <summary>
+    /// How much of a sentence is made of words that can't belong to the language, the names of the film left aside: a
+    /// name beside them ("Qasdaha Fedaykin") says nothing of the others. An unknown word that looks like one of the
+    /// language ("decalitri") counts half, and at least one must look like none ("Qovedji").
+    /// </summary>
+    /// <param name="words">The words.</param>
+    /// <returns>0 to 1.</returns>
+    public double Alien(IEnumerable<string> words)
+    {
+        double sum = 0;
+        var count = 0;
+        var alien = false;
+        foreach (var word in words.Where(w => w.Count(char.IsLetter) > 1))
+        {
+            var bare = Bare(word);
+            var cut = bare.LastIndexOf('\'');
+            var core = cut > 0 && cut < bare.Length - 1 && !_names.Contains(bare) ? bare[(cut + 1)..] : bare;
+            var parts = core.Split('-', StringSplitOptions.RemoveEmptyEntries);
+            if (_names.Contains(core) || (parts.Length > 1 && parts.All(p => p.Length < 2 || _names.Contains(p))))
+            {
+                continue;
+            }
+
+            var strange = Strange(word);
+            var none = strange >= 0.5 && parts.Any(p => p.Length >= 4 && !_known.ContainsKey(p) && !_letters.Value.Fits(p));
+            alien |= none;
+            sum += none ? 1 : Math.Min(strange, 0.5);
+            count++;
+        }
+
+        return alien ? sum / count : 0;
     }
 
     /// <summary>Whether every word is one that dialogue uses all the time ("Fuoco!", "Va bene").</summary>

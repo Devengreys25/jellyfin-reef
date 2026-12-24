@@ -98,9 +98,11 @@ public static class SpellFix
                 continue;
             }
 
-            // Words with a capital letter may be names (even at the start of a sentence), and a word cut short
-            // ("dispi...") isn't a misspelling.
-            if (core.Any(char.IsUpper) || text[end..].StartsWith("...", StringComparison.Ordinal) || text[end..].StartsWith('…'))
+            // Words with a capital letter may be names, and a word cut short ("dispi...") isn't a misspelling. At the
+            // start of a sentence of real words the capital says nothing: "Prevido le cose".
+            var starts = char.IsUpper(core[0]) && !core.Skip(1).Any(char.IsUpper) && (i == 0 || EndsSentence(list[i - 1].Text))
+                && !EndsSentence(text) && Rest(list, i).ToList() is { Count: >= 2 } rest && rest.All(r => counts.GetValueOrDefault(r) >= Everyday);
+            if ((core.Any(char.IsUpper) && !starts) || text[end..].StartsWith("...", StringComparison.Ordinal) || text[end..].StartsWith('…'))
             {
                 continue;
             }
@@ -112,6 +114,11 @@ public static class SpellFix
             }
 
             var best = Best(lower, counts);
+            if (starts && (best is null || counts[best] < Everyday))
+            {
+                continue;
+            }
+
             if (best is null)
             {
                 // Two words heard as one ("messiaverà"): split where both halves are common words.
@@ -135,6 +142,27 @@ public static class SpellFix
         }
 
         return list;
+    }
+
+    // Seen this many times, a word is one of those of every day.
+    private const int Everyday = 500;
+
+    // The other words of the sentence a word starts, in small letters and without punctuation.
+    private static IEnumerable<string> Rest(List<Word> list, int first)
+    {
+        for (var j = first + 1; j < list.Count; j++)
+        {
+            var bare = new string(list[j].Text.Replace('’', '\'').Where(c => char.IsLetter(c) || c == '\'').ToArray()).Trim('\'').ToLowerInvariant();
+            if (bare.Length > 0)
+            {
+                yield return bare.IndexOf('\'', StringComparison.Ordinal) is var cut and > 0 ? bare[(cut + 1)..] : bare;
+            }
+
+            if (EndsSentence(list[j].Text))
+            {
+                yield break;
+            }
+        }
     }
 
     /// <summary>

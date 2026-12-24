@@ -8,7 +8,7 @@ namespace Jellyfin.Plugin.Scribe.Text;
 /// Fixes names the speech engine misspelled, using the glossary of the film or series:
 /// "Gran D'Inverno" becomes "Grande Inverno", "Dennerys" becomes "Daenerys".
 /// </summary>
-public static class GlossaryFixer
+public static partial class GlossaryFixer
 {
     /// <summary>Replaces near misses of glossary terms.</summary>
     /// <param name="words">The words.</param>
@@ -34,7 +34,7 @@ public static class GlossaryFixer
         while (i < words.Count)
         {
             var done = false;
-            foreach (var n in new[] { 3, 2, 1 })
+            foreach (var n in new[] { 4, 3, 2, 1 })
             {
                 if (i + n > words.Count)
                 {
@@ -42,70 +42,37 @@ public static class GlossaryFixer
                 }
 
                 var span = words.Skip(i).Take(n).ToList();
-                var raw = string.Join(' ', span.Select(x => x.Text));
-                var key = Hallucinations.Key(raw);
-                if (key.Length < 4)
+                var found = Match(span, list, vocabulary);
+
+                // The name after an article written with an apostrophe: "dell'Issan al-Ghaib" is "del Lisan al-Gaib".
+                var joined = string.Empty;
+                if (found is null && Elided().Match(span[0].Text) is { Success: true } cut)
                 {
-                    continue;
+                    found = Match([span[0] with { Text = cut.Groups["rest"].Value }, .. span.Skip(1)], list, vocabulary);
+                    joined = found is null ? string.Empty
+                        : char.ToLowerInvariant(found.Value.Term[0]) == 'l' ? cut.Groups["article"].Value.TrimEnd('l') + (cut.Groups["article"].Value.Length > 1 ? "l " : string.Empty)
+                        : cut.Groups["article"].Value + "'";
                 }
 
-                // Never across the end of a sentence or a pause in it: "fate qui. Un" is not a name. Only a comma
-                // Whisper put inside a name ("Feyd, Routa") is allowed, when both halves look like names.
-                if (span.Take(n - 1).Any(x => x.Text.TrimEnd('"', '»', '”', ')').LastOrDefault() is '.' or '!' or '?' or '…' or ';' or ':'))
-                {
-                    continue;
-                }
-
-                var comma = span.Take(n - 1).Any(x => x.Text.EndsWith(','));
-                if (comma && (vocabulary is null || span.Any(x => !char.IsUpper(x.Text.FirstOrDefault(char.IsLetter)) || vocabulary.Ordinary(x.Text))))
-                {
-                    continue;
-                }
-
-                var capital = span.Any(x => x.Text.TrimStart('"', '«', '“', '(', '¿', '¡').FirstOrDefault() is var c && char.IsUpper(c));
-                var heardParts = Parts(raw);
-                var upper = char.IsUpper(span[0].Text.TrimStart('"', '«', '“', '(', '¿', '¡').FirstOrDefault());
-                var near = list
-                    // As many words as the term, or one fewer when two were heard as one ("benegesserit"): an extra
-                    // word around a name ("i Fremen", "Harkonnen è") is never part of it.
-                    .Where(t => heardParts <= t.Most && heardParts >= t.Parts - 1)
-                    .Where(t => Math.Abs(t.Key.Replace(" ", string.Empty, StringComparison.Ordinal).Length - key.Replace(" ", string.Empty, StringComparison.Ordinal).Length) <= Math.Max(3, t.Key.Length / 3))
-                    .Select(t => (t.Term, t.Key, Score: Score(t.Key, key, upper)))
-                    .OrderByDescending(t => t.Score)
-                    .Take(6)
-                    .ToList();
-                var best = near.FirstOrDefault();
-                if (best.Term is null || best.Key == key)
-                {
-                    continue;
-                }
-
-                // A capitalised word may be a name; an ordinary word must be almost identical to change, with a
-                // capital too when it is alone: "Barone" is a word of the language, not a misheard "Baron".
-                var ordinary = vocabulary is not null && n == 1 && vocabulary.Strange(span[0].Text) == 0;
-                var needed = comma ? 0.88 : !capital || ordinary ? 0.92 : vocabulary is not null && span.All(x => vocabulary.Strange(x.Text) > 0) ? 0.7 : 0.8;
-                if (best.Score < needed || (best.Score < 0.8 && !Plausible(best.Key, key)))
-                {
-                    continue;
-                }
-
-                // Nearly as close to another name: which of the two was said can't be told ("Arrakin": Arrakis or
-                // Arrakeen?), so it stays as heard.
-                if (best.Score < 0.95 && near.Skip(1).Any(t => t.Score >= best.Score - 0.1 && t.Score >= needed && !t.Key.Contains(best.Key, StringComparison.Ordinal) && !best.Key.Contains(t.Key, StringComparison.Ordinal)))
-                {
-                    continue;
-                }
-
-                // A word too many ("Muadib è", "e Muad'Dib"): the name is closer without it, and the word stays.
-                if (n > 1 && new[] { (Left: span.Take(n - 1), Out: span[^1]), (Left: span.Skip(1), Out: span[0]) }.Where(x => x.Out.Text.Any(char.IsLetter)).Select(x => x.Left).Any(part => Score(best.Key, Hallucinations.Key(string.Join(' ', part.Select(x => x.Text))), upper) >= best.Score))
+                if (found is not { } best)
                 {
                     continue;
                 }
 
                 var tail = TrailingPunctuation(span[^1].Text);
                 var lead = LeadingPunctuation(span[0].Text);
-                outWords.Add(new Word(span[0].Start, span[^1].End, lead + best.Term + tail, span.Average(w => w.P)));
-                log?.Invoke($"{raw} -> {lead + best.Term + tail} ({best.Score:0.00})");
+                if (joined.EndsWith(' '))
+                {
+                    var middle = span[0].Start + ((span[0].End - span[0].Start) * 0.3);
+                    outWords.Add(new Word(span[0].Start, middle, lead + joined.Trim(), span[0].P));
+                    outWords.Add(new Word(middle, span[^1].End, best.Term + tail, span.Average(w => w.P)));
+                }
+                else
+                {
+                    outWords.Add(new Word(span[0].Start, span[^1].End, lead + joined + best.Term + tail, span.Average(w => w.P)));
+                }
+
+                log?.Invoke($"{string.Join(' ', span.Select(x => x.Text))} -> {lead + joined + best.Term + tail} ({best.Score:0.00})");
                 fixes++;
                 i += n;
                 done = true;
@@ -120,6 +87,87 @@ public static class GlossaryFixer
         }
 
         return outWords;
+    }
+
+    // An article or a preposition with an apostrophe, and the word after it.
+    [System.Text.RegularExpressions.GeneratedRegex(@"^(?<article>[Dd]ell|[Aa]ll|[Nn]ell|[Ss]ull|[Dd]all|[Ll])['’](?<rest>\p{L}{3,}.*)$")]
+    private static partial System.Text.RegularExpressions.Regex Elided();
+
+    // The name a few words are a misspelling of, if there is one.
+    private static (string Term, double Score)? Match(List<Word> span, List<(string Term, string Key, int Parts, int Most)> list, Vocabulary? vocabulary)
+    {
+        var n = span.Count;
+        var raw = string.Join(' ', span.Select(x => x.Text));
+        var key = Hallucinations.Key(raw);
+        if (key.Length < 4)
+        {
+            return null;
+        }
+
+        // Never across the end of a sentence or a pause in it: "fate qui. Un" is not a name. Only a comma
+        // Whisper put inside a name ("Feyd, Routa") is allowed, when both halves look like names.
+        if (span.Take(n - 1).Any(x => x.Text.TrimEnd('"', '»', '”', ')').LastOrDefault() is '.' or '!' or '?' or '…' or ';' or ':'))
+        {
+            return null;
+        }
+
+        // A comma in the middle of a name written right ("Siamo bene, Gesserit"): it goes, when the last word belongs
+        // to no other sentence than that name.
+        var comma = span.Take(n - 1).Any(x => x.Text.EndsWith(','));
+        if (comma && vocabulary is not null && vocabulary.Unlisted(span[^1].Text) && char.IsUpper(span[^1].Text.FirstOrDefault(char.IsLetter))
+            && list.FirstOrDefault(t => t.Key == key) is { Term: not null } whole)
+        {
+            return (whole.Term, 1);
+        }
+
+        if (comma && (vocabulary is null || span.Any(x => !char.IsUpper(x.Text.FirstOrDefault(char.IsLetter)) || vocabulary.Ordinary(x.Text))))
+        {
+            return null;
+        }
+
+        var capital = span.Any(x => x.Text.TrimStart('"', '«', '“', '(', '¿', '¡').FirstOrDefault() is var c && char.IsUpper(c));
+        var heardParts = Parts(raw);
+        var upper = char.IsUpper(span[0].Text.TrimStart('"', '«', '“', '(', '¿', '¡').FirstOrDefault());
+        var pieces = n == 4 && !comma && vocabulary is not null && span.Any(x => vocabulary.Unlisted(x.Text));
+        var near = list
+            // As many words as the term, or one fewer when two were heard as one ("benegesserit"): an extra
+            // word around a name ("i Fremen", "Harkonnen è") is never part of it.
+            // Unless a long name was cut in more pieces, some that are no word at all ("lì sana al gaib").
+            .Where(t => (heardParts <= t.Most && heardParts >= t.Parts - 1) || (pieces && t.Parts >= 3 && heardParts == t.Most + 1 && Score(t.Key, key, false) >= 0.92))
+            .Where(t => Math.Abs(t.Key.Replace(" ", string.Empty, StringComparison.Ordinal).Length - key.Replace(" ", string.Empty, StringComparison.Ordinal).Length) <= Math.Max(3, t.Key.Length / 3))
+            .Select(t => (t.Term, t.Key, Score: Score(t.Key, key, upper)))
+            .OrderByDescending(t => t.Score)
+            .Take(6)
+            .ToList();
+        var best = near.FirstOrDefault();
+        if (best.Term is null || best.Key == key)
+        {
+            return null;
+        }
+
+        // A capitalised word may be a name; an ordinary word must be almost identical to change, with a
+        // capital too when it is alone: "Barone" is a word of the language, not a misheard "Baron".
+        var ordinary = vocabulary is not null && n == 1 && vocabulary.Strange(span[0].Text) == 0;
+        var needed = comma ? 0.88 : !capital || ordinary ? 0.92 : vocabulary is not null && span.All(x => vocabulary.Strange(x.Text) > 0) ? 0.7 : 0.8;
+        if (best.Score < needed || (best.Score < 0.8 && !Plausible(best.Key, key)))
+        {
+            return null;
+        }
+
+        // Nearly as close to another name: which of the two was said can't be told ("Arrakin": Arrakis or
+        // Arrakeen?), so it stays as heard.
+        if (best.Score < 0.95 && near.Skip(1).Any(t => t.Score >= best.Score - 0.1 && t.Score >= needed && !t.Key.Contains(best.Key, StringComparison.Ordinal) && !best.Key.Contains(t.Key, StringComparison.Ordinal)))
+        {
+            return null;
+        }
+
+        // A word too many ("Muadib è", "e Muad'Dib"): the name is closer without it, and the word stays.
+        if (n > 1 && new[] { (Left: span.Take(n - 1), Out: span[^1]), (Left: span.Skip(1), Out: span[0]) }.Where(x => x.Out.Text.Any(char.IsLetter)).Select(x => x.Left).Any(part => Score(best.Key, Hallucinations.Key(string.Join(' ', part.Select(x => x.Text))), upper) >= best.Score))
+        {
+            return null;
+        }
+
+        return (best.Term, best.Score);
     }
 
     /// <summary>

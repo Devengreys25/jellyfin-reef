@@ -19,7 +19,7 @@ public static class Segmenter
     /// <returns>The subtitles.</returns>
     public static List<Cue> Build(IReadOnlyList<Word> words, SubtitleRules rules, string lang)
     {
-        var w = Clean(words);
+        var w = Capitals(Clean(words));
         var groups = new List<List<Word>>();
         var cur = new List<Word>();
         for (var i = 0; i < w.Count; i++)
@@ -31,7 +31,7 @@ public static class Segmenter
                 var text = Join(cur, word);
                 var tooLong = !LineBreaker.Fits(text, rules, lang) || word.End - cur[0].Start > rules.MaxDuration;
                 var pause = word.Start - prev.End >= rules.PauseSplit;
-                var sentenceDone = EndsSentence(prev.Text) && !KeepShortSentencesTogether(cur, w, i, rules, lang);
+                var sentenceDone = EndsSentence(prev.Text, word.Text) && !KeepShortSentencesTogether(cur, w, i, rules, lang);
                 if (pause || sentenceDone)
                 {
                     groups.Add(cur);
@@ -60,7 +60,7 @@ public static class Segmenter
         {
             var g = groups[i];
             var n = groups[i + 1];
-            if (g.Count > 0 && n.Count > 0 && g.Count <= 2 && g[^1].End - g[0].Start < 0.6 && !EndsSentence(g[^1].Text)
+            if (g.Count > 0 && n.Count > 0 && g.Count <= 2 && g[^1].End - g[0].Start < 0.6 && !EndsSentence(g[^1].Text, n[0].Text)
                 && n[0].Start - g[^1].End < rules.PauseSplit && n[^1].End - g[0].Start <= rules.MaxDuration && LineBreaker.Fits(Join(g.Concat(n).ToList(), null), rules, lang))
             {
                 groups[i + 1] = g.Concat(n).ToList();
@@ -68,6 +68,7 @@ public static class Segmenter
             }
         }
 
+        MoveWeakEnds(groups, rules, lang);
         JoinStrays(groups, rules, lang);
 
         var cues = new List<Cue>();
@@ -115,7 +116,7 @@ public static class Segmenter
             var next = groups.Skip(i + 1).FirstOrDefault(x => x.Count > 0);
 
             // The end of a sentence that started in the subtitle before: it joins it, right after its last word.
-            if (prev is not null && !EndsSentence(prev[^1].Text) && StartsLower(g[0].Text) && g[0].Start - prev[^1].End >= rules.PauseSplit && g[0].Start - prev[^1].End <= LongestStray)
+            if (prev is not null && !EndsSentence(prev[^1].Text, g[0].Text) && StartsLower(g[0].Text) && g[0].Start - prev[^1].End >= rules.PauseSplit && g[0].Start - prev[^1].End <= LongestStray)
             {
                 var joined = prev.Concat(Shift(g, prev[^1].End + 0.05)).ToList();
                 if (Fits(joined))
@@ -128,7 +129,7 @@ public static class Segmenter
             }
 
             // The start of a sentence that goes on in the subtitle after: it joins it, shown when the rest is said.
-            if (next is not null && !EndsSentence(g[^1].Text) && StartsLower(next[0].Text) && (prev is null || EndsSentence(prev[^1].Text)) && next[0].Start - g[^1].End >= rules.PauseSplit && next[0].Start - g[^1].End <= LongestStray)
+            if (next is not null && !EndsSentence(g[^1].Text, next[0].Text) && StartsLower(next[0].Text) && (prev is null || EndsSentence(prev[^1].Text, g[0].Text)) && next[0].Start - g[^1].End >= rules.PauseSplit && next[0].Start - g[^1].End <= LongestStray)
             {
                 var joined = Shift(g, next[0].Start - (0.05 * g.Count) - 0.01).Concat(next).ToList();
                 if (Fits(joined))
@@ -196,7 +197,81 @@ public static class Segmenter
         return list;
     }
 
-    private static bool EndsSentence(string text) => text.TrimEnd('"', '»', '”', ')').IndexOfAny(SentenceEnd) == text.TrimEnd('"', '»', '”', ')').Length - 1 && text.Length > 0;
+    // Three dots end a sentence only when a new one starts after them ("mio padre... Tuo padre perderà"), not when it
+    // goes on ("Altri... un falso profeta"). A dot inside too is an abbreviation ("U.S.A.").
+    private static bool EndsSentence(string text, string? next)
+    {
+        var t = text.TrimEnd('"', '»', '”', ')');
+        if (t.Length == 0 || Array.IndexOf(SentenceEnd, t[^1]) < 0)
+        {
+            return false;
+        }
+
+        if (t[^1] == '…' || t.EndsWith("..", StringComparison.Ordinal))
+        {
+            return next is null || !StartsLower(next);
+        }
+
+        var body = t.TrimEnd(SentenceEnd);
+        return t[^1] != '.' || body.IndexOf('.', StringComparison.Ordinal) < 0;
+    }
+
+    /// <summary>A new sentence starts with a capital: Whisper forgets it where one of its windows ends.</summary>
+    /// <param name="words">The words, in order.</param>
+    /// <returns>The words.</returns>
+    public static List<Word> Capitals(IReadOnlyList<Word> words)
+    {
+        var list = words.ToList();
+        for (var i = 0; i < list.Count; i++)
+        {
+            var text = list[i].Text;
+            var at = text.TakeWhile(c => !char.IsLetter(c)).Count();
+            if (at == text.Length || !char.IsLower(text[at]) || text.StartsWith('.') || text.StartsWith('…'))
+            {
+                continue;
+            }
+
+            // Not after three dots, nor right after a short word with a dot: it can be an abbreviation ("ecc. e poi").
+            var before = i > 0 ? list[i - 1] : null;
+            var gap = before is null ? double.MaxValue : list[i].Start - before.End;
+            var ended = before is null || gap > LongestStray
+                || (!before.Text.EndsWith("..", StringComparison.Ordinal) && !before.Text.EndsWith('…') && EndsSentence(before.Text, null)
+                    && (gap >= 0.6 || !before.Text.EndsWith('.') || before.Text.Count(char.IsLetter) > 4));
+            if (ended)
+            {
+                list[i] = list[i] with { Text = text[..at] + char.ToUpperInvariant(text[at]) + text[(at + 1)..] };
+            }
+        }
+
+        return list;
+    }
+
+    /// <summary>
+    /// A subtitle never ends on an article or a preposition when somebody stops to breathe after it ("Quando avremo
+    /// abbastanza acqua, il" … "Lisan al-Gaib cambierà"): it goes with what follows.
+    /// </summary>
+    private static void MoveWeakEnds(List<List<Word>> groups, SubtitleRules rules, string lang)
+    {
+        for (var i = 0; i + 1 < groups.Count; i++)
+        {
+            var g = groups[i];
+            var n = groups[i + 1];
+            if (g.Count < 3 || n.Count == 0 || n[0].Start - g[^1].End > LongestWeak || !g[^1].Text.All(char.IsLetter) || !Languages.IsWeakEnd(lang, g[^1].Text) || (!StartsLower(n[0].Text) && g[^1].Text.Length > 3))
+            {
+                continue;
+            }
+
+            var moved = Shift([g[^1]], Math.Max(g[^1].Start, n[0].Start - 0.06)).Concat(n).ToList();
+            if (LineBreaker.Fits(Join(moved, null), rules, lang) && moved[^1].End - moved[0].Start <= rules.MaxDuration)
+            {
+                g.RemoveAt(g.Count - 1);
+                groups[i + 1] = moved;
+            }
+        }
+    }
+
+    // Longest breath after an article or a preposition, in seconds.
+    private const double LongestWeak = 4;
 
     // Two very short sentences ("Yes. Let's go.") read better together.
     private static bool KeepShortSentencesTogether(List<Word> cur, List<Word> all, int next, SubtitleRules rules, string lang)
@@ -211,7 +286,7 @@ public static class Segmenter
         for (var j = next; j < all.Count; j++)
         {
             sentence.Add(all[j]);
-            if (EndsSentence(all[j].Text) || (j + 1 < all.Count && all[j + 1].Start - all[j].End >= rules.PauseSplit))
+            if (EndsSentence(all[j].Text, j + 1 < all.Count ? all[j + 1].Text : null) || (j + 1 < all.Count && all[j + 1].Start - all[j].End >= rules.PauseSplit))
             {
                 break;
             }
