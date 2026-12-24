@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.11
+
+- Con più canali di notifica, se uno non funziona gli altri non ricevono più le stesse novità a ogni aggiornamento. Quello che non funziona le riceve quando torna a posto.
+  With several notification channels, when one doesn't work the others no longer get the same news at every update. The one that doesn't work gets them when it is back.
+- Le serie numerate di seguito passano a What's Next anche i numeri che vedi in Jellyfin.
+  Series numbered straight through now give What's Next the numbers you see in Jellyfin too.
+
 ## 1.0.10
 
 - Un episodio che aggiungi alla libreria smette di risultare mancante nel giro di un minuto, senza aspettare l'aggiornamento; lo stesso se lo togli. Vale anche per l'email di What's Next.

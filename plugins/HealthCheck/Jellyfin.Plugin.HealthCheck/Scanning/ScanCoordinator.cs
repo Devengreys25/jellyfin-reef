@@ -318,7 +318,7 @@ public class ScanCoordinator
             }
 
             _logger.LogInformation("Health Check: deep scan of {Count} files", todo.Count);
-            var live = new LiveStatus("deep", todo.Count);
+            var live = new LiveStatus("deep", todo.Count) { Clock = clock };
             _live = live;
             bool Watching()
             {
@@ -476,6 +476,12 @@ public sealed class LiveStatus
 
     /// <summary>Gets when the scan started.</summary>
     public DateTime Started { get; }
+
+    /// <summary>Gets or sets the watch that stops while someone is watching.</summary>
+    public Stopwatch? Clock { get; set; }
+
+    /// <summary>Gets the seconds of work so far, without the time spent waiting: the time left is worked out from these.</summary>
+    public double Worked => Clock?.Elapsed.TotalSeconds ?? (DateTime.UtcNow - Started).TotalSeconds;
 
     /// <summary>Gets or sets the files done so far.</summary>
     public int Done { get; set; }

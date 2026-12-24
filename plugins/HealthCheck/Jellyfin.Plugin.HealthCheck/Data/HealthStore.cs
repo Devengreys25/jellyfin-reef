@@ -134,6 +134,13 @@ public class HealthStore
     /// <returns>The problems that are new.</returns>
     public List<Issue> ReplaceIssues(string path, string mode, IReadOnlyList<Issue> found, ISet<string>? onlyKinds)
     {
+        if (onlyKinds is null && found.Count == 1 && found[0].Kind == IssueKind.FileMissing)
+        {
+            // A file that isn't there was not looked at: what was known of it, ignored or noted, waits for it to come
+            // back. If it is gone for good, it goes with the title.
+            onlyKinds = new HashSet<string>(StringComparer.Ordinal) { IssueKind.FileMissing };
+        }
+
         var fresh = new List<Issue>();
         lock (_lock)
         {

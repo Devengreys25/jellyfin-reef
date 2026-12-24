@@ -39,6 +39,14 @@ public partial class NewsletterService
         public string State { get; set; } = string.Empty;
 
         public string Network { get; set; } = string.Empty;
+
+        /// <summary>Gets or sets the numbers it has in Jellyfin, when they aren't TVmaze's (Series Radar 1.0.11).</summary>
+        public int? YourSeason { get; set; }
+
+        public int? YourEpisode { get; set; }
+
+        /// <summary>Gets or sets a value indicating whether it can't be told if the episode is there.</summary>
+        public bool Unsure { get; set; }
     }
 
     private sealed class RadarDigest
@@ -120,16 +128,17 @@ public partial class NewsletterService
                 Recursive = true,
                 IsPlayed = true,
                 DtoOptions = new DtoOptions(false),
-            }).OfType<Episode>().Select(e => (e.ParentIndexNumber ?? 0, e.IndexNumber ?? 0)).ToHashSet();
+            }).OfType<Episode>().Select(Numbered).Select(e => (e.ParentIndexNumber ?? 0, e.IndexNumber ?? 0)).ToHashSet();
             var favourite = _userData.GetUserData(user, series)?.IsFavorite == true;
             if (cfg.RadarOnlyWatched && played.Count == 0 && !favourite)
             {
                 continue;
             }
 
-            // Out since the previous email, and not watched yet
+            // Out since the previous email, and not watched yet. When the series is numbered in another way than TVmaze
+            // nobody knows whether it is there or was watched: nothing is said.
             var fresh = group
-                .Where(e => e.Kind != "season" && e.Date is { } d && d >= since && d <= now && !played.Contains((e.Season, e.Episode)))
+                .Where(e => e.Kind != "season" && e.Date is { } d && d >= since && d <= now && !e.Unsure && !played.Contains((e.YourSeason ?? e.Season, e.YourEpisode ?? e.Episode)))
                 .OrderBy(e => e.Season).ThenBy(e => e.Episode)
                 .ToList();
             if (fresh.Count > 0)
@@ -181,6 +190,30 @@ public partial class NewsletterService
             .Concat(coming.OrderBy(x => x.When).Select(x => x.Row))
             .Take(count)
             .ToList();
+    }
+
+    /// <summary>
+    /// An episode's numbers. Jellyfin doesn't give any to the episodes added to a series whose metadata is locked: they are
+    /// read from the file name then, the way Jellyfin itself does, without changing its data.
+    /// </summary>
+    private Episode Numbered(Episode e)
+    {
+        if (e.IndexNumber is not null || string.IsNullOrEmpty(e.Path))
+        {
+            return e;
+        }
+
+        var twin = new Episode { Id = e.Id, Path = e.Path, ParentId = e.ParentId, SeriesId = e.SeriesId, SeasonId = e.SeasonId, VideoType = e.VideoType, ParentIndexNumber = e.ParentIndexNumber };
+        try
+        {
+            _library.FillMissingEpisodeNumbersFromPath(twin, false);
+        }
+        catch (Exception ex) when (ex is NullReferenceException or ArgumentException or InvalidOperationException)
+        {
+            return e;
+        }
+
+        return twin;
     }
 
     private static string Code(int season, int episode) =>

@@ -25,4 +25,9 @@ Check("specials don't count", Season(0, 1, 3).Concat(Season(1, 1, 12)), two, 12,
 Check("nothing yet", [], two, 24, false, false);
 Check("far more episodes than TVmaze has", Season(1, 1, 40), two, 12, false, true);
 Check("seasons split in another way", Season(1, 1, 30).Concat(Season(2, 1, 30)), Season(1, 1, 26).Concat(Season(2, 1, 20)).Concat(Season(3, 1, 20)), 20, false, true);
-return failed;
+
+// The number an episode has in Jellyfin, for who has to look it up there.
+var place = Numbering.Match(Season(1, 1, 12).Concat(Season(2, 13, 20)).ToList(), two).Yours;
+var right = place.Count == 8 && place[(2, 1)] == (2, 13) && place[(2, 8)] == (2, 20);
+Console.WriteLine((right ? "PASS" : "FAIL") + " each episode knows its number in Jellyfin");
+return right ? failed : failed + 1;

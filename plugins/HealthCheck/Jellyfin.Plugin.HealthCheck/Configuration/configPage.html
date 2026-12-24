@@ -1231,7 +1231,7 @@
                 }
                 var pct = l.Total ? Math.round(100 * l.Done / l.Total) : 100;
                 page.querySelector('#hcLiveBar').style.width = pct + '%';
-                var secs = (Date.now() - new Date(l.Started).getTime()) / 1000, eta = t('liveEtaCalc');
+                var secs = l.Worked === undefined ? (Date.now() - new Date(l.Started).getTime()) / 1000 : l.Worked, eta = t('liveEtaCalc');
                 if (l.Done > 0 && secs > 5) eta = t('liveEta', { m: Math.max(1, Math.round(secs / l.Done * (l.Total - l.Done) / 60)) });
                 page.querySelector('#hcLiveCount').textContent = t('liveCount', { done: l.Done, total: l.Total, found: l.Found, eta: eta });
                 page.querySelector('#hcLiveFile').textContent = l.Waiting ? t('livePaused') : l.Current ? t('liveNow', { name: l.Current }) : '';

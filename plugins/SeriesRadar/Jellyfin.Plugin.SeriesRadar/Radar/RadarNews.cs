@@ -142,34 +142,50 @@ public class RadarNews
             return;
         }
 
-        var all = Left().Concat(news).ToList();
-        if (all.Count == 0)
+        // Each channel has its own list of what is still to say: one that doesn't work gets it later, and the others
+        // don't hear the same things again meanwhile.
+        var left = Left();
+        var still = new Dictionary<string, List<NewsItem>>(StringComparer.Ordinal);
+        foreach (var channel in Channels(c))
         {
-            return;
+            var mine = (left.TryGetValue(channel.Name, out var old) ? old : []).Concat(news).ToList();
+            if (mine.Count > 0 && await SendOneAsync(channel, c, Title(c), Text(mine, c, DateTime.Now)).ConfigureAwait(false) is not null)
+            {
+                still[channel.Name] = mine.TakeLast(MostWaiting).ToList();
+            }
         }
 
-        var failed = await SendTextAsync(c, Title(c), Text(all, c, DateTime.Now)).ConfigureAwait(false);
-        _store.SetMeta(Waiting, failed.Count == 0 ? string.Empty : JsonSerializer.Serialize(all.TakeLast(MostWaiting)));
+        _store.SetMeta(Waiting, still.Count == 0 ? string.Empty : JsonSerializer.Serialize(still));
     }
 
     /// <summary>Sends a test message.</summary>
     /// <param name="c">The channels, as they are on the page now.</param>
     /// <returns>What went wrong on each channel; empty when all is well.</returns>
-    public Task<List<string>> TestAsync(PluginConfiguration c)
+    public async Task<List<string>> TestAsync(PluginConfiguration c)
     {
-        return SendTextAsync(c, Title(c), Italian(c) ? "Messaggio di prova: le notifiche di Series Radar arrivano qui." : "Test message: Series Radar's notifications arrive here.");
+        var failed = new List<string>();
+        foreach (var channel in Channels(c))
+        {
+            if (await SendOneAsync(channel, c, Title(c), Italian(c) ? "Messaggio di prova: le notifiche di Series Radar arrivano qui." : "Test message: Series Radar's notifications arrive here.").ConfigureAwait(false) is { } problem)
+            {
+                failed.Add(problem);
+            }
+        }
+
+        return failed;
     }
 
     private static string Key(int season, int episode) => season.ToString(CultureInfo.InvariantCulture) + "-" + episode.ToString(CultureInfo.InvariantCulture);
 
-    private List<NewsItem> Left()
+    private Dictionary<string, List<NewsItem>> Left()
     {
         try
         {
-            return _store.GetMeta(Waiting) is { Length: > 0 } json ? JsonSerializer.Deserialize<List<NewsItem>>(json) ?? [] : [];
+            return _store.GetMeta(Waiting) is { Length: > 0 } json ? JsonSerializer.Deserialize<Dictionary<string, List<NewsItem>>>(json) ?? [] : [];
         }
         catch (JsonException)
         {
+            // 1.0.10 kept a single list for every channel.
             return [];
         }
     }
@@ -230,42 +246,26 @@ public class RadarNews
         return sb.ToString();
     }
 
-    private async Task<List<string>> SendTextAsync(PluginConfiguration c, string title, string text)
-    {
-        var failed = new List<string>();
-        async Task Try(string channel, Func<HttpClient, Task<HttpResponseMessage>> send)
-        {
-            try
-            {
-                using var client = _http.CreateClient("SeriesRadarNews");
-                client.Timeout = TimeSpan.FromSeconds(20);
-                using var res = await send(client).ConfigureAwait(false);
-                if (!res.IsSuccessStatusCode)
-                {
-                    var body = await res.Content.ReadAsStringAsync().ConfigureAwait(false);
-                    failed.Add(channel + ": " + (int)res.StatusCode + " " + (body.Length > 200 ? body[..200] : body));
-                }
-            }
-            catch (Exception e) when (e is HttpRequestException or TaskCanceledException or InvalidOperationException or UriFormatException)
-            {
-                failed.Add(channel + ": " + e.Message);
-            }
-        }
+    private sealed record Channel(string Name, Func<HttpClient, string, string, Task<HttpResponseMessage>> Send);
 
-        static string Fit(string s, int most) => s.Length <= most ? s : s[..(s.LastIndexOf('\n', most - 2) is > 0 and var cut ? cut : most - 1)] + "\n…";
+    private static string Fit(string s, int most) => s.Length <= most ? s : s[..(s.LastIndexOf('\n', most - 2) is > 0 and var cut ? cut : most - 1)] + "\n…";
+
+    private static List<Channel> Channels(PluginConfiguration c)
+    {
+        var list = new List<Channel>();
         if (!string.IsNullOrWhiteSpace(c.TelegramBotToken) && !string.IsNullOrWhiteSpace(c.TelegramChatId))
         {
-            await Try("Telegram", h => h.PostAsJsonAsync("https://api.telegram.org/bot" + c.TelegramBotToken.Trim() + "/sendMessage", new { chat_id = c.TelegramChatId.Trim(), text = Fit(title + "\n\n" + text, 4000), disable_web_page_preview = true })).ConfigureAwait(false);
+            list.Add(new Channel("Telegram", (h, title, text) => h.PostAsJsonAsync("https://api.telegram.org/bot" + c.TelegramBotToken.Trim() + "/sendMessage", new { chat_id = c.TelegramChatId.Trim(), text = Fit(title + "\n\n" + text, 4000), disable_web_page_preview = true })));
         }
 
         if (!string.IsNullOrWhiteSpace(c.DiscordWebhook))
         {
-            await Try("Discord", h => h.PostAsJsonAsync(c.DiscordWebhook.Trim(), new { content = Fit("**" + title + "**\n" + text, 1900) })).ConfigureAwait(false);
+            list.Add(new Channel("Discord", (h, title, text) => h.PostAsJsonAsync(c.DiscordWebhook.Trim(), new { content = Fit("**" + title + "**\n" + text, 1900) })));
         }
 
         if (!string.IsNullOrWhiteSpace(c.NtfyTopic))
         {
-            await Try("ntfy", h =>
+            list.Add(new Channel("ntfy", (h, title, text) =>
             {
                 var req = new HttpRequestMessage(HttpMethod.Post, string.IsNullOrWhiteSpace(c.NtfyServer) ? "https://ntfy.sh" : c.NtfyServer.Trim().TrimEnd('/'))
                 {
@@ -277,14 +277,37 @@ public class RadarNews
                 }
 
                 return h.SendAsync(req);
-            }).ConfigureAwait(false);
+            }));
         }
 
-        foreach (var f in failed)
+        return list;
+    }
+
+    // What went wrong, or null.
+    private async Task<string?> SendOneAsync(Channel channel, PluginConfiguration c, string title, string text)
+    {
+        string? problem = null;
+        try
         {
-            _logger.LogWarning("Series Radar: notification not sent: {Reason}", f.Replace(c.TelegramBotToken.Trim() is { Length: > 0 } token ? token : "\u0001", "…", StringComparison.Ordinal));
+            using var client = _http.CreateClient("SeriesRadarNews");
+            client.Timeout = TimeSpan.FromSeconds(20);
+            using var res = await channel.Send(client, title, text).ConfigureAwait(false);
+            if (!res.IsSuccessStatusCode)
+            {
+                var body = await res.Content.ReadAsStringAsync().ConfigureAwait(false);
+                problem = channel.Name + ": " + (int)res.StatusCode + " " + (body.Length > 200 ? body[..200] : body);
+            }
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or InvalidOperationException or UriFormatException)
+        {
+            problem = channel.Name + ": " + e.Message;
         }
 
-        return failed;
+        if (problem is not null)
+        {
+            _logger.LogWarning("Series Radar: notification not sent: {Reason}", c.TelegramBotToken.Trim() is { Length: > 0 } token ? problem.Replace(token, "…", StringComparison.Ordinal) : problem);
+        }
+
+        return problem;
     }
 }

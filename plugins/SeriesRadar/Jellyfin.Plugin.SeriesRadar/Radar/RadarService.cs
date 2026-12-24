@@ -26,6 +26,12 @@ public sealed class GridEpisode
 
     /// <summary>Gets or sets the air date (UTC).</summary>
     public DateTime? D { get; set; }
+
+    /// <summary>Gets or sets the season it is in for Jellyfin, when that is another one.</summary>
+    public int? YS { get; set; }
+
+    /// <summary>Gets or sets the number it has in Jellyfin, when that is another one.</summary>
+    public int? YE { get; set; }
 }
 
 /// <summary>One season in the grid.</summary>
@@ -563,7 +569,8 @@ public class RadarService
                     }
                 }
 
-                gs.Eps.Add(new GridEpisode { E = n, S = state, T = e.Name, D = e.Airs });
+                var yours = match.Yours.TryGetValue((e.Season, n), out var y) ? y : default((int Season, int Episode)?);
+                gs.Eps.Add(new GridEpisode { E = n, S = state, T = e.Name, D = e.Airs, YS = yours?.Season, YE = yours?.Episode });
             }
 
             a.Grid.Add(gs);

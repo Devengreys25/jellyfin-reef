@@ -17,7 +17,10 @@ namespace Jellyfin.Plugin.SeriesRadar.Radar;
 /// <param name="State">have, missing, new or future.</param>
 /// <param name="Network">Channel or streaming service.</param>
 /// <param name="NetworkKind">tv or web.</param>
-public sealed record CalEvent(DateTime? Date, string SeriesId, string Name, int Season, int Episode, string Title, string Kind, string State, string Network, string NetworkKind);
+/// <param name="YourSeason">The season it is in for Jellyfin, when that is another one.</param>
+/// <param name="YourEpisode">The number it has in Jellyfin, when that is another one.</param>
+/// <param name="Unsure">Whether the series is numbered so differently that what you have can't be told.</param>
+public sealed record CalEvent(DateTime? Date, string SeriesId, string Name, int Season, int Episode, string Title, string Kind, string State, string Network, string NetworkKind, int? YourSeason = null, int? YourEpisode = null, bool Unsure = false);
 
 /// <summary>Builds the calendar of the followed series.</summary>
 public static class RadarEvents
@@ -61,7 +64,7 @@ public static class RadarEvents
                         continue;
                     }
 
-                    events.Add(new CalEvent(e.D, s.SeriesId, s.Name, season.N, e.E, e.T, e.E == 1 ? "premiere" : "episode", e.S, s.Network, kindNet));
+                    events.Add(new CalEvent(e.D, s.SeriesId, s.Name, season.N, e.E, e.T, e.E == 1 ? "premiere" : "episode", e.S, s.Network, kindNet, e.YS, e.YE, a.OddNumbers > 0));
                 }
             }
 

@@ -7,7 +7,8 @@ namespace Jellyfin.Plugin.SeriesRadar.Radar;
 /// <param name="Owned">The episodes you have, with TVmaze's numbers.</param>
 /// <param name="Straight">Whether some were numbered straight through and were matched by their place in the series.</param>
 /// <param name="Odd">Episodes you have that TVmaze doesn't, whatever way they are counted.</param>
-public sealed record NumberingResult(HashSet<(int Season, int Episode)> Owned, bool Straight, int Odd);
+/// <param name="Yours">For the episodes matched by their place: TVmaze's numbers and the ones you see in Jellyfin.</param>
+public sealed record NumberingResult(HashSet<(int Season, int Episode)> Owned, bool Straight, int Odd, Dictionary<(int Season, int Episode), (int Season, int Episode)> Yours);
 
 /// <summary>
 /// Some series, anime above all, number their episodes straight through: one long season, or a second season starting at
@@ -25,6 +26,7 @@ public static class Numbering
         var all = known.Where(k => k.Season > 0).Distinct().OrderBy(k => k.Season).ThenBy(k => k.Episode).ToList();
         var there = all.ToHashSet();
         var result = owned.Where(o => o.Season <= 0).ToHashSet();
+        var yours = new Dictionary<(int Season, int Episode), (int Season, int Episode)>();
         var straight = false;
         var odd = 0;
         var onlyOne = owned.Where(o => o.Season > 0).Select(o => o.Season).Distinct().Count() == 1;
@@ -41,7 +43,12 @@ public static class Numbering
             if (strange > 0 && (goesOn || startsLate) && numbers.All(n => n >= 1 && n <= all.Count))
             {
                 straight = true;
-                result.UnionWith(numbers.Select(n => all[n - 1]));
+                foreach (var n in numbers)
+                {
+                    result.Add(all[n - 1]);
+                    yours[all[n - 1]] = (season.Key, n);
+                }
+
                 continue;
             }
 
@@ -49,7 +56,7 @@ public static class Numbering
             result.UnionWith(season);
         }
 
-        return new NumberingResult(result, straight, odd);
+        return new NumberingResult(result, straight, odd, yours);
     }
 
     /// <summary>Whether so many episodes don't fit that the missing ones can't be trusted.</summary>

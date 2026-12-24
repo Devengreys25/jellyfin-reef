@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.6.4.0
+
+- "Your series" no longer announces as new an episode you have already watched, in series numbered straight through (many anime) or whose metadata is locked in Jellyfin. When Series Radar can't tell whether an episode is there, nothing is said.
+  «Le tue serie» non annuncia più come nuovo un episodio che hai già visto, nelle serie numerate di seguito (tanti anime) o con i metadati bloccati in Jellyfin. Quando Series Radar non sa dire se un episodio c'è, non dice nulla.
+
 ## 2.6.3.0
 
 - Port 465 works too: some providers (Libero, Virgilio and Tiscali among them) offer only that one. It is encrypted from the start; just write 465 as the port.

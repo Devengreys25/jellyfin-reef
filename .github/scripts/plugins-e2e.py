@@ -248,6 +248,13 @@ expect("one file gone is still a missing file, said in plain words", listed(Kind
 os.rename(lost + ".aside", lost)
 quick()
 expect("until it is back", not listed(Kind="file_missing") and Inbox.take(4) == [])
+lost = os.path.join(disk, "Silent By Mistake (2003)", "Silent By Mistake (2003).mkv")
+os.rename(lost, lost + ".aside")
+quick()
+os.rename(lost + ".aside", lost)
+Inbox.take(8)
+quick()
+expect("what was ignored about a file is still ignored when it comes back", {k for k, _ in listed(Ignored=True)} == {"no_audio", "metadata_missing"} and Inbox.take(4) == [], str(listed(Ignored=True)))
 
 target = os.path.join(MEDIA, "movies", "Track Without Language (2002)", "Track Without Language (2002).mkv")
 others = {f: content(f) for f in (os.path.join(MEDIA, "movies", d, d + ".mkv") for d in ("The Red Lantern (2001)", "Quiet Harbour (2004)"))}
@@ -301,6 +308,7 @@ wait("the deep scan to wait", lambda: live().get("Waiting"), 60)
 time.sleep(12)
 still = live()
 expect("a deep scan waits while someone watches", still.get("Waiting") is True and still.get("Done") == 0, json.dumps(still))
+expect("and the wait doesn't count in the time left", still.get("Worked", 99) < 6, str(still.get("Worked")))
 anna.call("POST", "/Sessions/Playing/Stopped", watching)
 anna.call("DELETE", f"/UserPlayedItems/{films['Northern Lights']}")
 wait("the deep scan to end", lambda: (lambda x: x if x["Deep"] == "idle" and not x.get("Live") else None)(call("GET", "/HealthCheck/Status")), 240)
@@ -383,16 +391,34 @@ quick()
 gaps = {i["Name"]: i["Detail"] for i in call("GET", "/HealthCheck/Issues") if i["Kind"] == "missing_episodes"}
 expect("Health Check lists the same missing episodes as Series Radar", gaps.get("Breaking Bad") == now["Missing"], str(gaps)[:200])
 file = os.path.join(os.path.dirname(MEDIA.rstrip("/")), "config", "data", "seriesradar", "seriesradar.db")
-with sqlite3.connect(file, timeout=30) as db:
-    row = json.loads(db.execute("SELECT analysis FROM series WHERE tvmaze_id = 169").fetchone()[0])
-    row["Told"]["Ended"] = False
-    db.execute("UPDATE series SET analysis = ? WHERE tvmaze_id = 169", (json.dumps(row),))
-db.close()
+
+
+def running_again():
+    """As if the series was still running at the last update."""
+    with sqlite3.connect(file, timeout=30) as db:
+        row = json.loads(db.execute("SELECT analysis FROM series WHERE tvmaze_id = 169").fetchone()[0])
+        row["Told"]["Ended"] = False
+        db.execute("UPDATE series SET analysis = ? WHERE tvmaze_id = 169", (json.dumps(row),))
+    db.close()
+
+
+running_again()
 update()
 news = Inbox.take()
 expect("a series that ends is told, by name", len(news) == 1 and "Breaking Bad" in news[0]["message"] and "ended" in news[0]["message"], str(news))
 update()
 expect("once", Inbox.take(4) == [])
+setting("Series Radar", DiscordWebhook="http://host.docker.internal:2599/nobody")
+running_again()
+update()
+expect("a channel that doesn't work doesn't stop the other", [n.get("topic") for n in Inbox.take()] == ["reef"])
+update()
+expect("nor make it say the same again", Inbox.take(4) == [])
+setting("Series Radar", DiscordWebhook=INBOX)
+update()
+news = Inbox.take()
+expect("and gets its news when it works again", len(news) == 1 and "Breaking Bad" in news[0].get("content", ""), str(news))
+setting("Series Radar", DiscordWebhook="")
 
 folders = {f["Name"]: f["ItemId"] for f in call("GET", "/Library/VirtualFolders")}
 limit(anna, EnableAllFolders=False, EnabledFolders=[folders["Films"]])

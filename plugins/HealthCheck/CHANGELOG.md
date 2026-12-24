@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.16
+
+- Quando un singolo file manca e poi torna, quello che avevi ignorato o annotato resta com'era e i suoi problemi non vengono annunciati di nuovo. Prima succedeva solo per un disco intero.
+  When a single file is missing and then comes back, what you ignored or noted stays as it was and its problems aren't announced again. Before, that held only for a whole disk.
+- Controllo profondo: il tempo che manca non conta più i minuti in cui è fermo perché qualcuno sta guardando.
+  Deep scan: the time left no longer counts the minutes it stands still because someone is watching.
+
 ## 1.0.15
 
 - Un disco scollegato non fa più risultare mancanti tutti i suoi file: compare una riga sola, «Disco o cartella non raggiungibile», con quanti titoli contiene. Quello che avevi ignorato o annotato resta, e quando lo ricolleghi torna tutto com'era, senza notifiche.

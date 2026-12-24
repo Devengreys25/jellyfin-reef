@@ -86,7 +86,7 @@ public class HealthCheckController : ControllerBase
         {
             Quick = TaskStatus("HealthCheckQuick"),
             Deep = TaskStatus("HealthCheckDeep"),
-            Live = live is null ? null : new { live.Mode, live.Total, live.Done, live.Found, live.Current, live.Started, live.Waiting }
+            Live = live is null ? null : new { live.Mode, live.Total, live.Done, live.Found, live.Current, live.Started, live.Waiting, live.Worked }
         };
     }
 
