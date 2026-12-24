@@ -26,6 +26,8 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<SeriesReader>();
         serviceCollection.AddSingleton<RadarService>();
         serviceCollection.AddSingleton<RequestService>();
+        serviceCollection.AddSingleton<RadarNews>();
+        serviceCollection.AddHostedService<LibraryEvents>();
         serviceCollection.AddHostedService<BridgeService>();
         Script.Register(serviceCollection);
         serviceCollection.AddHostedService<Tasks.ScheduleService>();

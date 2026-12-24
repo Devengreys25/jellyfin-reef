@@ -84,11 +84,20 @@ public sealed class Analysis
     /// <summary>Gets or sets how many episodes you have.</summary>
     public int Owned { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether your episodes are numbered straight through and were matched by their place.</summary>
+    public bool Straight { get; set; }
+
+    /// <summary>Gets or sets how many of your episodes TVmaze doesn't have, when so many that the missing ones can't be trusted.</summary>
+    public int OddNumbers { get; set; }
+
     /// <summary>Gets or sets how many have aired.</summary>
     public int Aired { get; set; }
 
     /// <summary>Gets or sets the season grid.</summary>
     public List<GridSeason> Grid { get; set; } = new();
+
+    /// <summary>Gets or sets what the notifications have already told, or null before the first update that looks.</summary>
+    public ToldNews? Told { get; set; }
 
     /// <summary>Gets or sets the TVmaze data kept so the analysis can be redone without asking again.</summary>
     public TvShow? Show { get; set; }
@@ -119,6 +128,7 @@ public class RadarService
     private readonly TvMazeClient _tvmaze;
     private readonly SeriesReader _reader;
     private readonly ILogger<RadarService> _logger;
+    private readonly RadarNews _news;
     private volatile RadarLive? _live;
     private volatile bool _manual;
 
@@ -127,8 +137,10 @@ public class RadarService
     /// <param name="tvmaze">TVmaze client.</param>
     /// <param name="reader">Library reader.</param>
     /// <param name="logger">Logger.</param>
-    public RadarService(RadarStore store, TvMazeClient tvmaze, SeriesReader reader, ILogger<RadarService> logger)
+    /// <param name="news">Notifications.</param>
+    public RadarService(RadarStore store, TvMazeClient tvmaze, SeriesReader reader, ILogger<RadarService> logger, RadarNews news)
     {
+        _news = news;
         _store = store;
         _tvmaze = tvmaze;
         _reader = reader;
@@ -182,6 +194,7 @@ public class RadarService
         var live = new RadarLive();
         _live = live;
         _tvmaze.Unanswered = 0;
+        var news = new List<NewsItem>();
         try
         {
             Sync();
@@ -205,6 +218,19 @@ public class RadarService
                     if (s.Follow != 0)
                     {
                         await UpdateAsync(s, config, false, Followed(s), cancellationToken).ConfigureAwait(false);
+                        if (Followed(s) && _store.Get(s.SeriesId) is { } done && string.IsNullOrEmpty(done.Error) && Read(done) is { } a)
+                        {
+                            var found = RadarNews.Changes(done.Name, done.Network, a, config);
+                            var told = RadarNews.Snapshot(a);
+                            if (!told.Same(a.Told))
+                            {
+                                a.Told = told;
+                                done.Analysis = JsonSerializer.Serialize(a, Json);
+                                _store.SaveResult(done);
+                            }
+
+                            news.AddRange(found);
+                        }
                     }
                 }
                 catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
@@ -229,6 +255,9 @@ public class RadarService
         {
             _live = null;
             _gate.Release();
+
+            // Also when it stopped halfway: what it found is saved, and wouldn't be news the next time.
+            await _news.SendAsync(news).ConfigureAwait(false);
         }
     }
 
@@ -262,6 +291,62 @@ public class RadarService
             }
 
             return null;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    /// <summary>
+    /// Compares again the series whose episodes changed in the library, without asking TVmaze; only a series that is new
+    /// is looked for there.
+    /// </summary>
+    /// <param name="ids">Series ids.</param>
+    /// <returns>A task.</returns>
+    public async Task LibraryChangedAsync(IReadOnlyCollection<string> ids)
+    {
+        if (_live is not null)
+        {
+            // An update is going through every series: it sees the changes by itself, or this look comes after it.
+            await _gate.WaitAsync().ConfigureAwait(false);
+            _gate.Release();
+        }
+
+        Sync();
+        var asked = 0;
+        foreach (var id in ids)
+        {
+            if (_store.Get(id) is not { Follow: not 0 } s)
+            {
+                continue;
+            }
+
+            if (!string.IsNullOrEmpty(s.Analysis))
+            {
+                Reanalyse(id);
+            }
+            else if (asked++ < 20)
+            {
+                // Many new series at once (a first import) are left to the next update.
+                await UpdateNewAsync(id).ConfigureAwait(false);
+            }
+        }
+    }
+
+    private async Task UpdateNewAsync(string id)
+    {
+        await _gate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            if (_store.Get(id) is { } s)
+            {
+                await UpdateAsync(s, Config, false, Followed(s), CancellationToken.None).ConfigureAwait(false);
+            }
+        }
+        catch (Exception e) when (e is System.Net.Http.HttpRequestException or TaskCanceledException or JsonException)
+        {
+            _logger.LogDebug("Series Radar: {Id} left to the next update: {Message}", id, e.Message);
         }
         finally
         {
@@ -335,22 +420,22 @@ public class RadarService
         return sb.ToString();
     }
 
-    private static TvShow? Cached(SeriesRecord s)
+    /// <summary>The analysis of a series.</summary>
+    /// <param name="s">The series.</param>
+    /// <returns>The analysis, or null.</returns>
+    public static Analysis? Read(SeriesRecord s)
     {
-        if (string.IsNullOrEmpty(s.Analysis))
-        {
-            return null;
-        }
-
         try
         {
-            return JsonSerializer.Deserialize<Analysis>(s.Analysis, Json)?.Show;
+            return string.IsNullOrEmpty(s.Analysis) ? null : JsonSerializer.Deserialize<Analysis>(s.Analysis, Json);
         }
         catch (JsonException)
         {
             return null;
         }
     }
+
+    private static TvShow? Cached(SeriesRecord s) => Read(s)?.Show;
 
     private async Task UpdateAsync(SeriesRecord s, PluginConfiguration config, bool force, bool full, CancellationToken cancellationToken)
     {
@@ -421,7 +506,8 @@ public class RadarService
     private void Analyse(SeriesRecord s, TvShow show, PluginConfiguration config)
     {
         var now = DateTime.UtcNow;
-        var owned = _reader.Owned(s.SeriesId);
+        var match = Numbering.Match(_reader.Owned(s.SeriesId), show.Episodes.Where(e => e.Number is not null).Select(e => (e.Season, e.Number!.Value)));
+        var owned = match.Owned;
         var from = Math.Max(1, s.FromSeason);
         var eps = show.Episodes
             .Where(e => e.Number is not null && (e.Season > 0 || config.IncludeSpecials) && (e.Season >= from || (e.Season == 0 && config.IncludeSpecials)))
@@ -431,6 +517,9 @@ public class RadarService
         {
             Ended = string.Equals(show.Status, "Ended", StringComparison.OrdinalIgnoreCase),
             Show = show,
+            Told = Read(s) is { } old && old.Show?.Id == show.Id ? old.Told : null,
+            Straight = match.Straight,
+            OddNumbers = show.Episodes.Count > 0 && Numbering.Differs(match) ? match.Odd : 0,
             Owned = eps.Count(e => owned.Contains((e.Season, e.Number!.Value)))
         };
 

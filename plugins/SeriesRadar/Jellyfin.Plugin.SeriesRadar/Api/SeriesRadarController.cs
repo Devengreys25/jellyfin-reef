@@ -24,6 +24,7 @@ public class SeriesRadarController : ControllerBase
     private readonly SeriesReader _reader;
     private readonly ITaskManager _tasks;
     private readonly RequestService _requests;
+    private readonly RadarNews _news;
 
     /// <summary>Initializes a new instance of the <see cref="SeriesRadarController"/> class.</summary>
     /// <param name="store">Database.</param>
@@ -31,8 +32,10 @@ public class SeriesRadarController : ControllerBase
     /// <param name="reader">Library reader.</param>
     /// <param name="tasks">Scheduled tasks.</param>
     /// <param name="requests">Requests to Sonarr or Jellyseerr.</param>
-    public SeriesRadarController(RadarStore store, RadarService radar, SeriesReader reader, ITaskManager tasks, RequestService requests)
+    /// <param name="news">Notifications.</param>
+    public SeriesRadarController(RadarStore store, RadarService radar, SeriesReader reader, ITaskManager tasks, RequestService requests, RadarNews news)
     {
+        _news = news;
         _requests = requests;
         _store = store;
         _radar = radar;
@@ -330,6 +333,32 @@ public class SeriesRadarController : ControllerBase
         return await _requests.TestAsync(body.Target, body.Url, key, HttpContext.RequestAborted).ConfigureAwait(false);
     }
 
+    /// <summary>Sends a test notification to the channels on the page, saved or not.</summary>
+    /// <param name="channels">The channels.</param>
+    /// <returns>Whether it went, and what went wrong.</returns>
+    [HttpPost("Notify/Test")]
+    [RadarAdmin]
+    public async Task<ActionResult<object>> NotifyTest([FromBody] NotifyTestRequest channels)
+    {
+        var c = new Configuration.PluginConfiguration
+        {
+            Language = channels.Language ?? "auto",
+            TelegramBotToken = channels.TelegramBotToken ?? string.Empty,
+            TelegramChatId = channels.TelegramChatId ?? string.Empty,
+            DiscordWebhook = channels.DiscordWebhook ?? string.Empty,
+            NtfyServer = channels.NtfyServer ?? string.Empty,
+            NtfyTopic = channels.NtfyTopic ?? string.Empty,
+            NtfyToken = channels.NtfyToken ?? string.Empty,
+        };
+        if (!RadarNews.On(c))
+        {
+            return new { Ok = false, Message = "not_set" };
+        }
+
+        var failed = await _news.TestAsync(c).ConfigureAwait(false);
+        return new { Ok = failed.Count == 0, Message = string.Join(" \u00b7 ", failed) };
+    }
+
     /// <summary>The settings the page needs, for profiles that can't read the plugin settings.</summary>
     /// <returns>A subset of the settings.</returns>
     [HttpGet("ViewConfig")]
@@ -449,6 +478,8 @@ public class SeriesRadarController : ControllerBase
             Owned = a?.Owned ?? 0,
             Aired = a?.Aired ?? 0,
             Analysed = a is not null,
+            Straight = a?.Straight ?? false,
+            OddNumbers = a?.OddNumbers ?? 0,
             Grid = grid ? a?.Grid : null
         };
     }
@@ -465,6 +496,31 @@ public class FollowRequest
 
     /// <summary>Gets or sets a value indicating whether only new seasons matter.</summary>
     public bool? SeasonsOnly { get; set; }
+}
+
+/// <summary>The channels to try a notification on.</summary>
+public class NotifyTestRequest
+{
+    /// <summary>Gets or sets the language of the page.</summary>
+    public string? Language { get; set; }
+
+    /// <summary>Gets or sets the Telegram bot token.</summary>
+    public string? TelegramBotToken { get; set; }
+
+    /// <summary>Gets or sets the Telegram chat.</summary>
+    public string? TelegramChatId { get; set; }
+
+    /// <summary>Gets or sets the Discord webhook.</summary>
+    public string? DiscordWebhook { get; set; }
+
+    /// <summary>Gets or sets the ntfy server.</summary>
+    public string? NtfyServer { get; set; }
+
+    /// <summary>Gets or sets the ntfy topic.</summary>
+    public string? NtfyTopic { get; set; }
+
+    /// <summary>Gets or sets the ntfy token.</summary>
+    public string? NtfyToken { get; set; }
 }
 
 /// <summary>A TVmaze show to link.</summary>

@@ -63,6 +63,33 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets a value indicating whether profiles that aren't administrators may request too.</summary>
     public bool RequestsForAll { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether to tell about episodes just out that you don't have.</summary>
+    public bool NotifyEpisodes { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether to tell about seasons announced or dated.</summary>
+    public bool NotifySeasons { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether to tell when a series ends.</summary>
+    public bool NotifyEnded { get; set; } = true;
+
+    /// <summary>Gets or sets the token of the Telegram bot that sends the news.</summary>
+    public string TelegramBotToken { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the Telegram chat that gets them.</summary>
+    public string TelegramChatId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the Discord webhook.</summary>
+    public string DiscordWebhook { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the ntfy server. Empty = ntfy.sh.</summary>
+    public string NtfyServer { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the ntfy topic.</summary>
+    public string NtfyTopic { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the ntfy access token, if the topic is protected.</summary>
+    public string NtfyToken { get; set; } = string.Empty;
+
     /// <summary>Gets or sets the profiles (user ids) that may use Series Radar besides administrators.</summary>
     public string[] AllowedUserIds { get; set; } = Array.Empty<string>();
 }

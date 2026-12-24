@@ -271,6 +271,47 @@
                 </div>
                 </div>
 
+                <h4 data-sr="secNews"></h4>
+                <div class="fieldDescription" data-sr="newsHelp"></div>
+                <div class="checkboxContainer">
+                    <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="srNewsEp"><span data-sr="newsEp"></span></label>
+                </div>
+                <div class="checkboxContainer">
+                    <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="srNewsSeason"><span data-sr="newsSeason"></span></label>
+                </div>
+                <div class="checkboxContainer">
+                    <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="srNewsEnded"><span data-sr="newsEnded"></span></label>
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="srTgToken" data-sr="tgToken"></label>
+                    <input is="emby-input" type="password" id="srTgToken" autocomplete="new-password">
+                    <div class="fieldDescription" data-sr="tgTokenHelp"></div>
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="srTgChat" data-sr="tgChat"></label>
+                    <input is="emby-input" type="text" id="srTgChat" autocomplete="off">
+                    <div class="fieldDescription" data-sr="tgChatHelp"></div>
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="srDiscord" data-sr="discord"></label>
+                    <input is="emby-input" type="url" id="srDiscord" autocomplete="off" placeholder="https://discord.com/api/webhooks/...">
+                    <div class="fieldDescription" data-sr="discordHelp"></div>
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="srNtfyTopic" data-sr="ntfyTopic"></label>
+                    <input is="emby-input" type="text" id="srNtfyTopic" autocomplete="off">
+                    <div class="fieldDescription" data-sr="ntfyTopicHelp"></div>
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="srNtfyServer" data-sr="ntfyServer"></label>
+                    <input is="emby-input" type="url" id="srNtfyServer" autocomplete="off" placeholder="https://ntfy.sh">
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="srNtfyToken" data-sr="ntfyToken"></label>
+                    <input is="emby-input" type="password" id="srNtfyToken" autocomplete="new-password">
+                </div>
+                <div style="margin:4px 0 14px"><button type="button" class="sr-mini" id="srNewsTest" data-sr="newsTest"></button> <span class="sr-small" id="srNewsTestOut"></span></div>
+
                 <h4 data-sr="secUsers"></h4>
                 <div class="fieldDescription" data-sr="usersHelp"></div>
                 <div class="sr-libs" id="srUsers"></div>
@@ -304,7 +345,10 @@
                     stRunning: 'In corso', stEnded: 'Conclusa', stTbd: 'In attesa di rinnovo', stDev: 'In sviluppo',
                     chipMissing: 'Mancano {n}: {list}', chipNew: '{ep} \u00b7 uscito {date}', chipNewMore: '{n} episodi nuovi', chipNext: '{ep} \u00b7 {date}',
                     chipSeason: 'Stagione {n} \u00b7 {date}', chipSeasonTba: 'Stagione {n} annunciata', chipComplete: 'Completa', chipEnded: 'Conclusa',
-                    chipCheck: 'Da verificare', chipNone: 'Non trovata su TVmaze', chipWait: 'Da aggiornare', chipIgnored: 'Ignorata', chipUndecided: 'Da decidere',
+                    chipCheck: 'Da verificare', chipOdd: 'Numerazione diversa',
+                    oddNote: 'Hai {n} episodi con un numero che su TVmaze non esiste: Jellyfin e TVmaze numerano la serie in modo diverso, quindi l\u2019elenco dei mancanti qui sotto pu\u00f2 essere sbagliato. Controlla che la serie collegata sia quella giusta.',
+                    straightNote: 'I tuoi episodi sono numerati di seguito, senza ripartire da 1 a ogni stagione: sono confrontati con TVmaze in base al loro posto nella serie.',
+                    chipNone: 'Non trovata su TVmaze', chipWait: 'Da aggiornare', chipIgnored: 'Ignorata', chipUndecided: 'Da decidere',
                     follow: 'Segui', unfollow: 'Ignora', details: 'Dettagli', hide: 'Chiudi', update: 'Aggiorna', tvmaze: 'TVmaze',
                     fromSeason: 'Segui da stagione', seasonsOnly: 'Solo nuove stagioni (niente singoli episodi)',
                     legendHave: 'ce l\u2019hai', legendMissing: 'manca', legendNew: 'nuovo', legendFuture: 'in arrivo',
@@ -322,6 +366,11 @@
                     reqUrl: 'Indirizzo', reqKey: 'Chiave API', reqKeyHelp: 'Sonarr: Impostazioni \u2192 Generali \u2192 Sicurezza. Jellyseerr: Impostazioni \u2192 Generali \u2192 Chiave API.', reqTest: 'Prova il collegamento', reqTesting: 'Provo\u2026', reqTestOk: '\u2713 Collegato: {d}', reqTestKo: '\u2717 Non riesco a collegarmi: {d}',
                     reqAll: 'Anche i profili che non sono amministratori possono richiedere', reqBtn: 'Richiedi i mancanti', reqSeason: 'Richiedi', reqWait: 'Richiedo\u2026',
                     reqSentSonarr: '\u2713 Richiesti a Sonarr: {n} episodi', reqSentSeerr: '\u2713 Richieste a Jellyseerr: {n} stagioni', req_none_missing: 'Non manca niente da richiedere', req_not_in_sonarr: 'La serie non \u00e8 in Sonarr: aggiungila l\u00ec', req_no_tvdb: 'In Jellyfin manca l\u2019id TheTVDB della serie', req_no_tmdb: 'In Jellyfin manca l\u2019id TMDB della serie', req_not_set: 'Richieste non impostate', req_error: 'Errore: {d}',
+                    secNews: 'Notifiche', newsHelp: 'Dopo ogni aggiornamento, un solo messaggio con le novit\u00e0 delle serie che segui. Compila uno o pi\u00f9 canali qui sotto; lasciali vuoti per non ricevere nulla.',
+                    newsEp: '\u00c8 uscito un episodio che non hai', newsSeason: '\u00c8 stata annunciata una nuova stagione, o ne cambia la data', newsEnded: 'Una serie \u00e8 conclusa',
+                    tgToken: 'Telegram: token del bot', tgTokenHelp: 'Su Telegram scrivi a @BotFather, manda /newbot e copia qui il token che ti d\u00e0.', tgChat: 'Telegram: chat', tgChatHelp: 'Il numero della chat (scrivi a @userinfobot per sapere il tuo) o il nome di un canale, per esempio @lemieserie. Prima apri il tuo bot e premi Avvia.',
+                    discord: 'Discord: indirizzo del webhook', discordHelp: 'Nel canale: Modifica canale \u2192 Integrazioni \u2192 Webhook \u2192 Copia URL.', ntfyTopic: 'ntfy: argomento', ntfyTopicHelp: 'Lo stesso nome a cui ti iscrivi nell\u2019app ntfy. Scegline uno difficile da indovinare.', ntfyServer: 'ntfy: server', ntfyToken: 'ntfy: token (se serve)',
+                    newsTest: 'Manda un messaggio di prova', newsTesting: 'Invio\u2026', newsTestOk: '\u2713 Inviato: controlla che sia arrivato.', newsTestKo: '\u2717 Non inviato: {d}', newsTestNone: 'Compila prima un canale.',
                     secUsers: 'Chi pu\u00f2 usare Series Radar', usersHelp: 'Gli amministratori sempre. Spunta gli altri profili: trovano Series Radar nel menu laterale (serve il plugin File Transformation). Le impostazioni restano agli amministratori.', usersNone: 'Non ci sono altri profili.',
                     today: 'Oggi', calMonthView: 'Mese', calListView: 'Elenco', lgHave: 'ce l\u2019hai', lgNew: 'nuovo', lgMissing: 'manca', lgFuture: 'in arrivo', calNoDate: 'Stagioni annunciate senza data',
                     icsTitle: 'Nel calendario del telefono', icsHelp: 'Aggiungi questo indirizzo al calendario di iPhone, Android, Google o Outlook: le uscite si aggiornano da sole. Chi ha l\u2019indirizzo vede le serie che segui, quindi non condividerlo.',
@@ -343,7 +392,10 @@
                     stRunning: 'Running', stEnded: 'Ended', stTbd: 'Waiting for renewal', stDev: 'In development',
                     chipMissing: '{n} missing: {list}', chipNew: '{ep} \u00b7 out {date}', chipNewMore: '{n} new episodes', chipNext: '{ep} \u00b7 {date}',
                     chipSeason: 'Season {n} \u00b7 {date}', chipSeasonTba: 'Season {n} announced', chipComplete: 'Complete', chipEnded: 'Ended',
-                    chipCheck: 'To check', chipNone: 'Not found on TVmaze', chipWait: 'To update', chipIgnored: 'Ignored', chipUndecided: 'To decide',
+                    chipCheck: 'To check', chipOdd: 'Different numbering',
+                    oddNote: 'You have {n} episodes with a number that doesn\u2019t exist on TVmaze: Jellyfin and TVmaze number the series differently, so the list of missing ones below may be wrong. Check that the linked series is the right one.',
+                    straightNote: 'Your episodes are numbered straight through, without starting from 1 in each season: they are compared with TVmaze by their place in the series.',
+                    chipNone: 'Not found on TVmaze', chipWait: 'To update', chipIgnored: 'Ignored', chipUndecided: 'To decide',
                     follow: 'Follow', unfollow: 'Ignore', details: 'Details', hide: 'Close', update: 'Update', tvmaze: 'TVmaze',
                     fromSeason: 'Follow from season', seasonsOnly: 'New seasons only (no single episodes)',
                     legendHave: 'you have it', legendMissing: 'missing', legendNew: 'new', legendFuture: 'coming',
@@ -361,6 +413,11 @@
                     reqUrl: 'Address', reqKey: 'API key', reqKeyHelp: 'Sonarr: Settings \u2192 General \u2192 Security. Jellyseerr: Settings \u2192 General \u2192 API Key.', reqTest: 'Test the connection', reqTesting: 'Testing\u2026', reqTestOk: '\u2713 Connected: {d}', reqTestKo: '\u2717 Can\u2019t connect: {d}',
                     reqAll: 'Profiles that aren\u2019t administrators can request too', reqBtn: 'Request the missing ones', reqSeason: 'Request', reqWait: 'Requesting\u2026',
                     reqSentSonarr: '\u2713 Requested from Sonarr: {n} episodes', reqSentSeerr: '\u2713 Requested from Jellyseerr: {n} seasons', req_none_missing: 'Nothing missing to request', req_not_in_sonarr: 'The series isn\u2019t in Sonarr: add it there', req_no_tvdb: 'Jellyfin has no TheTVDB id for the series', req_no_tmdb: 'Jellyfin has no TMDB id for the series', req_not_set: 'Requests aren\u2019t set up', req_error: 'Error: {d}',
+                    secNews: 'Notifications', newsHelp: 'After each update, a single message with what\u2019s new for the series you follow. Fill in one or more channels below; leave them empty to receive nothing.',
+                    newsEp: 'An episode you don\u2019t have is out', newsSeason: 'A new season is announced, or its date changes', newsEnded: 'A series has ended',
+                    tgToken: 'Telegram: bot token', tgTokenHelp: 'On Telegram write to @BotFather, send /newbot and copy here the token it gives you.', tgChat: 'Telegram: chat', tgChatHelp: 'The number of the chat (write to @userinfobot to know yours) or the name of a channel, for example @myseries. First open your bot and press Start.',
+                    discord: 'Discord: webhook address', discordHelp: 'In the channel: Edit channel \u2192 Integrations \u2192 Webhooks \u2192 Copy URL.', ntfyTopic: 'ntfy: topic', ntfyTopicHelp: 'The same name you subscribe to in the ntfy app. Pick one that is hard to guess.', ntfyServer: 'ntfy: server', ntfyToken: 'ntfy: token (if needed)',
+                    newsTest: 'Send a test message', newsTesting: 'Sending\u2026', newsTestOk: '\u2713 Sent: check that it arrived.', newsTestKo: '\u2717 Not sent: {d}', newsTestNone: 'Fill in a channel first.',
                     secUsers: 'Who can use Series Radar', usersHelp: 'Administrators always. Tick other profiles: they find Series Radar in the side menu (needs the File Transformation plugin). Settings stay with administrators.', usersNone: 'There are no other profiles.',
                     today: 'Today', calMonthView: 'Month', calListView: 'List', lgHave: 'you have it', lgNew: 'new', lgMissing: 'missing', lgFuture: 'coming', calNoDate: 'Seasons announced without a date',
                     icsTitle: 'In your phone\u2019s calendar', icsHelp: 'Add this address to the iPhone, Android, Google or Outlook calendar: releases update by themselves. Anyone with the address sees the series you follow, so don\u2019t share it.',
@@ -406,7 +463,7 @@
             }
 
             // ---- state of each series
-            function isCheck(s) { return s.Match === 'ambiguous' || s.Match === 'none'; }
+            function isCheck(s) { return s.Match === 'ambiguous' || s.Match === 'none' || s.OddNumbers > 0; }
             function isUpcoming(s) { return !!(s.Next || s.UpcomingSeason); }
             function isComplete(s) { return s.Analysed && s.MissingCount === 0; }
             function isIgnored(s) { return s.Follow === 0; }
@@ -415,7 +472,7 @@
             function matches(s, v) {
                 switch (v) {
                     case 'followed': return counted(s) && !(config && config.HideEndedComplete && s.Ended && isComplete(s));
-                    case 'incomplete': return counted(s) && s.MissingCount > 0;
+                    case 'incomplete': return counted(s) && s.MissingCount > 0 && !s.OddNumbers;
                     case 'new': return counted(s) && s.New && s.New.length > 0;
                     case 'upcoming': return counted(s) && isUpcoming(s);
                     case 'check': return !isIgnored(s) && isCheck(s);
@@ -449,7 +506,8 @@
                 if (s.Match === 'ambiguous') c.push('<span class="sr-chip chk">' + esc(t('chipCheck')) + '</span>');
                 if (s.Match === 'none') c.push('<span class="sr-chip chk">' + esc(t('chipNone')) + '</span>');
                 if (s.TvmazeId && !s.Analysed && s.Followed) c.push('<span class="sr-chip">' + esc(t('chipWait')) + '</span>');
-                if (s.MissingCount > 0) c.push('<span class="sr-chip inc" title="' + esc(s.Missing) + '">' + esc(t('chipMissing', { n: s.MissingCount, list: s.Missing })) + '</span>');
+                if (s.OddNumbers > 0) c.push('<span class="sr-chip chk" title="' + esc(t('oddNote', { n: s.OddNumbers })) + '">' + esc(t('chipOdd')) + '</span>');
+                else if (s.MissingCount > 0) c.push('<span class="sr-chip inc" title="' + esc(s.Missing) + '">' + esc(t('chipMissing', { n: s.MissingCount, list: s.Missing })) + '</span>');
                 if (s.New && s.New.length === 1) c.push('<span class="sr-chip new">' + esc(t('chipNew', { ep: ep(s.New[0].Season, s.New[0].Number), date: day(s.New[0].Airs) })) + '</span>');
                 if (s.New && s.New.length > 1) c.push('<span class="sr-chip new">' + esc(t('chipNewMore', { n: s.New.length })) + '</span>');
                 if (s.Next) c.push('<span class="sr-chip up">' + esc(t('chipNext', { ep: ep(s.Next.Season, s.Next.Number), date: day(s.Next.Airs) })) + '</span>');
@@ -480,6 +538,8 @@
                     html += '<div class="sr-opts"><label>' + esc(t('fromSeason')) + ' <select data-from="' + esc(s.SeriesId) + '">' + seasons.join('') + '</select></label>' +
                         '<label><input type="checkbox" data-sonly="' + esc(s.SeriesId) + '"' + (s.SeasonsOnly ? ' checked' : '') + '> ' + esc(t('seasonsOnly')) + '</label></div>';
                 }
+                if (s.OddNumbers > 0) html += '<p class="sr-small">' + esc(t('oddNote', { n: s.OddNumbers })) + '</p>';
+                else if (s.Straight) html += '<p class="sr-small">' + esc(t('straightNote')) + '</p>';
                 html += gridHtml(s);
                 html += '<div class="sr-cands"><b>' + esc(t('linkTitle')) + '</b>' + (s.Url ? ' \u00b7 <a href="' + esc(s.Url) + '" target="_blank" rel="noopener">' + esc(t('tvmaze')) + '</a>' : '') +
                     '<div class="sr-small">' + esc(t('linkHelp')) + '</div>' +
@@ -513,7 +573,7 @@
                     '<div class="sr-chips">' + chips(s) + '</div>' + progHtml(s) +
                     '<div class="sr-links">' + followBtn + ' \u00b7 <a data-open="' + esc(s.SeriesId) + '">' + esc(open[s.SeriesId] ? t('hide') : t('details')) + '</a>' +
                     (s.TvmazeId && !isIgnored(s) ? ' \u00b7 <a data-upd="' + esc(s.SeriesId) + '">' + esc(t('update')) + '</a>' : '') +
-                    (reqTarget !== 'none' && s.MissingCount > 0 ? ' \u00b7 <a data-req="' + esc(s.SeriesId) + '">' + esc(t('reqBtn')) + '</a>' : '') + '</div>' +
+                    (reqTarget !== 'none' && s.MissingCount > 0 && !s.OddNumbers ? ' \u00b7 <a data-req="' + esc(s.SeriesId) + '">' + esc(t('reqBtn')) + '</a>' : '') + '</div>' +
                     detailHtml(s) + '</div></div>';
             }
             function visible() {
@@ -799,6 +859,18 @@
                 }, function () { out.className = 'sr-ko'; out.textContent = t('reqTestKo', { d: '' }); });
             });
 
+            // ---- notifications: the fields and the settings they fill
+            var NEWS = { srTgToken: 'TelegramBotToken', srTgChat: 'TelegramChatId', srDiscord: 'DiscordWebhook', srNtfyServer: 'NtfyServer', srNtfyTopic: 'NtfyTopic', srNtfyToken: 'NtfyToken' };
+            function readNews(c) { Object.keys(NEWS).forEach(function (id) { c[NEWS[id]] = page.querySelector('#' + id).value.trim(); }); return c; }
+            page.querySelector('#srNewsTest').addEventListener('click', function () {
+                var out = page.querySelector('#srNewsTestOut');
+                out.className = 'sr-small'; out.textContent = t('newsTesting');
+                api('Notify/Test', 'POST', readNews({ Language: lang() })).then(function (r) {
+                    out.className = r && r.Ok ? 'sr-ok' : 'sr-ko';
+                    out.textContent = r && r.Ok ? t('newsTestOk') : r && r.Message === 'not_set' ? t('newsTestNone') : t('newsTestKo', { d: (r && r.Message) || '' });
+                }, function () { out.className = 'sr-ko'; out.textContent = t('newsTestKo', { d: '' }); });
+            });
+
             // ---- events
             page.querySelectorAll('[data-card]').forEach(function (el) {
                 el.addEventListener('click', function () { view = view === el.getAttribute('data-card') ? 'followed' : el.getAttribute('data-card'); store('view', view); showTab('series'); render(); });
@@ -917,6 +989,10 @@
                     set('srSpecials', !!c.IncludeSpecials);
                     set('srReqTarget', c.RequestTarget || 'none');
                     set('srReqAll', !!c.RequestsForAll);
+                    set('srNewsEp', c.NotifyEpisodes !== false);
+                    set('srNewsSeason', c.NotifySeasons !== false);
+                    set('srNewsEnded', c.NotifyEnded !== false);
+                    Object.keys(NEWS).forEach(function (id) { set(id, c[NEWS[id]] || ''); });
                     reqFields();
                     if (window.SR_STANDALONE) page.querySelector('#SeriesRadarForm').style.display = 'none';
                     translate();
@@ -941,6 +1017,10 @@
                     c.IncludeSpecials = page.querySelector('#srSpecials').checked;
                     c.RequestTarget = page.querySelector('#srReqTarget').value;
                     c.RequestsForAll = page.querySelector('#srReqAll').checked;
+                    c.NotifyEpisodes = page.querySelector('#srNewsEp').checked;
+                    c.NotifySeasons = page.querySelector('#srNewsSeason').checked;
+                    c.NotifyEnded = page.querySelector('#srNewsEnded').checked;
+                    readNews(c);
                     if (c.RequestTarget === 'sonarr') { c.SonarrUrl = page.querySelector('#srReqUrl').value.trim(); c.SonarrApiKey = page.querySelector('#srReqKey').value.trim(); }
                     if (c.RequestTarget === 'jellyseerr') { c.JellyseerrUrl = page.querySelector('#srReqUrl').value.trim(); c.JellyseerrApiKey = page.querySelector('#srReqKey').value.trim(); }
                     // A list that didn't load says nothing about what was chosen: leave the setting as it is.
