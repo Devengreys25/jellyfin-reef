@@ -443,6 +443,22 @@ public sealed class EngineSetup
             return cached;
         }
 
+        // One at a time: the forecast of the time left can ask for it while the film is still being heard.
+        await _wordsGate.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            return _words.TryGetValue(lang, out cached) ? cached : await LoadWordsAsync(lang, ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            _wordsGate.Release();
+        }
+    }
+
+    private readonly SemaphoreSlim _wordsGate = new(1, 1);
+
+    private async Task<IReadOnlyDictionary<string, int>?> LoadWordsAsync(string lang, CancellationToken ct)
+    {
         var path = Path.Combine(Root, "models", "words-" + lang + ".txt");
         try
         {
