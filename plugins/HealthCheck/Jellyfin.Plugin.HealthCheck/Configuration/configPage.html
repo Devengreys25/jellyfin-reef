@@ -853,7 +853,11 @@
                 return isNaN(d) ? '' : d.toLocaleString(lang() === 'it' ? 'it-IT' : 'en-GB', { dateStyle: 'short', timeStyle: 'short' });
             }
             function api(path, method) {
-                return ApiClient.ajax({ type: method || 'GET', url: ApiClient.getUrl('HealthCheck/' + path), dataType: method === 'POST' ? undefined : 'json' });
+                if (method === 'POST') return ApiClient.ajax({ type: method, url: ApiClient.getUrl('HealthCheck/' + path) });
+                // Read here and not by Jellyfin's client: asked for JSON, it takes an answer with nothing in it ("no job") for a failure.
+                return ApiClient.ajax({ type: 'GET', url: ApiClient.getUrl('HealthCheck/' + path) }).then(function (r) {
+                    return r && typeof r.text === 'function' ? r.text().then(function (x) { return x ? JSON.parse(x) : null; }) : r;
+                });
             }
 
             function translate() {

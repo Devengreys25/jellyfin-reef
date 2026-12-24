@@ -80,9 +80,12 @@
   function api(path, method, body) {
     var c = client();
     if (!c) return Promise.reject(new Error('no client'));
-    var o = { url: c.getUrl('Scribe/' + path), type: method || 'GET', dataType: method === 'POST' && !body ? null : 'json' };
+    var o = { url: c.getUrl('Scribe/' + path), type: method || 'GET' };
     if (body) { o.data = JSON.stringify(body); o.contentType = 'application/json'; }
-    return c.ajax(o);
+    // Read here and not by Jellyfin's client: asked for JSON, it takes a "done" with nothing in it for a failure.
+    return c.ajax(o).then(function (r) {
+      return r && typeof r.text === 'function' ? r.text().then(function (x) { return x ? JSON.parse(x) : null; }) : r;
+    });
   }
 
   var languages = null;
@@ -246,8 +249,15 @@
           if (!confirm(f(T.delAsk, { n: b.getAttribute('data-name') }))) return;
           b.disabled = true;
           api('Item/' + id + '/Files/Delete', 'POST', { Where: b.getAttribute('data-where'), Name: b.getAttribute('data-name') })
-            .then(function () { return api('Item/' + id); }, function () { b.disabled = false; alert(T.delFail); })
-            .then(function (st) { if (st) showState(st); });
+            .then(null, function (err) {
+              // Not there any more: that is what was asked.
+              if (err && err.status === 404) return;
+              b.disabled = false;
+              alert(T.delFail);
+              throw err;
+            })
+            .then(function () { return api('Item/' + id); })
+            .then(function (st) { if (st) showState(st); }, function () { /* told above, or the next refresh shows it */ });
           return;
         }
         if (a === 'savelook') {

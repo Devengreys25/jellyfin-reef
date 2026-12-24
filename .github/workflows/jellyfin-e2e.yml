@@ -11,6 +11,7 @@ on:
       - 'plugins/Shared/**'
       - '.github/workflows/jellyfin-e2e.yml'
       - '.github/scripts/scribe-e2e*.py'
+      - '.github/scripts/scribe-window.py'
       - '.github/scripts/reef_test.py'
   workflow_dispatch:
 
@@ -22,6 +23,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The window of a title in a real browser: what it says when something works and when it doesn't.
+  window:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Delete a file and save the look, allowed and not
+        run: |
+          pip install -q playwright
+          python3 .github/scripts/scribe-window.py
+
   scribe:
     runs-on: ubuntu-latest
     steps:

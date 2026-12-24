@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.22
+
+- Cestino nella finestra del titolo: il file veniva eliminato, ma compariva lo stesso «Non riesco a eliminarlo: controlla i permessi». Ora l'avviso esce solo quando l'eliminazione non riesce davvero. Lo stesso valeva per «Salva lo stile», che diceva «Non salvato» dopo aver salvato.
+  The bin in the title's window: the file was deleted, but "Could not delete it: check the permissions" showed up anyway. The message now appears only when deleting really fails. The same went for "Save the look", which said "Not saved" after saving.
+- Nella pagina di Scribe, togliere un lavoro dalla cronologia o una richiesta dalla coda aggiorna subito l'elenco.
+  On Scribe's page, removing a job from the history or a request from the queue refreshes the list at once.
+
 ## 1.0.21
 
 - Le battute vere non diventano più «[in un'altra lingua]». Una riga dubbia viene riascoltata una seconda volta e, se non basta, una terza tagliata in modo un po' diverso: quello che viene detto davvero esce uguale e resta, anche se gridato o sentito male; quello che è inventato cambia ogni volta. Il nome della lingua («[in inglese]») compare solo quando le parole sono proprio in quella lingua.

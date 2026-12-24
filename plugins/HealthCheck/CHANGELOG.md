@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.15
+
+- Se il server si riavvia mentre un controllo o una correzione è in corso, la pagina aperta se ne accorge e smette di chiedere notizie di un lavoro che non c'è più.
+  If the server restarts while a check or a fix is running, the open page notices and stops asking about a job that is gone.
+
 ## 1.0.14
 
 - Un file ricostruito prende il posto dell'originale solo se ha le stesse tracce e la stessa durata. Prima bastava che si aprisse: di un film tagliato a metà restava una copia lunga la metà, e il problema spariva dall'elenco.

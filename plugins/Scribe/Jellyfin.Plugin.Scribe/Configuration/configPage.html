@@ -673,10 +673,13 @@
             }
             function esc(v) { return String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
             function api(path, method, body, type) {
-                var o = { type: method || 'GET', url: ApiClient.getUrl('Scribe/' + path), dataType: type || 'json' };
+                var o = { type: method || 'GET', url: ApiClient.getUrl('Scribe/' + path) };
                 if (body !== undefined) { o.data = JSON.stringify(body); o.contentType = 'application/json'; }
-                if (method === 'POST' && body === undefined && !type) delete o.dataType;
-                return ApiClient.ajax(o);
+                if (type) { o.dataType = type; return ApiClient.ajax(o); }
+                // Read here and not by Jellyfin's client: asked for JSON, it takes a "done" with nothing in it for a failure.
+                return ApiClient.ajax(o).then(function (r) {
+                    return r && typeof r.text === 'function' ? r.text().then(function (x) { return x ? JSON.parse(x) : null; }) : r;
+                });
             }
             function langName(code) {
                 var l = languages.filter(function (x) { return x.Code === code; })[0];
