@@ -41,10 +41,10 @@ jobs:
           V=$(tr -d '[:space:]' < engine/whispercpp.version)
           mkdir e && cd e
           base=https://github.com/${{ github.repository }}/releases/download/engine-whispercpp-$V
-          if [[ "${{ matrix.name }}" == windows* ]]; then curl -sSfL -o w.zip $base/whisper-cli-${{ matrix.name }}.zip && 7z x -bso0 w.zip; else curl -sSfL $base/whisper-cli-${{ matrix.name }}.tar.gz | tar xz; fi
-          curl -sSfL -o tiny.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.bin
-          curl -sSfL -o vad.bin https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin
-          curl -sSfL -o jfk.wav https://raw.githubusercontent.com/ggml-org/whisper.cpp/master/samples/jfk.wav
+          if [[ "${{ matrix.name }}" == windows* ]]; then curl -sSfL --retry 4 --retry-all-errors -o w.zip $base/whisper-cli-${{ matrix.name }}.zip && 7z x -bso0 w.zip; else curl -sSfL --retry 4 --retry-all-errors $base/whisper-cli-${{ matrix.name }}.tar.gz | tar xz; fi
+          curl -sSfL --retry 4 --retry-all-errors -o tiny.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.bin
+          curl -sSfL --retry 4 --retry-all-errors -o vad.bin https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin
+          curl -sSfL --retry 4 --retry-all-errors -o jfk.wav https://raw.githubusercontent.com/ggml-org/whisper.cpp/master/samples/jfk.wav
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
@@ -91,11 +91,11 @@ jobs:
         run: |
           V=$(tr -d '[:space:]' < engine/whispercpp.version)
           mkdir e && cd e
-          curl -sSfL "https://github.com/${{ github.repository }}/releases/download/engine-whispercpp-$V/whisper-cli-linux-x64.tar.gz" | tar xz
-          curl -sSfL --retry 4 -o turbo.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin
-          curl -sSfL --retry 4 -o vad.bin https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin
+          curl -sSfL --retry 4 --retry-all-errors "https://github.com/${{ github.repository }}/releases/download/engine-whispercpp-$V/whisper-cli-linux-x64.tar.gz" | tar xz
+          curl -sSfL --retry 4 --retry-all-errors -o turbo.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin
+          curl -sSfL --retry 4 --retry-all-errors -o vad.bin https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin
           words=$(grep -oE 'https://raw.githubusercontent.com/hermitdave[^"]+' ../plugins/Scribe/Jellyfin.Plugin.Scribe/Engines/EngineFiles.cs)
-          curl -sSfL --retry 4 -o it.txt "${words}it/it_full.txt"
+          curl -sSfL --retry 4 --retry-all-errors -o it.txt "${words}it/it_full.txt"
       - name: Whisper under a chant
         run: |
           pip install -q numpy scipy soundfile
@@ -104,38 +104,6 @@ jobs:
         run: |
           dotnet publish plugins/Scribe/tests/ScribeProbe -c Release -o probe -v quiet
           cd film && dotnet ../probe/ScribeProbe.dll silences ../e whispers.wav it whispers.json words=../e/it.txt
-
-  # A line heard again on its own is a few seconds, but Whisper always reads half a minute. How much time reading less
-  # of it saves, and what it costs in words.
-  short:
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      matrix:
-        reads: [ '1500', '1024' ]
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: '10.0.x'
-      - name: Engine, model and word list
-        run: |
-          V=$(tr -d '[:space:]' < engine/whispercpp.version)
-          mkdir e && cd e
-          curl -sSfL "https://github.com/${{ github.repository }}/releases/download/engine-whispercpp-$V/whisper-cli-linux-x64.tar.gz" | tar xz
-          curl -sSfL --retry 4 -o turbo.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-q5_0.bin
-          curl -sSfL --retry 4 -o vad.bin https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin
-          words=$(grep -oE 'https://raw.githubusercontent.com/hermitdave[^"]+' ../plugins/Scribe/Jellyfin.Plugin.Scribe/Engines/EngineFiles.cs)
-          curl -sSfL --retry 4 -o it.txt "${words}it/it_full.txt"
-      - name: Make the film
-        run: |
-          pip install -q numpy scipy soundfile
-          mkdir film && cd film && python3 ../.github/scripts/scribe-film.py make
-      - name: Hear every line on its own
-        run: |
-          dotnet publish plugins/Scribe/tests/ScribeProbe -c Release -o probe -v quiet
-          cd film && dotnet ../probe/ScribeProbe.dll short ../e film.wav it film.json "${{ matrix.reads }}"
 
   # An Italian film of eight minutes: talk, an invented language with Italian in between, a battle, another language,
   # a lone line in a minute of loud music, low voices, whispers under a chant. Every line must come out, and only the other languages may be
@@ -152,11 +120,11 @@ jobs:
         run: |
           V=$(tr -d '[:space:]' < engine/whispercpp.version)
           mkdir e && cd e
-          curl -sSfL "https://github.com/${{ github.repository }}/releases/download/engine-whispercpp-$V/whisper-cli-linux-x64.tar.gz" | tar xz
-          curl -sSfL --retry 4 -o turbo.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin
-          curl -sSfL --retry 4 -o vad.bin https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin
+          curl -sSfL --retry 4 --retry-all-errors "https://github.com/${{ github.repository }}/releases/download/engine-whispercpp-$V/whisper-cli-linux-x64.tar.gz" | tar xz
+          curl -sSfL --retry 4 --retry-all-errors -o turbo.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin
+          curl -sSfL --retry 4 --retry-all-errors -o vad.bin https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin
           words=$(grep -oE 'https://raw.githubusercontent.com/hermitdave[^"]+' ../plugins/Scribe/Jellyfin.Plugin.Scribe/Engines/EngineFiles.cs)
-          curl -sSfL --retry 4 -o it.txt "${words}it/it_full.txt"
+          curl -sSfL --retry 4 --retry-all-errors -o it.txt "${words}it/it_full.txt"
       - name: Make the film
         run: |
           pip install -q numpy scipy soundfile

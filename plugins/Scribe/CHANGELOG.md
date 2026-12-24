@@ -10,8 +10,8 @@
   Draft: after the first listen there are already subtitles for the time being, with "draft" in the name and only the lines it is sure of, to watch the film while Scribe finishes. Then it replaces them. Turn it off in the Subtitles tab.
 - Se il film ha già sottotitoli in un'altra lingua, anche quelli a immagini dei Blu-ray, Scribe guarda quando compaiono (mai cosa dicono) e riascolta per primi i momenti in cui loro hanno una battuta e lui no, anche brevi. Li usa solo se vanno a tempo con il film.
   If the film already has subtitles in another language, the picture ones of Blu-rays too, Scribe looks at when they appear (never at what they say) and hears again first the moments where they have a line and it has none, even short ones. It uses them only if they are in time with the film.
-- Riascoltare una battuta breve richiede circa la metà del tempo con il modello large-v3-turbo, con le stesse parole: misurato sul film di prova.
-  Hearing a short line again takes about half the time with the large-v3-turbo model, with the same words: measured on the test film.
+- Riascoltare una battuta breve richiede circa la metà del tempo con i modelli large-v3-turbo e large-v3, con le stesse parole: misurato sul film di prova.
+  Hearing a short line again takes about half the time with the large-v3-turbo and large-v3 models, with the same words: measured on the test film.
 - Se nella lingua che serve ci sono due tracce audio, una stereo e una 5.1 o 7.1, Scribe ascolta la seconda, dove i dialoghi stanno in un canale a parte. Le tracce per non vedenti sono escluse.
   When the language needed has two audio tracks, one stereo and one 5.1 or 7.1, Scribe listens to the second, where the dialogue has a channel of its own. Tracks for the blind are left out.
 

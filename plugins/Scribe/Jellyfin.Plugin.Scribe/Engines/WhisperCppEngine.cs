@@ -64,10 +64,10 @@ public sealed class WhisperCppEngine : ISpeechEngine
     /// <summary>
     /// Gets or sets how much of its half minute Whisper reads for a short file heard on its own, in fiftieths of a
     /// second (1500: all of it), given its length in seconds and the model. A line heard again is a few seconds of voice and
-    /// the rest is empty. Measured on 28 lines of a film (talk, battle, whispers, other languages) with turbo: 20 seconds
-    /// instead of 30 take half the time, with the same words. Less than that and it starts to say the same sentence twice.
+    /// the rest is empty. Measured on 28 lines of a film (talk, battle, whispers, other languages) with turbo and
+    /// large-v3: 20 seconds instead of 30 take half the time, with the same words. Less than that and it starts to say the same sentence twice.
     /// </summary>
-    public Func<double, string, int> Reads { get; set; } = (seconds, model) => seconds <= 12 && model.Contains("turbo", StringComparison.OrdinalIgnoreCase) ? 1024 : 1500;
+    public Func<double, string, int> Reads { get; set; } = (seconds, model) => seconds <= 12 && (model.Contains("turbo", StringComparison.OrdinalIgnoreCase) || model.Contains("large-v3", StringComparison.OrdinalIgnoreCase)) ? 1024 : 1500;
 
     /// <summary>Gets or sets what was heard in the clips of this film in earlier jobs, if anything is kept.</summary>
     public ClipMemory? Memory { get; set; }
