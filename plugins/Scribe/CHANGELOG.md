@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.0.21
+
+- Le battute vere non diventano più «[in un'altra lingua]». Una riga dubbia viene riascoltata una seconda volta e, se non basta, una terza tagliata in modo un po' diverso: quello che viene detto davvero esce uguale e resta, anche se gridato o sentito male; quello che è inventato cambia ogni volta. Il nome della lingua («[in inglese]») compare solo quando le parole sono proprio in quella lingua.
+  Real lines no longer become "[in another language]". A doubtful line is heard a second time and, if that isn't enough, a third, cut a little differently: what is really said comes out the same and stays, even shouted or badly heard; what is made up changes every time. The language is named ("[in English]") only when the words themselves are in it.
+- Le lingue inventate vengono riconosciute anche quando in mezzo c'è una parola vera, una maiuscola o una battuta italiana attaccata: le parole che non esistono diventano l'etichetta, la battuta resta. Più scene di fila nella stessa lingua hanno una sola etichetta.
+  Invented languages are recognised even with a real word, a capital or a real line stuck to them: the words that don't exist become the label, the line stays. Several stretches in a row share one label.
+- Nomi: la trama di Wikipedia viene letta tutta. Finora arrivavano solo le prime righe, dove i nomi quasi non ci sono. La pagina è quella del titolo esatto, trovata con il suo codice IMDb o TMDB. I glossari già salvati si aggiornano da soli al prossimo lavoro.
+  Names: the whole plot is read from Wikipedia. Until now only its first lines arrived, where there are hardly any names. The page is the one of the exact title, found by its IMDb or TMDB id. Glossaries already saved are updated at the next job.
+- Una parola comune non viene più scambiata per un nome («Barone» diventava «Baron», «Reverenda» «Reverend»), e un nome che nessun elenco conosce è scritto allo stesso modo in tutto il film.
+  An ordinary word is no longer taken for a name, and a name no list knows is spelled the same way all through the film.
+- Parole doppie e mescolate dove una riga era stata riascoltata («Cosa credi Cosa che credi»): sparite.
+  Words written twice or mixed up where a line had been heard again: gone.
+- Il punto viene tolto solo alla fine del sottotitolo: prima spariva anche a fine riga e due frasi sembravano una sola.
+  The full stop is removed only at the end of the subtitle: before, it also went at the end of the first line, and two sentences read as one.
+- Accenti in italiano: «E'» diventa «È», «Si!» diventa «Sì!», «puo» diventa «può». File di puntini e parole rimaste sole tra una scena e l'altra spariscono.
+  Italian accents put right ("E'" is "È", "Si!" is "Sì!"). Rows of dots and words left alone between scenes are gone.
+- Nelle scene rumorose lunghe, senza una battuta vicina (una battaglia, una folla), ora una parte dei riascolti è riservata a loro.
+  Long loud scenes with no line near (a battle, a crowd) now have a share of the second listens for themselves.
+- Resoconto di ogni lavoro, in «Ultimi lavori»: un file di testo con quello che è stato sentito e il motivo di ogni riga tenuta, cambiata o tolta. Serve quando segnali un problema.
+  A report of each job, under "Latest jobs": a text file with what was heard and why each line was kept, changed or taken out. For when you report a problem.
+
 ## 1.0.20
 
 - Il motore di ascolto e i modelli scaricati vengono controllati prima di usarli: se un file non è quello previsto (arrivato rovinato o cambiato sulla sua pagina), Scribe lo scarta e lo dice, senza avviarlo.

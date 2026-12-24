@@ -40,7 +40,16 @@ public static class LanguageCheck
     // Heard the same twice: a little less sure is enough. A word or two come out the same by chance more easily.
     private const double TwiceFrom = 0.45;
     private const double TwiceShortFrom = 0.6;
+
+    // Surer when the audio is sure of another language: over a dialect or a language near its own, Whisper may write
+    // a translation of its own, much the same twice.
+    private const double AgainstAudio = 0.55;
     private const double SameFrom = 0.66;
+
+    // A line of five words or more with this many out of place ("Occhito ora nelanico di molle trappona") may be an
+    // unknown language that sounds like the film's: it stays only if the audio says it is the film's.
+    private const double HalfStrange = 0.25;
+    private const int LongEnough = 5;
 
     // The audio is sure of its language from here; below, on short or shouted lines, it is often wrong.
     private const double SureLanguage = 0.8;
@@ -156,6 +165,14 @@ public static class LanguageCheck
                 var (verdict, fresh) = heard.Length == 0 ? (Verdict.Keep, null)
                     : Clear(i) ? (Verdict.Foreign, null)
                     : Settle(q, heard == spoken, p, one!, two ?? new List<Word>(), written, vocabulary)!.Value;
+
+                // The last words of a stretch in another language ("km².", a name) can't tell by themselves.
+                var goesOn = heard != spoken && p >= 0.5 && foreign.Count > 0 && foreign[^1].Language == heard && q.From - foreign[^1].End < 1;
+                if (goesOn && verdict == Verdict.Keep)
+                {
+                    verdict = Verdict.Foreign;
+                }
+
                 log?.Invoke($"{Clock(q.From)}-{Clock(q.HearTo)} audio {(heard.Length == 0 ? "?" : heard)} {p:0.00} -> {verdict.ToString().ToLowerInvariant()}\n      had:   {Show(q.Words)}"
                     + (one is null ? string.Empty : "\n      again: " + Show(one)) + (two is null ? string.Empty : "\n      twice: " + Show(two)) + (fresh is null ? string.Empty : "\n      now:   " + Show(fresh)));
                 if (verdict == Verdict.Replace)
@@ -178,9 +195,8 @@ public static class LanguageCheck
                 {
                     // Named only when the words themselves are in that language, or go on from a stretch that was:
                     // on invented languages and shouts the audio alone says English, Korean or anything else.
-                    var goesOn = foreign.Count > 0 && foreign[^1].Language == heard && q.From - foreign[^1].End < 1;
                     Replace(ref keep, q.From, q.To, null);
-                    Mark(foreign, keep, q.From, q.HearTo, heard != spoken && (Clear(i) || (goesOn && p >= 0.5)) ? heard : string.Empty);
+                    Mark(foreign, keep, q.From, q.HearTo, heard != spoken && (Clear(i) || goesOn) ? heard : string.Empty);
                 }
             }
         }
@@ -207,17 +223,21 @@ public static class LanguageCheck
     /// <returns>The verdict and the words to put there, or null when it takes a second time to tell.</returns>
     public static (Verdict Verdict, List<Word>? Words)? Settle(Question q, bool ours, double p, List<Word> one, List<Word>? two, string written, Vocabulary? vocabulary)
     {
-        bool Real(IReadOnlyList<Word> l) => l.Count > 0 && ReadsAs(l, written, vocabulary);
+        // Without the audio saying it is the film's language, a line needs nearly all real words.
+        var confirmed = ours && p >= 0.5;
+        var made = !q.OnlyUnsure || (q.Half && !confirmed);
+        bool Real(IReadOnlyList<Word> l) => l.Count > 0 && ReadsAs(l, written, vocabulary) && (confirmed || !Half(l, vocabulary));
         static double Sure(IReadOnlyList<Word> l) => l.Count == 0 ? 0 : l.Average(w => w.P);
+        var enough = !ours && p >= SureLanguage ? AgainstAudio : TwiceFrom;
 
         // The same again: that is what is said. The surer of the two.
-        if (q.OnlyUnsure && Same(q.Words, one))
+        if (!made && Same(q.Words, one))
         {
             return Sure(one) > q.P && Real(one) ? (Verdict.Replace, one) : (Verdict.Keep, null);
         }
 
         // Clearly the film's language this time (Whisper had been dragged along by the scene before).
-        if (ours && p >= 0.5 && Real(one) && Sure(one) >= RecoveredFrom)
+        if (confirmed && Real(one) && Sure(one) >= RecoveredFrom)
         {
             return (Verdict.Replace, one);
         }
@@ -227,14 +247,19 @@ public static class LanguageCheck
             return null;
         }
 
-        if (q.OnlyUnsure)
+        if (!made)
         {
             // Readable words, only heard badly: they go when two other hearings agree on something else, or when the
             // audio is sure of another language and every hearing said a different thing.
             if (Same(one, two) && Real(one) && Real(two))
             {
                 var best = Sure(two) > Sure(one) ? two : one;
-                return Sure(best) >= TwiceFrom ? (Verdict.Replace, best) : (Verdict.Keep, null);
+                if (Sure(best) >= enough)
+                {
+                    return (Verdict.Replace, best);
+                }
+
+                return !ours && p >= SureLanguage ? (Verdict.Foreign, null) : (Verdict.Keep, null);
             }
 
             if (Same(q.Words, two))
@@ -248,7 +273,7 @@ public static class LanguageCheck
                 return (Verdict.Drop, null);
             }
 
-            if (ours && p >= 0.5)
+            if (confirmed)
             {
                 return Real(one) && Sure(one) > q.P + 0.05 ? (Verdict.Replace, one) : (Verdict.Keep, null);
             }
@@ -264,10 +289,10 @@ public static class LanguageCheck
 
         // Made-up words or another language: every line of the film's language that comes out twice is real, also when
         // the rest of the stretch isn't.
-        var lines = Twice(one, two.Concat(q.Words).ToList(), written, vocabulary);
+        var lines = Twice(one, two.Concat(q.Words).ToList(), enough, Real);
         if (lines.Count == 0)
         {
-            lines = Twice(two, q.Words, written, vocabulary);
+            lines = Twice(two, q.Words, enough, Real);
         }
 
         if (lines.Count > 0)
@@ -294,12 +319,15 @@ public static class LanguageCheck
     }
 
     // The sentences of a hearing that are also in another one, and read like the film's language.
-    private static List<Word> Twice(List<Word> heard, List<Word> other, string written, Vocabulary? vocabulary)
+    private static List<Word> Twice(List<Word> heard, List<Word> other, double sure, Func<List<Word>, bool> real)
         => Sentences(heard)
-            .Where(l => l.Average(w => w.P) >= (l.Count <= 2 ? TwiceShortFrom : TwiceFrom) && l.Sum(w => w.Text.Count(char.IsLetter)) >= 3)
-            .Where(l => ReadsAs(l, written, vocabulary) && GapFill.Agreement(l, other) >= SameFrom)
+            .Where(l => l.Average(w => w.P) >= (l.Count <= 2 ? TwiceShortFrom : sure) && l.Sum(w => w.Text.Count(char.IsLetter)) >= 3)
+            .Where(l => real(l) && GapFill.Agreement(l, other) >= SameFrom)
             .SelectMany(l => l)
             .ToList();
+
+    private static bool Half(IReadOnlyList<Word> line, Vocabulary? vocabulary)
+        => vocabulary is not null && line.Count >= LongEnough && vocabulary.Strangeness(line.Select(w => w.Text)) >= HalfStrange;
 
     // Reads like a line of the language, and isn't something Whisper says over noise.
     private static bool ReadsAs(IReadOnlyList<Word> line, string written, Vocabulary? vocabulary)
@@ -458,6 +486,7 @@ public static class LanguageCheck
             var text = string.Join(' ', Words.Select(w => w.Text));
             Language = TextLanguage.Detect(text, written, vocabulary);
             P = Words.Count > 0 ? Words.Average(w => w.P) : 0;
+            Half = TextLanguage.Knows(written) && Half(Words, vocabulary);
             OnlyUnsure = Words.Count > 0 && (Language.Length == 0 || Language == written) && !TextLanguage.LooksForeign(text, written, vocabulary, P < SureName);
         }
 
@@ -481,6 +510,9 @@ public static class LanguageCheck
 
         /// <summary>Gets a value indicating whether it reads like the film's language, only heard with little confidence.</summary>
         public bool OnlyUnsure { get; }
+
+        /// <summary>Gets a value indicating whether many of its words, though not most, are out of place.</summary>
+        public bool Half { get; }
     }
 
     // Unknown words with a capital, heard at least this clearly, are taken for names.
@@ -554,7 +586,7 @@ public static class LanguageCheck
             var lang = TextLanguage.Detect(text, written, vocabulary);
             var otherLanguage = (textCheck || (lang.Length == 2 && !TextLanguage.Knows(lang))) && lang.Length > 0 && lang != written;
             var unsure = unit.Count >= 3 && unit.Average(w => w.P) < UnsureBelow;
-            var nonsense = TextLanguage.LooksForeign(text, written, vocabulary, unit.Average(w => w.P) < SureName);
+            var nonsense = TextLanguage.LooksForeign(text, written, vocabulary, unit.Average(w => w.P) < SureName) || (textCheck && Half(unit, vocabulary));
             state[i] = otherLanguage || unsure || nonsense ? 1 : lang == written ? -1 : 0;
         }
 
@@ -631,7 +663,8 @@ public static class LanguageCheck
             return units;
         }
 
-        // What is left beside a run stands by itself: a few words, nearly all real, or a new sentence of everyday ones.
+        // What is left beside a run stands by itself: a few words, nearly all real, or, after it, a new sentence of
+        // everyday ones. A word or two before it belong to it ("Fai tur þeirra erum").
         bool Stands(List<Word> part) => part.Count == 0
             || (part.Count >= 3 && part.Sum(w => vocabulary.Strange(w.Text)) <= part.Count / 4.0)
             || (part.Count <= 2 && char.IsUpper(part[0].Text.FirstOrDefault(char.IsLetter)) && vocabulary.Everyday(part.Select(w => w.Text)));
@@ -662,6 +695,11 @@ public static class LanguageCheck
                     {
                         break;
                     }
+                }
+
+                if (at <= 2 && strange >= 2.5)
+                {
+                    at = 0;
                 }
 
                 var left = unit.GetRange(0, at);

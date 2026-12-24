@@ -65,6 +65,9 @@ public static class TextChecks
         Is("an invented language", Case("Ki rassi astilgoi zuluto", 0.6, false, 0.6, "Che rassi stil goi.", 0.5, "Kira si asti golu.", 0.5), "Foreign");
         Is("an invented language the audio takes for Italian", Case("Ki rassi astilgoi zuluto", 0.6, true, 0.6, "Vieni qui, bene.", 0.6, "Il padre di un uomo.", 0.6), "Foreign");
         Is("a real line in the middle of an invented one", Case("Ki rassi astilgoi zuluto fashur", 0.6, true, 0.6, "Kira sasti goi. Dobbiamo andare a sud.", 0.6, "Astil goi. Dobbiamo andare a sud.", 0.7), "Replace", "Dobbiamo andare a sud.");
+        Is("a translation of its own over a language near the film's", Case("Dov'è la mia casa di", 0.45, false, 0.88, "Il padre di un uomo.", 0.5, "Il padre di un uomo.", 0.5), "Foreign");
+        Is("an unknown language that sounds like the film's, the same twice", Case("Occhito ora nelanico qui di molle trappona", 0.8, false, 0.3, "Occhito ora nelanico qui di molle trappona", 0.8, "Occhito ora nelanico qui di molle trappona", 0.8), "Foreign");
+        Is("many names, and the audio says Italian", Case("Ho visto Sachin Tendulkar e Dravid qui", 0.8, true, 0.95, "Ho visto Sachin Tendulkar e Dravid qui", 0.8, "", 0), "Keep");
         Is("a dialect, the same every time", Case("Uagliò addò vaje statte accuorto", 0.6, true, 0.9, "Uagliò addò vaje statte accuorto", 0.6, "Uagliò addò vaje statt'accuorto", 0.6), "Keep");
         Is("made up over noise: nothing there", Case("Zhu grahla menti ostro", 0.4, true, 0.6, "", 0, "", 0), "Drop");
         Is("real words, unsure, the same again", Case("Dobbiamo andare a sud.", 0.45, true, 0.9, "Dobbiamo andare a sud.", 0.6, "", 0), "Replace", "Dobbiamo andare a sud.");
@@ -98,6 +101,8 @@ public static class TextChecks
         var mixed = Say(10, "Ki rassi astilgoi zuluto dobbiamo andare a sud", 0.6);
         var found = LanguageCheck.Suspicious(mixed, "it", v);
         Expect("the real half of a mixed line is left out of the stretch", found.Count == 1 && Math.Abs(found[0].End - mixed[3].End) < 0.01, string.Join(", ", found));
+        var fai = LanguageCheck.Suspicious(Say(10, "Fai tur þeirra erum reistur og klær verba", 0.7), "it", v);
+        Expect("a word or two before the invented ones go with them", fai.Count == 1 && Math.Abs(fai[0].Start - 10) < 0.01);
         Expect("names learnt from the film's own lines", v.NamesIn([["Ho", "visto", "Kynes", "ieri", "sera."], ["Non", "lo", "sa", "Kynes."]]).SequenceEqual(["Kynes"]));
     }
 
@@ -134,6 +139,26 @@ public static class TextChecks
 
     private static void Silences()
     {
+        // Sentences split between two moments come back together; a real pause with its mark doesn't move.
+        string Placed(params (double At, string Text)[] said)
+        {
+            var w = WordPlacement.Fix(said.SelectMany(s => Say(s.At, s.Text)).ToList(), [], out _);
+            return string.Join(" | ", w.Aggregate(new List<List<Word>>(), (all, x) =>
+            {
+                if (all.Count == 0 || x.Start - all[^1][^1].End > 1)
+                {
+                    all.Add([]);
+                }
+
+                all[^1].Add(x);
+                return all;
+            }).Select(Text));
+        }
+
+        Expect("the start of a sentence joins the rest", Placed((10, "Vieni qui."), (20, "Possa il tuo"), (26, "coltello scheggiarsi e spezzarsi.")) == "Vieni qui. | Possa il tuo coltello scheggiarsi e spezzarsi.");
+        Expect("the end of a sentence joins the rest", Placed((10, "Abbiamo perso l'ottanta per cento dell'ultimo"), (55, "raccolto, mio signore, vieni.")) == "Abbiamo perso l'ottanta per cento dell'ultimo raccolto, | mio signore, vieni.", Placed((10, "Abbiamo perso l'ottanta per cento dell'ultimo"), (55, "raccolto, mio signore, vieni.")));
+        Expect("a pause with its mark stays", Placed((10, "Io sono..."), (15, "tuo padre.")) == "Io sono... | tuo padre." && Placed((10, "Vieni qui"), (15, "Paul.")) == "Vieni qui | Paul.");
+
         // Two hundred short holes among the lines and one long loud scene with no line: both get their turn.
         var words = new List<Word>();
         for (var t = 0.0; t < 2000; t += 10)
@@ -144,6 +169,7 @@ public static class TextChecks
         words.Add(new Word(2600, 2600.4, "Vieni."));
         var energy = Enumerable.Repeat(0.1f, 26100).ToArray();
         var gaps = GapFill.Gaps(words, energy, 0.1, 60);
+        Expect("a line going round and round", GapFill.Repeats(Say(0, "Ora è stato un po' di più, e non è stato un po' di più, e non è stato un po' di più.")) && !GapFill.Repeats(Say(0, "Non lo so, non lo so, ma vieni qui e non dirlo.")));
         Expect("a long loud scene is heard again too", gaps.Count == 60 && gaps.Count(g => g.Start > 2000) >= 2 && gaps.Count(g => g.Start < 2000) >= 40, $"{gaps.Count(g => g.Start > 2000)} of {gaps.Count}");
     }
 

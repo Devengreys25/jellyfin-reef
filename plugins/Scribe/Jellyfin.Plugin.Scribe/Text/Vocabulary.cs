@@ -90,6 +90,15 @@ public sealed class Vocabulary
         return n >= (w.Length <= 3 ? _frequent : _ordinary) ? 0 : 0.5;
     }
 
+    /// <summary>How much of a sentence is out of place: 0 all real words or names, 1 none.</summary>
+    /// <param name="words">The words.</param>
+    /// <returns>0 to 1.</returns>
+    public double Strangeness(IEnumerable<string> words)
+    {
+        var parts = words.Where(w => w.Count(char.IsLetter) > 1).ToList();
+        return parts.Count == 0 ? 0 : parts.Sum(Strange) / parts.Count;
+    }
+
     /// <summary>Whether every word is one that dialogue uses all the time ("Fuoco!", "Va bene").</summary>
     /// <param name="words">The words.</param>
     /// <returns>True if so.</returns>

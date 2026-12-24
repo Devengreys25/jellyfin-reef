@@ -27,7 +27,7 @@ public static class WordPlacement
         var list = words.ToList();
         if (energy.Length == 0 || list.Count < 2)
         {
-            return list;
+            return Whole(list, ref moved);
         }
 
         var voice = VoiceFrames(energy);
@@ -66,8 +66,72 @@ public static class WordPlacement
             i = last;
         }
 
+        return Whole(list, ref moved);
+    }
+
+    // A sentence broken in two by a silence nobody would make in the middle of it.
+    private const double Broken = 3.5;
+    private const double Longest = 60;
+
+    /// <summary>
+    /// Puts together a sentence Whisper split between two moments of the film ("Era di mio" … "padre, hai il
+    /// sigillo", "l'80% dell'ultimo" … "raccolto,"): the shorter half goes beside the longer one. Only when the first
+    /// half has no mark at its end, not even a comma, the second goes on with a small letter, and one of the two is a
+    /// few words long.
+    /// </summary>
+    private static List<Word> Whole(List<Word> list, ref int moved)
+    {
+        for (var i = 1; i < list.Count; i++)
+        {
+            var gap = list[i].Start - list[i - 1].End;
+            if (gap < Broken || gap > Longest || !char.IsLetter(list[i - 1].Text[^1]) || !(list[i].Text.FirstOrDefault(char.IsLetter) is var c && char.IsLower(c)))
+            {
+                continue;
+            }
+
+            // The second half: up to the first mark, or the next silence. The first: back to the start of its sentence.
+            var last = i;
+            while (last + 1 < list.Count && last - i < 5 && !Mark(list[last].Text) && list[last + 1].Start - list[last].End < 1)
+            {
+                last++;
+            }
+
+            var first = i - 1;
+            while (first > 0 && i - first < 6 && !EndsSentence(list[first - 1].Text) && list[first].Start - list[first - 1].End < 1)
+            {
+                first--;
+            }
+
+            var tail = last - i + 1;
+            var head = i - first;
+            if (tail <= 2 && tail < head && (Mark(list[last].Text) || last + 1 == list.Count))
+            {
+                var t = list[i - 1].End + 0.05;
+                for (var k = i; k <= last; k++)
+                {
+                    var d = Math.Min(WordTiming.Usual(list[k].Text), Math.Max(0.1, list[k].End - list[k].Start));
+                    list[k] = list[k] with { Start = t, End = t + d };
+                    t += d + 0.02;
+                    moved++;
+                }
+            }
+            else if (head <= 4 && head <= Math.Max(tail, 2) && (first == 0 || EndsSentence(list[first - 1].Text) || list[first].Start - list[first - 1].End >= 1))
+            {
+                var t = list[i].Start - 0.05;
+                for (var k = i - 1; k >= first; k--)
+                {
+                    var d = Math.Min(WordTiming.Usual(list[k].Text), Math.Max(0.1, list[k].End - list[k].Start));
+                    list[k] = list[k] with { Start = t - d, End = t };
+                    t -= d + 0.02;
+                    moved++;
+                }
+            }
+        }
+
         return list;
     }
+
+    private static bool Mark(string text) => !char.IsLetterOrDigit(text.TrimEnd('"', '»', '”', ')', '\'')[^1..].FirstOrDefault('.'));
 
     private static bool EndsSentence(string text)
     {

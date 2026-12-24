@@ -186,6 +186,25 @@ public static class GapFill
             }
         }
 
+        // Real voices in a language Whisper doesn't know come out twice the same too, as words that sound like the
+        // film's ("Occhito ora nelanico"). The audio itself says which language each line is in: it stays if that is
+        // the film's, or if the audio isn't sure and nearly every word is a real one.
+        if (heardLines.Count > 0)
+        {
+            var said = await LanguagesAsync(engine, audio, wav, heardLines.Select(h => h.Line).ToList(), work, ct).ConfigureAwait(false);
+            for (var i = heardLines.Count - 1; i >= 0; i--)
+            {
+                var line = heardLines[i].Line;
+                var strange = vocabulary?.Strangeness(line.Select(w => w.Text)) ?? 0;
+                var ours = said[i].Code == language && said[i].P >= 0.5;
+                if (!ours && (said[i].Code != language && said[i].P >= 0.8 || strange >= 0.15))
+                {
+                    log?.Invoke($"   {Clock(line[0].Start)} left out, the audio says {said[i].Code} {said[i].P:0.00}: {Show(line)}");
+                    heardLines.RemoveAt(i);
+                }
+            }
+        }
+
         // The same line in three or more separate silences is what Whisper says over silence ("Grazie a tutti"),
         // not dialogue.
         var invented = heardLines.GroupBy(h => Hallucinations.Key(string.Join(' ', h.Line.Select(w => w.Text))))
@@ -232,6 +251,26 @@ public static class GapFill
 
             var said = await engine.TranscribeManyAsync(folder, files, language, string.Empty, toEnglish, true, null, ct).ConfigureAwait(false);
             return said.Select((t, i) => Hallucinations.Remove(Segmenter.Clean(VoiceWindows.Back(t.Words, windows[i])))).ToList();
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+
+    private static async Task<List<(string Code, double P)>> LanguagesAsync(WhisperCppEngine engine, string audio, WavInfo wav, List<List<Word>> lines, string work, CancellationToken ct)
+    {
+        var folder = Path.Combine(work, "silences-" + Guid.NewGuid().ToString("N")[..8]);
+        Directory.CreateDirectory(folder);
+        try
+        {
+            var files = lines.Select((_, i) => i.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".wav").ToList();
+            for (var i = 0; i < lines.Count; i++)
+            {
+                WavAudio.WriteSlice(audio, wav, Math.Max(0, lines[i][0].Start - 0.3), Math.Min(wav.Seconds, lines[i][^1].End + 0.3), Path.Combine(folder, files[i]));
+            }
+
+            return await engine.DetectManyAsync(folder, files, ct).ConfigureAwait(false);
         }
         finally
         {
@@ -305,7 +344,7 @@ public static class GapFill
 
             var text = string.Join(' ', cur.Select(w => w.Text));
             var distinct = cur.Select(w => Hallucinations.Key(w.Text)).Where(k => k.Length > 0).Distinct().Count();
-            if (cur.Average(w => w.P) >= (cur.Count <= 2 ? ShortSureFrom : sureFrom) && !Hallucinations.IsCredit(text) && !Hallucinations.ToAudience(text) && Whole(cur) && (cur.Count < 3 || distinct > 1) && RealEnough(cur, vocabulary))
+            if (cur.Average(w => w.P) >= (cur.Count <= 2 ? ShortSureFrom : sureFrom) && !Hallucinations.IsCredit(text) && !Hallucinations.ToAudience(text) && Whole(cur) && (cur.Count < 3 || distinct > 1) && !Repeats(cur) && RealEnough(cur, vocabulary))
             {
                 keep.Add(cur);
             }
@@ -325,6 +364,27 @@ public static class GapFill
 
         Close();
         return keep;
+    }
+
+    /// <summary>Whether a line says the same four words or more again and again ("e non è stato un po' di più, e non è
+    /// stato un po' di più"): Whisper going round over something it doesn't understand.</summary>
+    /// <param name="line">The line.</param>
+    /// <returns>True if so.</returns>
+    public static bool Repeats(IReadOnlyList<Word> line)
+    {
+        var keys = line.Select(w => Hallucinations.Key(w.Text)).Where(k => k.Length > 0).ToList();
+        for (var i = 0; i + 8 <= keys.Count; i++)
+        {
+            for (var j = i + 4; j + 4 <= keys.Count; j++)
+            {
+                if (keys.Skip(i).Take(4).SequenceEqual(keys.Skip(j).Take(4)))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     // Nobody waits seconds between two words of a sentence: text spread thin over music is invented.

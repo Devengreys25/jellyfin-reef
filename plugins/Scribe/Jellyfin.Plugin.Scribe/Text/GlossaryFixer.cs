@@ -97,7 +97,7 @@ public static class GlossaryFixer
                 }
 
                 // A word too many ("Muadib è", "e Muad'Dib"): the name is closer without it, and the word stays.
-                if (n > 1 && new[] { span.Take(n - 1), span.Skip(1) }.Any(part => Score(best.Key, Hallucinations.Key(string.Join(' ', part.Select(x => x.Text))), upper) >= best.Score))
+                if (n > 1 && new[] { (Left: span.Take(n - 1), Out: span[^1]), (Left: span.Skip(1), Out: span[0]) }.Where(x => x.Out.Text.Any(char.IsLetter)).Select(x => x.Left).Any(part => Score(best.Key, Hallucinations.Key(string.Join(' ', part.Select(x => x.Text))), upper) >= best.Score))
                 {
                     continue;
                 }

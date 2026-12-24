@@ -161,6 +161,9 @@ def score():
                 share = sum(kinds[kind]) / len(kinds[kind])
                 if share < least:
                     failures.append(f"{kind}: {share:.0%}, at least {least:.0%} expected")
+            for kind, most in (("invented", 8), ("foreign", 4)):
+                if sum(kinds[kind]) > most:
+                    failures.append(f"{sum(kinds[kind])} words written over the {kind} language, at most {most} expected")
             wrong = [f'{r["start"]:.0f} s' for r in ref if r["kind"] in ("talk", "battle", "low") and any(l[0] < r["end"] - 1 and l[1] > r["start"] + 1 for l in labels)]
             if wrong:
                 failures.append("Italian lines taken for another language: " + ", ".join(wrong))
