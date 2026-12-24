@@ -179,7 +179,8 @@ public static class LanguageCheck
                 ? Judge(i, true).Verdict == Verdict.Foreign
                 : Judge(i, false).Verdict == Verdict.Foreign;
             var strange = all.Select(Strange).ToList();
-            bool Near(int i) => all.Any(j => j != i && strange[j] && questions[j].From - questions[i].HearTo < SameScene && questions[i].From - questions[j].HearTo < SameScene);
+            // The same word said again nearby ("Sihaia." "Sihaia?") is no sign of another language, a different one is.
+            bool Near(int i) => all.Any(j => j != i && strange[j] && !Alike(questions[i].Words, questions[j].Words) && questions[j].From - questions[i].HearTo < SameScene && questions[i].From - questions[j].HearTo < SameScene);
             for (var i = 0; i < questions.Count; i++)
             {
                 var q = questions[i];
@@ -296,7 +297,7 @@ public static class LanguageCheck
         // Without the audio saying it is the film's language, a line needs nearly all real words.
         var confirmed = ours && p >= 0.5;
         var made = !q.OnlyUnsure || (q.Half && !confirmed);
-        bool Real(IReadOnlyList<Word> l) => l.Count > 0 && ReadsAs(l, written, vocabulary) && (confirmed || !Half(l, vocabulary));
+        bool Real(IReadOnlyList<Word> l) => l.Count > 0 && ReadsAs(l, written, vocabulary) && (confirmed || !Half(l, vocabulary)) && Said(l, ours, vocabulary);
         static double Sure(IReadOnlyList<Word> l) => l.Count == 0 ? 0 : l.Average(w => w.P);
         var enough = !ours && p >= SureLanguage ? AgainstAudio : TwiceFrom;
 
@@ -348,7 +349,8 @@ public static class LanguageCheck
                 return Real(one) && Sure(one) > q.P + 0.05 ? (Verdict.Replace, one) : (Verdict.Keep, null);
             }
 
-            return p >= SureLanguage ? (Verdict.Foreign, null) : (Verdict.Keep, null);
+            // Heard three times in three ways, not in the film's language, with a word that doesn't exist: made up.
+            return p >= SureLanguage || vocabulary?.HasUnknown(q.Words.Select(w => w.Text)) == true ? (Verdict.Foreign, null) : (Verdict.Keep, null);
         }
 
         // Nothing is said there, the other times: words made up over music or noise.
@@ -375,7 +377,9 @@ public static class LanguageCheck
             // The film's language for sure. Words no list has, the same every time: a dialect, or names.
             if (Same(q.Words, one) || Same(q.Words, two))
             {
-                return (Verdict.Keep, null);
+                // But not a sentence in another language, when the audio says it is the film's: a slip of Whisper.
+                var ownWords = Sentences(q.Words).Where(s => TextLanguage.Detect(string.Join(' ', s.Select(w => w.Text)), written, vocabulary) is var l && (l.Length == 0 || l == written || !TextLanguage.Knows(l))).SelectMany(s => s).ToList();
+                return ownWords.Count == q.Words.Count ? (Verdict.Keep, null) : ownWords.Count == 0 ? (Verdict.Drop, null) : (Verdict.Replace, ownWords);
             }
 
             var best = Sure(two) > Sure(one) && Real(two) ? two : one;
@@ -393,7 +397,7 @@ public static class LanguageCheck
     // with nothing foreign near are a name nobody lists; anything else is another language, or nothing.
     private static (Verdict Verdict, List<Word>? Words)? SettleAlien(Question q, bool ours, double p, List<Word> one, List<Word>? two, string written, Vocabulary vocabulary, bool near)
     {
-        bool Real(IReadOnlyList<Word> l) => l.Count > 0 && ReadsAs(l, written, vocabulary) && vocabulary.Alien(l.Select(w => w.Text)) < AlienFrom;
+        bool Real(IReadOnlyList<Word> l) => l.Count > 0 && ReadsAs(l, written, vocabulary) && Said(l, ours, vocabulary);
         static double Sure(IReadOnlyList<Word> l) => l.Count == 0 ? 0 : l.Average(w => w.P);
         if (ours && p >= 0.5 && Real(one) && Sure(one) >= RecoveredFrom)
         {
@@ -415,13 +419,20 @@ public static class LanguageCheck
             return (Verdict.Drop, null);
         }
 
-        var same = Same(q.Words, one) || Same(q.Words, two);
+        var same = Alike(q.Words, one) || Alike(q.Words, two);
         if (same && ours && p >= SureLanguage)
         {
             return (Verdict.Keep, null);
         }
 
         return near || q.Words.Count > 2 ? (Verdict.Foreign, null) : same ? (Verdict.Keep, null) : (Verdict.Drop, null);
+    }
+
+    // The same as it sounds: a name nobody lists is spelled a little differently every time ("Sihaia", "Sihaya").
+    private static bool Alike(List<Word> a, List<Word> b)
+    {
+        static string Sound(List<Word> l) => GlossaryFixer.Sound(Hallucinations.Key(string.Join(' ', l.Select(w => w.Text)))).Replace(" ", string.Empty, StringComparison.Ordinal);
+        return a.Count > 0 && b.Count > 0 && (Same(a, b) || GlossaryFixer.Similarity(Sound(a), Sound(b)) >= 0.75);
     }
 
     // The sentences of a hearing that are also in another one, and read like the film's language.
@@ -432,6 +443,20 @@ public static class LanguageCheck
             .SelectMany(l => l)
             .ToList();
 
+    // A line heard again can take the place of what was written only if somebody could have said it: no words that can't
+    // be of the language. When the audio says another language it must be made of frequent words, with one that means
+    // something: over what it doesn't know Whisper writes little words ("C'è la, c'è la va di sì") or English.
+    private static bool Said(IReadOnlyList<Word> line, bool ours, Vocabulary? vocabulary)
+    {
+        if (vocabulary is null)
+        {
+            return true;
+        }
+
+        var texts = line.Select(w => w.Text).ToList();
+        return vocabulary.Alien(texts) < AlienFrom && (ours || (vocabulary.Own(texts) && vocabulary.HasContent(texts)));
+    }
+
     private static bool Half(IReadOnlyList<Word> line, Vocabulary? vocabulary)
         => vocabulary is not null && line.Count >= LongEnough && vocabulary.Strangeness(line.Select(w => w.Text)) >= HalfStrange;
 
@@ -441,7 +466,7 @@ public static class LanguageCheck
         var text = string.Join(' ', line.Select(w => w.Text));
         var language = TextLanguage.Detect(text, written, vocabulary);
         return (language.Length == 0 || language == written) && !TextLanguage.LooksForeign(text, written, vocabulary, true)
-            && !Hallucinations.IsCredit(text) && !Hallucinations.ToAudience(text) && !Hallucinations.SilencePhrases.Contains(Hallucinations.Key(text));
+            && !Hallucinations.IsCredit(text) && !Hallucinations.ToAudience(text) && !Hallucinations.IsNoise(Hallucinations.Key(text)) && !GapFill.Repeats(line);
     }
 
     // Two hearings that say the same thing: most words of the longer one are in the other, in the same order.
@@ -715,7 +740,11 @@ public static class LanguageCheck
             alien[i] = textCheck && vocabulary is not null && vocabulary.Alien(unit.Select(w => w.Text)) >= AlienFrom
                 && whole.TryGetValue(unit[0].Start, out var sentence) && vocabulary.Alien(sentence.Select(w => w.Text)) >= AlienFrom;
             var nonsense = alien[i] || TextLanguage.LooksForeign(text, written, vocabulary, unit.Average(w => w.P) < SureName) || (textCheck && Half(unit, vocabulary));
-            state[i] = otherLanguage || unsure || nonsense ? 1 : lang == written ? -1 : 0;
+
+            // A few words with one that doesn't exist ("Mi nazi ho deji"): the little ones say the film's language, but
+            // beside another one they go with it.
+            var doubtful = unit.Count <= 6 && vocabulary?.HasUnknown(unit.Select(w => w.Text)) == true;
+            state[i] = otherLanguage || unsure || nonsense ? 1 : lang == written && !doubtful ? -1 : 0;
         }
 
         // A shout of one or two real words right after a stretch in another language ("Fuoco!", "Basta!"), or a short

@@ -76,6 +76,10 @@ public static class TextChecks
         Is("real words, unsure, corrected by two others", Case("Non siete credi noi", 0.45, true, 0.9, "Non siete credenti? Noi no.", 0.6, "Non siete credenti? Noi no.", 0.65), "Replace", "Non siete credenti? Noi no.");
         Is("real words, unsure, never the same: they stay", Case("Dobbiamo andare a sud.", 0.45, false, 0.6, "Il padre di me.", 0.45, "Un uomo qui.", 0.4), "Keep");
         Is("one word alone, never the same: made up", Case("Strati!", 0.4, true, 0.9, "Fuoco!", 0.4, "Bene.", 0.4), "Drop");
+        Is("little words that mean nothing, over another language", Case("Zhila zhila vadzih", 0.6, false, 0.4, "C'è la, c'è la va di sì.", 0.6, "C'è la va di sì.", 0.6), "Foreign");
+        Is("nor the same words going round", Case("Oshayda sikaha fadlihi", 0.4, false, 0.6, "e il suo padre è il suo padre", 0.67, "suo padre è il suo padre", 0.68), "Foreign");
+        Is("words that don't exist, never the same", Case("Ma io so mosmeseci", 0.43, false, 0.4, "Non mi asciuglo", 0.7, "Ti mostro", 0.6), "Foreign");
+        Is("one sentence in another language where the audio says the film's", Case("Non lo sa nessuno. I wish they would not go.", 0.76, true, 0.91, "Non lo sa nessuno. I wish they would not go", 0.74, "Non lo sa nessuno, I wish they would not go", 0.63), "Replace", "Non lo sa nessuno.");
         Is("what Whisper says over silence is never the answer", Case("Ki rassi astilgoi zuluto", 0.6, true, 0.6, "Grazie a tutti.", 0.8, "Grazie a tutti.", 0.8), "Foreign");
 
         // The slice holds the end of the line before and the start of the one after: written once.
@@ -125,6 +129,8 @@ public static class TextChecks
         Expect("a rare word that looks like one of the language isn't", Asked("Vieni qui, padre mio.", "Parmota!", "Stilgar! Fedaykin!").Count == 0 && v.Alien(["Parmota"]) == 0 && v.Alien(["Stilgar,", "Fedaykin!"]) == 0);
         Expect("nor the foreign name of a dish in a real sentence", Asked("Vieni qui, padre mio.", "Lo sa Stilgar che ho visto bene il Bhajhan per Chhappan Bhogh?").Count == 0);
         Expect("a real line beside it isn't dragged along", LanguageCheck.Suspicious(Say(10, "Vieni qui, padre.").Concat(Say(11.6, "Qovedjh!", 0.95)).ToList(), "it", v) is [{ Start: 11.6 }]);
+        var beside = LanguageCheck.Suspicious(Say(10, "Qovedjh ruszkhlata zahkj!", 0.95).Concat(Say(11.5, "Mi credi ho dejh.", 0.95)).Concat(Say(20, "Mi credi ho dejh.", 0.95)).ToList(), "it", v);
+        Expect("little words with one that doesn't exist go with the other language beside them, not by themselves", beside is [{ Start: 10, End: > 12.5 and < 14 }], string.Join(", ", beside));
         string Case(string had, bool ours, double p, string one, string two, bool near)
         {
             var w = Say(100, had, 0.9);
@@ -134,8 +140,10 @@ public static class TextChecks
             return r!.Value.Verdict + " " + Text(r.Value.Words);
         }
 
+        Expect("a name with spaces inside is still a name", v.With(["Lisan al-Gaib"]).Alien(["Lisan al-Gaib!"]) == 0 && v.With(["Lisan al-Gaib"]).Strange("Lisan al-Gaib!") == 0);
         void Is(string what, string got, string right) => Expect(what, got == right, got);
         Is("a name nobody lists, alone, the same twice", Case("Qovedjh!", false, 0.4, "Qovedjh!", "Qovedjh!", false), "Keep -");
+        Is("nor when it is spelled a little differently", Case("Sihajhya!", false, 0.4, "Sihajhia.", "Siahjhia.", false), "Keep -");
         Is("the same in a scene in another language", Case("Qovedjh!", false, 0.4, "Qovedjh!", "Qovedjh!", true), "Foreign -");
         Is("the same, and the audio is sure of the film's language", Case("Qovedjh!", true, 0.9, "Qovedjh!", "Qovedjh!", true), "Keep -");
         Is("never the same twice", Case("Qovedjh!", false, 0.4, "Fjhurk!", "Zahkj!", false), "Drop -");
@@ -166,6 +174,7 @@ public static class TextChecks
         }
 
         Sand("La madre dell'Issan Al-Ghaib sarà qui.", "La madre del Lisan al-Gaib sarà qui.");
+        Sand("Lo credi l'Issan al-Kaib.", "Lo credi Lisan al-Gaib.");
         Sand("Non hai lì sana al gaib?", "Non hai Lisan al-Gaib?");
         Sand("Siamo bene, Gesserit.", "Siamo Bene Gesserit.");
         Sand("Sto bene, mio padre.", "Sto bene, mio padre.");
@@ -261,6 +270,11 @@ public static class TextChecks
         var names = PlotNames.FromArticle(Article);
         string[] wanted = ["Lisan al-Gaib", "Muad'Dib", "Kwisatz Haderach", "Fremen", "Chani", "Stilgar", "Sietch Tabr", "Feyd-Rautha", "Irulan", "Acqua della Vita", "Impero"];
         Expect("names from the plot of an article", wanted.All(names.Contains), "missing: " + string.Join(", ", wanted.Except(names)));
+        const string Cast = "== Personaggi ==\nPaul Atreides (Timothée Chalamet), erede di Casa Atreides. Chani, interpretata da Zendaya Coleman, doppiata da Emanuela Ionica: una guerriera dei Fremen. "
+            + "Stilgar, interpretato da Javier Bardem e doppiato da Roberto Pedicini, guida il Sietch Tabr e crede a Paul. Il barone Vladimir Harkonnen vuole Arrakis, e con lui il nipote Feyd-Rautha; la principessa Irulan scrive il diario. Il contrabbandiere torna da Paul, con le armi di Casa Atreides e una promessa. Nel deserto, tra le dune e le tempeste di sabbia che nessuno attraversa, vive Shai-Hulud, il verme che i Fremen cavalcano e che tutti gli altri temono.\nGurney Halleck, interpretato da Josh Brolin: maestro d'armi.\nLady Jessica (Rebecca Ferguson)\n";
+        var played = PlotNames.FromArticle(Cast);
+        Expect("nor who plays and dubs the characters", new[] { "Atreides", "Fremen", "Sietch Tabr", "Gurney Halleck", "Lady Jessica", "Feyd-Rautha" }.All(n => played.Any(p => p.Contains(n, StringComparison.Ordinal))) && !played.Any(n => new[] { "Chalamet", "Coleman", "Ionica", "Bardem", "Pedicini", "Brolin", "Ferguson" }.Any(n.Contains)), "missing: " + string.Join(", ", new[] { "Atreides", "Fremen", "Sietch Tabr", "Gurney Halleck", "Lady Jessica", "Feyd-Rautha" }.Where(n => !played.Any(p => p.Contains(n, StringComparison.Ordinal)))) + "; " + string.Join(", ", played));
+        Expect("a cast list in English, for a film in another language", PlotNames.Spoken(["Young Fremen Patrol", "Princess Irulan", "Watermaster", "Bene Gesserit Sister", "Guard #2", "Paul Atreides"], "it").SequenceEqual(["Fremen", "Irulan", "Bene Gesserit", "Paul Atreides"]) && PlotNames.Spoken(["Princess Irulan"], "en").Single() == "Princess Irulan");
         Expect("not from how the film was made", !names.Any(n => n.Contains("Chalamet", StringComparison.Ordinal) || n.Contains("Budapest", StringComparison.Ordinal)), string.Join(", ", names));
     }
 }

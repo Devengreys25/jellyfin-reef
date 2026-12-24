@@ -35,14 +35,59 @@ public static class PlotNames
     // A small particle inside a name, with its own hyphen ("al-Gaib", "el-Amarna").
     private static readonly Regex Particle = new(@"^\p{Ll}{1,3}-\p{Lu}\p{Ll}", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
+    // Who plays or dubs a character is never said in the film: "(Timothée Chalamet)", "doppiata da Domitilla D'Amico".
+    private static readonly Regex Brackets = new(@"\([^()]{0,200}\)", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    private const string Plays = @"(?:interpretat|doppiat|impersonat|voiced|played|portrayed|dubbed|interprété|joué|doublé|gespielt|verkörpert|synchronisiert|gesprochen|interpretad|doblad|dublad|gespeeld)\p{Ll}{0,2}\s+(?:da|dal|dalla|by|par|von|por|pelo|pela|door)";
+    private static readonly Regex PlayedBy = new(@"\b" + Plays + @"\s+(?:\p{Lu}[\p{L}'’.\-]*[,;]?\s*(?:(?:e|and|et|und|y|en|da|by|di|de|van|von)\s+(?=\p{Lu}))?)+", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    // An entry of a list of characters starts with the name: "Gurney Halleck, interpretato da", "Paul Atreides (".
+    private static readonly Regex Entry = new(@"^[\s•*\-–]*(?<name>\p{Lu}[\p{L}'’\-]{2,}(?:[ \u00A0]+(?:\p{Lu}[\p{L}'’\-]+|\p{Ll}{1,3}-\p{Lu}\p{L}+|di|de|von|van|of|del|della)){0,4})\s*(?:\(\p{Lu}|,?\s*(?:è\s+)?" + Plays + ")", RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.Multiline);
+
     /// <summary>The names in an article about a title: those of its plot and characters, or, if it has no such part,
     /// those the whole article uses more than once.</summary>
     /// <param name="article">The article as plain text, with "== Heading ==" lines.</param>
     /// <returns>The names, most used first.</returns>
     public static List<string> FromArticle(string article)
     {
+        var listed = Entry.Matches(Story(article)).Select(m => m.Groups["name"].Value.Replace('’', '\'')).Where(n => !CommonCapitalised.Contains(n));
+        article = PlayedBy.Replace(Brackets.Replace(article, " "), " ");
         var story = Story(article);
-        return (story.Length >= 400 ? Find(story, 1) : Find(article, 2)).ToList();
+        return listed.Concat(story.Length >= 400 ? Find(story, 1) : Find(article, 2)).Distinct(StringComparer.Ordinal).ToList();
+    }
+
+    // What a cast list in English calls people: titles and jobs that a film in another language says in its own words.
+    private static readonly HashSet<string> EnglishRoles = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "young", "old", "older", "little", "big", "teen", "teenage", "adult", "elderly", "first", "second", "third", "head", "chief", "mr", "mr.", "mrs", "mrs.", "ms", "ms.", "miss", "dr", "dr.", "doctor", "sir", "madam", "madame", "lady", "lord",
+        "king", "queen", "prince", "princess", "baron", "baroness", "duke", "duchess", "emperor", "empress", "count", "countess", "captain", "commander", "general", "colonel", "major", "sergeant", "lieutenant", "corporal", "private", "admiral",
+        "officer", "agent", "detective", "inspector", "sheriff", "deputy", "president", "minister", "senator", "mayor", "judge", "lawyer", "attorney", "professor", "teacher", "student", "principal", "father", "mother", "brother", "sister", "uncle",
+        "aunt", "grandma", "grandpa", "grandmother", "grandfather", "son", "daughter", "husband", "wife", "man", "woman", "boy", "girl", "kid", "child", "baby", "guard", "soldier", "warrior", "fighter", "leader", "keeper", "maker", "patrol", "nun",
+        "monk", "priest", "reverend", "bishop", "nurse", "waiter", "waitress", "bartender", "driver", "pilot", "cop", "policeman", "policewoman", "reporter", "journalist", "anchor", "servant", "maid", "slave", "beast", "master", "watermaster",
+        "clerk", "boss", "worker", "villager", "citizen", "customer", "neighbor", "neighbour", "friend", "stranger", "voice", "narrator", "assistant", "secretary", "manager", "scientist", "engineer", "technician", "prisoner", "thug", "thief", "the", "of", "and",
+    };
+
+    /// <summary>The names of a cast list as the film says them: in another language than English, without the English
+    /// titles and jobs around them ("Young Fremen Patrol" is "Fremen", "Princess Irulan" is "Irulan"). Left in, they
+    /// would be suggested to Whisper, which then writes them.</summary>
+    /// <param name="roles">The names.</param>
+    /// <param name="language">The language of the audio.</param>
+    /// <returns>The names to listen for.</returns>
+    public static IEnumerable<string> Spoken(IEnumerable<string> roles, string language)
+    {
+        foreach (var role in roles)
+        {
+            if (language == "en")
+            {
+                yield return role;
+                continue;
+            }
+
+            var left = string.Join(' ', role.Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(w => !EnglishRoles.Contains(w) && !w.All(c => char.IsDigit(c) || c == '#')));
+            if (left.Any(char.IsUpper))
+            {
+                yield return left;
+            }
+        }
     }
 
     /// <summary>The plot and characters parts of an article.</summary>

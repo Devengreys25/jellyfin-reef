@@ -36,6 +36,14 @@ public static class Hallucinations
         "merci d avoir regarde", "merci a tous", "danke furs zuschauen", "vielen dank", "gracias por ver", "gracias a todos",
     ];
 
+    // The same, in more than one form: "È un po' di più", "Siamo un po' di più", over any noise.
+    private static readonly System.Text.RegularExpressions.Regex OverNoise = new(@"^(\w+ ){0,3}un po di (piu|me)$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>Whether a line is one of those Whisper says over silence, music or a language it doesn't know.</summary>
+    /// <param name="key">The line's key.</param>
+    /// <returns>True if so.</returns>
+    public static bool IsNoise(string key) => SilencePhrases.Contains(key) || OverNoise.IsMatch(key);
+
     // Talk to an audience ("our viewers", "subscribe"): over music it comes from the videos Whisper learnt from.
     private static readonly string[] Audience =
     [
@@ -101,7 +109,7 @@ public static class Hallucinations
             // other: Whisper filling a silence.
             var before = i == 0 ? double.MaxValue : u[0].Start - units[i - 1][^1].End;
             var after = i == units.Count - 1 ? double.MaxValue : units[i + 1][0].Start - u[^1].End;
-            if (SilencePhrases.Contains(key) && u.Average(w => w.P) < 0.9 && Math.Max(before, after) > Alone && Math.Min(before, after) > 3)
+            if (IsNoise(key) && u.Average(w => w.P) < 0.9 && Math.Max(before, after) > Alone && Math.Min(before, after) > 3)
             {
                 continue;
             }

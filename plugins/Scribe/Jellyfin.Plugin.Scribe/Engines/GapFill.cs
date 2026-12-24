@@ -366,7 +366,7 @@ public static class GapFill
 
             var text = string.Join(' ', cur.Select(w => w.Text));
             var distinct = cur.Select(w => Hallucinations.Key(w.Text)).Where(k => k.Length > 0).Distinct().Count();
-            if (cur.Average(w => w.P) >= (cur.Count <= 2 ? ShortSureFrom : sureFrom) && !Hallucinations.IsCredit(text) && !Hallucinations.ToAudience(text) && Whole(cur) && (cur.Count < 3 || distinct > 1) && !Repeats(cur) && RealEnough(cur, vocabulary))
+            if (cur.Average(w => w.P) >= (cur.Count <= 2 ? ShortSureFrom : sureFrom) && !Hallucinations.IsNoise(Hallucinations.Key(text)) && !Hallucinations.IsCredit(text) && !Hallucinations.ToAudience(text) && Whole(cur) && (cur.Count < 3 || distinct > 1) && !Repeats(cur) && RealEnough(cur, vocabulary))
             {
                 keep.Add(cur);
             }
@@ -400,6 +400,19 @@ public static class GapFill
             for (var j = i + 4; j + 4 <= keys.Count; j++)
             {
                 if (keys.Skip(i).Take(4).SequenceEqual(keys.Skip(j).Take(4)))
+                {
+                    return true;
+                }
+            }
+        }
+
+        // Or is made of three words said twice and hardly anything else ("e il suo figlio è il suo figlio"), with no
+        // mark between the two: a person who repeats stops to breathe.
+        for (var i = 0; i + 6 <= keys.Count && keys.Count == line.Count; i++)
+        {
+            for (var j = i + 3; j + 3 <= keys.Count; j++)
+            {
+                if (keys.Count <= 10 && line.Skip(i).Take(j - i).All(w => char.IsLetterOrDigit(w.Text[^1])) && keys.Skip(i).Take(3).SequenceEqual(keys.Skip(j).Take(3)))
                 {
                     return true;
                 }

@@ -165,7 +165,7 @@ public sealed class DossierBuilder
             var found = new List<string>();
             var sources = new List<string> { "Jellyfin" };
             _unanswered = false;
-            found.AddRange(Characters(owner));
+            found.AddRange(PlotNames.Spoken(Characters(owner), language));
             g.Plot = Clip(owner.Overview ?? string.Empty, 600);
             found.AddRange(PlotNames.Find(g.Plot, 1));
 
@@ -174,7 +174,7 @@ public sealed class DossierBuilder
                 var tv = await Safe(() => TvMazeCastAsync(series, ct), "TVmaze").ConfigureAwait(false);
                 if (tv.Count > 0)
                 {
-                    found.AddRange(tv);
+                    found.AddRange(PlotNames.Spoken(tv, language));
                     sources.Add("TVmaze");
                 }
             }
@@ -194,7 +194,7 @@ public sealed class DossierBuilder
                 var tmdb = await Safe(() => TmdbCastAsync(owner, c.TmdbKey, ct), "TMDB").ConfigureAwait(false);
                 if (tmdb.Count > 0)
                 {
-                    found.AddRange(tmdb);
+                    found.AddRange(PlotNames.Spoken(tmdb, language));
                     sources.Add("TMDB");
                 }
             }
@@ -208,7 +208,10 @@ public sealed class DossierBuilder
                 sources = sources.Concat(g.Sources).Distinct().ToList();
             }
 
-            g.Found = Tidy(found).Take(120).ToList();
+            // The people who made it have their names in the article too, but nobody says them.
+            var people = _library.GetPeople(owner).Select(p => p.Name).Where(n => !string.IsNullOrWhiteSpace(n)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var roles = _library.GetPeople(owner).Select(p => p.Role ?? string.Empty).ToList();
+            g.Found = Tidy(found).Where(t => !t.Contains(' ', StringComparison.Ordinal) || roles.Any(r => r.Contains(t, StringComparison.OrdinalIgnoreCase)) || !people.Any(n => n.Contains(t, StringComparison.OrdinalIgnoreCase))).Take(120).ToList();
             g.Sources = sources;
             g.Updated = whole ? DateTime.UtcNow : DateTime.UtcNow.AddDays(-30).AddHours(1); // looked for again soon
             g.Way = CurrentWay;
@@ -218,11 +221,11 @@ public sealed class DossierBuilder
 
         if (item is Episode)
         {
-            episodeTerms.AddRange(Characters(item));
+            episodeTerms.AddRange(PlotNames.Spoken(Characters(item), language));
             episodeTerms.AddRange(PlotNames.Find(plot, 1));
             if (c.UseTvMaze && item is Episode e && e.Series is { } s)
             {
-                episodeTerms.AddRange(await Safe(() => TvMazeEpisodeAsync(s, e, ct), "TVmaze").ConfigureAwait(false));
+                episodeTerms.AddRange(PlotNames.Spoken(await Safe(() => TvMazeEpisodeAsync(s, e, ct), "TVmaze").ConfigureAwait(false), language));
             }
         }
 

@@ -58,6 +58,12 @@ public sealed class Vocabulary
     /// <returns>0, 0.5 or 1.</returns>
     public double Strange(string word)
     {
+        // A name put right is one word with spaces inside ("Lisan al-Gaib").
+        if (word.Trim().Contains(' ', StringComparison.Ordinal))
+        {
+            return Each([word]).Average(Strange);
+        }
+
         var w = Bare(word);
         if (w.Length < 2 || _names.Contains(w))
         {
@@ -92,6 +98,16 @@ public sealed class Vocabulary
         return n >= (w.Length <= 3 ? _frequent : _ordinary) ? 0 : 0.5;
     }
 
+    /// <summary>Whether a sentence holds a word no dialogue of the language has, names of the film aside.</summary>
+    /// <param name="words">The words.</param>
+    /// <returns>True if so.</returns>
+    public bool HasUnknown(IEnumerable<string> words) => Each(words).Any(w => w.Count(char.IsLetter) >= 4 && Strange(w) >= 1);
+
+    /// <summary>Whether a sentence holds a word that means something: four letters or more, and one people use.</summary>
+    /// <param name="words">The words.</param>
+    /// <returns>True if so.</returns>
+    public bool HasContent(IEnumerable<string> words) => Each(words).Any(w => Bare(w) is { Length: >= 4 } b && (_names.Contains(b) || Strange(b) == 0));
+
     /// <summary>Whether a word is in no dialogue of the language, name of the film or not.</summary>
     /// <param name="word">The word, with or without punctuation.</param>
     /// <returns>True if so.</returns>
@@ -102,7 +118,7 @@ public sealed class Vocabulary
     /// <returns>0 to 1.</returns>
     public double Strangeness(IEnumerable<string> words)
     {
-        var parts = words.Where(w => w.Count(char.IsLetter) > 1).ToList();
+        var parts = Each(words).Where(w => w.Count(char.IsLetter) > 1).ToList();
         return parts.Count == 0 ? 0 : parts.Sum(Strange) / parts.Count;
     }
 
@@ -118,7 +134,7 @@ public sealed class Vocabulary
         double sum = 0;
         var count = 0;
         var alien = false;
-        foreach (var word in words.Where(w => w.Count(char.IsLetter) > 1))
+        foreach (var word in Each(words).Where(w => w.Count(char.IsLetter) > 1))
         {
             var bare = Bare(word);
             var cut = bare.LastIndexOf('\'');
@@ -159,7 +175,7 @@ public sealed class Vocabulary
     // How many of the words, out of all, are in the list at least that many times, or are names.
     private double Share(IEnumerable<string> words, double times)
     {
-        var parts = words.Select(Bare).Where(p => p.Length > 1).ToList();
+        var parts = Each(words).Select(Bare).Where(p => p.Length > 1).ToList();
         bool Often(string w) => _names.Contains(w) || (_known.TryGetValue(w, out var n) && n >= times);
         return parts.Count == 0 ? 0 : (double)parts.Count(p => Often(p) || (p.IndexOf('\'') is var i and > 0 && i < p.Length - 1 && Often(p[(i + 1)..]))) / parts.Count;
     }
@@ -194,6 +210,8 @@ public sealed class Vocabulary
 
         return seen.Where(s => s.Value >= 2).Select(s => s.Key).ToList();
     }
+
+    private static IEnumerable<string> Each(IEnumerable<string> words) => words.SelectMany(w => w.Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
     private static string Bare(string word) => new string(word.Replace('’', '\'').Where(ch => char.IsLetter(ch) || ch is '\'' or '-').ToArray()).Trim('\'', '-').ToLowerInvariant();
 

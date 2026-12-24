@@ -125,7 +125,8 @@ public static partial class GlossaryFixer
             return null;
         }
 
-        var capital = span.Any(x => x.Text.TrimStart('"', '«', '“', '(', '¿', '¡').FirstOrDefault() is var c && char.IsUpper(c));
+        // At the start of a word, also after an article ("l'Issan", "al-Kaib").
+        var capital = span.Any(x => x.Text.Select((c, k) => char.IsUpper(c) && (k == 0 || !char.IsLetter(x.Text[k - 1]))).Any(y => y));
         var heardParts = Parts(raw);
         var upper = char.IsUpper(span[0].Text.TrimStart('"', '«', '“', '(', '¿', '¡').FirstOrDefault());
         var pieces = n == 4 && !comma && vocabulary is not null && span.Any(x => vocabulary.Unlisted(x.Text));
