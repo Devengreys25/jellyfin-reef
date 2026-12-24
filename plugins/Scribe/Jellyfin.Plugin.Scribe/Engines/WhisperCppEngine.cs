@@ -61,10 +61,16 @@ public sealed class WhisperCppEngine : ISpeechEngine
     /// <summary>Gets the processor threads it uses.</summary>
     public int Threads => _threads;
 
+    /// <summary>
+    /// Gets or sets how much of its half minute Whisper reads for a short file heard on its own, in fiftieths of a
+    /// second (1500: all of it), given its length in seconds.
+    /// </summary>
+    public Func<double, int> Reads { get; set; } = _ => 1500;
+
     /// <summary>The same engine with another number of threads.</summary>
     /// <param name="threads">Threads.</param>
     /// <returns>The engine.</returns>
-    public WhisperCppEngine WithThreads(int threads) => new(_binary, _model, _vadModel, Math.Max(1, threads), _speed, Device, _translateModel, _accurateModel);
+    public WhisperCppEngine WithThreads(int threads) => new(_binary, _model, _vadModel, Math.Max(1, threads), _speed, Device, _translateModel, _accurateModel) { Reads = Reads };
 
     /// <summary>
     /// How hard Whisper tries again on a sentence it isn't sure of (music, noise). It can repeat a sentence up to five
@@ -245,8 +251,12 @@ public sealed class WhisperCppEngine : ISpeechEngine
     /// <returns>What was heard in each file, in order.</returns>
     public async Task<List<Transcript>> TranscribeManyAsync(string folder, IReadOnlyList<string> files, string? language, string prompt, bool toEnglish, bool fresh, IProgress<double>? progress, CancellationToken ct)
     {
-        var result = new List<Transcript>();
-        foreach (var group in files.Chunk(MostFiles))
+        var result = new Transcript[files.Count];
+        var finished = 0;
+
+        // Files of about the same length go together: how much Whisper reads of each is one setting for the whole run.
+        var reads = files.Select(f => fresh ? Math.Clamp(Reads(WavAudio.Read(Path.Combine(folder, f)).Seconds), 128, 1500) : 1500).ToList();
+        foreach (var group in Enumerable.Range(0, files.Count).GroupBy(i => reads[i]).SelectMany(g => g.Chunk(MostFiles)))
         {
             var beam = (fresh ? 5 : _beam).ToString(CultureInfo.InvariantCulture);
             var args = new List<string> { "-m", Path.GetFullPath(ModelFor(toEnglish, fresh)), "-l", string.IsNullOrEmpty(language) ? "auto" : language, "-t", _threads.ToString(CultureInfo.InvariantCulture), "-ojf", "-ml", "1", "-sow", "-sns", "-np", "-bs", beam, "-bo", beam };
@@ -255,6 +265,11 @@ public sealed class WhisperCppEngine : ISpeechEngine
             // 224 tokens) reaches each one. One long file only got the last 64 tokens of it, in its first half minute.
             args.AddRange(_speed switch { "fast" => ["-nf"], "accurate" => [], _ => new[] { "-tpi", "0.4" } });
             args.AddRange(["-mc", "224"]);
+            if (reads[group[0]] < 1500)
+            {
+                args.AddRange(["-ac", reads[group[0]].ToString(CultureInfo.InvariantCulture)]);
+            }
+
             if (!_gpu)
             {
                 args.Add("-ng");
@@ -270,13 +285,13 @@ public sealed class WhisperCppEngine : ISpeechEngine
                 args.Add("-tr");
             }
 
-            foreach (var f in group)
+            foreach (var f in group.Select(i => files[i]))
             {
                 File.Delete(Path.Combine(folder, f + ".json"));
                 args.AddRange(["-f", f, "-of", f]);
             }
 
-            var done = result.Count;
+            var done = finished;
             void Line(string text)
             {
                 if (text.Contains("saving output to", StringComparison.Ordinal))
@@ -291,21 +306,22 @@ public sealed class WhisperCppEngine : ISpeechEngine
                 throw new InvalidOperationException("whisper.cpp failed (" + code + "): " + Last(log));
             }
 
-            foreach (var f in group)
+            finished += group.Length;
+            foreach (var i in group)
             {
-                var json = Path.Combine(folder, f + ".json");
+                var json = Path.Combine(folder, files[i] + ".json");
                 if (!File.Exists(json))
                 {
-                    result.Add(new Transcript(string.Empty, new List<Word>()));
+                    result[i] = new Transcript(string.Empty, new List<Word>());
                     continue;
                 }
 
-                result.Add(Parse(await File.ReadAllTextAsync(json, ct).ConfigureAwait(false)));
+                result[i] = Parse(await File.ReadAllTextAsync(json, ct).ConfigureAwait(false));
                 File.Delete(json);
             }
         }
 
-        return result;
+        return result.ToList();
     }
 
     /// <summary>Which language each of several short files is in, in one run.</summary>

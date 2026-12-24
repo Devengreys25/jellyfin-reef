@@ -70,6 +70,53 @@ public static class Film
         return ok ? 0 : 1;
     }
 
+    /// <summary>
+    /// short &lt;folder&gt; &lt;audio.wav&gt; &lt;language&gt; &lt;lines.json&gt; &lt;how much is read: 1500, 768, +2 (the length and two seconds)...&gt;:
+    /// every line cut out and heard on its own, as the doubtful ones are; how long it takes and what comes out.
+    /// </summary>
+    public static async Task<int> ShortAsync(string[] a)
+    {
+        var dir = Path.GetFullPath(a[1]);
+        var audio = Path.GetFullPath(a[2]);
+        var engine = new WhisperCppEngine(Path.Combine(dir, "whisper-cli"), Path.Combine(dir, "turbo.bin"), Path.Combine(dir, "vad.bin"), Environment.ProcessorCount, "balanced", "cpu");
+        var how = double.Parse(a[5].TrimStart('+'), System.Globalization.CultureInfo.InvariantCulture);
+        engine.Reads = a[5][0] == '+' ? s => (int)Math.Ceiling((s + how) * 50 / 64) * 64 : _ => (int)how;
+        var wav = WavAudio.Read(audio);
+        var work = Path.Combine(Path.GetTempPath(), "short-" + Guid.NewGuid().ToString("N")[..8]);
+        Directory.CreateDirectory(work);
+        var lines = JsonSerializer.Deserialize<List<Said>>(await File.ReadAllTextAsync(a[4]), new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
+        lines = lines.GroupBy(l => l.Kind).SelectMany(g => g.Take(4)).OrderBy(l => l.Start).ToList();
+        var files = lines.Select((_, i) => i + ".wav").ToList();
+        for (var i = 0; i < lines.Count; i++)
+        {
+            WavAudio.WriteSlice(audio, wav, Math.Max(0, lines[i].Start - 0.3), Math.Min(wav.Seconds, lines[i].End + 0.3), Path.Combine(work, files[i]));
+        }
+
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var said = await engine.TranscribeManyAsync(work, files, a[3], string.Empty, false, true, null, CancellationToken.None);
+        clock.Stop();
+        Directory.Delete(work, true);
+        double all = 0, right = 0, extra = 0, sure = 0;
+        for (var i = 0; i < lines.Count; i++)
+        {
+            var got = Hallucinations.Remove(Segmenter.Clean(said[i].Words));
+            var want = lines[i].Text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(x => new Word(0, 0, x)).ToList();
+            var share = want.Count == 0 ? 0 : GapFill.Agreement(want, got);
+            if (lines[i].Kind is not ("foreign" or "invented"))
+            {
+                all += want.Count;
+                right += share * want.Count;
+                extra += Math.Max(0, got.Count - want.Count);
+                sure += got.Count == 0 ? 0 : got.Average(w => w.P) * want.Count;
+            }
+
+            Console.WriteLine($"{lines[i].Kind,-15} {lines[i].End - lines[i].Start,4:0.0} s {share,5:0%} [{(got.Count == 0 ? 0 : got.Average(w => w.P)):0.00}] {string.Join(' ', got.Select(w => w.Text))}");
+        }
+
+        Console.WriteLine($"SHORT {a[5]}: {clock.Elapsed.TotalSeconds / lines.Count:0.0} s a line, {right / all:0.0%} of the words, {extra:0} too many, sure {sure / all:0.00}");
+        return 0;
+    }
+
     private sealed record Said(double Start, double End, string Kind, string Text);
 
     /// <summary>film &lt;folder&gt; &lt;audio.wav&gt; &lt;language&gt; &lt;names&gt; &lt;out.json&gt; [speed] [translate] [words=&lt;list&gt;].</summary>
