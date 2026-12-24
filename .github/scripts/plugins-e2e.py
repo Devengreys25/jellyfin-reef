@@ -264,27 +264,25 @@ left = [f for f in os.listdir(os.path.dirname(target)) if not f.endswith((".mkv"
 expect("the original is kept next to it, and nothing else", left == [os.path.basename(target) + ".hc-backup"] and md5(target + ".hc-backup") == first, ", ".join(left))
 expect("the new file has the permissions of the old one", stat.S_IMODE(os.stat(target).st_mode) == 0o664, oct(os.stat(target).st_mode))
 
-# What it fixes by itself is no news
-os.replace(target + ".hc-backup", target)
-os.utime(target)
-call("POST", f"/Items/{films['Track Without Language']}/Refresh?metadataRefreshMode=FullRefresh")
-spoken = lambda: [x.get("Language") for f in admin.items("Movie", "MediaStreams") if f["Name"] == "Track Without Language" for x in f["MediaStreams"] if x["Type"] == "Audio"]
-wait("Jellyfin to read that film again", lambda: spoken() == [None], 90)
-setting("Health Check", AutoFixKinds=["no_language"], DefaultAudioLanguage="ita")
+# What it fixes by itself is no news: here, a subtitle not written in UTF-8
+words = "1\n00:00:01,000 --> 00:00:03,000\nPerch\u00e9 non pi\u00f9 gi\u00e0?\n\n2\n00:00:04,000 --> 00:00:06,000\n\u00c8 cos\u00ec, la citt\u00e0 \u00e8 l\u00e0.\n"
+side = os.path.join(MEDIA, "movies", "The Red Lantern (2001)", "The Red Lantern (2001).it.srt")
+with open(side, "w", encoding="cp1252") as f:
+    f.write(words)
+setting("Health Check", AutoFixKinds=["subtitle_encoding", "subtitle_garbled"])
 Inbox.got.clear()
 quick()
-after = [s for s in probe(target) if s["codec_type"] == "audio"][0]
 news = Inbox.take(6)
-expect("a problem it fixes by itself is fixed", after.get("tags", {}).get("language") == "ita" and not listed(Kind="no_language"), str(after.get("tags")))
-expect("and nobody is told about it", not any("Track Without Language" in n["text"] for n in news), str(news)[:300])
-setting("Health Check", AutoFixKinds=[], DefaultAudioLanguage="")
+expect("a problem it fixes by itself is fixed", open(side, "rb").read().decode("utf-8-sig", "replace").replace("\r\n", "\n").strip() == words.strip() and not listed(Kind="subtitle_encoding"), repr(open(side, "rb").read())[:200])
+expect("and nobody is told about it", not any("Red Lantern" in n["text"] for n in news), str(news)[:300])
+setting("Health Check", AutoFixKinds=[])
 
 # Titles without subtitles in the language wanted, and Scribe to make them
 setting("Health Check", WantedSubtitles=["it"], WebhookUrl="")
 quick()
 bare = {os.path.basename(i["Path"]): i for i in call("GET", "/HealthCheck/Issues") if i["Kind"] == "no_subtitles"}
-expect("titles without Italian subtitles are listed", "The Red Lantern (2001).mkv" in bare and "Not A Video (2006).mkv" not in bare, str(len(bare)))
-call("POST", "/HealthCheck/Fix", {"Ids": [bare["The Red Lantern (2001).mkv"]["Id"]]})
+expect("titles without Italian subtitles are listed", "Glass Orchard (2018).mkv" in bare and "Not A Video (2006).mkv" not in bare, str(len(bare)))
+call("POST", "/HealthCheck/Fix", {"Ids": [bare["Glass Orchard (2018).mkv"]["Id"]]})
 job = wait("the request to Scribe", lambda: (lambda j: j if j and not j["Running"] and j["Kind"] == "fix" else None)(call("GET", "/HealthCheck/Job")), 60)
 expect("Scribe is found, and says it has no engine yet", job["Results"][0]["Code"] == "scribe_not_ready", json.dumps(job["Results"][0]))
 setting("Health Check", WantedSubtitles=[])
@@ -340,7 +338,22 @@ for n in (5, 6):
     shutil.copy(os.path.join(MEDIA, "shows", "Zqxw Straight Numbers (2012)", "Season 02", "Zqxw Straight Numbers S02E04.mkv"), os.path.join(MEDIA, "shows", "Zqxw Straight Numbers (2012)", "Season 02", f"Zqxw Straight Numbers S02E{n:02}.mkv"))
 call("POST", "/Library/Refresh")
 numbered = lambda: sorted((e["SeriesName"], e.get("ParentIndexNumber"), e.get("IndexNumber")) for e in admin.items("Episode") if e.get("IndexNumber") is not None)
-wait("the added episodes", lambda: len(numbered()) == 9, 180)
+def added(count):
+    """Waits for Jellyfin to have that many episodes, each with its number; says what it has when it doesn't."""
+    def show(title):
+        print(title, [(e["Name"], e.get("SeriesName"), e.get("ParentIndexNumber"), e.get("IndexNumber"), e.get("DateLastRefreshed"), e.get("Path", "")[-40:]) for e in admin.items("Episode", "Path,DateLastRefreshed")], [(t["Name"], t["State"], t.get("CurrentProgressPercentage")) for t in call("GET", "/ScheduledTasks") if t["State"] != "Idle"], flush=True)
+    try:
+        wait("the added episodes", lambda: len(numbered()) == count, 60)
+    except SystemExit:
+        show("episodes, no numbers yet:")
+        for sid in {e["SeriesId"] for e in admin.items("Episode")}:
+            call("POST", f"/Items/{sid}/Refresh?metadataRefreshMode=Default&Recursive=true")
+        time.sleep(20)
+        show("after asking for the series again:")
+        wait("the added episodes", lambda: len(numbered()) == count, 60)
+
+
+added(9)
 item = call("GET", f"/Items/{odd['SeriesId']}?userId={admin.user}")
 item["ProviderIds"] = {"Tvdb": "78874"}
 call("POST", f"/Items/{odd['SeriesId']}", item)
@@ -375,8 +388,7 @@ was, last = one(), call("GET", "/SeriesRadar/Summary")["LastRun"]
 season = os.path.join(MEDIA, "shows", "Breaking Bad (2008)", "Season 01")
 shutil.copy(os.path.join(season, "Breaking Bad S01E02.mkv"), os.path.join(season, "Breaking Bad S01E03.mkv"))
 call("POST", "/Library/Refresh")
-wait("the added episode in Jellyfin", lambda: ("Breaking Bad", 1, 3) in numbered(), 180)
-print("episodes:", numbered())
+added(10)
 wait("the radar to see the new episode", lambda: one()["Owned"] == 4, 200)
 now = one()
 expect("an episode just added isn't missing any more, without an update", was["Missing"].startswith("S01: E03, E05") and now["Missing"].startswith("S01: E05") and now["MissingCount"] == was["MissingCount"] - 1 and call("GET", "/SeriesRadar/Summary")["LastRun"] == last, f'{was["Missing"][:20]} -> {now["Missing"][:20]}')
