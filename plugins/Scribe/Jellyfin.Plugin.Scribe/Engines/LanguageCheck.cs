@@ -593,7 +593,8 @@ public static class LanguageCheck
             Language = TextLanguage.Detect(text, written, vocabulary);
             P = Words.Count > 0 ? Words.Average(w => w.P) : 0;
             Half = TextLanguage.Knows(written) && Half(Words, vocabulary);
-            Alien = TextLanguage.Knows(written) && vocabulary is not null && vocabulary.Alien(Words.Select(w => w.Text)) >= AlienFrom;
+            Alien = TextLanguage.Knows(written) && vocabulary is not null && vocabulary.Alien(Words.Select(w => w.Text)) >= AlienFrom
+                && Sentences(words).Where(s => s[^1].End > from && s[0].Start < to).All(s => vocabulary.Alien(s.Select(w => w.Text)) >= AlienFrom);
             OnlyUnsure = Words.Count > 0 && (Language.Length == 0 || Language == written) && !TextLanguage.LooksForeign(text, written, vocabulary, P < SureName);
         }
 
@@ -694,6 +695,14 @@ public static class LanguageCheck
         // 1 = odd (another language, or very unsure), 0 = can't tell, -1 = fine.
         var state = new int[units.Count];
         var alien = new bool[units.Count];
+        var whole = new Dictionary<double, List<Word>>();
+        foreach (var s in Sentences(words))
+        {
+            foreach (var w in s)
+            {
+                whole.TryAdd(w.Start, s);
+            }
+        }
         for (var i = 0; i < units.Count; i++)
         {
             var unit = units[i];
@@ -701,7 +710,10 @@ public static class LanguageCheck
             var lang = TextLanguage.Detect(text, written, vocabulary);
             var otherLanguage = (textCheck || (lang.Length == 2 && !TextLanguage.Knows(lang))) && lang.Length > 0 && lang != written;
             var unsure = unit.Count >= 3 && unit.Average(w => w.P) < UnsureBelow;
-            alien[i] = textCheck && vocabulary is not null && vocabulary.Alien(unit.Select(w => w.Text)) >= AlienFrom;
+
+            // The whole sentence, not a piece of it: a real one can hold the name of a foreign dish or song.
+            alien[i] = textCheck && vocabulary is not null && vocabulary.Alien(unit.Select(w => w.Text)) >= AlienFrom
+                && whole.TryGetValue(unit[0].Start, out var sentence) && vocabulary.Alien(sentence.Select(w => w.Text)) >= AlienFrom;
             var nonsense = alien[i] || TextLanguage.LooksForeign(text, written, vocabulary, unit.Average(w => w.P) < SureName) || (textCheck && Half(unit, vocabulary));
             state[i] = otherLanguage || unsure || nonsense ? 1 : lang == written ? -1 : 0;
         }

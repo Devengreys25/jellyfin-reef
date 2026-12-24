@@ -101,7 +101,7 @@ public static class Hallucinations
             // other: Whisper filling a silence.
             var before = i == 0 ? double.MaxValue : u[0].Start - units[i - 1][^1].End;
             var after = i == units.Count - 1 ? double.MaxValue : units[i + 1][0].Start - u[^1].End;
-            if (SilencePhrases.Contains(key) && u.Average(w => w.P) < 0.9 && Math.Max(before, after) > Alone && Math.Min(before, after) > 1.5)
+            if (SilencePhrases.Contains(key) && u.Average(w => w.P) < 0.9 && Math.Max(before, after) > Alone && Math.Min(before, after) > 3)
             {
                 continue;
             }

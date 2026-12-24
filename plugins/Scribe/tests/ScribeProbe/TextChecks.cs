@@ -123,6 +123,7 @@ public static class TextChecks
         List<(double Start, double End)> Asked(params string[] lines) => LanguageCheck.Suspicious(lines.SelectMany((l, i) => Say(10 + (i * 5), l, 0.95)).ToList(), "it", v);
         Expect("one word that can't be of the language is asked about, also with a capital", Asked("Vieni qui, padre mio.", "Qovedjh!", "Non lo sa nessuno.") is [{ Start: 15 }] && Asked("Vieni qui, padre mio.", "Qasdjha Fedaykin!") is [{ Start: 15 }], string.Join(", ", Asked("Vieni qui, padre mio.", "Qovedjh!", "Non lo sa nessuno.")));
         Expect("a rare word that looks like one of the language isn't", Asked("Vieni qui, padre mio.", "Parmota!", "Stilgar! Fedaykin!").Count == 0 && v.Alien(["Parmota"]) == 0 && v.Alien(["Stilgar,", "Fedaykin!"]) == 0);
+        Expect("nor the foreign name of a dish in a real sentence", Asked("Vieni qui, padre mio.", "Lo sa Stilgar che ho visto bene il Bhajhan per Chhappan Bhogh?").Count == 0);
         Expect("a real line beside it isn't dragged along", LanguageCheck.Suspicious(Say(10, "Vieni qui, padre.").Concat(Say(11.6, "Qovedjh!", 0.95)).ToList(), "it", v) is [{ Start: 11.6 }]);
         string Case(string had, bool ours, double p, string one, string two, bool near)
         {
@@ -192,7 +193,7 @@ public static class TextChecks
         Expect("other languages left alone", Text(Accents.Fix(Say(0, "Si, pero"), "es", out _)) == "Si, pero");
         string Kept(params (double At, string Text, double P)[] lines) => Text(Hallucinations.Remove(lines.SelectMany(l => Say(l.At, l.Text, l.P)).ToList()));
         Expect("rows of dots go", Kept((0, "Vieni qui.", 0.9), (3, "Grazie a tutti....", 0.95), (6, "Black........................", 0.9), (9, "Non lo sa.......", 0.9)) == "Vieni qui. Non lo sa...");
-        Expect("a silence phrase after a pause and before a long silence goes", Kept((0, "Vieni con me.", 0.9), (4, "Grazie a tutti.", 0.8), (30, "Vieni.", 0.9)) == "Vieni con me. Vieni." && Kept((0, "Vieni con me.", 0.9), (1.5, "Grazie a tutti.", 0.8), (30, "Vieni.", 0.9)).Contains("Grazie", StringComparison.Ordinal));
+        Expect("a silence phrase after a pause and before a long silence goes", Kept((0, "Vieni con me.", 0.9), (5, "Grazie a tutti.", 0.8), (30, "Vieni.", 0.9)) == "Vieni con me. Vieni." && Kept((0, "Vieni con me.", 0.9), (1.5, "Grazie a tutti.", 0.8), (30, "Vieni.", 0.9)).Contains("Grazie", StringComparison.Ordinal));
         Expect("a stray little word goes, a sentence going on stays", Kept((0, "Vieni qui.", 0.9), (6, "ma", 0.5), (12, "Non lo sa.", 0.9)) == "Vieni qui. Non lo sa." && Kept((0, "Lo sa", 0.9), (4, "nessuno", 0.5), (12, "Vieni.", 0.9)) == "Lo sa nessuno Vieni.");
     }
 
