@@ -303,7 +303,7 @@ public class HealthStore
         {
             using var db = Open();
             using var tx = db.BeginTransaction();
-            foreach (var sql in new[] { "DELETE FROM files", "DELETE FROM runs", keepIgnored ? "DELETE FROM issues WHERE ignored = 0 AND todo = 0" : "DELETE FROM issues" })
+            foreach (var sql in new[] { "DELETE FROM files", "DELETE FROM runs", "DELETE FROM untold", keepIgnored ? "DELETE FROM issues WHERE ignored = 0 AND todo = 0" : "DELETE FROM issues" })
             {
                 using var cmd = db.CreateCommand();
                 cmd.Transaction = tx;

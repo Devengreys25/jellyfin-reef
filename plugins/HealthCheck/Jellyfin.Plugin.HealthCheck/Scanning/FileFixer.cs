@@ -261,6 +261,12 @@ public class FileFixer
                     var applied = await _languages.ApplyToItemAsync(item, chosen, allowRewrite, cancellationToken).ConfigureAwait(false);
                     if (!applied.Ok)
                     {
+                        if (applied.Changed > 0)
+                        {
+                            // Some tracks took it (a subtitle next to the film, renamed) before another one didn't.
+                            await _languages.RefreshAndWaitAsync(item, cancellationToken).ConfigureAwait(false);
+                        }
+
                         return applied.Error == "needs_rewrite" ? NoFix(outcome, "needs_rewrite") : Failed(outcome, applied.Error ?? "io", applied.Message);
                     }
 

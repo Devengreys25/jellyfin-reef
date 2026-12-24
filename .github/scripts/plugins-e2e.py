@@ -241,6 +241,21 @@ setting("Health Check", DiscordWebhook="")
 quick()
 expect("what was ignored about a file is still ignored when it comes back", {k for k, _ in listed(Ignored=True)} == {"no_audio", "metadata_missing"} and Inbox.take(4) == [], str(listed(Ignored=True)))
 
+# A file the disk couldn't give for a moment: not "unreadable" forever, though its size and date never change
+lost = os.path.join(disk, "Paper Moons (2008)", "Paper Moons (2008).mkv")
+fine, was = open(lost, "rb").read(), os.stat(lost)
+open(lost, "wb").write(b"\0" * len(fine))
+os.utime(lost, ns=(was.st_atime_ns, was.st_mtime_ns + 60 * 10**9))
+quick()
+unread = listed(Kind="unreadable")
+open(lost, "wb").write(fine)
+os.utime(lost, ns=(was.st_atime_ns, was.st_mtime_ns + 60 * 10**9))
+quick()
+expect("a file that couldn't be read once is tried again", ("unreadable", "Paper Moons (2008).mkv") in unread and ("unreadable", "Paper Moons (2008).mkv") not in listed(), str(unread))
+os.utime(lost, ns=(was.st_atime_ns, was.st_mtime_ns))
+quick()
+Inbox.take(4)
+
 target = os.path.join(MEDIA, "movies", "Track Without Language (2002)", "Track Without Language (2002).mkv")
 others = {f: content(f) for f in (os.path.join(MEDIA, "movies", d, d + ".mkv") for d in ("The Red Lantern (2001)", "Quiet Harbour (2004)"))}
 os.chmod(target, 0o664)
@@ -436,10 +451,26 @@ setting("Series Radar", DiscordWebhook="")
 folders = {f["Name"]: f["ItemId"] for f in call("GET", "/Library/VirtualFolders")}
 limit(anna, EnableAllFolders=False, EnabledFolders=[folders["Films"]])
 expect("but only those they can see in Jellyfin", anna.call("GET", "/SeriesRadar/Series") == [] and anna.raw("GET", f"/SeriesRadar/Series/{show['SeriesId']}")[0] == 404)
-limit(anna, EnableAllFolders=True)
-calendar = call("GET", "/SeriesRadar/Ics")["Path"]
+with sqlite3.connect(file, timeout=30) as db:
+    # An episode out tomorrow, with a title too long for one line of a calendar and letters of two, three and four bytes.
+    row = json.loads(db.execute("SELECT analysis FROM series WHERE tvmaze_id = 169").fetchone()[0])
+    title = "Perch\u00e9 \u65b0\u3057\u3044 \U0001f3ac " * 9
+    row["Grid"][-1]["Eps"][-1].update({"D": (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=1)).isoformat(), "S": "future", "T": title.strip()})
+    db.execute("UPDATE series SET analysis = ? WHERE tvmaze_id = 169", (json.dumps(row),))
+db.close()
+calendar, hers = call("GET", "/SeriesRadar/Ics")["Path"], anna.call("GET", "/SeriesRadar/Ics")["Path"]
 status, ics = Server(BASE).raw("GET", "/" + calendar)
 expect("the calendar opens with its secret address", status == 200 and ics.startswith(b"BEGIN:VCALENDAR"), str(status))
+folded = ics.split(b"\r\n")
+expect("and is written as calendars want", max(map(len, folded)) <= 75 and title.strip() in ics.replace(b"\r\n ", b"").decode("utf-8"), str(max(map(len, folded))))
+nothing = Server(BASE).raw("GET", "/" + hers)
+limit(anna, EnableAllFolders=True)
+full = Server(BASE).raw("GET", "/" + hers)
+expect("each profile has its own address, with only what they see in Jellyfin", hers != calendar and nothing[0] == full[0] == 200 and b"Breaking Bad" not in nothing[1] and b"Breaking Bad" in full[1] and b"Breaking Bad" in ics, f"{nothing[0]} {full[0]}")
+forged = hers.replace(anna.user.replace("-", ""), admin.user.replace("-", ""))
+call("POST", radar, call("GET", radar) | {"AllowedUserIds": []})
+expect("it can't be made up for someone else, and ends when they are disabled", forged != hers and Server(BASE).raw("GET", "/" + forged)[0] == 404 and Server(BASE).raw("GET", "/" + hers)[0] == 404)
+call("POST", radar, call("GET", radar) | {"AllowedUserIds": [anna.user]})
 expect("and not with another one", Server(BASE).raw("GET", "/SeriesRadar/Calendar/" + "0" * 32 + "/seriesradar.ics")[0] == 404)
 
 # ---- Popcorn Match: two people like the same film, and a guest comes in only when the host says so
@@ -594,9 +625,37 @@ if Mailbox.mails:
     expect("a link changed by hand does nothing", b"not valid" in stranger.raw("POST", forged)[1])
     done = stranger.raw("POST", mine["no"])[1].decode()
     expect("confirmed, the title isn't suggested any more", "won't be suggested" in htmllib.unescape(done) and not suggested())
+    # Nor in the section for an occasion, which takes its titles by genre whatever was suggested before
+    genre = {"Paper Moons": "Comedy", "The Long Way Down": "Thriller", "Northern Lights": "Adventure", "A Winter Map": "Adventure", "Glass Orchard": "Science Fiction", "The Ninth Bell": "Mystery"}.get(title, "Drama")
+    occasion = lambda which: setting(NEXT, CustomOccasions=[{"Name": "Reef week", "Enabled": True, "FromMonth": 1, "FromDay": 1, "ToMonth": 12, "ToDay": 31, "Source": "Genre", "Value": which, "Intro": ""}])
+    page = lambda: htmllib.unescape(admin.raw("GET", f"/WhatsNext/Preview/{admin.user}")[1].decode("utf-8"))
+    occasion("Drama")
+    seen = page()
+    occasion(genre)
+    expect("not even for an occasion", "Reef week" in seen and not suggested(), f"{title}, {genre}")
+    stranger.raw("POST", mine["seen"])
+    now = page()
+    expect("already seen: for an occasion it is one to see again", title in now and "Worth a rewatch" in now, title)
+    setting(NEXT, CustomOccasions=[])
     again = htmllib.unescape(re.search(r'action="([^"]+)"', done).group(1))
     stranger.raw("POST", "/WhatsNext/" + again)
     expect("and undone, it can be again", suggested())
+
+# With a fixed number of days of history the month before is summed up once, in the first email of a month
+month = datetime.datetime.now(datetime.timezone.utc).replace(day=1, hour=12) - datetime.timedelta(days=10)
+call("POST", f"/UserPlayedItems/{films['Paper Moons']}?datePlayed={month:%Y-%m-%dT%H:%M:%SZ}")
+memory = os.path.join(os.path.dirname(MEDIA.rstrip("/")), "config", "plugins", "configurations", "WhatsNext", "state.json")
+remembered = lambda: json.load(open(memory, encoding="utf-8")) if os.path.exists(memory) else {}
+wait("the first look at the schedule", lambda: remembered().get("ScheduleKey"), 240)
+setting(NEXT, AutoHistory=False, DaysBack=60, Stats="Monthly", YearInReview=False)
+summed = {}
+for when, back in (("this month", datetime.timedelta(minutes=1)), ("last month", datetime.timedelta(days=32))):
+    json.dump(remembered() | {"LastSentUtc": (datetime.datetime.now(datetime.timezone.utc) - back).strftime("%Y-%m-%dT%H:%M:%SZ")}, open(memory, "w", encoding="utf-8"))
+    summed[when] = f"Your {month:%B} in numbers" in htmllib.unescape(admin.raw("GET", f"/WhatsNext/Preview/{admin.user}")[1].decode("utf-8"))
+expect("the month in numbers comes once, also with a fixed number of days of history", summed == {"this month": False, "last month": True}, str(summed))
+setting(NEXT, AutoHistory=True, DaysBack=7, YearInReview=True)
+json.dump({k: v for k, v in remembered().items() if k != "LastSentUtc"}, open(memory, "w", encoding="utf-8"))
+call("DELETE", f"/UserPlayedItems/{films['Paper Moons']}")
 
 # Port 465: encrypted from the start, with a password
 safe = SafeMailbox(("0.0.0.0", 465), Mailbox.Handler)
@@ -615,9 +674,6 @@ config = config | {"SmtpPort": 2525, "SmtpUseTls": False}
 Mailbox.mails.clear()
 
 # One address in two doesn't work the first time: who got the email doesn't get it twice, the other gets it later
-memory = os.path.join(os.path.dirname(MEDIA.rstrip("/")), "config", "plugins", "configurations", "WhatsNext", "state.json")
-remembered = lambda: json.load(open(memory, encoding="utf-8")) if os.path.exists(memory) else {}
-wait("the first look at the schedule", lambda: remembered().get("ScheduleKey"), 240)
 config["Recipients"] = [{"UserId": who.user, "Email": f"{name}@example.test", "Enabled": True} for who, name in ((admin, "reef"), (anna, "anna"))]
 call("POST", f"/Plugins/{IDS[NEXT]}/Configuration", config)
 time.sleep(5)
@@ -688,5 +744,16 @@ time.sleep(3)
 expect("before, something was remembered of them", {"taste.json", "evenings.json", "history.json"} <= set(had), str(had))
 expect("after, nothing", kept() == [], str(kept()))
 expect("and the others keep theirs", [r["UserId"] for r in call("GET", f"/Plugins/{IDS[NEXT]}/Configuration")["Recipients"]] == [admin.user])
+
+# ---- Series Radar once more, last because the library goes: removed and added again, what was chosen is still there
+print("\n== Series Radar, a library removed and added again")
+call("POST", f"/SeriesRadar/Series/{show['SeriesId']}/Follow", {"Follow": 0, "FromSeason": 3, "SeasonsOnly": True})
+call("DELETE", "/Library/VirtualFolders?name=Shows&refreshLibrary=true")
+wait("the series gone from the radar", lambda: call("GET", "/SeriesRadar/Series") == [], 240)
+call("POST", "/Library/VirtualFolders?name=Shows&collectionType=tvshows&refreshLibrary=true", {"LibraryOptions": {"EnableRealtimeMonitor": False, "PathInfos": [{"Path": "/media/shows"}]}})
+back = wait("the series back", lambda: next((s for s in call("GET", "/SeriesRadar/Series") if "Breaking Bad" in s["Name"]), None), 240)
+expect("a library removed and added again: what was chosen for its series is still there", [back.get(k) for k in ("Follow", "FromSeason", "SeasonsOnly")] == [0, 3, True], str([back.get(k) for k in ("Follow", "FromSeason", "SeasonsOnly")]))
+wait("both series back", lambda: len(call("GET", "/SeriesRadar/Series")) == 2, 240)
+expect("the one unlinked by hand too", next(s for s in call("GET", "/SeriesRadar/Series") if "Breaking Bad" not in s["Name"])["Match"] == "unlinked")
 
 Server.finish()

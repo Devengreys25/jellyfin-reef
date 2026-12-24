@@ -130,7 +130,7 @@ if os.path.exists(voices):
         now = call("GET", f"/Scribe/Item/{vid}")
         if not now.get("Working"):
             break
-        seen.append((now["Working"]["Stage"], now["Working"]["Detail"], now["Working"]["Fraction"], now["Working"]["Left"], now["Working"]["Timing"]))
+        seen.append((now["Working"]["Stage"], now["Working"]["Detail"], now["Working"]["Fraction"], now["Working"].get("Left"), now["Working"]["Timing"]))
         time.sleep(1)
     for k, x in enumerate(seen):
         if k == 0 or x[0] != seen[k - 1][0] or k % 10 == 0:

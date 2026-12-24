@@ -65,12 +65,21 @@ public sealed class SeriesRecord
 
     /// <summary>Gets or sets the last error, if any.</summary>
     public string Error { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets when it left the libraries, for a series kept only for what was chosen about it.</summary>
+    public DateTime? Gone { get; set; }
+
+    /// <summary>Gets a value indicating whether something was chosen by hand for it.</summary>
+    public bool Chosen => Follow is not null || FromSeason > 1 || SeasonsOnly || Match is "manual" or Radar.RadarService.Unlinked;
 }
 
 /// <summary>The plugin's own SQLite database, in Jellyfin's data folder.</summary>
 public class RadarStore
 {
-    private const string Columns = "series_id, name, path, library, library_id, year, tvmaze_id, match, candidates, follow, from_season, seasons_only, status, network, url, analysis, checked_at, error";
+    private const string Columns = "series_id, name, path, library, library_id, year, tvmaze_id, match, candidates, follow, from_season, seasons_only, status, network, url, analysis, checked_at, error, gone";
+
+    // How long the choices about a series outlive it: a library removed and added again, a disk away for a while.
+    private static readonly TimeSpan KeepChoices = TimeSpan.FromDays(90);
     private readonly object _lock = new();
     private readonly string _connectionString;
 
@@ -101,6 +110,14 @@ CREATE TABLE IF NOT EXISTS series (
   analysis TEXT NOT NULL DEFAULT '', checked_at TEXT, error TEXT NOT NULL DEFAULT '');
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);";
             cmd.ExecuteNonQuery();
+            using var has = db.CreateCommand();
+            has.CommandText = "SELECT COUNT(*) FROM pragma_table_info('series') WHERE name = 'gone'";
+            if (Convert.ToInt64(has.ExecuteScalar(), CultureInfo.InvariantCulture) == 0)
+            {
+                using var add = db.CreateCommand();
+                add.CommandText = "ALTER TABLE series ADD COLUMN gone TEXT";
+                add.ExecuteNonQuery();
+            }
         }
 
         logger.LogInformation("Series Radar: database ready");
@@ -111,7 +128,7 @@ CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);";
     public List<SeriesRecord> All()
     {
         var aside = LibraryKeys(Plugin.Instance?.Configuration.ExcludedLibraries ?? Array.Empty<string>());
-        return Rows().Where(s => !aside.Contains(s.LibraryId)).ToList();
+        return Rows().Where(s => s.Gone is null && !aside.Contains(s.LibraryId)).ToList();
     }
 
     private static HashSet<string> LibraryKeys(IEnumerable<string> ids) =>
@@ -144,7 +161,7 @@ CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);";
         {
             using var db = Open();
             using var cmd = db.CreateCommand();
-            cmd.CommandText = "SELECT " + Columns + " FROM series WHERE series_id = $id";
+            cmd.CommandText = "SELECT " + Columns + " FROM series WHERE series_id = $id AND gone IS NULL";
             cmd.Parameters.AddWithValue("$id", id);
             using var r = cmd.ExecuteReader();
             return r.Read() ? Read(r) : null;
@@ -154,7 +171,8 @@ CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);";
     /// <summary>
     /// Brings the list in line with the libraries: adds new series, updates names and paths, removes those gone.
     /// What was chosen for a series (followed or not, from which season, its TVmaze page) survives when its folder is
-    /// moved, which gives it a new id in Jellyfin, and when its library is left out for a while.
+    /// moved, which gives it a new id in Jellyfin, when its library is left out for a while, and for three months when
+    /// it leaves the libraries: removing a library and adding it again is how many put one right.
     /// </summary>
     /// <param name="present">The series in the libraries now.</param>
     /// <param name="excluded">Libraries not to look at: their series are kept aside, not forgotten.</param>
@@ -173,6 +191,11 @@ CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);";
             {
                 var was = known.Contains(s.SeriesId) ? new List<SeriesRecord>()
                     : missing.Where(m => string.Equals(m.Name, s.Name, StringComparison.OrdinalIgnoreCase) && (m.Year is null || s.Year is null || m.Year == s.Year)).ToList();
+                if (was.Count > 1)
+                {
+                    was = was.Where(m => m.Gone is null).ToList();
+                }
+
                 if (was.Count == 1)
                 {
                     missing.Remove(was[0]);
@@ -187,7 +210,7 @@ CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);";
                 using var cmd = db.CreateCommand();
                 cmd.Transaction = tx;
                 cmd.CommandText = @"INSERT INTO series (series_id, name, path, library, library_id, year) VALUES ($id, $n, $p, $l, $lid, $y)
-ON CONFLICT(series_id) DO UPDATE SET name = $n, path = $p, library = $l, library_id = $lid, year = $y";
+ON CONFLICT(series_id) DO UPDATE SET name = $n, path = $p, library = $l, library_id = $lid, year = $y, gone = NULL";
                 cmd.Parameters.AddWithValue("$id", s.SeriesId);
                 cmd.Parameters.AddWithValue("$n", s.Name);
                 cmd.Parameters.AddWithValue("$p", s.Path);
@@ -197,13 +220,25 @@ ON CONFLICT(series_id) DO UPDATE SET name = $n, path = $p, library = $l, library
                 cmd.ExecuteNonQuery();
             }
 
-            foreach (var id in missing.Select(m => m.SeriesId))
+            var now = DateTime.UtcNow;
+            foreach (var m in missing)
             {
-                using var del = db.CreateCommand();
-                del.Transaction = tx;
-                del.CommandText = "DELETE FROM series WHERE series_id = $id";
-                del.Parameters.AddWithValue("$id", id);
-                del.ExecuteNonQuery();
+                var kept = m.Chosen && (m.Gone is null || now - m.Gone < KeepChoices);
+                if (kept && m.Gone is not null)
+                {
+                    continue;
+                }
+
+                using var cmd = db.CreateCommand();
+                cmd.Transaction = tx;
+                cmd.CommandText = kept ? "UPDATE series SET gone = $now WHERE series_id = $id" : "DELETE FROM series WHERE series_id = $id";
+                cmd.Parameters.AddWithValue("$id", m.SeriesId);
+                if (kept)
+                {
+                    cmd.Parameters.AddWithValue("$now", now.ToString("o", CultureInfo.InvariantCulture));
+                }
+
+                cmd.ExecuteNonQuery();
             }
 
             tx.Commit();
@@ -297,7 +332,8 @@ ON CONFLICT(series_id) DO UPDATE SET name = $n, path = $p, library = $l, library
         Url = r.GetString(14),
         Analysis = r.GetString(15),
         CheckedAt = r.IsDBNull(16) ? null : DateTime.Parse(r.GetString(16), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
-        Error = r.GetString(17)
+        Error = r.GetString(17),
+        Gone = r.IsDBNull(18) ? null : DateTime.Parse(r.GetString(18), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind)
     };
 
     private void Exec(string sql, params (string Name, object Value)[] args)

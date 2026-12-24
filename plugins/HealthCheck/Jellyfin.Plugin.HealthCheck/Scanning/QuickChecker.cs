@@ -58,11 +58,15 @@ public class QuickChecker
             return (issues, state);
         }
 
-        // ffprobe only for new or changed files; otherwise reuse what it said last time.
-        var changed = previous is null || previous.Size != state.Size || previous.MTime != state.MTime || previous.ProbeOk is null;
+        // ffprobe only for new or changed files; otherwise reuse what it said last time. Unless it couldn't read the
+        // file: that can be the file or the disk of that moment, and a broken file is told in an instant anyway. One
+        // that took too long is tried again only with more time than it had.
+        var limit = probeTimeout ?? TimeSpan.FromSeconds(Math.Clamp(config.FfprobeTimeoutSeconds, 5, 1800));
+        var changed = previous is null || previous.Size != state.Size || previous.MTime != state.MTime || previous.ProbeOk is null
+            || (previous.ProbeOk == false && (previous.ProbeError != ProbeTimedOut || (previous.ProbeDuration ?? 0) < limit.TotalSeconds));
         if ((changed && config.QuickUseFfprobe) || forceProbe)
         {
-            await ProbeAsync(state, probeTimeout ?? TimeSpan.FromSeconds(Math.Clamp(config.FfprobeTimeoutSeconds, 5, 1800)), cancellationToken).ConfigureAwait(false);
+            await ProbeAsync(state, limit, cancellationToken).ConfigureAwait(false);
         }
         else if (previous is not null)
         {
@@ -123,8 +127,8 @@ public class QuickChecker
         if (metaSeconds > 0 && state.ProbeDuration is double real && real > 0)
         {
             var diff = Math.Abs(real - metaSeconds);
-            var limit = Math.Max(metaSeconds * Math.Clamp(config.DurationTolerancePercent, 1, 90) / 100.0, Math.Max(10, config.DurationToleranceSeconds));
-            if (diff > limit)
+            var off = Math.Max(metaSeconds * Math.Clamp(config.DurationTolerancePercent, 1, 90) / 100.0, Math.Max(10, config.DurationToleranceSeconds));
+            if (diff > off)
             {
                 issues.Add(Make(file, IssueKind.DurationMismatch, Severity.Warning, "file " + Clock(real) + " / metadata " + Clock(metaSeconds)));
             }
@@ -367,6 +371,7 @@ public class QuickChecker
         {
             state.ProbeOk = false;
             state.ProbeError = ProbeTimedOut;
+            state.ProbeDuration = timeout.TotalSeconds;
             return;
         }
 

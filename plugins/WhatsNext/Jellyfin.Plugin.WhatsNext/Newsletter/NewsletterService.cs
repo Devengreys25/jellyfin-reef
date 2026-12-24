@@ -218,7 +218,7 @@ public partial class NewsletterService
         content.Picks = picks;
         if (cfg.SeasonalPicks)
         {
-            AddThemed(user, cfg, content, libs, exclude, StableHash(weekSeed + "theme"));
+            AddThemed(user, cfg, content, libs, exclude, said, StableHash(weekSeed + "theme"));
         }
 
         if (cfg.ContinueWatching)
@@ -238,7 +238,7 @@ public partial class NewsletterService
             content.Themed = content.Themed.Where(p => !started.Contains(p.Item.Id)).ToList();
         }
 
-        AddStats(user, cfg, content, since, now);
+        AddStats(user, cfg, content, since, Schedule.LastEmailUtc(now, cfg), now);
 
         if (cfg.Anniversaries)
         {

@@ -14,6 +14,10 @@
   When a single file is missing and then comes back, what you ignored or noted stays as it was and its problems aren't announced again. Before, that held only for a whole disk.
 - Controllo profondo: il tempo che manca non conta più i minuti in cui è fermo perché qualcuno sta guardando.
   Deep scan: the time left no longer counts the minutes it stands still because someone is watching.
+- Un file che il server non era riuscito a leggere (disco lento o assente in quel momento) viene riprovato a ogni controllo veloce. Prima restava «illeggibile» per sempre, se il file non cambiava. Quelli per cui è scaduto il tempo si riprovano quando nelle impostazioni dai più tempo.
+  A file the server couldn't read (disk slow or away at that moment) is tried again at every quick scan. Before, it stayed "unreadable" forever unless the file changed. Those that ran out of time are tried again when you allow more time in the settings.
+- Lingua delle tracce: se una traccia non si può sistemare ma un'altra sì, Jellyfin vede subito quella sistemata.
+  Track languages: when one track can't be fixed but another was, Jellyfin sees the fixed one at once.
 
 ## 1.0.15
 

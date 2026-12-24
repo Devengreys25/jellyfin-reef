@@ -8,6 +8,10 @@
   With several notification channels, when one doesn't work the others no longer get the same news at every update. The one that doesn't work gets them when it is back.
 - Le serie numerate di seguito passano a What's Next anche i numeri che vedi in Jellyfin.
   Series numbered straight through now give What's Next the numbers you see in Jellyfin too.
+- Togliere una libreria e aggiungerla di nuovo non fa più perdere quello che avevi scelto per le sue serie: seguite o ignorate, da quale stagione, il collegamento a TVmaze fatto a mano. Resta per tre mesi. Con la 1.0.10 andava perso in meno di un minuto.
+  Removing a library and adding it again no longer loses what you chose for its series: followed or ignored, from which season, a TVmaze link made by hand. It is kept for three months. With 1.0.10 it was lost in less than a minute.
+- Calendario del telefono: ogni profilo abilitato ha il suo indirizzo, che mostra solo le serie che vede in Jellyfin e smette di funzionare quando lo disabiliti. Chi si era già iscritto con l'indirizzo comune continua a vederle tutte finché un amministratore non preme «Nuovo indirizzo».
+  Phone calendar: each enabled profile has its own address, which shows only the series they see in Jellyfin and stops working when you disable them. Those already subscribed with the shared address go on seeing them all until an administrator presses "New address".
 
 ## 1.0.10
 

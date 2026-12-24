@@ -59,9 +59,10 @@ public partial class NewsletterService
     /// <summary>
     /// Adds up to three titles for an occasion that comes before the next email.
     /// Unseen titles come first; seen ones are offered as a rewatch, as themed films often are.
-    /// Titles recommended in the last weeks are used only when there is nothing else.
+    /// Titles recommended in the last weeks are used only when there is nothing else, and never those someone said they
+    /// aren't interested in.
     /// </summary>
-    private void AddThemed(User user, PluginConfiguration cfg, NewsletterContent content, Guid[] libs, HashSet<Guid> recent, int seed)
+    private void AddThemed(User user, PluginConfiguration cfg, NewsletterContent content, Guid[] libs, HashSet<Guid> recent, IReadOnlyDictionary<Guid, Verdict> said, int seed)
     {
         var now = DateTime.Now;
         var occasion = Occasions.Upcoming(now, Schedule.NextSend(now, cfg), cfg);
@@ -91,9 +92,10 @@ public partial class NewsletterService
         var rnd = new Random(seed);
         var chosen = FindOccasionTitles(user, occasion, libs)
             .Where(i => i is Movie or Series && !inPicks.Contains(i.Id))
+            .Where(i => !said.TryGetValue(i.Id, out var x) || x.What != Feedback.No)
             .Where(i => SagaKey(i) is not { } k || !sagasInPicks.Contains(k))
             .DistinctBy(i => cfg.OnePerSaga ? SagaKey(i) ?? i.Id.ToString("N") : i.Id.ToString("N"))
-            .Select(i => (Item: i, Seen: IsSeenOrStarted(user, i), Recent: recent.Contains(i.Id), Order: rnd.Next()))
+            .Select(i => (Item: i, Seen: said.ContainsKey(i.Id) || IsSeenOrStarted(user, i), Recent: recent.Contains(i.Id), Order: rnd.Next()))
             .OrderBy(x => x.Recent)
             .ThenBy(x => x.Seen)
             .ThenByDescending(x => x.Item.CommunityRating >= 6.5f)
@@ -280,22 +282,25 @@ public partial class NewsletterService
     /// <summary>
     /// Adds the summary when it is due: the year before in the first email of January (if on), otherwise
     /// the month before in the first email of a month, or the email's own period when set to every email.
+    /// The first of a month or a year is told by the email before this one, not by the days of history chosen in the
+    /// settings: with 30 days and an email every week, each would look like the first.
     /// </summary>
-    private void AddStats(User user, PluginConfiguration cfg, NewsletterContent content, DateTime sinceUtc, DateTime nowUtc)
+    private void AddStats(User user, PluginConfiguration cfg, NewsletterContent content, DateTime sinceUtc, DateTime emailBeforeUtc, DateTime nowUtc)
     {
         var t = content.Texts;
         var since = sinceUtc.ToLocalTime();
+        var before = emailBeforeUtc.ToLocalTime();
         var now = nowUtc.ToLocalTime();
 
         DateTime from, to;
         string title;
-        if (cfg.YearInReview && since.Year < now.Year)
+        if (cfg.YearInReview && before.Year < now.Year)
         {
             from = new DateTime(now.Year - 1, 1, 1, 0, 0, 0, DateTimeKind.Local);
             to = new DateTime(now.Year, 1, 1, 0, 0, 0, DateTimeKind.Local);
             title = string.Format(CultureInfo.InvariantCulture, t.StatsYear, now.Year - 1);
         }
-        else if (cfg.Stats == StatsFrequency.Monthly && (since.Year != now.Year || since.Month != now.Month))
+        else if (cfg.Stats == StatsFrequency.Monthly && (before.Year != now.Year || before.Month != now.Month))
         {
             to = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Local);
             from = to.AddMonths(-1);

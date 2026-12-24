@@ -94,6 +94,15 @@ public static class Schedule
             return utcNow.AddDays(-Math.Max(1, cfg.DaysBack));
         }
 
+        return LastEmailUtc(utcNow, cfg);
+    }
+
+    /// <summary>When (UTC) the email before this one went out, or was due when there is no record of one.</summary>
+    /// <param name="utcNow">Now.</param>
+    /// <param name="cfg">Settings.</param>
+    /// <returns>The time.</returns>
+    public static DateTime LastEmailUtc(DateTime utcNow, PluginConfiguration cfg)
+    {
         if (SendState.Load().LastSentUtc is { } last && last < utcNow && last > utcNow.AddDays(-62))
         {
             return last;

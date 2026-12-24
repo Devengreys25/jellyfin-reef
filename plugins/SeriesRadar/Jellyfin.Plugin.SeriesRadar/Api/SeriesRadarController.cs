@@ -88,7 +88,7 @@ public class SeriesRadarController : ControllerBase
             plugin.SaveConfiguration();
         }
 
-        return new { Path = "SeriesRadar/Calendar/" + plugin.Configuration.IcsToken + "/seriesradar.ics" };
+        return new { Path = "SeriesRadar/Calendar/" + RadarAccessAttribute.CalendarToken(HttpContext, plugin.Configuration.IcsToken) + "/seriesradar.ics" };
     }
 
     /// <summary>Makes a new secret: the old subscription address stops working.</summary>
@@ -111,8 +111,7 @@ public class SeriesRadarController : ControllerBase
     [RadarOpen]
     public ActionResult Ics([FromRoute] string token)
     {
-        var secret = Plugin.Instance?.Configuration.IcsToken;
-        if (string.IsNullOrEmpty(secret) || !System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(System.Text.Encoding.UTF8.GetBytes(token), System.Text.Encoding.UTF8.GetBytes(secret)))
+        if (!RadarAccessAttribute.Calendar(HttpContext, token, Plugin.Instance?.Configuration.IcsToken ?? string.Empty, out var visible))
         {
             return NotFound();
         }
@@ -120,12 +119,21 @@ public class SeriesRadarController : ControllerBase
         var sb = new System.Text.StringBuilder();
         void Line(string text)
         {
-            // Fold long lines at 74 characters, as iCalendar wants.
-            while (text.Length > 74)
+            // Fold long lines as iCalendar wants: at most 75 bytes each, never in the middle of a character.
+            var bytes = 0;
+            foreach (var rune in text.EnumerateRunes())
             {
-                sb.Append(text, 0, 74).Append("\r\n ");
-                text = text.Substring(74);
+                if (bytes + rune.Utf8SequenceLength > 74)
+                {
+                    sb.Append("\r\n ");
+                    bytes = 1;
+                }
+
+                sb.Append(rune.ToString());
+                bytes += rune.Utf8SequenceLength;
             }
+
+            text = string.Empty;
 
             sb.Append(text).Append("\r\n");
         }
@@ -138,7 +146,7 @@ public class SeriesRadarController : ControllerBase
         Line("CALSCALE:GREGORIAN");
         Line("X-WR-CALNAME:Series Radar");
         Line("REFRESH-INTERVAL;VALUE=DURATION:PT6H");
-        foreach (var e in Events(365, 30).Where(e => e.Date is not null))
+        foreach (var e in Events(365, 30).Where(e => e.Date is not null && (visible is null || visible.Contains(e.SeriesId))))
         {
             var d = e.Date!.Value;
             var what = e.Kind == "season" ? "S" + e.Season.ToString("00", System.Globalization.CultureInfo.InvariantCulture) : "S" + e.Season.ToString("00", System.Globalization.CultureInfo.InvariantCulture) + "E" + e.Episode.ToString("00", System.Globalization.CultureInfo.InvariantCulture);

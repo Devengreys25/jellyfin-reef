@@ -42,7 +42,13 @@ public sealed class RadarAccessAttribute : ActionFilterAttribute
     {
         admin = false;
         allowed = false;
-        var user = Caller(context);
+        May(Caller(context), out admin, out allowed);
+    }
+
+    private static void May(User? user, out bool admin, out bool allowed)
+    {
+        admin = false;
+        allowed = false;
         if (user is null || user.HasPermission(PermissionKind.IsDisabled))
         {
             return;
@@ -63,6 +69,59 @@ public sealed class RadarAccessAttribute : ActionFilterAttribute
         return admin ? null
             : Caller(context) is { } user ? context.RequestServices.GetRequiredService<SeriesReader>().VisibleTo(user) : new HashSet<string>();
     }
+
+    /// <summary>
+    /// The secret of the caller's own calendar address. Calendar apps can't sign in, so the address itself says whose it
+    /// is: administrators have the one that shows every series, the others one that shows what they see in Jellyfin.
+    /// </summary>
+    /// <param name="context">The request.</param>
+    /// <param name="secret">The secret in the settings.</param>
+    /// <returns>What goes in the address.</returns>
+    public static string CalendarToken(Microsoft.AspNetCore.Http.HttpContext context, string secret)
+    {
+        Who(context, out var admin, out _);
+        return admin || Caller(context) is not { } user ? secret : Signed(user.Id, secret);
+    }
+
+    /// <summary>What a calendar address shows.</summary>
+    /// <param name="context">The request.</param>
+    /// <param name="token">What is in the address.</param>
+    /// <param name="secret">The secret in the settings.</param>
+    /// <param name="visible">The series to show, or null for all.</param>
+    /// <returns>False when the address isn't valid, or its user may no longer use Series Radar.</returns>
+    public static bool Calendar(Microsoft.AspNetCore.Http.HttpContext context, string token, string secret, out HashSet<string>? visible)
+    {
+        visible = null;
+        if (string.IsNullOrEmpty(secret))
+        {
+            return false;
+        }
+
+        if (Same(token, secret))
+        {
+            return true;
+        }
+
+        if (token.Length < 32 || !Guid.TryParseExact(token[..32], "N", out var id) || !Same(token, Signed(id, secret)))
+        {
+            return false;
+        }
+
+        var user = context.RequestServices.GetRequiredService<IUserManager>().GetUserById(id);
+        May(user, out var admin, out var allowed);
+        if (allowed && !admin)
+        {
+            visible = context.RequestServices.GetRequiredService<SeriesReader>().VisibleTo(user!);
+        }
+
+        return allowed;
+    }
+
+    private static string Signed(Guid user, string secret) => user.ToString("N")
+        + Convert.ToHexString(System.Security.Cryptography.HMACSHA256.HashData(System.Text.Encoding.UTF8.GetBytes(secret), System.Text.Encoding.UTF8.GetBytes("calendar " + user.ToString("N"))))[..32].ToLowerInvariant();
+
+    private static bool Same(string a, string b) =>
+        System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(System.Text.Encoding.UTF8.GetBytes(a), System.Text.Encoding.UTF8.GetBytes(b));
 
     private static User? Caller(Microsoft.AspNetCore.Http.HttpContext context) =>
         Guid.TryParse(context.User.FindFirst(UserIdClaim)?.Value, out var id) && id != Guid.Empty

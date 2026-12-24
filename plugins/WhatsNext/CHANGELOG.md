@@ -14,6 +14,10 @@
   L'installazione dai sorgenti (install.sh) mette la versione giusta.
 - "Your series" no longer announces as new an episode you have already watched, in series numbered straight through (many anime) or whose metadata is locked in Jellyfin. When Series Radar can't tell whether an episode is there, nothing is said.
   «Le tue serie» non annuncia più come nuovo un episodio che hai già visto, nelle serie numerate di seguito (tanti anime) o con i metadati bloccati in Jellyfin. Quando Series Radar non sa dire se un episodio c'è, non dice nulla.
+- A title marked "Not interested" could still turn up in the section for a holiday or an occasion of yours. Not any more; one marked "Already seen" is offered there as a rewatch.
+  Un titolo segnato «Non mi interessa» poteva ancora comparire nella sezione di una festa o di una tua occasione. Ora no; uno segnato «Già visto» lì viene proposto come da rivedere.
+- With a fixed number of days of history, the month in numbers and the year in review were repeated in every email. Now they come once, in the first email of the month or of the year.
+  Con un numero fisso di giorni di storia, il mese in numeri e il riepilogo dell'anno si ripetevano in ogni email. Ora arrivano una volta sola, nella prima email del mese o dell'anno.
 
 ## 2.6.3.0
 
