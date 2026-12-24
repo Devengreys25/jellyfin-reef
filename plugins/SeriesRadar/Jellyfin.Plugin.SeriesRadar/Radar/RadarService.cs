@@ -314,7 +314,7 @@ public class RadarService
         }
 
         Sync();
-        var asked = 0;
+        int asked = 0, again = 0;
         foreach (var id in ids)
         {
             if (_store.Get(id) is not { Follow: not 0 } s)
@@ -325,6 +325,7 @@ public class RadarService
             if (!string.IsNullOrEmpty(s.Analysis))
             {
                 Reanalyse(id);
+                again++;
             }
             else if (asked++ < 20)
             {
@@ -332,6 +333,8 @@ public class RadarService
                 await UpdateNewAsync(id).ConfigureAwait(false);
             }
         }
+
+        _logger.LogInformation("Series Radar: the library changed: {Again} series compared again, {New} new ones looked for", again, Math.Min(asked, 20));
     }
 
     private async Task UpdateNewAsync(string id)

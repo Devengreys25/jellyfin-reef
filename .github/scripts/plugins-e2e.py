@@ -266,6 +266,10 @@ expect("the new file has the permissions of the old one", stat.S_IMODE(os.stat(t
 
 # What it fixes by itself is no news
 os.replace(target + ".hc-backup", target)
+os.utime(target)
+call("POST", f"/Items/{films['Track Without Language']}/Refresh?metadataRefreshMode=FullRefresh")
+spoken = lambda: [x.get("Language") for f in admin.items("Movie", "MediaStreams") if f["Name"] == "Track Without Language" for x in f["MediaStreams"] if x["Type"] == "Audio"]
+wait("Jellyfin to read that film again", lambda: spoken() == [None], 90)
 setting("Health Check", AutoFixKinds=["no_language"], DefaultAudioLanguage="ita")
 Inbox.got.clear()
 quick()
@@ -335,7 +339,8 @@ expect("without a channel it says so", call("POST", "/SeriesRadar/Notify/Test", 
 for n in (5, 6):
     shutil.copy(os.path.join(MEDIA, "shows", "Zqxw Straight Numbers (2012)", "Season 02", "Zqxw Straight Numbers S02E04.mkv"), os.path.join(MEDIA, "shows", "Zqxw Straight Numbers (2012)", "Season 02", f"Zqxw Straight Numbers S02E{n:02}.mkv"))
 call("POST", "/Library/Refresh")
-wait("the added episodes", lambda: len(admin.items("Episode")) == 9, 180)
+numbered = lambda: sorted((e["SeriesName"], e.get("ParentIndexNumber"), e.get("IndexNumber")) for e in admin.items("Episode") if e.get("IndexNumber") is not None)
+wait("the added episodes", lambda: len(numbered()) == 9, 180)
 item = call("GET", f"/Items/{odd['SeriesId']}?userId={admin.user}")
 item["ProviderIds"] = {"Tvdb": "78874"}
 call("POST", f"/Items/{odd['SeriesId']}", item)
@@ -370,7 +375,9 @@ was, last = one(), call("GET", "/SeriesRadar/Summary")["LastRun"]
 season = os.path.join(MEDIA, "shows", "Breaking Bad (2008)", "Season 01")
 shutil.copy(os.path.join(season, "Breaking Bad S01E02.mkv"), os.path.join(season, "Breaking Bad S01E03.mkv"))
 call("POST", "/Library/Refresh")
-wait("the radar to see the new episode", lambda: one()["Owned"] == 4, 240)
+wait("the added episode in Jellyfin", lambda: ("Breaking Bad", 1, 3) in numbered(), 180)
+print("episodes:", numbered())
+wait("the radar to see the new episode", lambda: one()["Owned"] == 4, 200)
 now = one()
 expect("an episode just added isn't missing any more, without an update", was["Missing"].startswith("S01: E03, E05") and now["Missing"].startswith("S01: E05") and now["MissingCount"] == was["MissingCount"] - 1 and call("GET", "/SeriesRadar/Summary")["LastRun"] == last, f'{was["Missing"][:20]} -> {now["Missing"][:20]}')
 quick()
