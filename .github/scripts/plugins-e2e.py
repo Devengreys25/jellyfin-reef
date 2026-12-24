@@ -71,7 +71,15 @@ class Inbox(http.server.BaseHTTPRequestHandler):
     got = []
 
     def do_POST(self):
-        Inbox.got.append(self.rfile.read(int(self.headers.get("Content-Length", 0))).decode("utf-8"))
+        body = b""
+        if "chunked" in (self.headers.get("Transfer-Encoding") or ""):
+            while size := int(self.rfile.readline().split(b";")[0], 16):
+                body += self.rfile.read(size)
+                self.rfile.readline()
+            self.rfile.readline()
+        else:
+            body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        Inbox.got.append(body.decode("utf-8"))
         self.send_response(200)
         self.end_headers()
 
