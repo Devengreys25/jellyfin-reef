@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Text;
 
 namespace Jellyfin.Plugin.Scribe.Text;
@@ -28,18 +29,21 @@ public static class SubtitleEncoding
         }
         catch (DecoderFallbackException)
         {
-            return Encoding.GetEncoding(Page(language)).GetString(data);
+            return Encoding.GetEncoding(Page(language, data)).GetString(data);
         }
     }
 
     // The Windows alphabets, the ones old subtitles were nearly always written with.
-    private static int Page(string? language) => language switch
+    private static int Page(string? language, byte[] data) => language switch
     {
+        // Serbian is written both ways: in Cyrillic nearly every letter is beyond the plain ones.
+        "sr" when data.Count(b => b >= 0xC0) < data.Count(b => b is >= (byte)'a' and <= (byte)'z') => 1250,
         "pl" or "cs" or "sk" or "sl" or "hr" or "bs" or "sq" or "ro" or "hu" => 1250,
         "sr" or "mk" or "bg" or "uk" or "ru" or "be" => 1251,
         "el" => 1253,
         "et" or "lv" or "lt" => 1257,
         "mt" => 28593,
+        "tr" => 1254,
         _ => 1252,
     };
 }

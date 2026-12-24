@@ -10,8 +10,8 @@
   Time left: it used to go up and down, because the bar stood still while Scribe listened again to the silences and the doubtful lines, which in a hard film takes longer than the first listen. Now all the work counts: after the first minutes it foresees how much there will be to hear again, measures how fast the server is as it goes, and remembers it for the next film. Until it can tell, it says "working out the time left". The report of each job says how long every step took.
 - Copia con lo stile: il corsivo resta corsivo e le battute messe in alto restano in alto. Prima si leggevano i codici, come «<i>» o «(\an8)».
   Copy in the look: italics stay italics and lines placed at the top stay at the top. Before, their codes showed up as text, such as "<i>" or "(\an8)".
-- I sottotitoli vecchi salvati con le lettere accentate di Windows vengono letti bene (prima «perché» diventava «perch�»), anche quelli di greco, cirillico, turco, polacco e lingue baltiche.
-  Old subtitles saved with Windows' accented letters are read right (before, "perché" became "perch�"), Greek, Cyrillic, Turkish, Polish and Baltic ones too.
+- I sottotitoli vecchi salvati con le lettere accentate di Windows vengono letti bene (prima «perché» diventava «perch�»), anche in greco, cirillico, polacco e nelle lingue baltiche.
+  Old subtitles saved with Windows' accented letters are read right (before, "perché" became "perch�"), Greek, Cyrillic, Polish and Baltic ones too.
 - L'audio del film, letto per mettere a tempo una copia, viene cancellato a lavoro finito: restavano centinaia di MB nella cartella temporanea.
   The film's audio, read to put a copy in time, is deleted when the job is over: hundreds of MB were left in the temporary folder.
 - Chiedere un'altra lingua per il titolo su cui Scribe sta lavorando la mette in coda; prima la richiesta andava persa.

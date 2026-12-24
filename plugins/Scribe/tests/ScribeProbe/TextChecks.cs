@@ -31,6 +31,7 @@ public static class TextChecks
         Cleaning();
         Silences();
         Articles();
+        Encodings();
         Console.WriteLine(_ok ? "TEXT OK" : "TEXT FAILED");
         return _ok;
     }
@@ -137,6 +138,21 @@ public static class TextChecks
         string Kept(params (double At, string Text, double P)[] lines) => Text(Hallucinations.Remove(lines.SelectMany(l => Say(l.At, l.Text, l.P)).ToList()));
         Expect("rows of dots go", Kept((0, "Vieni qui.", 0.9), (3, "Grazie a tutti....", 0.95), (6, "Black........................", 0.9), (9, "Non lo sa.......", 0.9)) == "Vieni qui. Non lo sa...");
         Expect("a stray little word goes, a sentence going on stays", Kept((0, "Vieni qui.", 0.9), (6, "ma", 0.5), (12, "Non lo sa.", 0.9)) == "Vieni qui. Non lo sa." && Kept((0, "Lo sa", 0.9), (4, "nessuno", 0.5), (12, "Vieni.", 0.9)) == "Lo sa nessuno Vieni.");
+    }
+
+    private static void Encodings()
+    {
+        // Subtitles saved with the old Windows alphabets, and the Unicode ones.
+        _ = SubtitleEncoding.Read([], null);
+        foreach (var (lang, page, text) in new[] { ("it", 1252, "Perché no? Così è."), ("fr", 1252, "Où êtes-vous, cœur ?"), ("el", 1253, "Καλημέρα, τι κάνεις;"), ("ru", 1251, "Привет, как дела?"), ("sr", 1251, "Здраво, како си?"), ("sr", 1250, "Šta radiš, čoveče? Đavo te odneo."), ("pl", 1250, "Cześć, żółw i źdźbło"), ("tr", 1254, "Günaydın, nasılsın şimdi?"), ("lt", 1257, "Labas, ačiū už žuvį") })
+        {
+            var got = SubtitleEncoding.Read(System.Text.Encoding.GetEncoding(page).GetBytes(text), lang);
+            Expect("an old file in " + lang + ", " + page, got == text, got);
+        }
+
+        Expect("Unicode files, with their mark or without", new[] { System.Text.Encoding.UTF8, System.Text.Encoding.Unicode }.All(e => SubtitleEncoding.Read([.. e.GetPreamble(), .. e.GetBytes("Così è")], "it") == "Così è") && SubtitleEncoding.Read(System.Text.Encoding.UTF8.GetBytes("Привет"), "it") == "Привет");
+        var styled = SubtitleWriter.Ass([new Cue { Start = 1, End = 2, Lines = ["<i>Vieni</i>", "{\\an8}<font color=\"red\">qui</font> {bene}"] }], new SubtitleStyle(), "x").Split('\n').Last(l => l.StartsWith("Dialogue:", StringComparison.Ordinal));
+        Expect("codes of others' subtitles in a copy in the look", styled.EndsWith(",,{\\an8}{\\i1}Vieni{\\i0}\\Nqui (bene)", StringComparison.Ordinal), styled);
     }
 
     private static void Silences()
