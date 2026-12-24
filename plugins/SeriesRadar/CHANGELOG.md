@@ -12,6 +12,8 @@
   Removing a library and adding it again no longer loses what you chose for its series: followed or ignored, from which season, a TVmaze link made by hand. It is kept for three months. With 1.0.10 it was lost in less than a minute.
 - Calendario del telefono: ogni profilo abilitato ha il suo indirizzo, che mostra solo le serie che vede in Jellyfin e smette di funzionare quando lo disabiliti. Chi si era già iscritto con l'indirizzo comune continua a vederle tutte finché un amministratore non preme «Nuovo indirizzo».
   Phone calendar: each enabled profile has its own address, which shows only the series they see in Jellyfin and stops working when you disable them. Those already subscribed with the shared address go on seeing them all until an administrator presses "New address".
+- «Dalla stagione» elenca anche le stagioni numerate per anno, come fanno certi programmi.
+  "From season" also lists seasons numbered by year, as some shows do.
 
 ## 1.0.10
 

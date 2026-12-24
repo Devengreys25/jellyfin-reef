@@ -181,7 +181,7 @@ public static class HtmlRenderer
             && Uri.TryCreate(cfg.HeaderImageUrl?.Trim(), UriKind.Absolute, out var url)
             && (url.Scheme == Uri.UriSchemeHttps || url.Scheme == Uri.UriSchemeHttp))
         {
-            picture = url.AbsoluteUri;
+            picture = url.AbsoluteUri.Replace("'", "%27", StringComparison.Ordinal);
         }
 
         // Plain colour first: mail apps that ignore gradients or pictures (Outlook on Windows) show that
@@ -455,7 +455,7 @@ public static class HtmlRenderer
 
                     if (st.TopSeries.Count > 0)
                     {
-                        var top = string.Join(", ", st.TopSeries.Select(x => $"{x.Name} ({string.Format(CultureInfo.InvariantCulture, t.Episodes, x.Episodes)})"));
+                        var top = string.Join(", ", st.TopSeries.Select(x => $"{x.Name} ({(x.Episodes == 1 ? t.OneEpisode : string.Format(CultureInfo.InvariantCulture, t.Episodes, x.Episodes))})"));
                         sb.Append(CultureInfo.InvariantCulture, $"<p class=\"wn-ink\" style=\"font-size:14px;margin:6px 0 0;color:{p.Ink};\"><b>{E(t.StatSeries)}:</b> {E(top)}</p>");
                     }
 

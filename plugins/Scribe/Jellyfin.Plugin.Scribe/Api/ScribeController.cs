@@ -634,7 +634,8 @@ public class ScribeController : ControllerBase
         var target = item is MediaBrowser.Controller.Entities.TV.Series s
             ? _library.GetItemList(new InternalItemsQuery { AncestorIds = [s.Id], IncludeItemTypes = [BaseItemKind.Episode], Recursive = true, Limit = 1 }).FirstOrDefault() ?? item
             : item;
-        var lang = (Config.AudioPreference ?? Array.Empty<string>()).FirstOrDefault() ?? (Config.Targets ?? Array.Empty<string>()).FirstOrDefault() ?? "en";
+        var before = _dossiers.Load(DossierBuilder.Owner(target).Id.ToString("N"))?.Language;
+        var lang = !string.IsNullOrEmpty(before) ? before : (Config.AudioPreference ?? Array.Empty<string>()).FirstOrDefault() ?? (Config.Targets ?? Array.Empty<string>()).FirstOrDefault() ?? "en";
         var d = await _dossiers.BuildAsync(target, lang, Config, true, HttpContext.RequestAborted).ConfigureAwait(false);
         return d.Glossary;
     }

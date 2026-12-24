@@ -48,6 +48,9 @@ public sealed class Glossary
     /// <summary>Gets or sets how it was searched: an older way of looking for names is worth looking again.</summary>
     public int Way { get; set; }
 
+    /// <summary>Gets or sets the language it was searched in: a dubbed film has other names than its original.</summary>
+    public string Language { get; set; } = string.Empty;
+
     /// <summary>Gets the terms in use.</summary>
     /// <returns>The terms.</returns>
     public List<string> Terms() => Found.Concat(Added).Where(t => !Removed.Contains(t, StringComparer.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
@@ -85,12 +88,15 @@ public sealed class DossierBuilder
     private static readonly Regex Html = new("<[^>]+>", RegexOptions.Compiled);
 
     // How names are looked for: a glossary found by an older way is looked for again.
-    private const int CurrentWay = 2;
+    private const int CurrentWay = 3;
 
     private readonly ILibraryManager _library;
     private readonly IHttpClientFactory _http;
     private readonly EngineSetup _setup;
     private readonly ILogger<DossierBuilder> _logger;
+
+    // A source that didn't answer in the search going on: what was found is not all there is.
+    private bool _unanswered;
 
     /// <summary>Initializes a new instance of the <see cref="DossierBuilder"/> class.</summary>
     /// <param name="library">Library.</param>
@@ -151,13 +157,14 @@ public sealed class DossierBuilder
         var key = owner.Id.ToString("N");
         var g = Load(key) ?? new Glossary { Key = key };
         g.Title = owner.Name ?? string.Empty;
-        var fresh = !refresh && g.Way == CurrentWay && g.Updated > DateTime.UtcNow.AddDays(-30) && g.Found.Count > 0;
+        var fresh = !refresh && g.Way == CurrentWay && g.Language == language && g.Updated > DateTime.UtcNow.AddDays(-30) && g.Found.Count > 0;
         var episodeTerms = new List<string>();
         var plot = item.Overview ?? string.Empty;
         if (!fresh)
         {
             var found = new List<string>();
             var sources = new List<string> { "Jellyfin" };
+            _unanswered = false;
             found.AddRange(Characters(owner));
             g.Plot = Clip(owner.Overview ?? string.Empty, 600);
             found.AddRange(PlotNames.Find(g.Plot, 1));
@@ -192,10 +199,20 @@ public sealed class DossierBuilder
                 }
             }
 
+            ct.ThrowIfCancellationRequested();
+            var whole = !_unanswered;
+            if (!whole && g.Way == CurrentWay && g.Language == language)
+            {
+                // No internet, or a site down: what was found before is still good.
+                found.AddRange(g.Found);
+                sources = sources.Concat(g.Sources).Distinct().ToList();
+            }
+
             g.Found = Tidy(found).Take(120).ToList();
             g.Sources = sources;
-            g.Updated = DateTime.UtcNow;
+            g.Updated = whole ? DateTime.UtcNow : DateTime.UtcNow.AddDays(-30).AddHours(1); // looked for again soon
             g.Way = CurrentWay;
+            g.Language = language;
             Save(g);
         }
 
@@ -519,6 +536,9 @@ public sealed class DossierBuilder
         catch (Exception e) when (e is HttpRequestException or JsonException or KeyNotFoundException or InvalidOperationException or TaskCanceledException)
         {
             _logger.LogDebug("Scribe: {Source} not available: {Message}", source, e.Message);
+
+            // "Not found" or "wrong key" is an answer; no answer at all, or "later", is not.
+            _unanswered |= e is not HttpRequestException { StatusCode: >= System.Net.HttpStatusCode.BadRequest and < System.Net.HttpStatusCode.InternalServerError and not System.Net.HttpStatusCode.RequestTimeout and not System.Net.HttpStatusCode.TooManyRequests };
             return [];
         }
     }

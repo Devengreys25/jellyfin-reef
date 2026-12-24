@@ -754,6 +754,9 @@ call("POST", "/Library/VirtualFolders?name=Shows&collectionType=tvshows&refreshL
 back = wait("the series back", lambda: next((s for s in call("GET", "/SeriesRadar/Series") if "Breaking Bad" in s["Name"]), None), 240)
 expect("a library removed and added again: what was chosen for its series is still there", [back.get(k) for k in ("Follow", "FromSeason", "SeasonsOnly")] == [0, 3, True], str([back.get(k) for k in ("Follow", "FromSeason", "SeasonsOnly")]))
 wait("both series back", lambda: len(call("GET", "/SeriesRadar/Series")) == 2, 240)
-expect("the one unlinked by hand too", next(s for s in call("GET", "/SeriesRadar/Series") if "Breaking Bad" not in s["Name"])["Match"] == "unlinked")
+with sqlite3.connect(file, timeout=30) as db:
+    rows = db.execute("SELECT name, match, gone FROM series ORDER BY name").fetchall()
+db.close()
+expect("the one unlinked by hand too", [(m, g) for _, m, g in rows] == [("auto", None), ("unlinked", None)], str(rows))
 
 Server.finish()

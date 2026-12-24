@@ -18,6 +18,8 @@
   Un titolo segnato «Non mi interessa» poteva ancora comparire nella sezione di una festa o di una tua occasione. Ora no; uno segnato «Già visto» lì viene proposto come da rivedere.
 - With a fixed number of days of history, the month in numbers and the year in review were repeated in every email. Now they come once, in the first email of the month or of the year.
   Con un numero fisso di giorni di storia, il mese in numeri e il riepilogo dell'anno si ripetevano in ogni email. Ora arrivano una volta sola, nella prima email del mese o dell'anno.
+- "1 episodes" in the most watched series is now "1 episode".
+  «1 episodi» nelle serie più viste ora è «1 episodio».
 
 ## 2.6.3.0
 

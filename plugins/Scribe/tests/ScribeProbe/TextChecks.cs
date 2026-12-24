@@ -161,6 +161,11 @@ public static class TextChecks
         Expect("the end of a sentence joins the rest", Placed((10, "Abbiamo perso l'ottanta per cento dell'ultimo"), (55, "raccolto, mio signore, vieni.")) == "Abbiamo perso l'ottanta per cento dell'ultimo raccolto, | mio signore, vieni.", Placed((10, "Abbiamo perso l'ottanta per cento dell'ultimo"), (55, "raccolto, mio signore, vieni.")));
         Expect("a pause with its mark stays", Placed((10, "Io sono..."), (15, "tuo padre.")) == "Io sono... | tuo padre." && Placed((10, "Vieni qui"), (15, "Paul.")) == "Vieni qui | Paul.");
 
+        // The first words written seconds before anybody speaks: the voice says which half is right, not the length.
+        var spoken = Enumerable.Range(0, 200).Select(f => f is >= 89 and < 140 ? 0.2f : 0.001f).ToArray();
+        var early = WordPlacement.Fix(Say(0, "Non appena usciti").Concat(Say(8.9, "dalla corrente, tornare a nuoto non è difficile.")).ToList(), spoken, out _);
+        Expect("words written before anybody speaks go where they are said", early[0].Start > 7 && early[3].Start is > 8.8 and < 9 && early.Zip(early.Skip(1)).All(p => p.First.Start <= p.Second.Start), $"{early[0].Start:0.0}, {early[3].Start:0.0}");
+
         // Two hundred short holes among the lines and one long loud scene with no line: both get their turn.
         var words = new List<Word>();
         for (var t = 0.0; t < 2000; t += 10)

@@ -197,7 +197,6 @@ public sealed class WhisperCppEngine : ISpeechEngine
             if (text.Contains(Processing, StringComparison.Ordinal))
             {
                 current++;
-                progress?.Report((double)current / files.Count);
                 return;
             }
 
@@ -219,6 +218,7 @@ public sealed class WhisperCppEngine : ISpeechEngine
             else if (text.Contains("auto-detected language", StringComparison.Ordinal))
             {
                 (part.Code, part.P) = DetectedLanguage(text);
+                progress?.Report((current + 1.0) / files.Count);
             }
 
             parts[current] = part;
@@ -337,11 +337,11 @@ public sealed class WhisperCppEngine : ISpeechEngine
                 if (text.Contains(Processing, StringComparison.Ordinal))
                 {
                     current++;
-                    progress?.Report((double)(at + current) / files.Count);
                 }
                 else if (current >= 0 && current < count && text.Contains("auto-detected language", StringComparison.Ordinal))
                 {
                     found[at + current] = DetectedLanguage(text);
+                    progress?.Report((at + current + 1.0) / files.Count);
                 }
             }
 

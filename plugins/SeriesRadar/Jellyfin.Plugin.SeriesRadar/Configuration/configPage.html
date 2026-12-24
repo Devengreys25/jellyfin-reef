@@ -532,8 +532,10 @@
             function detailHtml(s) {
                 var d = open[s.SeriesId];
                 if (!d) return '';
-                var seasons = [];
-                for (var n = 1; n <= Math.max(10, (s.Grid || []).length + 1); n++) seasons.push('<option value="' + n + '"' + (n === s.FromSeason ? ' selected' : '') + '>' + n + '</option>');
+                // The first ones, those there are (some shows number them by year) and the one chosen.
+                var numbers = (s.Grid || []).map(function (g) { return g.N; }).concat(s.FromSeason || 1);
+                for (var n = 1; n <= Math.max(10, (s.Grid || []).length + 1); n++) numbers.push(n);
+                var seasons = numbers.filter(function (x, i) { return x > 0 && numbers.indexOf(x) === i; }).sort(function (a, b) { return a - b; }).map(function (x) { return '<option value="' + x + '"' + (x === s.FromSeason ? ' selected' : '') + '>' + x + '</option>'; });
                 var html = '<div class="sr-detail">';
                 if (s.Followed && !isIgnored(s)) {
                     html += '<div class="sr-opts"><label>' + esc(t('fromSeason')) + ' <select data-from="' + esc(s.SeriesId) + '">' + seasons.join('') + '</select></label>' +

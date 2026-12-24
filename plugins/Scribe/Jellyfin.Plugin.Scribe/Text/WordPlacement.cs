@@ -27,7 +27,7 @@ public static class WordPlacement
         var list = words.ToList();
         if (energy.Length == 0 || list.Count < 2)
         {
-            return Whole(list, ref moved);
+            return Whole(list, null, ref moved);
         }
 
         var voice = VoiceFrames(energy);
@@ -66,7 +66,7 @@ public static class WordPlacement
             i = last;
         }
 
-        return Whole(list, ref moved);
+        return Whole(list, voice, ref moved);
     }
 
     // A sentence broken in two by a silence nobody would make in the middle of it.
@@ -77,9 +77,10 @@ public static class WordPlacement
     /// Puts together a sentence Whisper split between two moments of the film ("Era di mio" … "padre, hai il
     /// sigillo", "l'80% dell'ultimo" … "raccolto,"): the shorter half goes beside the longer one. Only when the first
     /// half has no mark at its end, not even a comma, the second goes on with a small letter, and one of the two is a
-    /// few words long.
+    /// few words long. When only one of the two is where there is voice, that one is right whatever its length: at the
+    /// start of a film Whisper can write the first words seconds before anybody speaks.
     /// </summary>
-    private static List<Word> Whole(List<Word> list, ref int moved)
+    private static List<Word> Whole(List<Word> list, bool[]? voice, ref int moved)
     {
         for (var i = 1; i < list.Count; i++)
         {
@@ -104,7 +105,11 @@ public static class WordPlacement
 
             var tail = last - i + 1;
             var head = i - first;
-            if (tail <= 2 && tail < head && (Mark(list[last].Text) || last + 1 == list.Count))
+            var headVoice = voice is null ? 0.3 : Share(voice, list[first].Start, list[i - 1].End);
+            var tailVoice = voice is null ? 0.3 : Share(voice, list[i].Start, list[last].End);
+            var headLost = headVoice < 0.2 && tailVoice >= 0.5;
+            var tailLost = tailVoice < 0.2 && headVoice >= 0.5;
+            if (!headLost && tail <= 2 && tail < head && (Mark(list[last].Text) || last + 1 == list.Count))
             {
                 var t = list[i - 1].End + 0.05;
                 for (var k = i; k <= last; k++)
@@ -115,7 +120,7 @@ public static class WordPlacement
                     moved++;
                 }
             }
-            else if (head <= 4 && head <= Math.Max(tail, 2) && (first == 0 || EndsSentence(list[first - 1].Text) || list[first].Start - list[first - 1].End >= 1))
+            else if (!tailLost && (headLost || (head <= 4 && head <= Math.Max(tail, 2))) && (first == 0 || EndsSentence(list[first - 1].Text) || list[first].Start - list[first - 1].End >= 1))
             {
                 var t = list[i].Start - 0.05;
                 for (var k = i - 1; k >= first; k--)

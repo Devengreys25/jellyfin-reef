@@ -16,12 +16,16 @@
   The film's audio, read to put a copy in time, is deleted when the job is over: hundreds of MB were left in the temporary folder.
 - Chiedere un'altra lingua per il titolo su cui Scribe sta lavorando la mette in coda; prima la richiesta andava persa.
   Asking for another language for the title Scribe is working on puts it in the queue; before, the request was lost.
+- Le prime parole di una scena, scritte qualche secondo prima che qualcuno parli, tornano dove vengono dette: guida la voce che c'è nell'audio.
+  The first words of a scene, written a few seconds before anybody speaks, go back where they are said: the voice in the audio decides.
 - Se il servizio di traduzione dice di aspettare o è occupato, Scribe riprova dopo un po' invece di rinunciare alla lingua.
   When the translation service says to wait or is busy, Scribe tries again a little later instead of giving the language up.
 - Dopo aver scaricato i sottotitoli, Jellyfin li mostra subito anche quando la copia con lo stile è spenta.
   Downloaded subtitles show up in Jellyfin at once, also when the copy in the look is off.
 - Chi può chiedere i sottotitoli senza essere amministratore può farlo solo per i titoli che vede in Jellyfin.
   People who may ask for subtitles without being administrators can do so only for the titles they see in Jellyfin.
+- Nomi: se mentre li cercava mancava internet, o fermavi il lavoro in quel momento, l'elenco restava povero per un mese. Ora vengono cercati di nuovo al lavoro successivo. E sono sempre quelli della lingua che si sta ascoltando: un film doppiato può avere nomi diversi dall'originale.
+  Names: with no internet while they were looked for, or when you stopped the job at that moment, the list stayed poor for a month. They are now looked for again at the next job. And they are always those of the language being heard: a dubbed film can have other names than its original.
 
 ## 1.0.22
 

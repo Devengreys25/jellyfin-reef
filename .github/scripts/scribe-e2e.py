@@ -3,7 +3,7 @@
 copy" (2.5 s early), asks Scribe for Italian with "Make with Scribe", and checks what happened on disk and through the
 API: the copy in the look is written and put back in time, the original is untouched, the dialog lists the files, and
 the bin deletes the copy. Usage: scribe-e2e.py <base url> <media folder>"""
-import glob, json, os, re, sys, time, urllib.request
+import datetime, glob, json, os, re, subprocess, sys, time, urllib.request
 
 from reef_test import INBOX, Inbox, Server
 
@@ -192,7 +192,16 @@ dto = call("GET", f"/Users/{server.user}/Items/{iid}")
 dto["ProviderIds"] = {"Imdb": "tt0133093"}
 call("POST", f"/Items/{iid}", dto)
 wait("the film's IMDb id saved", lambda: (call("GET", f"/Users/{server.user}/Items/{iid}").get("ProviderIds") or {}).get("Imdb") == "tt0133093", 60)
+# First with Wikipedia out of reach: what is found then isn't taken for all there is, for a month.
+inside = lambda what: subprocess.run(["docker", "exec", "-u", "root", "jellyfin", "sh", "-c", what], check=True)
+inside("cp /etc/hosts /tmp/hosts; echo '127.0.0.1 it.wikipedia.org en.wikipedia.org www.wikidata.org' >> /etc/hosts")
+poor = call("POST", f"/Scribe/Glossary/{iid}/Refresh")
+inside("cat /tmp/hosts > /etc/hosts")
+age = datetime.datetime.now(datetime.timezone.utc) - datetime.datetime.fromisoformat(poor["Updated"][:19] + "+00:00")
+expect("names searched without internet are searched again soon", not any("Wikipedia" in x for x in poor["Sources"]) and age.days >= 29, f'{poor["Sources"]}, {age.days} days')
 glossary = call("POST", f"/Scribe/Glossary/{iid}/Refresh")
+age = datetime.datetime.now(datetime.timezone.utc) - datetime.datetime.fromisoformat(glossary["Updated"][:19] + "+00:00")
+expect("and once found they are kept for a month, for their language", age.days == 0 and bool(glossary.get("Language")), f'{age.days} days, {glossary.get("Language")}')
 found = glossary.get("Found") or []
 print("names:", glossary.get("Sources"), found)
 expect("names read from the plot on Wikipedia", any("Wikipedia" in x for x in glossary.get("Sources") or []) and all(n in found for n in ("Morpheus", "Trinity", "Zion")) and len(found) >= 10, ", ".join(found)[:300])
