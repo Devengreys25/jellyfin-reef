@@ -43,6 +43,7 @@ public sealed class JobNews
     private readonly ILogger<JobNews> _logger;
     private readonly SemaphoreSlim _one = new(1, 1);
     private int _tries;
+    private bool _later;
 
     /// <summary>Initializes a new instance of the <see cref="JobNews"/> class.</summary>
     /// <param name="http">HTTP clients.</param>
@@ -80,15 +81,20 @@ public sealed class JobNews
 
     /// <summary>Tells what is finished, leaving out the series with episodes still in the queue.</summary>
     /// <param name="waiting">Gives the titles still to do.</param>
+    /// <param name="again">Another try of what couldn't be sent.</param>
     /// <returns>A task.</returns>
-    public async Task TellAsync(Func<IReadOnlyCollection<Guid>> waiting)
+    public async Task TellAsync(Func<IReadOnlyCollection<Guid>> waiting, bool again = false)
     {
         await _one.WaitAsync().ConfigureAwait(false);
         try
         {
+            // A new job starts the tries again.
+            _tries = again ? _tries : 0;
+            _later &= !again;
             var c = Config;
+            var recent = DateTime.UtcNow.AddDays(-7);
             var busy = waiting().Select(Series).Where(s => s is not null).Select(s => s!.Id).ToHashSet();
-            var ready = _store.History().Where(h => h.ToTell.Count > 0 && !(Series(h) is { } s && busy.Contains(s.Id))).OrderBy(h => h.At).ToList();
+            var ready = _store.History().Where(h => h.ToTell.Count > 0 && h.At > recent && !(Series(h) is { } s && busy.Contains(s.Id))).OrderBy(h => h.At).ToList();
             var failed = false;
             foreach (var channel in Channels(c))
             {
@@ -110,14 +116,10 @@ public sealed class JobNews
                 }
             }
 
-            if (failed && _tries < Again.Length)
+            if (failed && !_later && _tries < Again.Length)
             {
-                var wait = Again[_tries++];
-                _ = Task.Delay(wait).ContinueWith(_ => TellAsync(waiting), TaskScheduler.Default);
-            }
-            else if (!failed)
-            {
-                _tries = 0;
+                _later = true;
+                _ = Task.Delay(Again[_tries++]).ContinueWith(_ => TellAsync(waiting, true), TaskScheduler.Default);
             }
         }
         catch (Exception e)
@@ -162,32 +164,19 @@ public sealed class JobNews
     private (string Title, string Text) Message(List<HistoryEntry> jobs, PluginConfiguration c)
     {
         var it = Italian(c);
-        var title = jobs.All(h => h.Ok) ? (it ? "Scribe: sottotitoli pronti" : "Scribe: subtitles ready")
+        var title = jobs.All(h => h.Ok && h.Languages.Count + h.Styled.Count > 0) ? (it ? "Scribe: sottotitoli pronti" : "Scribe: subtitles ready")
             : jobs.All(h => !h.Ok) ? (it ? "Scribe: sottotitoli non riusciti" : "Scribe: subtitles not made")
             : (it ? "Scribe: lavori finiti" : "Scribe: jobs finished");
         var lines = new List<string>();
-        foreach (var group in jobs.GroupBy(h => Series(h)?.Id ?? (Guid.TryParse(h.ItemId, out var id) ? id : Guid.NewGuid())))
+        foreach (var group in jobs.GroupBy(h => Series(h)?.Id ?? Guid.Empty))
         {
-            var list = group.ToList();
-            if (list.Count == 1)
+            // A line for each film; the episodes of a series that ended the same way are on one line.
+            var series = group.Key == Guid.Empty ? null : Series(group.First());
+            foreach (var same in series is null ? group.Select(h => new[] { h }) : group.GroupBy(h => Outcome(h, it)).Select(g => g.ToArray()))
             {
-                lines.Add("• " + list[0].Name + ": " + Outcome(list[0], it));
-                continue;
-            }
-
-            // Several episodes: one line for those that worked, one for each reason of those that didn't.
-            var name = Series(list[0])?.Name ?? list[0].Name;
-            string Episodes(int n) => n + (it ? (n == 1 ? " episodio" : " episodi") : (n == 1 ? " episode" : " episodes"));
-            var good = list.Where(h => h.Ok).ToList();
-            if (good.Count > 0)
-            {
-                lines.Add("• " + name + ": " + Episodes(good.Count) + Comma(Names(good.SelectMany(h => h.Languages).Distinct(), it)) + Took(good.Sum(h => h.Seconds)));
-            }
-
-            // The same reason for several is said once.
-            foreach (var same in list.Where(h => !h.Ok).GroupBy(h => Outcome(h, it)))
-            {
-                lines.Add("• " + (same.Count() == 1 ? same.First().Name : name + ", " + Episodes(same.Count())) + ": " + same.Key);
+                var episodes = same.Select(h => h.ItemId).Distinct().Count();
+                var name = episodes == 1 ? same[0].Name : series!.Name + ", " + episodes + (it ? " episodi" : " episodes");
+                lines.Add("• " + name + ": " + Outcome(same[0], it) + (same[0].Languages.Count > 0 ? Took(same.Sum(h => h.Seconds)) : string.Empty));
             }
         }
 
@@ -196,24 +185,32 @@ public sealed class JobNews
 
     private static string Outcome(HistoryEntry h, bool it)
     {
-        var why = Why(h.Message, it);
-        if (!h.Ok)
+        var parts = new List<string>();
+        if (h.Languages.Count > 0)
         {
-            return h.Message == "not_found_online" ? why : (it ? "non riusciti" : "not made") + (why.Length > 0 ? ", " + why : string.Empty);
+            parts.Add(Names(h.Languages, it));
+        }
+        else if (h.Styled.Count > 0)
+        {
+            parts.Add((it ? "copia con lo stile scelto, " : "copy in the chosen look, ") + Names(h.Styled, it));
         }
 
-        var languages = Names(h.Languages, it);
-        if (h.Message == "not_found_online" && h.NotFound.Count > 0)
+        var why = Why(h.Message, it);
+        if (h.NotFound.Count > 0)
         {
             why = Names(h.NotFound, it) + ": " + why;
         }
-
-        if (languages.Length == 0 && h.Styled.Count > 0)
+        else if (!h.Ok)
         {
-            return (it ? "copia con lo stile scelto, " : "copy in the chosen look, ") + Names(h.Styled, it);
+            why = (it ? "non riusciti" : "not made") + (why.Length > 0 ? ", " + why : string.Empty);
         }
 
-        return (languages.Length > 0 ? languages + Took(h.Seconds) : string.Empty) + (why.Length > 0 ? (languages.Length > 0 ? "; " : string.Empty) + why : string.Empty);
+        if (why.Length > 0)
+        {
+            parts.Add(why);
+        }
+
+        return parts.Count > 0 ? string.Join("; ", parts) : it ? "niente di nuovo" : "nothing new";
     }
 
     // "nothing_missing", "fr: no_translator; de: no_translator", or the words of what went wrong.
@@ -257,8 +254,6 @@ public sealed class JobNews
 
     private static string Names(IEnumerable<string> codes, bool it) =>
         string.Join(", ", codes.Select(c => Languages.Find(c) is { } l ? (it ? l.NameIt.ToLowerInvariant() : l.NameEn) : c));
-
-    private static string Comma(string s) => s.Length > 0 ? ", " + s : string.Empty;
 
     private static string Took(double seconds)
     {

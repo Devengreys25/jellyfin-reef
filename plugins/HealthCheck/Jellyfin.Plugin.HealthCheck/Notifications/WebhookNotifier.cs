@@ -9,6 +9,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.Plugin.HealthCheck.Configuration;
+using Jellyfin.Plugin.HealthCheck.Data;
 using Jellyfin.Plugin.HealthCheck.Models;
 using Microsoft.Extensions.Logging;
 using Reef.Shared;
@@ -17,18 +18,26 @@ namespace Jellyfin.Plugin.HealthCheck.Notifications;
 
 /// <summary>
 /// Optional notification after a scan, only when there are new problems at or above the chosen
-/// severity: on Telegram, Discord or ntfy, and as JSON to a webhook for automations.
+/// severity: on Telegram, Discord or ntfy, and as JSON to a webhook for automations. A channel that doesn't answer gets
+/// it later: after a few minutes, or with the next scan.
 /// </summary>
 public class WebhookNotifier
 {
+    private const string HookName = "Webhook";
+    private const int MostUntold = 200;
+    private static readonly TimeSpan[] Again = { TimeSpan.FromMinutes(2), TimeSpan.FromMinutes(15), TimeSpan.FromHours(1) };
+    private readonly SemaphoreSlim _one = new(1, 1);
+    private readonly HealthStore _store;
     private readonly IHttpClientFactory _http;
     private readonly ILogger<WebhookNotifier> _logger;
 
     /// <summary>Initializes a new instance of the <see cref="WebhookNotifier"/> class.</summary>
     /// <param name="http">HTTP client factory.</param>
     /// <param name="logger">Logger.</param>
-    public WebhookNotifier(IHttpClientFactory http, ILogger<WebhookNotifier> logger)
+    /// <param name="store">Database.</param>
+    public WebhookNotifier(IHttpClientFactory http, ILogger<WebhookNotifier> logger, HealthStore store)
     {
+        _store = store;
         _http = http;
         _logger = logger;
     }
@@ -39,16 +48,49 @@ public class WebhookNotifier
     /// <param name="mode">"quick" or "deep".</param>
     /// <param name="fresh">New problems.</param>
     /// <param name="files">Files checked.</param>
-    /// <param name="cancellationToken">Cancellation.</param>
     /// <returns>A task.</returns>
-    public async Task SendAsync(string mode, IReadOnlyList<Issue> fresh, int files, CancellationToken cancellationToken)
+    public Task SendAsync(string mode, IReadOnlyList<Issue> fresh, int files)
     {
-        var config = Config;
-        var min = Severity.Rank(config.WebhookMinSeverity);
-        var report = fresh.Where(i => Severity.Rank(i.Severity) >= min).ToList();
-        if (report.Count > 0)
+        var min = Severity.Rank(Config.WebhookMinSeverity);
+        return DeliverAsync(mode, fresh.Where(i => Severity.Rank(i.Severity) >= min).ToList(), files, 0);
+    }
+
+    // Each channel has its own list of what it still has to be told. One that doesn't work doesn't stop the others.
+    private async Task DeliverAsync(string mode, List<Issue> report, int files, int tries)
+    {
+        await _one.WaitAsync().ConfigureAwait(false);
+        try
         {
-            await SendEverywhereAsync(config, mode, report, files, cancellationToken).ConfigureAwait(false);
+            var before = _store.Untold();
+            if (report.Count == 0 && before.Count == 0)
+            {
+                return;
+            }
+
+            var left = new Dictionary<string, List<Issue>>(StringComparer.Ordinal);
+            foreach (var (name, send) in Everywhere(Config, mode, files, CancellationToken.None))
+            {
+                var mine = (before.TryGetValue(name, out var old) ? _store.StillOpen(old) : new List<Issue>()).Concat(report).DistinctBy(i => (i.Path, i.Kind, i.SubPath)).ToList();
+                if (mine.Count > 0 && await send(mine).ConfigureAwait(false) is { } problem)
+                {
+                    _logger.LogWarning("Health Check: notification not sent: {Reason}", problem);
+                    left[name] = mine.TakeLast(MostUntold).ToList();
+                }
+            }
+
+            _store.SetUntold(left);
+            if (left.Count > 0 && tries < Again.Length)
+            {
+                _ = Task.Delay(Again[tries]).ContinueWith(_ => DeliverAsync(mode, new List<Issue>(), files, tries + 1), TaskScheduler.Default);
+            }
+        }
+        catch (Exception e)
+        {
+            _logger.LogWarning("Health Check: notification not sent: {Reason}", e.Message);
+        }
+        finally
+        {
+            _one.Release();
         }
     }
 
@@ -56,8 +98,20 @@ public class WebhookNotifier
     /// <param name="config">The channels.</param>
     /// <param name="cancellationToken">Cancellation.</param>
     /// <returns>What went wrong, or null when no channel is filled in.</returns>
-    public async Task<List<string>?> TestAsync(PluginConfiguration config, CancellationToken cancellationToken) =>
-        Channels(config).Count == 0 && Hook(config) is null ? null : await SendEverywhereAsync(config, "test", Array.Empty<Issue>(), 0, cancellationToken).ConfigureAwait(false);
+    public async Task<List<string>?> TestAsync(PluginConfiguration config, CancellationToken cancellationToken)
+    {
+        var all = Everywhere(config, "test", 0, cancellationToken).ToList();
+        var failed = new List<string>();
+        foreach (var (_, send) in all)
+        {
+            if (await send(Array.Empty<Issue>()).ConfigureAwait(false) is { } problem)
+            {
+                failed.Add(problem);
+            }
+        }
+
+        return all.Count == 0 ? null : failed;
+    }
 
     // Before 1.0.16 Discord was one of the formats of the webhook.
     private static List<Channel> Channels(PluginConfiguration c) => Channel.From(
@@ -72,31 +126,23 @@ public class WebhookNotifier
         !string.Equals(c.WebhookFormat, "discord", StringComparison.OrdinalIgnoreCase)
         && Uri.TryCreate((c.WebhookUrl ?? string.Empty).Trim(), UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp) ? uri : null;
 
-    // One that doesn't work doesn't stop the others.
-    private async Task<List<string>> SendEverywhereAsync(PluginConfiguration config, string mode, IReadOnlyList<Issue> report, int files, CancellationToken cancellationToken)
+    // The channels filled in, each with what sends some problems there and says what went wrong, or null.
+    private IEnumerable<(string Name, Func<IReadOnlyList<Issue>, Task<string?>> Send)> Everywhere(PluginConfiguration config, string mode, int files, CancellationToken cancellationToken)
     {
         var it = Italian(config.Language);
-        var (title, text) = Message(mode, report, files, it);
-        var failed = new List<string>();
         foreach (var channel in Channels(config))
         {
-            if (await channel.TryAsync(_http, title, text).ConfigureAwait(false) is { } problem)
+            yield return (channel.Name, report =>
             {
-                failed.Add(problem);
-            }
+                var (title, text) = Message(mode, report, it);
+                return channel.TryAsync(_http, title, text);
+            });
         }
 
-        if (Hook(config) is { } uri && await SendHookAsync(uri, config, mode, report, files, it, cancellationToken).ConfigureAwait(false) is { } wrong)
+        if (Hook(config) is { } uri)
         {
-            failed.Add(wrong);
+            yield return (HookName, report => SendHookAsync(uri, config, mode, report, files, it, cancellationToken));
         }
-
-        foreach (var problem in failed)
-        {
-            _logger.LogWarning("Health Check: notification not sent: {Reason}", problem);
-        }
-
-        return failed;
     }
 
     private async Task<string?> SendHookAsync(Uri uri, PluginConfiguration config, string mode, IReadOnlyList<Issue> report, int files, bool it, CancellationToken cancellationToken)
@@ -125,15 +171,15 @@ public class WebhookNotifier
             }
 
             using var response = await client.SendAsync(msg, cancellationToken).ConfigureAwait(false);
-            return response.IsSuccessStatusCode ? null : "Webhook: " + (int)response.StatusCode;
+            return response.IsSuccessStatusCode ? null : HookName + ": " + (int)response.StatusCode;
         }
         catch (Exception e) when (e is HttpRequestException or InvalidOperationException || (e is TaskCanceledException && !cancellationToken.IsCancellationRequested))
         {
-            return "Webhook: " + e.Message;
+            return HookName + ": " + e.Message;
         }
     }
 
-    private static (string Title, string Text) Message(string mode, IReadOnlyList<Issue> report, int files, bool it)
+    private static (string Title, string Text) Message(string mode, IReadOnlyList<Issue> report, bool it)
     {
         if (mode == "test")
         {

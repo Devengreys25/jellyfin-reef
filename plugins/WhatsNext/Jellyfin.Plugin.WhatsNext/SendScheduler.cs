@@ -199,7 +199,7 @@ public sealed class SendScheduler : IHostedService, IDisposable
                         return;
                     }
 
-                    if (st.LastAttemptUtc is { } tried && utcNow - tried < RetryAfter)
+                    if (st.PendingDueUtc == due && st.LastAttemptUtc is { } tried && utcNow - tried < RetryAfter)
                     {
                         return; // started recently: still running, or failed and waiting to retry
                     }

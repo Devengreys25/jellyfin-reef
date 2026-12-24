@@ -446,7 +446,7 @@ public class ScanCoordinator
     {
         try
         {
-            await _webhook.SendAsync(mode, fresh, files, CancellationToken.None).ConfigureAwait(false);
+            await _webhook.SendAsync(mode, fresh, files).ConfigureAwait(false);
         }
         catch (Exception ex)
         {

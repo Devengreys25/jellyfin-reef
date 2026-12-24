@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Checks Jellyfin settings pages: every block is closed and every script sits inside the page block
 (div data-role="page"). Jellyfin keeps only that block, so a script left outside never runs and the page
-shows up empty. A few lines are the same in several pages (reef:channels): it says when one of them is different.
+shows up empty. Every field a script names ('hcDiscord') must be in the page. A few lines are the same in several pages
+(reef:channels): it says when one of them is different.
 
 Usage: check_page.py page.html [page.html ...]   (a .js file is only compared)
 """
+import re
 import sys
+from collections import Counter
 from html.parser import HTMLParser
 
 
@@ -40,6 +43,16 @@ def shared(text):
     return [line.strip() for line in text.split("// reef:channels", 1)[1].split("// /reef:channels", 1)[0].splitlines() if line.strip()]
 
 
+def unknown_fields(text):
+    """The fields a script names that aren't in the page. A page's ids share their first letters: "hc", "sr"..."""
+    text = re.sub(r"""\bclass=\\?["'][^"']*["']""", "", text)
+    ids = set(re.findall(r"""\b(?:id|name)=["'](\w+)["']""", text)) | set(re.findall(r"""\.id = ["'](\w+)["']""", text))
+    starts = Counter(m.group(1) for m in (re.match(r"([a-z]+)[A-Z]", i) for i in ids) if m)
+    if not starts:
+        return []
+    return sorted(set(re.findall(r"""["'#](""" + starts.most_common(1)[0][0] + r"""[A-Z]\w*)\b""", text)) - ids)
+
+
 ok, first = True, None
 for path in sys.argv[1:]:
     p = Page()
@@ -58,6 +71,8 @@ for path in sys.argv[1:]:
         problems.append('no div data-role="page"')
     if p.scripts_outside:
         problems.append(f"{p.scripts_outside} script(s) outside the page block")
+    if unknown_fields(text):
+        problems.append("fields that aren't in the page: " + ", ".join(unknown_fields(text)))
     if p.stack:
         problems.append(f"{len(p.stack)} block(s) not closed")
     print(f"{path}: " + ("; ".join(problems) if problems else f"ok ({p.scripts} script(s) inside the page)"))

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
 using Jellyfin.Plugin.HealthCheck.Models;
 using MediaBrowser.Common.Configuration;
 using Microsoft.Data.Sqlite;
@@ -212,7 +213,56 @@ public class HealthStore
         return fresh;
     }
 
-    /// <summary>Of some problems, those still there: the others were fixed meanwhile.</summary>
+    /// <summary>The problems each channel still has to be told, because it didn't answer.</summary>
+    /// <returns>Channel and problems.</returns>
+    public Dictionary<string, List<Issue>> Untold()
+    {
+        lock (_lock)
+        {
+            using var db = Open();
+            using var cmd = db.CreateCommand();
+            cmd.CommandText = "SELECT channel, issues FROM untold";
+            using var r = cmd.ExecuteReader();
+            var result = new Dictionary<string, List<Issue>>(StringComparer.Ordinal);
+            while (r.Read())
+            {
+                result[r.GetString(0)] = JsonSerializer.Deserialize<List<Issue>>(r.GetString(1)) ?? new List<Issue>();
+            }
+
+            return result;
+        }
+    }
+
+    /// <summary>Remembers the problems each channel still has to be told.</summary>
+    /// <param name="left">Channel and problems.</param>
+    public void SetUntold(IReadOnlyDictionary<string, List<Issue>> left)
+    {
+        lock (_lock)
+        {
+            using var db = Open();
+            using var all = db.BeginTransaction();
+            using (var clear = db.CreateCommand())
+            {
+                clear.Transaction = all;
+                clear.CommandText = "DELETE FROM untold";
+                clear.ExecuteNonQuery();
+            }
+
+            foreach (var (channel, issues) in left)
+            {
+                using var add = db.CreateCommand();
+                add.Transaction = all;
+                add.CommandText = "INSERT INTO untold (channel, issues) VALUES ($c, $i)";
+                add.Parameters.AddWithValue("$c", channel);
+                add.Parameters.AddWithValue("$i", JsonSerializer.Serialize(issues));
+                add.ExecuteNonQuery();
+            }
+
+            all.Commit();
+        }
+    }
+
+    /// <summary>Of some problems, those still there: the others were fixed, or ignored, meanwhile.</summary>
     /// <param name="issues">The problems.</param>
     /// <returns>The ones left.</returns>
     public List<Issue> StillOpen(IEnumerable<Issue> issues)
@@ -223,7 +273,7 @@ public class HealthStore
             return issues.Where(i =>
             {
                 using var cmd = db.CreateCommand();
-                cmd.CommandText = "SELECT 1 FROM issues WHERE path = $p AND kind = $k AND sub = $s LIMIT 1";
+                cmd.CommandText = "SELECT 1 FROM issues WHERE path = $p AND kind = $k AND sub = $s AND ignored = 0 LIMIT 1";
                 cmd.Parameters.AddWithValue("$p", i.Path);
                 cmd.Parameters.AddWithValue("$k", i.Kind);
                 cmd.Parameters.AddWithValue("$s", i.SubPath);
@@ -678,6 +728,10 @@ CREATE TABLE IF NOT EXISTS issues (
     last_seen TEXT NOT NULL,
     ignored INTEGER NOT NULL DEFAULT 0,
     UNIQUE (path, mode, kind, sub)
+);
+CREATE TABLE IF NOT EXISTS untold (
+    channel TEXT PRIMARY KEY,
+    issues TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS issues_filter ON issues (severity, library_id, kind, ignored);
 CREATE TABLE IF NOT EXISTS runs (

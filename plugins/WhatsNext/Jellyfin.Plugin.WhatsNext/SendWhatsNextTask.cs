@@ -166,6 +166,11 @@ public class SendWhatsNextTask : IScheduledTask
             }
 
             st.LastSentUtc = DateTime.UtcNow;
+            if (st.PendingDueUtc != due)
+            {
+                return; // another one came due while this was going out
+            }
+
             st.PendingDueUtc = null;
             st.DoneFor = [];
             st.DoneChannels = [];

@@ -4,6 +4,8 @@
 
 - When the email arrives but Telegram, Discord or ntfy doesn't (or the other way round), the missing one is tried again every hour, with the same titles. The channels that worked don't get it twice.
   Quando l'email arriva ma Telegram, Discord o ntfy no (o viceversa), quello che manca viene ritentato ogni ora, con gli stessi titoli. I canali che hanno funzionato non lo ricevono due volte.
+- Changing the day or the hour less than an hour after a send could put the next one off by a day. Not any more.
+  Cambiare il giorno o l'ora meno di un'ora dopo un invio poteva far slittare di un giorno quello successivo. Ora non succede più.
 - "Copy the channels from another plugin": takes them from Health Check, Series Radar or Scribe. The bot and the ntfy server are for everyone; the chat, the webhook and the topic go only to your own row.
   «Copia i canali da un altro plugin»: li prende da Health Check, Series Radar o Scribe. Il bot e il server ntfy valgono per tutti; la chat, il webhook e l'argomento vanno solo nella tua riga.
 - When a user is deleted from Jellyfin, their address, the titles suggested to them and what they said about them go too.

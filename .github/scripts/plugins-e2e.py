@@ -79,6 +79,7 @@ def content(path):
 
 
 Inbox.open()
+NOBODY = "http://host.docker.internal:2599"  # an address where nobody answers
 admin = Server(BASE).first_run()
 call = admin.call
 
@@ -213,7 +214,7 @@ expect("connected again, everything is as before, ignored problems included", li
 expect("and it isn't news", Inbox.take(4) == [])
 lost = os.path.join(disk, "Paper Moons (2008)", "Paper Moons (2008).mkv")
 os.rename(lost, lost + ".aside")
-setting("Health Check", NtfyServer=INBOX, NtfyTopic="reef")
+setting("Health Check", NtfyServer=INBOX, NtfyTopic="reef", DiscordWebhook=NOBODY)
 quick()
 time.sleep(2)
 both = Inbox.take()
@@ -228,8 +229,15 @@ expect("until it is back", not listed(Kind="file_missing") and Inbox.take(4) == 
 lost = os.path.join(disk, "Silent By Mistake (2003)", "Silent By Mistake (2003).mkv")
 os.rename(lost, lost + ".aside")
 quick()
-os.rename(lost + ".aside", lost)
 Inbox.take(8)
+setting("Health Check", DiscordWebhook=INBOX)
+quick()
+late = [n["content"] for n in Inbox.take(8) if "content" in n]
+expect("a channel that didn't answer hears it with the next scan, without what is fixed meanwhile", len(late) == 1 and "Silent By Mistake" in late[0] and "Paper Moons" not in late[0], str(late))
+quick()
+expect("and only once", Inbox.take(4) == [])
+os.rename(lost + ".aside", lost)
+setting("Health Check", DiscordWebhook="")
 quick()
 expect("what was ignored about a file is still ignored when it comes back", {k for k, _ in listed(Ignored=True)} == {"no_audio", "metadata_missing"} and Inbox.take(4) == [], str(listed(Ignored=True)))
 
@@ -302,6 +310,21 @@ news = Inbox.take(60)
 time.sleep(5)
 news += Inbox.take(3)
 expect("three episodes that can't be made are one message, with the reason", len(news) == 1 and news[0]["title"] == "Scribe: subtitles not made" and news[0]["message"].startswith("• Breaking Bad, 3 episodes: not made, ") and "press \"Install\"" in news[0]["message"], str(news))
+
+# The same film asked twice while the channel doesn't work: two films' lines, not "2 episodes"
+history = lambda: len(call("GET", "/Scribe/Status")["History"])
+setting("Scribe", NtfyServer=NOBODY)
+for _ in range(2):
+    had = history()
+    call("POST", "/Scribe/Queue", {"ItemId": films["Glass Orchard"], "Force": False, "Mode": "make", "Languages": ["it"]})
+    wait("the job", lambda: history() > had, 60)
+time.sleep(3)
+setting("Scribe", NtfyServer=INBOX)
+call("POST", "/Scribe/Queue", {"ItemId": serial, "Force": False, "Mode": "make", "Languages": ["it"]})
+news = Inbox.take(60)
+time.sleep(5)
+lines = "\n".join(n["message"] for n in news + Inbox.take(3)).split("\n")
+expect("what couldn't be sent goes with the next message, a film is never episodes", sum("Glass Orchard" in x for x in lines) == 2 and sum(x.startswith("• Breaking Bad, 3 episodes: not made, ") for x in lines) == 1 and len(lines) == 3, str(lines))
 setting("Scribe", NtfyTopic="")
 
 # ---- Series Radar: knows the series and what is missing, and its calendar opens only with the secret
@@ -398,7 +421,7 @@ news = Inbox.take()
 expect("a series that ends is told, by name", len(news) == 1 and "Breaking Bad" in news[0]["message"] and "ended" in news[0]["message"], str(news))
 update()
 expect("once", Inbox.take(4) == [])
-setting("Series Radar", DiscordWebhook="http://host.docker.internal:2599/nobody")
+setting("Series Radar", DiscordWebhook=NOBODY)
 running_again()
 update()
 expect("a channel that doesn't work doesn't stop the other", [n.get("topic") for n in Inbox.take()] == ["reef"])
@@ -624,7 +647,7 @@ expect("no file of its own is left half written", not [f for f in os.listdir(os.
 expect("then it is over", remembered().get("PendingDueUtc") is None and remembered().get("LastSentUtc") is not None, str(remembered()))
 
 # One channel in two doesn't work: only that one gets it later, with the same titles
-config = call("GET", f"/Plugins/{IDS[NEXT]}/Configuration") | {"NtfyEnabled": True, "NtfyServer": "http://host.docker.internal:2599", "Recipients": [{"UserId": admin.user, "Email": "reef@example.test", "NtfyTopic": "reef", "Enabled": True}]}
+config = call("GET", f"/Plugins/{IDS[NEXT]}/Configuration") | {"NtfyEnabled": True, "NtfyServer": NOBODY, "Recipients": [{"UserId": admin.user, "Email": "reef@example.test", "NtfyTopic": "reef", "Enabled": True}]}
 call("POST", f"/Plugins/{IDS[NEXT]}/Configuration", config)
 time.sleep(5)
 json.dump(remembered() | {"PendingDueUtc": due, "DoneFor": [], "DoneChannels": [], "Attempts": 1}, open(memory, "w", encoding="utf-8"))
@@ -638,6 +661,21 @@ got = send()
 news = Inbox.take()
 expect("the next try is only for that channel, with the same titles", got == [] and len(news) == 1 and said and [t for t in fresh if t in news[0]["message"]] == said, f"{said} / {str(news)[:400]}")
 expect("then it is over too", remembered().get("PendingDueUtc") is None and remembered().get("DoneChannels") == [], str(remembered()))
+
+# The day or the hour changed a little after a send: the next one is on time all the same
+now = datetime.datetime.now(datetime.timezone.utc)
+if now.minute > 55:
+    time.sleep(360)
+    now = datetime.datetime.now(datetime.timezone.utc)
+config = config | {"NtfyServer": INBOX, "Frequency": "Weekly", "SendDay": now.strftime("%A"), "SendHour": now.hour}
+call("POST", f"/Plugins/{IDS[NEXT]}/Configuration", config)
+wait("the new schedule", lambda: remembered().get("ScheduleKey") == f"Weekly|{now:%A}|{now.hour}", 30)
+stamp = lambda t: t.strftime("%Y-%m-%dT%H:%M:%SZ")
+json.dump(remembered() | {"LastDueUtc": stamp(now - datetime.timedelta(days=7)), "LastAttemptUtc": stamp(now - datetime.timedelta(minutes=10))}, open(memory, "w", encoding="utf-8"))
+Inbox.got.clear()
+call("POST", f"/Plugins/{IDS[NEXT]}/Configuration", config)
+news = Inbox.take(60)
+expect("a send on time isn't put off because another went out a little before", len(news) == 1 and wait("its end", lambda: remembered().get("PendingDueUtc") is None, 30) is not None, str(remembered()))
 
 # A user deleted from Jellyfin: nothing about them stays behind
 root = os.path.join(os.path.dirname(MEDIA.rstrip("/")), "config", "plugins")

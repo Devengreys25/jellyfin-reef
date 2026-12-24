@@ -6,6 +6,8 @@
   Notifications on Telegram too. Telegram, Discord and ntfy now have their own fields and can work together; the webhook stays for automations, as JSON. The earlier settings move to the new fields by themselves.
 - Il messaggio di prova usa quello che c'è scritto nella pagina, anche se non è ancora salvato, e dice quale canale non funziona e perché.
   The test message uses what is on the page, even if not saved yet, and says which channel doesn't work and why.
+- Se un canale non risponde (Telegram irraggiungibile, internet che manca), l'avviso non va più perso: riprova dopo 2 minuti, 15 minuti e un'ora, poi con il controllo successivo. Quello che nel frattempo hai sistemato o ignorato non viene annunciato.
+  When a channel doesn't answer (Telegram out of reach, no internet), the notification is no longer lost: it is tried again after 2 minutes, 15 minutes and an hour, then with the next scan. What you fixed or ignored meanwhile isn't announced.
 - «Copia i canali da un altro plugin»: li prende da Series Radar, What's Next o Scribe, senza riscriverli.
   "Copy the channels from another plugin": takes them from Series Radar, What's Next or Scribe, without typing them again.
 - Quando un singolo file manca e poi torna, quello che avevi ignorato o annotato resta com'era e i suoi problemi non vengono annunciati di nuovo. Prima succedeva solo per un disco intero.

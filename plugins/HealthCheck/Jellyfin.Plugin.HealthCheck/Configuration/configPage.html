@@ -2011,7 +2011,7 @@
             });
 
             var snapshot = null, askMode = null;
-            var FIELDS = ['hcBackup', 'hcSubEnc', 'hcDefAudio', 'hcLanguage', 'hcUseProbe', 'hcProbeTimeout', 'hcTolPct', 'hcTolSec', 'hcLang', 'hcSubs', 'hcFreq', 'hcHour', 'hcCompat', 'hcWantForeign', 'hcPause', 'hcDup', 'hcEps', 'hcMeta', 'hcDeepNew', 'hcDeepMax', 'hcDeepHours', 'hcDeepTimeout', 'hcHookUrl', 'hcHookFormat', 'hcHookMin'];
+            var FIELDS = ['hcBackup', 'hcSubEnc', 'hcDefAudio', 'hcLanguage', 'hcUseProbe', 'hcProbeTimeout', 'hcTolPct', 'hcTolSec', 'hcLang', 'hcSubs', 'hcFreq', 'hcHour', 'hcCompat', 'hcWantForeign', 'hcPause', 'hcDup', 'hcEps', 'hcMeta', 'hcDeepNew', 'hcDeepMax', 'hcDeepHours', 'hcDeepTimeout', 'hcHookUrl', 'hcHookMin'].concat(Object.keys(NEWS));
             function formState() {
                 var v = FIELDS.map(function (id) { var el = page.querySelector('#' + id); return el.type === 'checkbox' ? (el.checked ? '1' : '0') : String(el.value).trim(); });
                 [].slice.call(page.querySelectorAll('[data-lib]')).forEach(function (x) { v.push(x.getAttribute('data-lib') + (x.checked ? '1' : '0')); });
