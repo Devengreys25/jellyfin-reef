@@ -14,6 +14,8 @@
   Hearing a short line again takes about half the time with the large-v3-turbo and large-v3 models, with the same words: measured on the test film.
 - Se nella lingua che serve ci sono due tracce audio, una stereo e una 5.1 o 7.1, Scribe ascolta la seconda, dove i dialoghi stanno in un canale a parte. Le tracce per non vedenti sono escluse.
   When the language needed has two audio tracks, one stereo and one 5.1 or 7.1, Scribe listens to the second, where the dialogue has a channel of its own. Tracks for the blind are left out.
+- Se fermi un lavoro a metà e poi sostituisci il film con una copia migliore, Scribe non riparte più con l'audio di quella vecchia.
+  If you stop a job halfway and then replace the film with a better copy, Scribe no longer goes on with the old one's audio.
 
 ## 1.0.23
 

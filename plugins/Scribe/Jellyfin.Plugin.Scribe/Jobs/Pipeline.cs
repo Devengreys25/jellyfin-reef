@@ -794,7 +794,7 @@ public sealed class Pipeline
     /// the voices pulled out of a stereo one): far less music and noise under the words. If ffmpeg can't do that for
     /// this track, the whole mix.
     /// </summary>
-    private async Task<string> AudioFileAsync(BaseItem item, MediaStream? audio, PluginConfiguration c, string work, IProgress<JobProgress> progress, string key, CancellationToken ct, bool withLines = false)
+    private async Task<string> AudioFileAsync(BaseItem item, MediaStream? audio, PluginConfiguration c, string work, IProgress<JobProgress> progress, string key, CancellationToken ct)
     {
         var focus = c.DialogueFocus ? AudioFocus.Filter(audio?.Channels) : null;
         var full = AudioPath(item, audio, c, work);
@@ -832,8 +832,10 @@ public sealed class Pipeline
             var tail = new[] { "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", "-f", "wav", full + ".part" };
 
             // Other subtitles in the file say when somebody speaks: read with the audio, a big file is read only once.
-            var others = withLines && !File.Exists(Path.Combine(work, Lines)) ? OthersTrack(item) : null;
+            // Always with it: the ones kept may be of a file the film had before.
+            var others = c.FillGaps && c.Engine is not ("asr" or "openai") ? OthersTrack(item) : null;
             var raw = Path.Combine(work, "lines.raw");
+            File.Delete(Path.Combine(work, Lines));
             string[] And() => others is null or { IsExternal: true } ? [] : ["-map", TypeMap(item, others, MediaStreamType.Subtitle, "s"), .. IsPictures(others) ? new[] { "-c:s", "copy", "-f", "sup" } : ["-f", "srt"], raw];
             async Task Read(string[] args)
             {
@@ -1006,8 +1008,12 @@ public sealed class Pipeline
         }
     }
 
+    // Named after the film's file too: a job stopped and then a better copy of the film must not go on with the old audio.
     private string AudioPath(BaseItem item, MediaStream? audio, PluginConfiguration c, string work)
-        => Path.Combine(work, "audio-" + Hash(TypeMap(item, audio, MediaStreamType.Audio, "a") + "|" + (c.DialogueFocus ? AudioFocus.Filter(audio?.Channels) : null) + "|" + c.SkipIntros) + ".wav");
+    {
+        var info = new FileInfo(item.Path!);
+        return Path.Combine(work, "audio-" + Hash(string.Join('|', info.Exists ? info.Length : 0, info.Exists ? info.LastWriteTimeUtc.Ticks : 0, TypeMap(item, audio, MediaStreamType.Audio, "a"), c.DialogueFocus ? AudioFocus.Filter(audio?.Channels) : null, c.SkipIntros)) + ".wav");
+    }
 
     /// <summary>
     /// How much there will be to hear again, from the part of the film heard so far, for the time left. Now and then,
@@ -1063,7 +1069,7 @@ public sealed class Pipeline
         Directory.CreateDirectory(dir);
 
         // 1. The audio of the whole film, once.
-        var full = await AudioFileAsync(item, audio, c, work, progress, key, ct, c.FillGaps && engine is WhisperCppEngine).ConfigureAwait(false);
+        var full = await AudioFileAsync(item, audio, c, work, progress, key, ct).ConfigureAwait(false);
         _audioMade = null;
         var lines = c.FillGaps && engine is WhisperCppEngine ? SavedLines(work) : null;
 
