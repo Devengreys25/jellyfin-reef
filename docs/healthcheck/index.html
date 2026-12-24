@@ -167,7 +167,7 @@ footer a{color:#e6efed}
     <div><b>Fix and check again</b><p>Re-reads, converts, repairs or rebuilds, then checks the file to tell you if it worked.</p></div>
     <div><b>To-do list</b><p>Pin what you'll fix later, with a note. It stays between scans.</p></div>
     <div><b>One file</b><p>Search a title and get a full report: container, length, tracks, problems.</p></div>
-    <div><b>Export and notify</b><p>CSV for Excel, and a webhook (JSON, Discord, ntfy) when there are new problems.</p></div>
+    <div><b>Export and notify</b><p>CSV for Excel, and a message on Telegram, Discord or ntfy when there are new problems.</p></div>
     <div><b>Who can use it</b><p>Administrators, plus the profiles they enable. Settings stay with administrators.</p></div>
   </div>
   <div class="grid l-it">
@@ -177,7 +177,7 @@ footer a{color:#e6efed}
     <div><b>Correggi e ricontrolla</b><p>Rilegge, converte, ripara o ricostruisce, poi ricontrolla il file e ti dice se ha funzionato.</p></div>
     <div><b>Da fare</b><p>Metti da parte quello che sistemerai dopo, con una nota. Resta tra un controllo e l'altro.</p></div>
     <div><b>Un file</b><p>Cerchi un titolo e ottieni un rapporto completo: contenitore, durata, tracce, problemi.</p></div>
-    <div><b>Esporta e avvisa</b><p>CSV per Excel, e un webhook (JSON, Discord, ntfy) quando ci sono problemi nuovi.</p></div>
+    <div><b>Esporta e avvisa</b><p>CSV per Excel, e un messaggio su Telegram, Discord o ntfy quando ci sono problemi nuovi.</p></div>
     <div><b>Chi lo usa</b><p>Gli amministratori, più i profili che abilitano. Le impostazioni restano agli amministratori.</p></div>
   </div>
 </div></section>
@@ -390,7 +390,7 @@ dotnet publish Jellyfin.Plugin.HealthCheck -c Release</code></pre>
         <tr><td>Language for audio without one</td><td>never guess</td></tr>
         <tr><td>Encoding of non-UTF-8 subtitles</td><td>automatic</td></tr>
         <tr><td>Keep the original when rewriting</td><td>on</td></tr>
-        <tr><td>Webhook (JSON, Discord, ntfy), minimum severity</td><td>off, warnings</td></tr>
+        <tr><td>Notifications (Telegram, Discord, ntfy, JSON webhook), minimum severity</td><td>off, warnings</td></tr>
       </tbody>
     </table>
     <table class="l-it">
@@ -409,15 +409,15 @@ dotnet publish Jellyfin.Plugin.HealthCheck -c Release</code></pre>
         <tr><td>Lingua per l'audio senza lingua</td><td>mai indovinare</td></tr>
         <tr><td>Codifica dei sottotitoli non UTF-8</td><td>automatica</td></tr>
         <tr><td>Conserva l'originale quando riscrive</td><td>attivo</td></tr>
-        <tr><td>Webhook (JSON, Discord, ntfy), gravità minima</td><td>spento, avvisi</td></tr>
+        <tr><td>Notifiche (Telegram, Discord, ntfy, webhook JSON), gravità minima</td><td>spente, avvisi</td></tr>
       </tbody>
     </table>
     </div>
     <figure><div class="frame tall"><img class="l-en" src="img/settings-en.jpg" alt="The settings: page language, libraries, who can use it, quick scan frequency and checks." loading="lazy"><img class="l-it" src="img/settings-it.jpg" alt="Le impostazioni: lingua della pagina, librerie, chi può usarlo, frequenza e controlli del controllo veloce." loading="lazy"></div></figure>
   </div>
-  <h3 class="l-en">Webhook</h3><h3 class="l-it">Webhook</h3>
-  <p class="l-en">After each scan, only when there are new problems at or above the chosen severity, in plain words. What it has just fixed by itself isn't announced. Generic JSON:</p>
-  <p class="l-it">Dopo ogni controllo, solo se ci sono problemi nuovi dalla gravità scelta in su, scritti in parole semplici. Quello che ha appena corretto da solo non viene annunciato. JSON generico:</p>
+  <h3 class="l-en">Notifications</h3><h3 class="l-it">Notifiche</h3>
+  <p class="l-en">After each scan, only when there are new problems at or above the chosen severity, in plain words. What it has just fixed by itself isn't announced. On <strong>Telegram</strong>, <strong>Discord</strong> and <strong>ntfy</strong>, one or more together; <strong>Copy the channels from another plugin</strong> takes them from Series Radar, What's Next or Scribe. A channel that doesn't answer is tried again after a few minutes, then with the next scan. For automations, a webhook gets this JSON:</p>
+  <p class="l-it">Dopo ogni controllo, solo se ci sono problemi nuovi dalla gravità scelta in su, scritti in parole semplici. Quello che ha appena corretto da solo non viene annunciato. Su <strong>Telegram</strong>, <strong>Discord</strong> e <strong>ntfy</strong>, uno o più insieme; <strong>Copia i canali da un altro plugin</strong> li prende da Series Radar, What's Next o Scribe. Un canale che non risponde viene ritentato dopo qualche minuto, poi con il controllo successivo. Per le automazioni, un webhook riceve questo JSON:</p>
 <pre><code>{
   "source": "jellyfin-healthcheck",
   "mode": "quick",
@@ -426,8 +426,6 @@ dotnet publish Jellyfin.Plugin.HealthCheck -c Release</code></pre>
                    "path": "/media/movies/Film.mkv", "subPath": "", "detail": "Invalid data found when processing input" } ],
   "text": "Health Check (quick): 1 new problems in 2847 files checked (1 errors, 0 warnings)."
 }</code></pre>
-  <p class="l-en">Discord gets <code>{"content": text}</code>; ntfy gets the text as the message, with a title.</p>
-  <p class="l-it">Discord riceve <code>{"content": testo}</code>; ntfy riceve il testo come messaggio, con un titolo.</p>
 </div></section>
 
 <section class="band faq" id="faq"><div class="wrap">

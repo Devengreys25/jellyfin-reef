@@ -24,8 +24,8 @@ halfway through a film.
   were already checked is kept in the plugin's own **SQLite** database.
 - **Results page** in the dashboard: totals, last runs, a table with **filters** (severity, library, problem, search),
   a link to each title, and **Ignore** for the ones you're fine with.
-- **Webhook** (optional) after each scan, only when there are **new** problems at or above the severity you choose, in
-  plain words: generic JSON, **Discord** or **ntfy**. What it has just fixed by itself isn't announced.
+- **Notifications** (optional) after each scan, only when there are **new** problems at or above the severity you choose, in
+  plain words: **Telegram**, **Discord**, **ntfy**, and a JSON **webhook** for automations. What it has just fixed by itself isn't announced.
 - **A disk that isn't connected is one notice**, not thousands of missing files, and what you ignored or noted stays.
 - **Titles without subtitles** in the languages you want (off until you choose them); with Scribe installed, **Create
   with Scribe** hands them over.
@@ -73,7 +73,8 @@ Requires **Jellyfin 12.x**.
 | Deep scan: hours per run | 6 | 0 = no limit; the rest goes to the next run |
 | Deep scan: time per file | 240 min | |
 | Deep scan: wait while someone watches | on | It stops where it is and goes on when they finish |
-| Webhook | off | Address, format (JSON, Discord, ntfy), minimum severity |
+| Notifications | off | Telegram, Discord, ntfy (also copied from another Reef plugin), minimum severity |
+| Webhook for automations | off | The same problems as JSON |
 
 To run the deep scan regularly, add a trigger to **Health Check: deep scan** in **Dashboard → Scheduled tasks**
 (for example weekly at night).
@@ -124,7 +125,7 @@ JSON (default):
 }
 ```
 
-Discord gets `{ "content": text }`; ntfy gets the text as the body with a title.
+Telegram, Discord and ntfy have their own fields and get the text, with a title.
 
 ## Privacy and safety
 

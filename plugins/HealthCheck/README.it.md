@@ -23,8 +23,8 @@ Trova i file video delle librerie Jellyfin **rotti, incompleti o etichettati mal
   per esecuzione e un tempo massimo per file. Quali file sono già stati controllati resta nel database **SQLite** del plugin.
 - **Pagina dei risultati** nel pannello di controllo: totali, ultime esecuzioni, tabella con **filtri** (gravità,
   libreria, problema, ricerca), link a ogni titolo e **Ignora** per quelli che ti vanno bene così.
-- **Webhook** (facoltativo) dopo ogni controllo, solo se ci sono problemi **nuovi** dalla gravità che scegli in su,
-  scritto in parole semplici: JSON generico, **Discord** o **ntfy**. Quello che ha appena corretto da solo non viene annunciato.
+- **Notifiche** (facoltative) dopo ogni controllo, solo se ci sono problemi **nuovi** dalla gravità che scegli in su,
+  scritte in parole semplici: **Telegram**, **Discord**, **ntfy**, e un **webhook** JSON per le automazioni. Quello che ha appena corretto da solo non viene annunciato.
 - **Un disco scollegato è un avviso solo**, non migliaia di file mancanti, e quello che avevi ignorato o annotato resta.
 - **Titoli senza sottotitoli** nelle lingue che vuoi (spento finché non le scegli); con Scribe installato, **Crea con
   Scribe** li passa a lui.
@@ -74,7 +74,8 @@ Serve **Jellyfin 12.x**.
 | Profondo: ore per esecuzione | 6 | 0 = nessun limite; il resto passa all'esecuzione dopo |
 | Profondo: tempo per file | 240 min | |
 | Profondo: aspetta mentre qualcuno guarda | attivo | Si ferma dov'è e riprende quando ha finito |
-| Webhook | spento | Indirizzo, formato (JSON, Discord, ntfy), gravità minima |
+| Notifiche | spente | Telegram, Discord, ntfy (anche copiati da un altro plugin di Reef), gravità minima |
+| Webhook per automazioni | spento | Gli stessi problemi in JSON |
 
 Per far girare il controllo profondo con regolarità, aggiungi una pianificazione a **Health Check: deep scan** in
 **Pannello di controllo → Attività pianificate** (per esempio ogni settimana di notte).
@@ -112,8 +113,8 @@ bitrate, tracce e problemi, con i pulsanti per correggere. **Diagnostica** su og
 
 ## Formato del webhook
 
-Vedi il [README in inglese](README.md#webhook-format): JSON con `newIssues` e `text`; Discord riceve `{ "content": testo }`;
-ntfy riceve il testo come messaggio con un titolo.
+Vedi il [README in inglese](README.md#webhook-format): JSON con `newIssues` e `text`. Telegram, Discord e ntfy hanno i
+loro campi e ricevono il testo, con un titolo.
 
 ## Privacy e sicurezza
 

@@ -55,6 +55,8 @@ premi **Installa** (o scegli un server), poi apri un film e premi **Sottotitoli*
 Per un film di 2 ore con *large-v3-turbo*: meno di un minuto se ci sono già sottotitoli nella lingua parlata (Scribe li
 traduce e basta), pochi minuti con una scheda video, circa 40–90 minuti con un processore recente in velocità *Veloce* e
 1–2 ore in *Equilibrata*. Le richieste aspettano in fila, una alla volta, e sopravvivono a un riavvio di Jellyfin.
+Con Telegram, Discord o ntfy compilati (*Richieste → Notifiche*), Scribe ti scrive quando i sottotitoli sono pronti o
+non è riuscito a farli.
 
 ## Privacy
 

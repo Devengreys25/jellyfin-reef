@@ -86,7 +86,7 @@ Lo script compila il plugin, toglie le versioni precedenti, lo installa e riavvi
 
 Il plugin invia le email da solo all'ora scelta. Se a quell'ora il server è spento, partono quando Jellyfin viene
 riavviato (dopo un lungo periodo di spegnimento ne parte una sola; se la successiva è a meno di 12 ore, aspetta quella).
-Se l'invio non riesce, riprova ogni ora, solo per chi non ha ricevuto nulla. La pagina delle impostazioni mostra quando è partito l'ultimo invio.
+Se l'invio non riesce, riprova ogni ora, solo per chi non ha ricevuto nulla, o solo sul canale che non ha funzionato. La pagina delle impostazioni mostra quando è partito l'ultimo invio.
 L'attività *Invia le email di What's Next* (Pannello di controllo → Attività pianificate) non ha un orario suo:
 lanciala a mano per inviare subito.
 
