@@ -23,6 +23,8 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
     public void RegisterServices(IServiceCollection serviceCollection, IServerApplicationHost applicationHost)
     {
         serviceCollection.AddSingleton<HealthStore>();
+        serviceCollection.AddSingleton<OtherPlugins>();
+        serviceCollection.AddSingleton<Playing>();
         serviceCollection.AddSingleton<ToolRunner>();
         serviceCollection.AddSingleton<QuickChecker>();
         serviceCollection.AddSingleton<DeepChecker>();

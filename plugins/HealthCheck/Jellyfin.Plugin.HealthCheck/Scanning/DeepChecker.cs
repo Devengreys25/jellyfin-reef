@@ -28,15 +28,17 @@ public class DeepChecker
     /// <param name="file">The file.</param>
     /// <param name="timeout">Time limit.</param>
     /// <param name="cancellationToken">Cancellation.</param>
+    /// <param name="hold">Optional: while it says yes, the check stands still.</param>
     /// <returns>The problems (empty = clean) and whether the check finished.</returns>
-    public async Task<(List<Issue> Issues, bool Finished)> CheckAsync(MediaFile file, TimeSpan timeout, CancellationToken cancellationToken)
+    public async Task<(List<Issue> Issues, bool Finished)> CheckAsync(MediaFile file, TimeSpan timeout, CancellationToken cancellationToken, Func<bool>? hold = null)
     {
         var result = await _tools.RunAsync(
             _tools.FfmpegPath,
             new[] { "-nostdin", "-hide_banner", "-v", "error", "-i", file.Path, "-map", "0:v?", "-map", "0:a?", "-f", "null", "-" },
             timeout,
             cancellationToken,
-            NotAboutTheFile).ConfigureAwait(false);
+            NotAboutTheFile,
+            hold).ConfigureAwait(false);
 
         var issues = new List<Issue>();
         if (result.TimedOut)

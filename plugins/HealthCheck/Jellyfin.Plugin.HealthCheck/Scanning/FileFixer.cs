@@ -61,6 +61,7 @@ public class FileFixer
     private readonly ToolRunner _tools;
     private readonly HealthStore _store;
     private readonly ILogger<FileFixer> _logger;
+    private readonly OtherPlugins _others;
 
     /// <summary>Initializes a new instance of the <see cref="FileFixer"/> class.</summary>
     /// <param name="library">Library manager.</param>
@@ -71,8 +72,10 @@ public class FileFixer
     /// <param name="tools">Tool runner.</param>
     /// <param name="store">Database.</param>
     /// <param name="logger">Logger.</param>
-    public FileFixer(ILibraryManager library, ITaskManager tasks, LibraryWalker walker, FileVerifier verifier, LanguageFixer languages, ToolRunner tools, HealthStore store, ILogger<FileFixer> logger)
+    /// <param name="others">Scribe, when it is installed.</param>
+    public FileFixer(ILibraryManager library, ITaskManager tasks, LibraryWalker walker, FileVerifier verifier, LanguageFixer languages, ToolRunner tools, HealthStore store, ILogger<FileFixer> logger, OtherPlugins others)
     {
+        _others = others;
         _library = library;
         _tasks = tasks;
         _walker = walker;
@@ -124,9 +127,18 @@ public class FileFixer
         try
         {
             var item = issue.ItemId == Guid.Empty ? null : _library.GetItemById(issue.ItemId);
-            if (issue.Kind is IssueKind.Duplicate or IssueKind.MissingEpisodes or IssueKind.CompatVideo or IssueKind.CompatSubtitle)
+            if (issue.Kind is IssueKind.Duplicate or IssueKind.MissingEpisodes or IssueKind.CompatVideo or IssueKind.CompatSubtitle or IssueKind.FolderOffline)
             {
                 return NoFix(outcome, "manual_" + issue.Kind);
+            }
+
+            if (issue.Kind == IssueKind.NoSubtitles && item is not null)
+            {
+                // Scribe makes them in its own time: the next quick scan sees them.
+                var answer = _others.AskScribe(item.Id, issue.Detail.Split(',', StringSplitOptions.RemoveEmptyEntries));
+                outcome.Status = answer == "queued" ? "pending" : "no_fix";
+                outcome.Code = answer switch { "queued" => "scribe_asked", "not_ready" => "scribe_not_ready", _ => "scribe_missing" };
+                return outcome;
             }
 
             if (issue.Kind == IssueKind.MetadataMissing && item is not null)

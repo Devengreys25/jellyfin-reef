@@ -29,12 +29,15 @@ public class LibraryAnalyzer
 
     private readonly ILibraryManager _library;
     private readonly LibraryWalker _walker;
+    private readonly OtherPlugins _others;
 
     /// <summary>Initializes a new instance of the <see cref="LibraryAnalyzer"/> class.</summary>
     /// <param name="library">Library manager.</param>
     /// <param name="walker">Library walker.</param>
-    public LibraryAnalyzer(ILibraryManager library, LibraryWalker walker)
+    /// <param name="others">Series Radar, when it is installed.</param>
+    public LibraryAnalyzer(ILibraryManager library, LibraryWalker walker, OtherPlugins others)
     {
+        _others = others;
         _library = library;
         _walker = walker;
     }
@@ -313,8 +316,21 @@ public class LibraryAnalyzer
             }
         }
 
+        // Series Radar knows what has aired from TVmaze: one list for both plugins, and what is ignored there is ignored
+        // here. The gaps in the numbers only for the series it doesn't have.
+        var radar = _others.Radar();
         foreach (var (sid, s) in series)
         {
+            if (radar.TryGetValue(sid, out var aired) && (aired.Ignored || aired.Known))
+            {
+                if (!aired.Ignored && aired.Missing.Length > 0 && _walker.ForItem(s) is { } there)
+                {
+                    yield return Make(there, IssueKind.MissingEpisodes, Severity.Warning, aired.Missing);
+                }
+
+                continue;
+            }
+
             var present = new HashSet<(int, int)>();
             foreach (var e in episodes.Select(f => (Episode)f.Item).Where(e => e.SeriesId == sid && e.IndexNumber is not null))
             {

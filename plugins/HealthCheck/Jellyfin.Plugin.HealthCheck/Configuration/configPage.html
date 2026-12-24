@@ -101,6 +101,8 @@
         #HealthCheckConfigPage .hc-pin { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 4px; background: rgba(201,167,255,.18); color: #c9a7ff; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; vertical-align: 1px; }
         #HealthCheckConfigPage .hc-note-text { font-style: italic; color: #d9c6ff; font-size: 13px; margin-top: 3px; white-space: pre-wrap; }
         #HealthCheckConfigPage .hc-dialog textarea { width: 100%; min-height: 110px; box-sizing: border-box; padding: 8px; border-radius: 6px; background: #303030; color: inherit; border: 1px solid rgba(255,255,255,.15); font: inherit; }
+        #HealthCheckConfigPage .hc-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+        #HealthCheckConfigPage .hc-chips button { border: 1px solid rgba(255,255,255,.22); border-radius: 999px; background: rgba(255,255,255,.08); color: inherit; font: inherit; font-size: 14px; padding: 5px 12px; cursor: pointer; }
         #HealthCheckConfigPage.hc-scanning [data-fix], #HealthCheckConfigPage.hc-fixing [data-fix] { opacity: .4; }
         #HealthCheckConfigPage .hc-lock { font-size: 13px; margin-top: 8px; padding: 6px 10px; border-radius: 6px; background: rgba(255,255,255,.07); }
         #HealthCheckConfigPage .hc-x { background: none; border: 0; color: inherit; font-size: 20px; line-height: 1; padding: 6px 10px; cursor: pointer; opacity: .8; }
@@ -427,6 +429,15 @@
                     <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="hcCompat"><span data-hc="checkCompat"></span></label>
                     <div class="fieldDescription checkboxFieldDescription" data-hc="checkCompatHelp"></div>
                 </div>
+                <div class="selectContainer">
+                    <label class="selectLabel" for="hcWantAdd" data-hc="wantSubs"></label>
+                    <select is="emby-select" id="hcWantAdd" class="emby-select-withcolor emby-select"></select>
+                    <div id="hcWant" class="hc-chips"></div>
+                    <div class="fieldDescription" data-hc="wantSubsHelp"></div>
+                </div>
+                <div class="checkboxContainer">
+                    <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="hcWantForeign"><span data-hc="wantForeign"></span></label>
+                </div>
                 <div class="checkboxContainer">
                     <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="hcDup"><span data-hc="checkDup"></span></label>
                 </div>
@@ -442,6 +453,10 @@
                 <div class="fieldDescription" data-hc="deepHelp"></div>
                 <div class="checkboxContainer">
                     <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="hcDeepNew"><span data-hc="deepNew"></span></label>
+                </div>
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="hcPause"><span data-hc="pausePlay"></span></label>
+                    <div class="fieldDescription checkboxFieldDescription" data-hc="pausePlayHelp"></div>
                 </div>
                 <div class="inputContainer">
                     <label class="inputLabel inputLabelUnfocused" for="hcDeepMax" data-hc="deepMax"></label>
@@ -574,17 +589,24 @@
                     keepBackup: 'Conserva l\u2019originale quando un file video viene riscritto', keepBackupHelp: 'Resta accanto al file come nome.mkv.hc-backup (Jellyfin lo ignora). Cancellalo quando sei sicuro: occupa quanto il file.',
                     secUsers: 'Chi pu\u00f2 usare Health Check', usersHelp: 'Gli amministratori possono sempre. Spunta gli altri profili che possono vedere i risultati, avviare i controlli e correggere i file: per loro compare \u00abHealth Check\u00bb nel menu laterale (serve il plugin File Transformation). Le impostazioni restano solo agli amministratori.', usersNone: 'Non ci sono altri profili oltre agli amministratori.',
                     k_duplicate: 'Duplicato', k_missing_episodes: 'Episodi mancanti', k_metadata_missing: 'Metadati mancanti',
-                    k_compat_audio: 'Audio da transcodificare', k_compat_video: 'Video da transcodificare', k_compat_subtitle: 'Sottotitoli solo a immagine',
+                    k_compat_audio: 'Audio da transcodificare', k_compat_video: 'Video da transcodificare', k_compat_subtitle: 'Sottotitoli solo a immagine', k_no_subtitles: 'Senza sottotitoli', k_folder_offline: 'Disco o cartella non raggiungibile',
+                    fx_no_subtitles: 'Chiede a Scribe di creare i sottotitoli ascoltando l\u2019audio. Serve il plugin Scribe, e ci vuole tempo: i titoli si mettono in fila e il lavoro si segue dalla pagina di Scribe.',
+                    fx_folder_offline: 'La cartella non c\u2019\u00e8 o \u00e8 vuota, e con lei tutti i suoi titoli: di solito \u00e8 un disco o una cartella di rete non collegati. Ricollegalo e ripeti il controllo. Quello che si sapeva dei suoi file resta com\u2019era.',
+                    offlineN: '{n} titoli non trovati: il disco \u00e8 collegato?', fixScribe: 'Crea con Scribe', wantRemove: 'Togli',
+                    wantSubs: 'Segnala i titoli senza sottotitoli in queste lingue', wantAdd: 'Aggiungi una lingua\u2026', wantForeign: 'Solo quando l\u2019audio non \u00e8 gi\u00e0 in quella lingua',
+                    wantSubsHelp: 'Film ed episodi che non li hanno compaiono nell\u2019elenco, con \u00abCrea con Scribe\u00bb se usi anche quel plugin. I sottotitoli forzati non contano. Nessuna lingua: non viene controllato.',
+                    pausePlay: 'Aspetta mentre qualcuno guarda qualcosa', pausePlayHelp: 'Il controllo profondo si ferma dov\u2019\u00e8 e riprende da solo: disco e processore restano a chi guarda.', livePaused: 'In pausa: qualcuno sta guardando qualcosa',
+                    oc_scribe_asked: 'Richiesta passata a Scribe: segui il lavoro dalla sua pagina.', oc_scribe_missing: 'Serve il plugin Scribe, versione 1.0.22 o successiva.', oc_scribe_not_ready: 'Scribe c\u2019\u00e8 ma non \u00e8 pronto: installa il motore dalla sua pagina.', oc_manual_folder_offline: 'Ricollega il disco e ripeti il controllo.',
                     md_poster: 'locandina', md_overview: 'trama', md_year: 'anno', md_ids: 'non riconosciuto (nessun ID TMDb/IMDb/TVDB)', mdMissing: 'Manca: {list}',
                     fx_duplicate: 'Lo stesso film o episodio \u00e8 presente pi\u00f9 volte. La versione migliore ha \u2605 (risoluzione, poi audio, poi dimensione): cancella a mano le altre se non ti servono.',
-                    fx_missing_episodes: 'Mancano questi episodi della serie: vanno recuperati a mano. Conta i buchi nella numerazione e, se in Jellyfin hai attivato \u00abmostra episodi mancanti\u00bb, anche quelli gi\u00e0 andati in onda che non hai.',
+                    fx_missing_episodes: 'Mancano questi episodi della serie: vanno recuperati a mano. Con Series Radar installato l\u2019elenco \u00e8 il suo, dai dati di TVmaze; altrimenti conta i buchi nella numerazione e, se in Jellyfin hai attivato \u00abmostra episodi mancanti\u00bb, anche quelli gi\u00e0 andati in onda che non hai.',
                     fx_metadata_missing: 'Chiede a Jellyfin di cercare di nuovo metadati e immagini mancanti (senza toccare quelli che ci sono), poi ricontrolla. Se resta \u00abnon riconosciuto\u00bb, correggi il nome della cartella (Titolo (Anno)) o usa \u00abIdentifica\u00bb in Jellyfin.',
                     fx_compat_audio: 'Aggiunge una traccia AAC stereo copiata dalla traccia principale, lasciando tutte le altre: cos\u00ec telefoni e browser la riproducono senza transcodifica. Riscrive il file (il video non viene ricodificato).',
                     fx_compat_video: 'Il video andrebbe ricodificato: \u00e8 un lavoro lungo che il plugin non fa. Va bene cos\u00ec se il server regge la transcodifica, altrimenti sostituisci il file.',
                     fx_compat_subtitle: 'I sottotitoli a immagine (PGS, VobSub) vengono \u00abbruciati\u00bb nel video, quindi transcodifica. Aggiungi un sottotitolo di testo (.srt) accanto al file.',
                     checkCompat: 'Segnala i file che i dispositivi non riproducono direttamente', checkCompatHelp: 'Audio solo DTS/TrueHD/PCM, video MPEG-2/VC-1/Xvid o H.264 a 10 bit, solo sottotitoli a immagine: costringono Jellyfin a transcodificare su telefoni e browser.',
                     checkDup: 'Cerca i duplicati (stesso film o stesso episodio pi\u00f9 volte)', checkEps: 'Cerca gli episodi mancanti nelle serie',
-                    checkEpsHelp: 'Buchi nella numerazione; con \u00abmostra episodi mancanti\u00bb attivo nella libreria, anche gli episodi gi\u00e0 andati in onda che non hai.',
+                    checkEpsHelp: 'Con Series Radar installato usa il suo elenco: \u00e8 lo stesso nei due plugin, e una serie ignorata l\u00ec \u00e8 ignorata anche qui. Altrimenti: buchi nella numerazione; con \u00abmostra episodi mancanti\u00bb attivo nella libreria, anche gli episodi gi\u00e0 andati in onda che non hai.',
                     checkMeta: 'Cerca i metadati mancanti (locandina, trama, anno, film o serie non riconosciuti)',
                     step_metadata: 'Jellyfin cerca metadati e immagini\u2026', step_aac: 'Aggiungo la traccia AAC\u2026',
                     oc_manual_duplicate: 'Da sistemare a mano: tieni la versione migliore.', oc_manual_missing_episodes: 'Gli episodi vanno recuperati a mano.', oc_manual_compat_video: 'Il video andrebbe ricodificato: da fare a mano.', oc_manual_compat_subtitle: 'Serve un sottotitolo di testo: da aggiungere a mano.',
@@ -729,17 +751,24 @@
                     keepBackup: 'Keep the original when a video file is rewritten', keepBackupHelp: 'It stays next to the file as name.mkv.hc-backup (Jellyfin ignores it). Delete it once you\u2019re sure: it takes as much space as the file.',
                     secUsers: 'Who can use Health Check', usersHelp: 'Administrators always can. Tick the other profiles that may see the results, start scans and fix files: "Health Check" appears in their side menu (needs the File Transformation plugin). The settings stay for administrators only.', usersNone: 'There are no profiles besides administrators.',
                     k_duplicate: 'Duplicate', k_missing_episodes: 'Missing episodes', k_metadata_missing: 'Missing metadata',
-                    k_compat_audio: 'Audio needs transcoding', k_compat_video: 'Video needs transcoding', k_compat_subtitle: 'Picture subtitles only',
+                    k_compat_audio: 'Audio needs transcoding', k_compat_video: 'Video needs transcoding', k_compat_subtitle: 'Picture subtitles only', k_no_subtitles: 'No subtitles', k_folder_offline: 'Disk or folder out of reach',
+                    fx_no_subtitles: 'Asks Scribe to make the subtitles by listening to the audio. It needs the Scribe plugin, and time: the titles queue up and you follow the work on Scribe\u2019s page.',
+                    fx_folder_offline: 'The folder isn\u2019t there or is empty, and all its titles with it: usually a disk or a network folder that isn\u2019t connected. Connect it and scan again. What was known of its files stays as it was.',
+                    offlineN: '{n} titles not found: is the disk connected?', fixScribe: 'Make with Scribe', wantRemove: 'Remove',
+                    wantSubs: 'Report titles without subtitles in these languages', wantAdd: 'Add a language\u2026', wantForeign: 'Only when the audio isn\u2019t already in that language',
+                    wantSubsHelp: 'Films and episodes without them show in the list, with "Make with Scribe" if you use that plugin too. Forced subtitles don\u2019t count. No language: not checked.',
+                    pausePlay: 'Wait while someone is watching', pausePlayHelp: 'The deep scan stands still and goes on by itself: disk and processor are left to whoever is watching.', livePaused: 'Paused: someone is watching',
+                    oc_scribe_asked: 'Handed to Scribe: follow the work on its page.', oc_scribe_missing: 'It needs the Scribe plugin, version 1.0.22 or later.', oc_scribe_not_ready: 'Scribe is there but not ready: install the engine from its page.', oc_manual_folder_offline: 'Connect the disk and scan again.',
                     md_poster: 'poster', md_overview: 'plot', md_year: 'year', md_ids: 'not identified (no TMDb/IMDb/TVDB id)', mdMissing: 'Missing: {list}',
                     fx_duplicate: 'The same film or episode is there more than once. The best version has \u2605 (resolution, then audio, then size): delete the others by hand if you don\u2019t need them.',
-                    fx_missing_episodes: 'These episodes of the series are missing: get them by hand. It counts gaps in the numbering and, if "display missing episodes" is on in Jellyfin, aired episodes you don\u2019t have.',
+                    fx_missing_episodes: 'These episodes of the series are missing: get them by hand. With Series Radar installed the list is its own, from TVmaze; otherwise it counts gaps in the numbering and, if "display missing episodes" is on in Jellyfin, aired episodes you don\u2019t have.',
                     fx_metadata_missing: 'Asks Jellyfin to look again for missing metadata and images (keeping what\u2019s there), then checks again. If it stays "not identified", fix the folder name (Title (Year)) or use "Identify" in Jellyfin.',
                     fx_compat_audio: 'Adds a stereo AAC track copied from the main track, keeping all the others: phones and browsers then play it without transcoding. Rewrites the file (the video isn\u2019t re-encoded).',
                     fx_compat_video: 'The video would need re-encoding: a long job the plugin doesn\u2019t do. Fine if your server handles transcoding, otherwise replace the file.',
                     fx_compat_subtitle: 'Picture subtitles (PGS, VobSub) get burned into the video, so it transcodes. Add a text subtitle (.srt) next to the file.',
                     checkCompat: 'Report files devices can\u2019t play directly', checkCompatHelp: 'Only DTS/TrueHD/PCM audio, MPEG-2/VC-1/Xvid or 10-bit H.264 video, only picture subtitles: they make Jellyfin transcode on phones and browsers.',
                     checkDup: 'Look for duplicates (the same film or episode more than once)', checkEps: 'Look for missing episodes in series',
-                    checkEpsHelp: 'Gaps in the numbering; with "display missing episodes" on in the library, also aired episodes you don\u2019t have.',
+                    checkEpsHelp: 'With Series Radar installed it uses its list: the same in both plugins, and a series ignored there is ignored here too. Otherwise: gaps in the numbering; with "display missing episodes" on in the library, also aired episodes you don\u2019t have.',
                     checkMeta: 'Look for missing metadata (poster, plot, year, films or series not identified)',
                     step_metadata: 'Jellyfin is looking for metadata and images\u2026', step_aac: 'Adding the AAC track\u2026',
                     oc_manual_duplicate: 'To sort out by hand: keep the best version.', oc_manual_missing_episodes: 'The episodes need getting by hand.', oc_manual_compat_video: 'The video would need re-encoding: by hand.', oc_manual_compat_subtitle: 'Needs a text subtitle: add it by hand.',
@@ -870,10 +899,10 @@
                 if (config) { var keep = [].slice.call(page.querySelectorAll('[data-autokind]')).filter(function (x) { return x.checked; }).map(function (x) { return x.getAttribute('data-autokind'); }); if (page.querySelector('[data-autokind]')) { config.AutoFixKinds = keep; } renderAutoKinds(); }
             }
 
-            var KINDS = ['file_missing', 'empty_file', 'unreadable', 'decode_errors', 'deep_timeout', 'no_audio', 'duration_mismatch',
+            var KINDS = ['folder_offline', 'file_missing', 'empty_file', 'unreadable', 'decode_errors', 'deep_timeout', 'no_audio', 'duration_mismatch',
                 'subtitle_unreadable', 'subtitle_encoding', 'subtitle_garbled', 'subtitle_format', 'missing_episodes', 'duplicate',
-                'compat_audio', 'compat_video', 'compat_subtitle', 'metadata_missing', 'no_language', 'probe_timeout'];
-            var NOFIX = { empty_file: 1, subtitle_unreadable: 1, duplicate: 1, missing_episodes: 1, compat_video: 1, compat_subtitle: 1 };
+                'compat_audio', 'compat_video', 'compat_subtitle', 'no_subtitles', 'metadata_missing', 'no_language', 'probe_timeout'];
+            var NOFIX = { folder_offline: 1, empty_file: 1, subtitle_unreadable: 1, duplicate: 1, missing_episodes: 1, compat_video: 1, compat_subtitle: 1 };
             var NEEDS_REWRITE = { unreadable: 1, decode_errors: 1, compat_audio: 1 };
             var MAY_REWRITE = { duration_mismatch: 1, no_language: 1 };
             var SAFE_AUTO = ['file_missing', 'no_audio', 'duration_mismatch', 'no_language', 'subtitle_encoding', 'subtitle_garbled', 'subtitle_format', 'probe_timeout', 'metadata_missing'];
@@ -897,7 +926,7 @@
             var SEVS = ['error', 'warning', 'info'];
             function sevLabel(o) { return t({ error: 'sevError', warning: 'sevWarning', info: 'sevInfo' }[o]); }
             function kindLabel(o) { return t('k_' + o); }
-            function kindSeverity(k) { return { file_missing: 'error', empty_file: 'error', unreadable: 'error', decode_errors: 'error', no_language: 'info', duplicate: 'info', metadata_missing: 'info', compat_audio: 'info', compat_video: 'info', compat_subtitle: 'info' }[k] || 'warning'; }
+            function kindSeverity(k) { return { folder_offline: 'error', no_subtitles: 'info', file_missing: 'error', empty_file: 'error', unreadable: 'error', decode_errors: 'error', no_language: 'info', duplicate: 'info', metadata_missing: 'info', compat_audio: 'info', compat_video: 'info', compat_subtitle: 'info' }[k] || 'warning'; }
             function fillKinds() {
                 buildMulti('hcFSeverity', SEVS, sevSel, sevLabel, function (o) { return o; });
                 buildMulti('hcFKind', KINDS, kindSel, kindLabel, kindSeverity);
@@ -995,7 +1024,7 @@
             }
             var SEVRANK = { error: 0, warning: 1, info: 2 };
             function problemLinks(i) {
-                return (!i.Ignored && !NOFIX[i.Kind] ? '<a href="#" class="button-link" data-fix="' + esc(i.Id) + '">' + esc(t('fix')) + '</a> \u00b7 ' : '') +
+                return (!i.Ignored && !NOFIX[i.Kind] ? '<a href="#" class="button-link" data-fix="' + esc(i.Id) + '">' + esc(t(i.Kind === 'no_subtitles' ? 'fixScribe' : 'fix')) + '</a> \u00b7 ' : '') +
                     (i.Kind === 'no_language' && !i.Ignored ? '<a href="#" class="button-link" data-lang="' + esc(i.Id) + '">' + esc(t('chooseLang')) + '</a> \u00b7 ' : '') +
                     '<a href="#" class="button-link" data-note="' + esc(i.Id) + '">' + esc(i.Todo ? t('todoEdit') : t('todoAdd')) + '</a> \u00b7 ' +
                     '<a href="#" class="button-link" data-ignore="' + esc(i.Id) + '" data-to="' + (!i.Ignored) + '">' + esc(i.Ignored ? t('restore') : t('ignore')) + '</a>';
@@ -1023,9 +1052,23 @@
                       (i.Kind === 'missing_episodes' || !/\.[A-Za-z0-9]{2,5}$/.test(i.Path || '') ? '' :
                       ' \u00b7 <a href="#" class="button-link" data-diag="' + esc(i.ItemId) + '" data-name="' + esc(i.Name) + '" data-path="' + esc(i.Path) + '">' + esc(t('diag')) + '</a>') : '';
             }
+            function codeName(c) {
+                try { return new Intl.DisplayNames([lang()], { type: 'language' }).of(c) || c; } catch (e) { return c; }
+            }
+            // Languages every title should have subtitles in: added from the list, removed with a click.
+            var wanted = [];
+            function renderWanted() {
+                page.querySelector('#hcWant').innerHTML = wanted.map(function (c) { return '<button type="button" data-want="' + esc(c) + '" title="' + esc(t('wantRemove')) + '">' + esc(codeName(c)) + ' \u00d7</button>'; }).join('');
+            }
+            function fillWanted() {
+                renderWanted();
+                loadCultures().then(function () { page.querySelector('#hcWantAdd').innerHTML = langOptions(t('wantAdd')); });
+            }
             function mdList(d) { return String(d || '').split(',').filter(Boolean).map(function (x) { return t('md_' + x); }).join(', '); }
             function detailOf(i) {
                 if (i.Kind === 'metadata_missing') return t('mdMissing', { list: mdList(i.Detail) });
+                if (i.Kind === 'folder_offline') return t('offlineN', { n: i.Detail });
+                if (i.Kind === 'no_subtitles') return t('mdMissing', { list: String(i.Detail || '').split(',').map(codeName).join(', ') });
                 return i.Detail || i.SubPath || '';
             }
             function renderRows() {
@@ -1191,7 +1234,7 @@
                 var secs = (Date.now() - new Date(l.Started).getTime()) / 1000, eta = t('liveEtaCalc');
                 if (l.Done > 0 && secs > 5) eta = t('liveEta', { m: Math.max(1, Math.round(secs / l.Done * (l.Total - l.Done) / 60)) });
                 page.querySelector('#hcLiveCount').textContent = t('liveCount', { done: l.Done, total: l.Total, found: l.Found, eta: eta });
-                page.querySelector('#hcLiveFile').textContent = l.Current ? t('liveNow', { name: l.Current }) : '';
+                page.querySelector('#hcLiveFile').textContent = l.Waiting ? t('livePaused') : l.Current ? t('liveNow', { name: l.Current }) : '';
                 return true;
             }
             function check() {
@@ -1402,7 +1445,7 @@
                 var kinds = KINDS.filter(function (k) { return kindsHere[k]; });
                 html += kinds.length
                     ? '<div class="hc-kindtools"><a data-kinds="all">' + esc(t('kindsAll')) + '</a> \u00b7 <a data-kinds="none">' + esc(t('kindsNone')) + '</a></div><div class="hc-kinds">' + kinds.map(function (k) {
-                        var on = prev ? !!prev[k] : (fixMode === 'sel' || !NEEDS_REWRITE[k]);
+                        var on = prev ? !!prev[k] : (fixMode === 'sel' || (!NEEDS_REWRITE[k] && k !== 'no_subtitles'));
                         return '<label><input type="checkbox" data-fixkind="' + k + '"' + (on ? ' checked' : '') + '><span class="hc-dot ' + kindSeverity(k) + '"></span><span><b>' + esc(t('k_' + k)) + '</b> (' + kindsHere[k] + ')<div class="hc-small">' + esc(t('fx_' + k)) + '</div></span></label>';
                     }).join('') + '</div>'
                     : '<div class="hc-note">' + esc(fixMode === 'sel' ? t('selNoneFixable') : t('fixManyNone')) + '</div>';
@@ -1808,6 +1851,17 @@
                 e.preventDefault();
                 api('Issues/' + a.getAttribute('data-ignore') + '/Ignore?ignored=' + a.getAttribute('data-to'), 'POST').then(function () { loadIssues(); loadSummary(); });
             });
+            page.querySelector('#hcWantAdd').addEventListener('change', function () {
+                if (this.value && wanted.indexOf(this.value) < 0) wanted.push(this.value);
+                this.value = '';
+                renderWanted();
+            });
+            page.querySelector('#hcWant').addEventListener('click', function (e) {
+                var b = e.target.closest('[data-want]');
+                if (!b) return;
+                wanted = wanted.filter(function (c) { return c !== b.getAttribute('data-want'); });
+                renderWanted();
+            });
             page.querySelector('#hcHookTest').addEventListener('click', function () {
                 ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('HealthCheck/Webhook/Test'), dataType: 'json' })
                     .then(function (ok) { Dashboard.alert(ok ? t('hookOk') : t('hookFail')); }, function () { Dashboard.alert(t('hookFail')); });
@@ -1847,6 +1901,10 @@
                     set('hcFreq', c.QuickFrequency || 'daily');
                     set('hcHour', String(c.QuickHour === undefined || c.QuickHour === null ? 3 : c.QuickHour));
                     set('hcCompat', c.CheckCompatibility !== false);
+                    wanted = (c.WantedSubtitles || []).slice();
+                    fillWanted();
+                    set('hcWantForeign', !!c.SubtitlesOnlyIfForeign);
+                    set('hcPause', c.PauseWhilePlaying !== false);
                     set('hcDup', c.CheckDuplicates !== false);
                     set('hcEps', c.CheckMissingEpisodes !== false);
                     set('hcMeta', c.CheckMetadata !== false);
@@ -1864,12 +1922,13 @@
             });
 
             var snapshot = null, askMode = null;
-            var FIELDS = ['hcBackup', 'hcSubEnc', 'hcDefAudio', 'hcLanguage', 'hcUseProbe', 'hcProbeTimeout', 'hcTolPct', 'hcTolSec', 'hcLang', 'hcSubs', 'hcFreq', 'hcHour', 'hcCompat', 'hcDup', 'hcEps', 'hcMeta', 'hcDeepNew', 'hcDeepMax', 'hcDeepHours', 'hcDeepTimeout', 'hcHookUrl', 'hcHookFormat', 'hcHookMin'];
+            var FIELDS = ['hcBackup', 'hcSubEnc', 'hcDefAudio', 'hcLanguage', 'hcUseProbe', 'hcProbeTimeout', 'hcTolPct', 'hcTolSec', 'hcLang', 'hcSubs', 'hcFreq', 'hcHour', 'hcCompat', 'hcWantForeign', 'hcPause', 'hcDup', 'hcEps', 'hcMeta', 'hcDeepNew', 'hcDeepMax', 'hcDeepHours', 'hcDeepTimeout', 'hcHookUrl', 'hcHookFormat', 'hcHookMin'];
             function formState() {
                 var v = FIELDS.map(function (id) { var el = page.querySelector('#' + id); return el.type === 'checkbox' ? (el.checked ? '1' : '0') : String(el.value).trim(); });
                 [].slice.call(page.querySelectorAll('[data-lib]')).forEach(function (x) { v.push(x.getAttribute('data-lib') + (x.checked ? '1' : '0')); });
                 [].slice.call(page.querySelectorAll('[data-autokind]')).forEach(function (x) { v.push(x.getAttribute('data-autokind') + (x.checked ? '1' : '0')); });
                 [].slice.call(page.querySelectorAll('[data-user]')).forEach(function (x) { v.push(x.getAttribute('data-user') + (x.checked ? '1' : '0')); });
+                v.push(wanted.join(','));
                 return v.join('\u0001');
             }
             function askThenStart(mode) {
@@ -1901,6 +1960,9 @@
                     c.QuickFrequency = page.querySelector('#hcFreq').value;
                     c.QuickHour = Math.max(0, Math.min(23, num('hcHour', 3)));
                     c.CheckCompatibility = page.querySelector('#hcCompat').checked;
+                    c.WantedSubtitles = wanted.slice();
+                    c.SubtitlesOnlyIfForeign = page.querySelector('#hcWantForeign').checked;
+                    c.PauseWhilePlaying = page.querySelector('#hcPause').checked;
                     c.CheckDuplicates = page.querySelector('#hcDup').checked;
                     c.CheckMissingEpisodes = page.querySelector('#hcEps').checked;
                     c.CheckMetadata = page.querySelector('#hcMeta').checked;

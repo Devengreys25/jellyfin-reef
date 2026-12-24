@@ -205,6 +205,26 @@ public class HealthStore
         return fresh;
     }
 
+    /// <summary>Of some problems, those still there: the others were fixed meanwhile.</summary>
+    /// <param name="issues">The problems.</param>
+    /// <returns>The ones left.</returns>
+    public List<Issue> StillOpen(IEnumerable<Issue> issues)
+    {
+        lock (_lock)
+        {
+            using var db = Open();
+            return issues.Where(i =>
+            {
+                using var cmd = db.CreateCommand();
+                cmd.CommandText = "SELECT 1 FROM issues WHERE path = $p AND kind = $k AND sub = $s LIMIT 1";
+                cmd.Parameters.AddWithValue("$p", i.Path);
+                cmd.Parameters.AddWithValue("$k", i.Kind);
+                cmd.Parameters.AddWithValue("$s", i.SubPath);
+                return cmd.ExecuteScalar() is not null;
+            }).ToList();
+        }
+    }
+
     /// <summary>Forgets files (and their problems) that are no longer in any scanned library.</summary>
     /// <param name="stillThere">Paths seen in this full pass.</param>
     /// <param name="excluded">Libraries left out in the settings: what was ignored or noted there is kept for when they come back.</param>

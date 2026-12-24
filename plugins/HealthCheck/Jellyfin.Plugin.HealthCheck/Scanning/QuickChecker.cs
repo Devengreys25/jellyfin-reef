@@ -72,6 +72,13 @@ public class QuickChecker
             state.ProbeAudio = previous.ProbeAudio;
         }
 
+        if (state.ProbeOk == false && !File.Exists(file.Path))
+        {
+            // It went away while it was being read (a disk disconnected just now): missing, not broken.
+            issues.Add(Make(file, IssueKind.FileMissing, Severity.Error, string.Empty));
+            return (issues, null);
+        }
+
         if (state.ProbeOk == false && state.ProbeError == ProbeTimedOut)
         {
             issues.Add(Make(file, IssueKind.ProbeTimeout, Severity.Warning, string.Empty));
@@ -143,7 +150,29 @@ public class QuickChecker
             issues.AddRange(Compatibility(file, streams));
         }
 
+        if (config.WantedSubtitles is { Length: > 0 } wanted && file.Item is MediaBrowser.Controller.Entities.Movies.Movie or MediaBrowser.Controller.Entities.TV.Episode)
+        {
+            var lacking = LackingSubtitles(streams, wanted, config.SubtitlesOnlyIfForeign);
+            if (lacking.Count > 0)
+            {
+                issues.Add(Make(file, IssueKind.NoSubtitles, Severity.Info, string.Join(',', lacking)));
+            }
+        }
+
         return (issues, state);
+    }
+
+    /// <summary>The wanted languages a title has no subtitles in. Forced ones (signs, a few foreign lines) don't count.</summary>
+    /// <param name="streams">Its tracks.</param>
+    /// <param name="wanted">Language codes.</param>
+    /// <param name="onlyIfForeign">Skip a language its audio is already in.</param>
+    /// <returns>The languages, two letters each.</returns>
+    public static List<string> LackingSubtitles(IReadOnlyList<MediaStream> streams, IEnumerable<string> wanted, bool onlyIfForeign)
+    {
+        var subs = streams.Where(s => s.Type == MediaStreamType.Subtitle && !s.IsForced).Select(s => LanguageCodes.Normalize(s.Language)).ToHashSet(StringComparer.Ordinal);
+        var audio = streams.Where(s => s.Type == MediaStreamType.Audio).Select(s => LanguageCodes.Normalize(s.Language)).ToHashSet(StringComparer.Ordinal);
+        return wanted.Select(LanguageCodes.Normalize).Where(l => l.Length > 0).Distinct(StringComparer.Ordinal)
+            .Where(l => !subs.Contains(l) && !(onlyIfForeign && audio.Contains(l))).ToList();
     }
 
     /// <summary>Codecs almost every device plays without transcoding.</summary>

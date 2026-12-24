@@ -85,6 +85,12 @@ public static class IssueKind
 
     /// <summary>Only picture subtitles (PGS, VobSub): they get burned in, which means transcoding.</summary>
     public const string CompatSubtitle = "compat_subtitle";
+
+    /// <summary>A folder of a library that isn't there or is empty, with all its titles missing: a disk not connected.</summary>
+    public const string FolderOffline = "folder_offline";
+
+    /// <summary>No subtitles in the languages wanted.</summary>
+    public const string NoSubtitles = "no_subtitles";
 }
 
 /// <summary>A problem found in a file.</summary>

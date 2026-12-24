@@ -49,8 +49,9 @@ public class ToolRunner
     /// <param name="timeout">Time limit.</param>
     /// <param name="cancellationToken">Cancellation.</param>
     /// <param name="ignore">Error lines that don't count.</param>
+    /// <param name="hold">Optional: asked every few seconds; while it says yes the tool stands still, and its time doesn't run.</param>
     /// <returns>What happened.</returns>
-    public async Task<ToolResult> RunAsync(string exe, IEnumerable<string> args, TimeSpan timeout, CancellationToken cancellationToken, Func<string, bool>? ignore = null)
+    public async Task<ToolResult> RunAsync(string exe, IEnumerable<string> args, TimeSpan timeout, CancellationToken cancellationToken, Func<string, bool>? ignore = null, Func<bool>? hold = null)
     {
         if (string.IsNullOrEmpty(exe))
         {
@@ -128,16 +129,18 @@ public class ToolRunner
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
 
-        using var timer = new CancellationTokenSource(timeout);
-        using var both = CancellationTokenSource.CreateLinkedTokenSource(timer.Token, cancellationToken);
         var timedOut = false;
         try
         {
-            await process.WaitForExitAsync(both.Token).ConfigureAwait(false);
+            timedOut = !await EndsInTimeAsync(process, timeout, hold, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
-            timedOut = timer.IsCancellationRequested && !cancellationToken.IsCancellationRequested;
+            timedOut = false;
+        }
+
+        if (timedOut || cancellationToken.IsCancellationRequested)
+        {
             try
             {
                 process.Kill(entireProcessTree: true);
@@ -159,6 +162,50 @@ public class ToolRunner
         lock (errors)
         {
             return new ToolResult(timedOut ? -1 : process.ExitCode, output.ToString(), new List<string>(errors), errorCount, timedOut);
+        }
+    }
+
+    // Whether the tool ended before its time was up. The time stands still with the tool.
+    private static async Task<bool> EndsInTimeAsync(Process process, TimeSpan timeout, Func<bool>? hold, CancellationToken cancellationToken)
+    {
+        var clock = Stopwatch.StartNew();
+        var held = false;
+        var end = process.WaitForExitAsync(cancellationToken);
+        try
+        {
+            while (!end.IsCompleted)
+            {
+                var left = timeout - clock.Elapsed;
+                if (left <= TimeSpan.Zero)
+                {
+                    return false;
+                }
+
+                var wait = hold is null || left < TimeSpan.FromSeconds(3) ? left : TimeSpan.FromSeconds(3);
+                await Task.WhenAny(end, Task.Delay(held ? TimeSpan.FromSeconds(3) : wait < TimeSpan.FromDays(20) ? wait : TimeSpan.FromDays(20), cancellationToken)).ConfigureAwait(false);
+                if (hold is not null && !end.IsCompleted && hold() is var stop && stop != held && Playing.Hold(process, stop))
+                {
+                    held = stop;
+                    if (stop)
+                    {
+                        clock.Stop();
+                    }
+                    else
+                    {
+                        clock.Start();
+                    }
+                }
+            }
+
+            await end.ConfigureAwait(false);
+            return true;
+        }
+        finally
+        {
+            if (held)
+            {
+                Playing.Hold(process, false);
+            }
         }
     }
 }

@@ -101,6 +101,10 @@ public class LibraryWalker
         return new MediaFile(item, item.Path, lib.Name, lib.Id);
     }
 
+    /// <summary>The folders of the libraries.</summary>
+    /// <returns>Each folder with its library.</returns>
+    public List<(string Path, string Name, Guid Id)> Folders() => Locations();
+
     // Every folder of every library, longest first, so the most specific one wins.
     private List<(string Path, string Name, Guid Id)> Locations()
     {

@@ -28,6 +28,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<Pipeline>();
         serviceCollection.AddSingleton<ScribeWorker>();
         serviceCollection.AddHostedService(sp => sp.GetRequiredService<ScribeWorker>());
+        serviceCollection.AddHostedService<BridgeService>();
         Script.Register(serviceCollection);
     }
 }

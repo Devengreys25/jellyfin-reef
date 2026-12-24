@@ -72,6 +72,15 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets a value indicating whether to look for missing metadata (poster, plot, year, identification).</summary>
     public bool CheckMetadata { get; set; } = true;
 
+    /// <summary>Gets or sets the languages every film and episode should have subtitles in (codes). Empty = not checked.</summary>
+    public string[] WantedSubtitles { get; set; } = Array.Empty<string>();
+
+    /// <summary>Gets or sets a value indicating whether titles whose audio is already in a wanted language can do without its subtitles.</summary>
+    public bool SubtitlesOnlyIfForeign { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the deep scan waits while someone is watching.</summary>
+    public bool PauseWhilePlaying { get; set; } = true;
+
     /// <summary>Gets or sets the profiles (user ids) that may use Health Check besides administrators.</summary>
     public string[] AllowedUserIds { get; set; } = System.Array.Empty<string>();
 
