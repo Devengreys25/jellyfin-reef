@@ -56,7 +56,10 @@ public static class LanguageCheck
 
     // Stretches marked one after the other with nothing said between them are one scene: one label.
     private const double SameScene = 15;
-    private const int MostChecks = 200;
+
+    // Most stretches heard again, whatever the film: each costs as much as half a minute of it, up to three times.
+    private const int MostOnCpu = 100;
+    private const int MostOnGpu = 250;
 
     /// <summary>What to do with a stretch.</summary>
     public enum Verdict
@@ -110,11 +113,12 @@ public static class LanguageCheck
             .OrderBy(b => b.Start)
             .Select(b => new Question(b.Start, b.End, keep, written, vocabulary, wav.Seconds))
             .ToList();
-        if (questions.Count > MostChecks)
+        var most = engine.Device.StartsWith("gpu", StringComparison.Ordinal) ? MostOnGpu : MostOnCpu;
+        if (questions.Count > most)
         {
             // Too many: the ones that read like no language of the film first, then the least sure.
-            log?.Invoke($"{questions.Count} stretches to check, the {MostChecks} that need it most");
-            questions = questions.OrderBy(q => q.OnlyUnsure).ThenBy(q => q.P).Take(MostChecks).OrderBy(q => q.From).ToList();
+            log?.Invoke($"{questions.Count} stretches to check, the {most} that need it most");
+            questions = questions.OrderBy(q => q.OnlyUnsure).ThenBy(q => q.P).Take(most).OrderBy(q => q.From).ToList();
         }
 
         if (questions.Count == 0)

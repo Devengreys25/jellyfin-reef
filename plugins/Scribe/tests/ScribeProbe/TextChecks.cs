@@ -129,6 +129,8 @@ public static class TextChecks
     {
         var cue = new Cue { Lines = ["Infatti è del sud.", "Non hai notato l'accento."] };
         Expect("only the last full stop of a subtitle goes", FinalPeriod.Drop([cue])[0].Lines.SequenceEqual(["Infatti è del sud.", "Non hai notato l'accento"]) && FinalPeriod.Line("Aspetta...") == "Aspetta...");
+        var asked = Segmenter.Build(Say(0, "Stai bene? Sì."), new SubtitleRules(), "it");
+        Expect("a question and its answer on two lines", asked.Count == 1 && asked[0].Lines.SequenceEqual(["Stai bene?", "Sì."]), string.Join(" / ", asked[0].Lines));
         string Accented(string t) => Text(Accents.Fix(Say(0, t), "it", out _));
         Expect("accents put right", Accented("E' vero. Si, non puo. Si e' visto. Si sa.") == "È vero. Sì, non può. Si è visto. Si sa." && Accented("Sara e la meta.") == "Sara e la meta.", Accented("E' vero. Si, non puo. Si e' visto. Si sa."));
         Expect("other languages left alone", Text(Accents.Fix(Say(0, "Si, pero"), "es", out _)) == "Si, pero");

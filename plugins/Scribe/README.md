@@ -39,7 +39,8 @@ Scribe takes care of the subtitles of films and episodes, in this order, when yo
   web player, desktop apps and Jellyfin Media Player; ASS files carry it to apps that support it.
 - **Only when you ask.** Nothing runs on a schedule. Ask from Scribe's page, or with the **Subtitles** button on a film or
   episode page, choosing the languages each time; you choose which users may ask. Every job shows how long it took,
-  who asked and how many names were fixed.
+  who asked and how many names were fixed, with a **report** to download: what was heard, and why each doubtful line was
+  kept, changed or taken out.
 
 Italian and English settings page. Jellyfin 12.
 

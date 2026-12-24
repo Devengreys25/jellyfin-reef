@@ -14,6 +14,10 @@
   Words written twice or mixed up where a line had been heard again: gone.
 - Il punto viene tolto solo alla fine del sottotitolo: prima spariva anche a fine riga e due frasi sembravano una sola.
   The full stop is removed only at the end of the subtitle: before, it also went at the end of the first line, and two sentences read as one.
+- Una domanda e la risposta nello stesso sottotitolo stanno su due righe.
+  A question and its answer in the same subtitle go on two lines.
+- Le frasi spezzate tra due momenti del film («Possa il tuo» … «coltello scheggiarsi») tornano intere.
+  Sentences split between two moments of the film are whole again.
 - Accenti in italiano: «E'» diventa «È», «Si!» diventa «Sì!», «puo» diventa «può». File di puntini e parole rimaste sole tra una scena e l'altra spariscono.
   Italian accents put right ("E'" is "È", "Si!" is "Sì!"). Rows of dots and words left alone between scenes are gone.
 - Nelle scene rumorose lunghe, senza una battuta vicina (una battaglia, una folla), ora una parte dei riascolti è riservata a loro.

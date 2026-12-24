@@ -75,6 +75,15 @@ public static class Segmenter
         {
             var text = Join(g, null);
             var lines = LineBreaker.Break(text, rules.MaxCharsPerLine, rules.MaxLines, lang) ?? LineBreaker.ForceTwo(text, rules.MaxCharsPerLine);
+
+            // A question and what follows it, short enough for one line: most often two people, so a line each
+            // ("Stai bene?" / "Sì").
+            var asked = g.FindLastIndex(g.Count - 2 < 0 ? 0 : g.Count - 2, w => w.Text.TrimEnd('"', '»', '”', ')').EndsWith('?'));
+            if (lines.Count == 1 && rules.MaxLines >= 2 && asked >= 0 && asked < g.Count - 1)
+            {
+                lines = [Join(g.Take(asked + 1).ToList(), null), Join(g.Skip(asked + 1).ToList(), null)];
+            }
+
             cues.Add(new Cue { Start = g[0].Start, End = g[^1].End, Lines = lines });
         }
 
