@@ -18,6 +18,7 @@ on:
 
 permissions:
   contents: write
+  actions: read # to know how the tests went
 
 jobs:
   release:
@@ -30,6 +31,12 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
+      - name: Its tests passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          read SLUG VERSION < <(python3 scripts/release.py tag "$GITHUB_REF_NAME")
+          python3 .github/scripts/tests-passed.py "$SLUG"
       - name: Build, package and attach
         env:
           GH_TOKEN: ${{ github.token }}
@@ -60,6 +67,12 @@ jobs:
             fi
             echo "::group::$TAG: building"
             rm -rf build-src && git worktree add -f build-src "$TAG"
+            read SLUG VERSION < <(python3 scripts/release.py tag "$TAG")
+            if ! (cd build-src && WAIT_MINUTES=0 python3 ../.github/scripts/tests-passed.py "$SLUG"); then
+              git worktree remove --force build-src
+              echo "::endgroup::"
+              continue
+            fi
             .github/scripts/release-one.sh "$TAG" build-src
             echo "$(cat .release-slug) $(cat .release-version) $(cat .release-zip) $TAG" >> repaired/list
             cp "$(cat .release-zip)" repaired/

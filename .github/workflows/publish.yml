@@ -1,7 +1,8 @@
 name: Publish
 
 # A release asked for by adding a file to .github/release-requests (see the README there): tags the commit,
-# creates the release with the changelog section as notes, builds and attaches the zip, updates the catalog.
+# creates the release with the changelog section as notes, builds and attaches the zip, updates the catalog. A plugin
+# whose tests didn't pass is not published (see .github/scripts/tests-passed.py).
 # Tags pushed with the workflow's own token start no other workflow, so the build is done here.
 on:
   push:
@@ -11,6 +12,7 @@ on:
 
 permissions:
   contents: write
+  actions: read # to know how the tests went
 
 concurrency:
   group: publish
@@ -44,6 +46,8 @@ jobs:
             echo "::group::$TAG"
             TITLE=$(head -n 1 "$f"); [ -n "$TITLE" ] || TITLE="$TAG"
             read SLUG VERSION < <(python3 scripts/release.py tag "$TAG")
+            # Nothing goes out if the tests of this plugin haven't passed.
+            python3 .github/scripts/tests-passed.py "$SLUG"
             DIR=$(python3 -c "import json; print([x for x in json.load(open('plugins.json')) if x['slug']=='$SLUG'][0]['dir'])")
             SHORT=$(echo "$VERSION" | sed -E 's/(\.0)+$//; s/^([0-9]+)$/\1.0/')
             # The changelog section of this version, as the release notes.
