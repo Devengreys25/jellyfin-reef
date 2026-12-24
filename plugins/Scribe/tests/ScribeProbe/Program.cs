@@ -6,7 +6,13 @@ using Jellyfin.Plugin.Scribe.Engines;
 using Jellyfin.Plugin.Scribe.Text;
 
 // Usage: ScribeProbe <folder with whisper-cli, turbo.bin, vad.bin, mixed.wav>
-//        ScribeProbe film <folder with whisper-cli, turbo.bin, vad.bin> <audio.wav> <language> <names> <out.json> [speed] [translate]
+//        ScribeProbe film <folder with whisper-cli, turbo.bin, vad.bin> <audio.wav> <language> <names> <out.json> [speed] [translate] [words=<list>]
+//        ScribeProbe text
+if (args.Length > 0 && args[0] == "text")
+{
+    return TextChecks.Run() ? 0 : 1;
+}
+
 if (args.Length > 0 && args[0] == "film")
 {
     return await Film.RunAsync(args);
@@ -69,7 +75,7 @@ Console.WriteLine("no subtitle over the music: " + gapOk);
 // Loops and invented words, on text alone.
 var loop = WordTiming.RemoveLoops("he asks why so late baba baba baba baba baba baba baba baba baba I see".Split(' ').Select((w, i) => new Word(i, i + 0.5, w)).ToList());
 var loopOk = string.Join(' ', loop.Select(w => w.Text)) == "he asks why so late I see";
-var tinyIt = new System.Collections.Generic.Dictionary<string, int> { ["presto"] = 900, ["corri"] = 300, ["scappa"] = 200, ["andiamo"] = 5000, ["subito"] = 4000 };
+var tinyIt = new Vocabulary(new System.Collections.Generic.Dictionary<string, int> { ["presto"] = 900, ["corri"] = 300, ["scappa"] = 200, ["andiamo"] = 5000, ["subito"] = 4000 });
 var nonsenseOk = TextLanguage.LooksForeign("Presto, corri, scappa, andiamo, subito!", "it") && !TextLanguage.LooksForeign("Presto, corri, scappa, andiamo, subito!", "it", tinyIt) && TextLanguage.LooksForeign("Zahal kaibe, rukala ikara dhikara maaika", "it", tinyIt) && TextLanguage.LooksForeign("Zahal kaibe, rukala ikara dhikara maaika", "it") && !TextLanguage.LooksForeign("Tua strada porta alla guerra.", "it") && !TextLanguage.LooksForeign("Paul e Chani vanno avanti insieme", "it");
 Console.WriteLine($"loops removed: {loopOk}, invented words found: {nonsenseOk}");
 
@@ -87,7 +93,7 @@ bool FireKept(string invented)
     w.AddRange(Said(w[^1].End + (invented.EndsWith('.') ? 0.5 : 0), "Fuoco!", 0.9));
     w.AddRange(Said(20, "Va bene, andiamo.", 0.9));
     var fire = w.First(x => x.Text == "Fuoco!");
-    var marked = LanguageCheck.Suspicious(w, "it", tinyFire);
+    var marked = LanguageCheck.Suspicious(w, "it", new Vocabulary(tinyFire));
     return marked.Count == 1 && marked.All(m => fire.Start >= m.End - 0.005);
 }
 var fireOk = FireKept("Fashur, fashur rikazim zelhan nahnatina zim su gondo.") && FireKept("Fashur fashur rikazim zelhan nahnatina zim su gondo");
@@ -177,11 +183,11 @@ System.Collections.Generic.List<Word> Line(double t, string text)
 var stray = Line(10, "Ci vuole un profeta"); stray.AddRange(Line(19, "per vedere")); stray.AddRange(Line(30, "Vieni qui.")); stray.AddRange(Line(36, "Sì."));
 var strayCues = Segmenter.Build(stray, rules, "it");
 var tinyWords = new System.Collections.Generic.Dictionary<string, int> { ["gianni"] = 900, ["perché"] = 90000, ["non"] = 500000, ["vieni"] = 20000, ["qui"] = 90000 };
-var names = string.Join(' ', GlossaryFixer.Fix(new[] { new Word(0, 1, "Cianni,", 0.9), new Word(1, 2, "Gianni.", 0.9) }, new[] { "Chani" }, out _, tinyWords).Select(w => w.Text));
+var names = string.Join(' ', GlossaryFixer.Fix(new[] { new Word(0, 1, "Cianni,", 0.9), new Word(1, 2, "Gianni.", 0.9) }, new[] { "Chani" }, out _, new Vocabulary(tinyWords)).Select(w => w.Text));
 var split = SpellFix.Split("perchénon", tinyWords);
 var wordsOk = strayCues.Count == 3 && strayCues[0].Text.Contains("per vedere", StringComparison.Ordinal)
     && names == "Chani, Gianni." && split is ("perché", "non")
-    && TextLanguage.LooksForeign("Fashoor rikazim", "it", tinyWords) && !TextLanguage.LooksForeign("Vieni qui", "it", tinyWords) && !TextLanguage.LooksForeign("Paul Muadib Usul", "it", tinyWords);
+    && TextLanguage.LooksForeign("Fashoor rikazim", "it", new Vocabulary(tinyWords)) && !TextLanguage.LooksForeign("Vieni qui", "it", new Vocabulary(tinyWords)) && !TextLanguage.LooksForeign("Paul Muadib Usul", "it", new Vocabulary(tinyWords));
 Console.WriteLine($"stray pieces, names, glued words, short foreign lines: {wordsOk} ({strayCues.Count} cues, names '{names}', split {split})");
 
 // Timing: subtitles 2.5 s early against the voice are found and moved back; a word placed over silence goes back.
@@ -254,6 +260,6 @@ catch (InvalidDataException)
 var downloadsOk = kept && refused;
 Console.WriteLine($"downloads: the right file kept {kept}, a changed one refused {refused} -> {downloadsOk}");
 
-ok = ok && downloadsOk && windowsOk && gapOk && fillOk && wordsOk && syncOk && loopOk && nonsenseOk && fireOk && namesOk && focusOk && spellOk;
+ok = TextChecks.Run() && ok && downloadsOk && windowsOk && gapOk && fillOk && wordsOk && syncOk && loopOk && nonsenseOk && fireOk && namesOk && focusOk && spellOk;
 Console.WriteLine(ok ? "PROBE OK" : "PROBE FAILED");
 return ok ? 0 : 1;

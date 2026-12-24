@@ -22,10 +22,16 @@ public static class GapFill
     private const double Frame = 0.1;
     private const double Loud = 0.02;
     private const double LongestSlice = 28;
+
     // Where the first listen heard nothing, a line must be surer than usual to be written: a line missing is
     // better than a line invented. Very short lines ("Sì", "Ah!") are what is most often invented, so surer still.
     private const double SureFrom = 0.75;
     private const double ShortSureFrom = 0.85;
+
+    // Shouted over a battle, a real line is heard with less confidence. It is listened to a second time from here,
+    // and written only if it then comes out word for word the same.
+    private const double WorthAnotherListen = 0.6;
+    private const double WordForWord = 0.95;
     private const double ShortestSound = 1.5;
     private const double LongestWait = 2;
 
@@ -73,8 +79,19 @@ public static class GapFill
             }
         }
 
-        // Lines are missed in the middle of a scene more than in the music between two: nearest to a line first.
-        return found.OrderBy(g => g.Away).ThenByDescending(g => g.Voiced).Take(most).OrderBy(g => g.Start).Select(g => (g.Start, g.End)).ToList();
+        // Lines are missed in the middle of a scene more than in the music between two: nearest to a line first. But
+        // a loud scene (a battle, a crowd) can hide minutes of dialogue with no line heard near: a third of the
+        // stretches is for those, spread over the film.
+        var near = found.OrderBy(g => g.Away).ThenByDescending(g => g.Voiced).ToList();
+        if (near.Count > most)
+        {
+            var close = near.Take(most - (most / 3)).ToList();
+            var far = near.Skip(close.Count).OrderBy(g => g.Start).ToList();
+            var few = most / 3;
+            near = close.Concat(Enumerable.Range(0, few).Select(i => far[(int)((i + 0.5) * far.Count / few)])).ToList();
+        }
+
+        return near.OrderBy(g => g.Start).Select(g => (g.Start, g.End)).ToList();
     }
 
     // The parts of a silence where there is sound, with quiet moments of up to two seconds inside and a little margin.
@@ -113,22 +130,21 @@ public static class GapFill
     /// <param name="ct">Cancellation.</param>
     /// <param name="log">Optional log of each decision.</param>
     /// <returns>All the words, and how many lines were found.</returns>
-    /// <param name="known">Optional words of the language: a line heard in a gap must be mostly real words.</param>
-    /// <param name="terms">Optional names from the plot (Stilgar, Muad'Dib), counted as real words.</param>
+    /// <param name="vocabulary">Optional words of the language and names of the film: a line heard in a gap must be
+    /// mostly made of them.</param>
     /// <param name="memory">Optional: records where lines were found; when it already holds an earlier listen of the
     /// same film (the English one after the film's language), only those stretches are heard again.</param>
-    public static async Task<(List<Word> Words, int Found)> RunAsync(WhisperCppEngine engine, string audio, List<Word> words, string language, bool toEnglish, string work, CancellationToken ct, Action<string>? log = null, IReadOnlyDictionary<string, int>? known = null, IEnumerable<string>? terms = null, GapMemory? memory = null)
+    public static async Task<(List<Word> Words, int Found)> RunAsync(WhisperCppEngine engine, string audio, List<Word> words, string language, bool toEnglish, string work, CancellationToken ct, Action<string>? log = null, Vocabulary? vocabulary = null, GapMemory? memory = null)
     {
         var wav = WavAudio.Read(audio);
         var energy = WavAudio.Energy(audio, wav, Frame);
-        var names = Names(terms);
         var heardLines = new List<(int Gap, List<Word> Line)>();
         var slices = memory is { Done: true } ? memory.Hits.ToList() : Gaps(words, energy, most: engine.Device.StartsWith("gpu", StringComparison.Ordinal) ? MostOnGpu : MostOnCpu);
         var first = await HearAsync(engine, audio, wav, slices, language, toEnglish, work, ct).ConfigureAwait(false);
         for (var i = 0; i < slices.Count; i++)
         {
-            var kept = KeepLines(first[i], known, names);
-            log?.Invoke($"{slices[i].Start:0.0}-{slices[i].End:0.0}: " + (kept.Count > 0 ? string.Join(" | ", kept.Select(Show)) : "nothing sure (" + Show(first[i]) + ")"));
+            var kept = KeepLines(first[i], vocabulary, WorthAnotherListen);
+            log?.Invoke($"{Clock(slices[i].Start)}-{Clock(slices[i].End)}: " + (kept.Count > 0 ? string.Join(" | ", kept.Select(Show)) : "nothing sure (" + Show(first[i]) + ")"));
             heardLines.AddRange(kept.Select(l => (i, l)));
         }
 
@@ -155,11 +171,15 @@ public static class GapFill
         heardLines.Clear();
         for (var i = 0; i < groups.Count; i++)
         {
-            foreach (var line in KeepLines(second[i], known, names))
+            foreach (var line in KeepLines(second[i], vocabulary, WorthAnotherListen))
             {
                 var same = Agreement(line, groups[i].Lines);
-                log?.Invoke($"   again {close[i].Start:0.0}-{close[i].End:0.0}: {Show(line)} (the same for {same:0%})");
-                if (same >= SameFrom)
+                var before = groups[i].Lines.Average(w => w.P);
+                var sure = line.Average(w => w.P);
+                var enough = line.Count <= 2 ? ShortSureFrom : SureFrom;
+                var keep = sure >= enough && before >= enough ? same >= SameFrom : line.Count > 2 && same >= WordForWord;
+                log?.Invoke($"   again {Clock(close[i].Start)}-{Clock(close[i].End)}: {Show(line)} (the same for {same:0%}) -> {(keep ? "kept" : "left out")}");
+                if (keep)
                 {
                     heardLines.Add((groups[i].Gap, line));
                 }
@@ -219,6 +239,8 @@ public static class GapFill
         }
     }
 
+    private static string Clock(double t) => TimeSpan.FromSeconds(Math.Max(0, t)).ToString(@"h\:mm\:ss", System.Globalization.CultureInfo.InvariantCulture);
+
     private static string Show(List<Word> line) => line.Count == 0 ? string.Empty : string.Join(' ', line.Select(w => w.Text)) + $" [{line.Average(w => w.P):0.00}]";
 
     /// <summary>How much of a line was also heard the first time, in the same order.</summary>
@@ -247,14 +269,14 @@ public static class GapFill
     /// <summary>The sentences Whisper was fairly sure of, and that aren't credits or one word over and over.</summary>
     /// <param name="words">The words heard in a gap.</param>
     /// <returns>The words to keep.</returns>
-    public static List<Word> Keep(IReadOnlyList<Word> words) => KeepLines(words, null, null).SelectMany(l => l).ToList();
+    public static List<Word> Keep(IReadOnlyList<Word> words) => KeepLines(words, null).SelectMany(l => l).ToList();
 
     /// <summary>The lines heard in a gap that are worth keeping.</summary>
     /// <param name="words">The words heard in a gap.</param>
-    /// <param name="known">Optional words of the language: then most words of a line must be in it.</param>
-    /// <param name="names">Optional names counted as real words (lower case).</param>
+    /// <param name="vocabulary">Optional words of the language and names: then most words of a line must be in it.</param>
+    /// <param name="sureFrom">How sure Whisper must be of a line of three words or more; a shorter one, a little surer.</param>
     /// <returns>One list of words per line kept.</returns>
-    public static List<List<Word>> KeepLines(IReadOnlyList<Word> words, IReadOnlyDictionary<string, int>? known, ISet<string>? names)
+    public static List<List<Word>> KeepLines(IReadOnlyList<Word> words, Vocabulary? vocabulary, double sureFrom = SureFrom)
     {
         var keep = new List<List<Word>>();
         var cur = new List<Word>();
@@ -283,7 +305,7 @@ public static class GapFill
 
             var text = string.Join(' ', cur.Select(w => w.Text));
             var distinct = cur.Select(w => Hallucinations.Key(w.Text)).Where(k => k.Length > 0).Distinct().Count();
-            if (cur.Average(w => w.P) >= (cur.Count <= 2 ? ShortSureFrom : SureFrom) && !Hallucinations.IsCredit(text) && !Hallucinations.ToAudience(text) && Whole(cur) && (cur.Count < 3 || distinct > 1) && RealEnough(cur, known, names))
+            if (cur.Average(w => w.P) >= (cur.Count <= 2 ? ShortSureFrom : sureFrom) && !Hallucinations.IsCredit(text) && !Hallucinations.ToAudience(text) && Whole(cur) && (cur.Count < 3 || distinct > 1) && RealEnough(cur, vocabulary))
             {
                 keep.Add(cur);
             }
@@ -310,39 +332,15 @@ public static class GapFill
 
     // An invented language heard in a gap ("Acapsa", "Osallaveji") is not the film's: most words must be real ones
     // of the language, or names from the plot.
-    private static bool RealEnough(List<Word> line, IReadOnlyDictionary<string, int>? known, ISet<string>? names)
+    private static bool RealEnough(List<Word> line, Vocabulary? vocabulary)
     {
-        if (known is null)
+        if (vocabulary is null)
         {
             return true;
         }
 
-        var parts = line.Select(w => new string(w.Text.Where(ch => char.IsLetter(ch) || ch == '\'' || ch == '-').ToArray()).Trim('\'', '-').ToLowerInvariant()).Where(p => p.Length > 1).ToList();
-        if (parts.Count == 0)
-        {
-            return false;
-        }
-
-        var real = parts.Count(p => known.ContainsKey(p) || (names?.Contains(p) ?? false) || (p.Contains('\'') && known.ContainsKey(p[(p.IndexOf('\'') + 1)..])));
-        return real * 2 > parts.Count;
-    }
-
-    private static HashSet<string> Names(IEnumerable<string>? terms)
-    {
-        var set = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var t in terms ?? Array.Empty<string>())
-        {
-            foreach (var p in t.Split(' ', '-'))
-            {
-                var w = new string(p.Where(ch => char.IsLetter(ch) || ch == '\'').ToArray()).ToLowerInvariant();
-                if (w.Length > 1)
-                {
-                    set.Add(w);
-                }
-            }
-        }
-
-        return set;
+        var parts = line.Select(w => w.Text).Where(t => t.Count(char.IsLetter) > 1).ToList();
+        return parts.Count > 0 && parts.Sum(vocabulary.Strange) * 2 < parts.Count;
     }
 
     private static double Voiced(float[] energy, double frameSeconds, double from, double to)

@@ -46,8 +46,9 @@ public static class SpellFix
     /// <param name="counts">How often each word appears in dialogue of that language.</param>
     /// <param name="keep">Names and terms never to change.</param>
     /// <param name="fixes">How many words were changed.</param>
+    /// <param name="log">Optional log of each change.</param>
     /// <returns>The words.</returns>
-    public static List<Word> Fix(IReadOnlyList<Word> words, IReadOnlyDictionary<string, int> counts, IEnumerable<string> keep, out int fixes)
+    public static List<Word> Fix(IReadOnlyList<Word> words, IReadOnlyDictionary<string, int> counts, IEnumerable<string> keep, out int fixes, Action<string>? log = null)
     {
         fixes = 0;
         var protectedWords = new HashSet<string>(keep.SelectMany(t => t.Split([' ', '-', '\''], StringSplitOptions.RemoveEmptyEntries)).Select(w => w.ToLowerInvariant()), StringComparer.Ordinal);
@@ -119,6 +120,7 @@ public static class SpellFix
                     var middle = w.Start + ((w.End - w.Start) * left.Length / lower.Length);
                     list[i] = w with { Text = text[..start] + left, End = middle };
                     list.Insert(i + 1, w with { Text = right + text[end..], Start = middle });
+                    log?.Invoke($"{lower} -> {left} {right}");
                     fixes++;
                     i++;
                 }
@@ -128,6 +130,7 @@ public static class SpellFix
 
             var fixedCore = char.IsUpper(core[0]) ? char.ToUpperInvariant(best[0]) + best[1..] : best;
             list[i] = w with { Text = text[..start] + fixedCore + text[end..] };
+            log?.Invoke($"{core} -> {fixedCore}");
             fixes++;
         }
 

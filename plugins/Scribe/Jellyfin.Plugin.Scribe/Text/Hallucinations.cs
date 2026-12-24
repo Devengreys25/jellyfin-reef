@@ -109,6 +109,27 @@ public static class Hallucinations
                 continue;
             }
 
+            // A row of dots ("Grazie a tutti....", "Black.........") is Whisper trailing off over nothing.
+            var dots = u.Max(w => Dots(w.Text));
+            if (dots >= 4 && (u.Count <= 2 || SilencePhrases.Contains(key)))
+            {
+                continue;
+            }
+
+            if (dots >= 4)
+            {
+                u = u.Select(w => Dots(w.Text) >= 4 ? w with { Text = ManyDots.Replace(w.Text, "...") } : w).ToList();
+            }
+
+            // A little word or two by themselves, not sure, that neither end the sentence before nor start the next
+            // one ("ma", "a te"): what is left of something else.
+            if (u.Count <= 2 && u.Average(w => w.P) < 0.7 && Lower(u[0]) && !Ends(u[^1])
+                && (i == 0 || (u[0].Start - units[i - 1][^1].End > 1.5 && (Ends(units[i - 1][^1]) || u[0].Start - units[i - 1][^1].End > Segmenter.LongestStray)))
+                && (i == units.Count - 1 || (units[i + 1][0].Start - u[^1].End > 1.5 && (!Lower(units[i + 1][0]) || units[i + 1][0].Start - u[^1].End > Segmenter.LongestStray))))
+            {
+                continue;
+            }
+
             // The same line a third time in a row is a loop; a short one heard clearly ("Go! Go! Go!") from the fourth.
             // Said again after a while, it is said again.
             repeats = key == previous && u[0].Start - end < 20 ? repeats + 1 : 0;
@@ -131,6 +152,14 @@ public static class Hallucinations
 
         return keep;
     }
+
+    private static readonly System.Text.RegularExpressions.Regex ManyDots = new(@"\.{4,}|…[.…]+", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    private static int Dots(string text) => ManyDots.Matches(text).Select(m => m.Length + (m.Value[0] == '…' ? 2 : 0)).DefaultIfEmpty(0).Max();
+
+    private static bool Lower(Word w) => w.Text.FirstOrDefault(char.IsLetter) is var c && char.IsLower(c);
+
+    private static bool Ends(Word w) => w.Text.TrimEnd('"', '»', '”') is var t && (t.EndsWith('.') || t.EndsWith('!') || t.EndsWith('?') || t.EndsWith('…'));
 
     private static List<List<Word>> Units(IReadOnlyList<Word> words)
     {

@@ -16,5 +16,6 @@
     <Compile Include="../../Jellyfin.Plugin.Scribe/Engines/GapFill.cs" />
     <Compile Include="../../Jellyfin.Plugin.Scribe/Engines/FilmVoices.cs" />
     <Compile Include="../../Jellyfin.Plugin.Scribe/Engines/EngineFiles.cs" />
+    <Compile Include="../../Jellyfin.Plugin.Scribe/Dossier/PlotNames.cs" />
   </ItemGroup>
 </Project>

@@ -21,20 +21,49 @@ public sealed record ForeignStretch(double Start, double End, string Language);
 public sealed record LanguageCheckResult(List<Word> Words, List<ForeignStretch> Foreign, int Recovered);
 
 /// <summary>
-/// Finds the stretches of a film where Whisper wrote another language, or was very unsure, and asks the audio itself
-/// which language is spoken there. Measured on real speech: forced to English, Whisper still writes a French scene
-/// in French (and very sure of it), may go on in French over the English that follows, and invents text over a
-/// language it doesn't know. So: written in another language or very unsure, then the audio decides:
-/// the film's language (Whisper was dragged along: listen again from scratch) or another one (mark it).
+/// Finds the stretches of a film where Whisper wrote another language, made-up words, or was very unsure, and settles
+/// each one by listening again. Measured on real speech: forced to English, Whisper still writes a French scene in
+/// French (and very sure of it), may go on in French over the English that follows, and makes up text over a language
+/// it doesn't know. What is really said in the film's language comes out the same when it is heard again, cut a little
+/// differently; what is made up changes every time. So a line is taken out, and marked as another language, only
+/// when nothing readable comes out twice.
 /// </summary>
 public static class LanguageCheck
 {
     private const double UnsureBelow = 0.5;
+    private const double HardlyHeard = 0.35;
 
-    // Heard again, a stretch counts as recovered only if Whisper is fairly sure: on real speech it was 0.8-0.9,
-    // on reversed speech (like an invented language) it made up an English-sounding line at 0.6.
+    // Heard again once: enough by itself only if Whisper is fairly sure and the audio says it is the film's language.
+    // On real speech it was 0.8-0.9; on reversed speech (like an invented language) it made up a line at 0.6.
     private const double RecoveredFrom = 0.7;
+
+    // Heard the same twice: a little less sure is enough. A word or two come out the same by chance more easily.
+    private const double TwiceFrom = 0.45;
+    private const double TwiceShortFrom = 0.6;
+    private const double SameFrom = 0.66;
+
+    // The audio is sure of its language from here; below, on short or shouted lines, it is often wrong.
+    private const double SureLanguage = 0.8;
+
+    // Stretches marked one after the other with nothing said between them are one scene: one label.
+    private const double SameScene = 15;
     private const int MostChecks = 200;
+
+    /// <summary>What to do with a stretch.</summary>
+    public enum Verdict
+    {
+        /// <summary>What was written stays.</summary>
+        Keep,
+
+        /// <summary>Other words take its place.</summary>
+        Replace,
+
+        /// <summary>It is in another language.</summary>
+        Foreign,
+
+        /// <summary>Nobody says it: it goes, with nothing in its place.</summary>
+        Drop,
+    }
 
     /// <summary>Checks the words of a film.</summary>
     /// <param name="engine">whisper.cpp, to detect and listen again.</param>
@@ -46,23 +75,39 @@ public static class LanguageCheck
     /// <param name="work">A folder for the short slices.</param>
     /// <param name="ct">Cancellation.</param>
     /// <param name="log">Optional log of each decision.</param>
-    /// <param name="known">Optional words of the written language, so real lines are never taken for invented ones.</param>
+    /// <param name="vocabulary">Optional words of the written language and names of the film, so real lines are never
+    /// taken for made-up ones, and made-up ones are found.</param>
     /// <returns>What was found.</returns>
-    public static async Task<LanguageCheckResult> RunAsync(WhisperCppEngine engine, string audio, List<Word> words, string spoken, string written, bool mark, string work, CancellationToken ct, Action<string>? log = null, IReadOnlyDictionary<string, int>? known = null)
+    public static async Task<LanguageCheckResult> RunAsync(WhisperCppEngine engine, string audio, List<Word> words, string spoken, string written, bool mark, string work, CancellationToken ct, Action<string>? log = null, Vocabulary? vocabulary = null)
     {
         var wav = WavAudio.Read(audio);
-        var keep = words.ToList();
+        var keep = words.OrderBy(w => w.Start).ToList();
         var foreign = new List<ForeignStretch>();
         var recovered = 0;
+        if (vocabulary is not null)
+        {
+            var names = vocabulary.NamesIn(Sentences(keep).Select(s => (IReadOnlyList<string>)s.Select(w => w.Text).ToList()));
+            log?.Invoke("names said in the film: " + (names.Count == 0 ? "none" : string.Join(", ", names)));
+            vocabulary = vocabulary.With(names);
+        }
 
         // A long stretch can hold more than one thing (a scene in another language, then dialogue dragged along):
         // ask about blocks of whole sentences, at most about 8 seconds each; longer where every sentence is clearly
         // written in the same other language, since each question costs as much as half a minute of film.
-        var questions = Suspicious(words, written, known)
-            .SelectMany(s => Join(Blocks(words.Where(w => Within(w, s.Start, s.End)).ToList(), 8), words, written))
-            .Take(MostChecks)
-            .Select(b => new Question(b.Start, b.End, words, written, known, wav.Seconds))
+        var stretches = Suspicious(keep, written, vocabulary);
+        var questions = stretches
+            .SelectMany(s => Join(Blocks(keep.Where(w => Within(w, s.Start, s.End)).ToList(), 8), keep, written))
+            .Concat(Lonely(keep).Where(l => !stretches.Any(s => l.Start < s.End && l.End > s.Start)))
+            .OrderBy(b => b.Start)
+            .Select(b => new Question(b.Start, b.End, keep, written, vocabulary, wav.Seconds))
             .ToList();
+        if (questions.Count > MostChecks)
+        {
+            // Too many: the ones that read like no language of the film first, then the least sure.
+            log?.Invoke($"{questions.Count} stretches to check, the {MostChecks} that need it most");
+            questions = questions.OrderBy(q => q.OnlyUnsure).ThenBy(q => q.P).Take(MostChecks).OrderBy(q => q.From).ToList();
+        }
+
         if (questions.Count == 0)
         {
             return new LanguageCheckResult(keep, foreign, 0);
@@ -73,73 +118,69 @@ public static class LanguageCheck
         Directory.CreateDirectory(folder);
         try
         {
-            string File(int i) => i.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".wav";
+            string Name(int i, bool wide) => i.ToString(System.Globalization.CultureInfo.InvariantCulture) + (wide ? "w.wav" : ".wav");
             for (var i = 0; i < questions.Count; i++)
             {
-                WavAudio.WriteSlice(audio, wav, questions[i].Offset, Math.Min(wav.Seconds, questions[i].HearTo + 0.3), Path.Combine(folder, File(i)));
+                WavAudio.WriteSlice(audio, wav, Math.Max(0, questions[i].From - Pad), Math.Min(wav.Seconds, questions[i].HearTo + Pad), Path.Combine(folder, Name(i, false)));
             }
 
-            var detected = await engine.DetectManyAsync(folder, questions.Select((_, i) => File(i)).ToList(), ct).ConfigureAwait(false);
+            var detected = await engine.DetectManyAsync(folder, questions.Select((_, i) => Name(i, false)).ToList(), ct).ConfigureAwait(false);
 
-            // The film's own language: heard again on its own, with the most careful settings.
-            var again = questions.Select((_, i) => i).Where(i => detected[i].Code == spoken && detected[i].P >= 0.5).ToList();
-            var heardAgain = again.Count == 0 ? new List<Transcript>() : await engine.TranscribeManyAsync(folder, again.Select(File).ToList(), spoken, string.Empty, written != spoken, true, null, ct).ConfigureAwait(false);
+            // The words heard again in some of the stretches, with their times in the film.
+            async Task<Dictionary<int, List<Word>>> Again(List<int> which, bool wide)
+            {
+                var heard = which.Count == 0 ? new List<Transcript>() : await engine.TranscribeManyAsync(folder, which.Select(i => Name(i, wide)).ToList(), spoken, string.Empty, written != spoken, true, null, ct).ConfigureAwait(false);
+                return which.Select((i, n) => (i, Words: Segmenter.Clean(heard[n].Words.Select(w => w with { Start = w.Start + Math.Max(0, questions[i].From - (wide ? WidePad : Pad)), End = w.End + Math.Max(0, questions[i].From - (wide ? WidePad : Pad)) }).ToList())))
+                    .ToDictionary(x => x.i, x => Fit(x.Words, questions[x.i], keep));
+            }
 
+            // Written in the very language heard there: nothing to listen to. No answer: left as it is.
+            var all = Enumerable.Range(0, questions.Count).ToList();
+            bool Clear(int i) => detected[i].Code != spoken && detected[i].P >= 0.5 && questions[i].Language == detected[i].Code;
+            var first = await Again(all.Where(i => detected[i].Code.Length > 0 && !Clear(i)).ToList(), false).ConfigureAwait(false);
+
+            // Settled by the first time, or once more, cut differently.
+            var open = first.Keys.Where(i => Settle(questions[i], detected[i].Code == spoken, detected[i].P, first[i], null, written, vocabulary) is null).ToList();
+            foreach (var i in open)
+            {
+                WavAudio.WriteSlice(audio, wav, Math.Max(0, questions[i].From - WidePad), Math.Min(wav.Seconds, questions[i].HearTo + WidePad), Path.Combine(folder, Name(i, true)));
+            }
+
+            var second = await Again(open, true).ConfigureAwait(false);
             for (var i = 0; i < questions.Count; i++)
             {
                 var q = questions[i];
                 var (heard, p) = detected[i];
-                log?.Invoke($"{q.From:0.0}-{q.To:0.0}: heard {heard} p={p:0.00}" + (q.OnlyUnsure ? $" (unsure words, p={q.P:0.00})" : string.Empty));
-                if (heard.Length == 0)
+                var one = first.GetValueOrDefault(i);
+                var two = second.GetValueOrDefault(i);
+                var (verdict, fresh) = heard.Length == 0 ? (Verdict.Keep, null)
+                    : Clear(i) ? (Verdict.Foreign, null)
+                    : Settle(q, heard == spoken, p, one!, two ?? new List<Word>(), written, vocabulary)!.Value;
+                log?.Invoke($"{Clock(q.From)}-{Clock(q.HearTo)} audio {(heard.Length == 0 ? "?" : heard)} {p:0.00} -> {verdict.ToString().ToLowerInvariant()}\n      had:   {Show(q.Words)}"
+                    + (one is null ? string.Empty : "\n      again: " + Show(one)) + (two is null ? string.Empty : "\n      twice: " + Show(two)) + (fresh is null ? string.Empty : "\n      now:   " + Show(fresh)));
+                if (verdict == Verdict.Replace)
                 {
-                    // No answer: left as it is.
-                    continue;
+                    Replace(ref keep, q.From, q.To, fresh);
+                    recovered++;
+                    if (mark && !q.OnlyUnsure)
+                    {
+                        foreach (var (from, to) in Leftover(q, fresh!))
+                        {
+                            Mark(foreign, keep, from, to, string.Empty);
+                        }
+                    }
                 }
-
-                // The last words of a stretch in another language ("km².", names) can't tell by themselves.
-                var tail = p >= 0.5 && heard != spoken && foreign.Count > 0 && foreign[^1].Language == heard && q.From - foreign[^1].End < 1;
-                var nth = again.IndexOf(i);
-                if (nth >= 0)
+                else if (verdict == Verdict.Drop)
                 {
-                    var fresh = heardAgain[nth].Words.Select(w => w with { Start = w.Start + q.Offset, End = w.End + q.Offset }).ToList();
-                    var freshText = string.Join(' ', fresh.Select(w => w.Text));
-                    var lang = TextLanguage.Detect(freshText, written);
-                    var freshP = fresh.Count > 0 ? fresh.Average(w => w.P) : 0;
-                    log?.Invoke($"   again: p={freshP:0.00} [{lang}] " + freshText);
-                    var freshOk = fresh.Count > 0 && (lang.Length == 0 || lang == written) && !TextLanguage.LooksForeign(freshText, written, known);
-                    if (freshOk && (freshP >= RecoveredFrom || (q.OnlyUnsure && freshP > q.P + 0.05)))
-                    {
-                        Replace(keep, q.From, q.To, Segmenter.Clean(fresh));
-                        recovered++;
-                        continue;
-                    }
-
-                    if (q.OnlyUnsure)
-                    {
-                        // Not better the second time: what was written stays.
-                        continue;
-                    }
-
-                    heard = string.Empty;
+                    Replace(ref keep, q.From, q.To, null);
                 }
-                else if (q.OnlyUnsure && p < 0.8 && !tail)
+                else if (verdict == Verdict.Foreign && mark)
                 {
-                    // Readable words of the right language and no clear other language: left as they are.
-                    continue;
-                }
-
-                if (mark)
-                {
-                    Replace(keep, q.From, q.To, null);
-                    var label = (p >= 0.8 || tail) && heard != spoken ? heard : string.Empty;
-                    if (foreign.Count > 0 && foreign[^1].Language == label && q.From - foreign[^1].End < 3)
-                    {
-                        foreign[^1] = foreign[^1] with { End = q.HearTo };
-                    }
-                    else
-                    {
-                        foreign.Add(new ForeignStretch(q.From, q.HearTo, label));
-                    }
+                    // Named only when the words themselves are in that language, or go on from a stretch that was:
+                    // on invented languages and shouts the audio alone says English, Korean or anything else.
+                    var goesOn = foreign.Count > 0 && foreign[^1].Language == heard && q.From - foreign[^1].End < 1;
+                    Replace(ref keep, q.From, q.To, null);
+                    Mark(foreign, keep, q.From, q.HearTo, heard != spoken && (Clear(i) || (goesOn && p >= 0.5)) ? heard : string.Empty);
                 }
             }
         }
@@ -148,7 +189,219 @@ public static class LanguageCheck
             Directory.Delete(folder, true);
         }
 
-        return new LanguageCheckResult(keep.OrderBy(w => w.Start).ToList(), foreign, recovered);
+        return new LanguageCheckResult(keep, foreign, recovered);
+    }
+
+    // How much of the film around a stretch goes in its slice, the first time and the second.
+    private const double Pad = 0.3;
+    private const double WidePad = 0.8;
+
+    /// <summary>What a stretch turns out to be, from what was written and what was heard again.</summary>
+    /// <param name="q">The stretch.</param>
+    /// <param name="ours">Whether the audio says the film's language.</param>
+    /// <param name="p">How sure the audio is of its language.</param>
+    /// <param name="one">Heard again.</param>
+    /// <param name="two">Heard once more, cut differently; null when not done yet.</param>
+    /// <param name="written">The language the words should be in.</param>
+    /// <param name="vocabulary">Words of the language and names.</param>
+    /// <returns>The verdict and the words to put there, or null when it takes a second time to tell.</returns>
+    public static (Verdict Verdict, List<Word>? Words)? Settle(Question q, bool ours, double p, List<Word> one, List<Word>? two, string written, Vocabulary? vocabulary)
+    {
+        bool Real(IReadOnlyList<Word> l) => l.Count > 0 && ReadsAs(l, written, vocabulary);
+        static double Sure(IReadOnlyList<Word> l) => l.Count == 0 ? 0 : l.Average(w => w.P);
+
+        // The same again: that is what is said. The surer of the two.
+        if (q.OnlyUnsure && Same(q.Words, one))
+        {
+            return Sure(one) > q.P && Real(one) ? (Verdict.Replace, one) : (Verdict.Keep, null);
+        }
+
+        // Clearly the film's language this time (Whisper had been dragged along by the scene before).
+        if (ours && p >= 0.5 && Real(one) && Sure(one) >= RecoveredFrom)
+        {
+            return (Verdict.Replace, one);
+        }
+
+        if (two is null)
+        {
+            return null;
+        }
+
+        if (q.OnlyUnsure)
+        {
+            // Readable words, only heard badly: they go when two other hearings agree on something else, or when the
+            // audio is sure of another language and every hearing said a different thing.
+            if (Same(one, two) && Real(one) && Real(two))
+            {
+                var best = Sure(two) > Sure(one) ? two : one;
+                return Sure(best) >= TwiceFrom ? (Verdict.Replace, best) : (Verdict.Keep, null);
+            }
+
+            if (Same(q.Words, two))
+            {
+                return Sure(two) > q.P && Real(two) ? (Verdict.Replace, two) : (Verdict.Keep, null);
+            }
+
+            // A word or two on their own, or a line hardly heard, and nothing like it the other times: made up.
+            if (q.Words.Count <= 2 || q.P < HardlyHeard)
+            {
+                return (Verdict.Drop, null);
+            }
+
+            if (ours && p >= 0.5)
+            {
+                return Real(one) && Sure(one) > q.P + 0.05 ? (Verdict.Replace, one) : (Verdict.Keep, null);
+            }
+
+            return p >= SureLanguage ? (Verdict.Foreign, null) : (Verdict.Keep, null);
+        }
+
+        // Nothing is said there, the other times: words made up over music or noise.
+        if (one.Count == 0 && two.Count == 0)
+        {
+            return (Verdict.Drop, null);
+        }
+
+        // Made-up words or another language: every line of the film's language that comes out twice is real, also when
+        // the rest of the stretch isn't.
+        var lines = Twice(one, two.Concat(q.Words).ToList(), written, vocabulary);
+        if (lines.Count == 0)
+        {
+            lines = Twice(two, q.Words, written, vocabulary);
+        }
+
+        if (lines.Count > 0)
+        {
+            return (Verdict.Replace, lines);
+        }
+
+        if (ours && p >= SureLanguage)
+        {
+            // The film's language for sure. Words no list has, the same every time: a dialect, or names.
+            if (Same(q.Words, one) || Same(q.Words, two))
+            {
+                return (Verdict.Keep, null);
+            }
+
+            var best = Sure(two) > Sure(one) && Real(two) ? two : one;
+            if (Real(best) && Sure(best) >= 0.55)
+            {
+                return (Verdict.Replace, best);
+            }
+        }
+
+        return (Verdict.Foreign, null);
+    }
+
+    // The sentences of a hearing that are also in another one, and read like the film's language.
+    private static List<Word> Twice(List<Word> heard, List<Word> other, string written, Vocabulary? vocabulary)
+        => Sentences(heard)
+            .Where(l => l.Average(w => w.P) >= (l.Count <= 2 ? TwiceShortFrom : TwiceFrom) && l.Sum(w => w.Text.Count(char.IsLetter)) >= 3)
+            .Where(l => ReadsAs(l, written, vocabulary) && GapFill.Agreement(l, other) >= SameFrom)
+            .SelectMany(l => l)
+            .ToList();
+
+    // Reads like a line of the language, and isn't something Whisper says over noise.
+    private static bool ReadsAs(IReadOnlyList<Word> line, string written, Vocabulary? vocabulary)
+    {
+        var text = string.Join(' ', line.Select(w => w.Text));
+        var language = TextLanguage.Detect(text, written, vocabulary);
+        return (language.Length == 0 || language == written) && !TextLanguage.LooksForeign(text, written, vocabulary, true)
+            && !Hallucinations.IsCredit(text) && !Hallucinations.ToAudience(text) && !Hallucinations.SilencePhrases.Contains(Hallucinations.Key(text));
+    }
+
+    // Two hearings that say the same thing: most words of the longer one are in the other, in the same order.
+    private static bool Same(List<Word> a, List<Word> b)
+        => a.Count > 0 && b.Count > 0 && Math.Min(GapFill.Agreement(a, b), GapFill.Agreement(b, a)) >= SameFrom;
+
+    /// <summary>
+    /// What was heard again, cut to its place: a slice holds a little of what is around the stretch, so the end of
+    /// the line before and the start of the one after come with it, and would be written twice.
+    /// </summary>
+    /// <param name="fresh">The words heard again, with their times in the film.</param>
+    /// <param name="q">The stretch.</param>
+    /// <param name="film">The film's words, in time order.</param>
+    /// <returns>The words that belong to the stretch.</returns>
+    public static List<Word> Fit(List<Word> fresh, Question q, List<Word> film)
+    {
+        var list = fresh.Where(w => (w.Start + w.End) / 2 >= q.From - 0.15 && (w.Start + w.End) / 2 <= q.HearTo + 0.15).ToList();
+        var before = film.Where(w => w.Start < q.From - 0.01 && !Within(w, q.From, q.To)).TakeLast(4).ToList();
+        var after = film.Where(w => w.Start > q.From && !Within(w, q.From, q.To)).Take(4).ToList();
+        static bool Equal(IEnumerable<Word> a, IEnumerable<Word> b) => a.Select(w => Hallucinations.Key(w.Text)).SequenceEqual(b.Select(w => Hallucinations.Key(w.Text)));
+        for (var k = Math.Min(before.Count, list.Count); k >= 1 && q.From - before[^1].End < 1; k--)
+        {
+            if (list[0].Start < q.From + 0.15 && Equal(before.TakeLast(k), list.Take(k)))
+            {
+                list.RemoveRange(0, k);
+                break;
+            }
+        }
+
+        for (var k = Math.Min(after.Count, list.Count); k >= 1 && after[0].Start - q.HearTo < 1; k--)
+        {
+            if (list[^1].End > q.HearTo - 0.15 && Equal(after.Take(k), list.TakeLast(k)))
+            {
+                list.RemoveRange(list.Count - k, k);
+                break;
+            }
+        }
+
+        // Never before the end of the line before, nor after the start of the next one.
+        var from = before.Count > 0 ? before[^1].End : 0;
+        var to = after.Count > 0 ? after[0].Start - 0.01 : double.MaxValue;
+        return list.Select(w => w with { Start = Math.Clamp(w.Start, Math.Min(from, to), to), End = Math.Clamp(w.End, Math.Min(from, to), to) }).ToList();
+    }
+
+    // Parts of a stretch with several words in them that no recovered line covers: still another language.
+    private static IEnumerable<(double From, double To)> Leftover(Question q, List<Word> fresh)
+    {
+        var at = q.From;
+        foreach (var w in fresh.Append(new Word(q.HearTo, q.HearTo, string.Empty)))
+        {
+            if (w.Start - at >= 2 && q.Words.Count(x => x.Start >= at - 0.01 && x.End <= w.Start + 0.3) >= 3)
+            {
+                yield return (at, w.Start);
+            }
+
+            at = Math.Max(at, w.End);
+        }
+    }
+
+    // Adds a stretch to the marked ones, or to the last one when nothing is said between the two.
+    private static void Mark(List<ForeignStretch> foreign, List<Word> keep, double from, double to, string language)
+    {
+        if (foreign.Count > 0 && foreign[^1] is var last && from - last.End < SameScene && !keep.Any(w => w.Start >= last.Start - 0.01 && w.Start < from))
+        {
+            if (last.Language == language || from - last.End < 3)
+            {
+                foreign[^1] = last with { End = Math.Max(last.End, to), Language = last.Language.Length > 0 ? last.Language : last.Language == language ? language : from - last.End < 3 ? language : last.Language };
+                return;
+            }
+        }
+
+        foreign.Add(new ForeignStretch(from, to, language));
+    }
+
+    private static string Clock(double t) => TimeSpan.FromSeconds(Math.Max(0, t)).ToString(@"h\:mm\:ss", System.Globalization.CultureInfo.InvariantCulture);
+
+    private static string Show(IReadOnlyList<Word> l) => l.Count == 0 ? "(nothing)" : string.Join(' ', l.Select(w => w.Text)) + $" [{l.Average(w => w.P):0.00}]";
+
+    // A word or two on their own, with nobody speaking around, heard with little confidence ("Strati!").
+    private static List<(double Start, double End)> Lonely(List<Word> words)
+    {
+        var units = Sentences(words);
+        var found = new List<(double Start, double End)>();
+        for (var i = 0; i < units.Count; i++)
+        {
+            var u = units[i];
+            if (u.Count <= 2 && u.Average(w => w.P) < UnsureBelow
+                && (i == 0 || u[0].Start - units[i - 1][^1].End >= 1.5) && (i + 1 == units.Count || units[i + 1][0].Start - u[^1].End >= 1.5))
+            {
+                found.Add((u[0].Start, u[^1].End));
+            }
+        }
+
+        return found;
     }
 
     // Blocks one after the other, all written in the same language that isn't the film's: one question, up to
@@ -178,55 +431,67 @@ public static class LanguageCheck
         return joined.Select(j => (j.Start, j.End)).ToList();
     }
 
-    // One block to ask about.
-    private sealed class Question
+    /// <summary>One block to ask about.</summary>
+    public sealed class Question
     {
-        public Question(double from, double to, List<Word> words, string written, IReadOnlyDictionary<string, int>? known, double seconds)
+        /// <summary>Initializes a new instance of the <see cref="Question"/> class.</summary>
+        /// <param name="from">Start.</param>
+        /// <param name="to">End.</param>
+        /// <param name="words">The film's words.</param>
+        /// <param name="written">The language they should be in.</param>
+        /// <param name="vocabulary">Words of the language and names.</param>
+        /// <param name="seconds">Length of the film.</param>
+        public Question(double from, double to, IReadOnlyList<Word> words, string written, Vocabulary? vocabulary, double seconds)
         {
             From = from;
             To = to;
 
             // Listen to at least as long as the words take to say, up to the next word heard: the times Whisper
             // gives to invented text can be squeezed into a fraction of a second.
-            var inside = words.Where(w => Within(w, from, to)).ToList();
-            var said = inside.Sum(w => WordTiming.Usual(w.Text)) * 0.8;
+            Words = words.Where(w => Within(w, from, to)).ToList();
+            var said = Words.Sum(w => WordTiming.Usual(w.Text)) * 0.8;
             var next = words.Where(w => w.Start > to + 0.01).Select(w => w.Start).DefaultIfEmpty(seconds).First();
             HearTo = to - from >= said ? to : Math.Max(to, Math.Min(from + said, next - 0.05));
-            Offset = Math.Max(0, from - 0.3);
 
             // What was written: real words of the right language, only heard with little confidence? Then this is
-            // a second listen to do better, never a reason to take the words out.
-            var text = string.Join(' ', inside.Select(w => w.Text));
-            var lang = TextLanguage.Detect(text, written);
-            P = inside.Count > 0 ? inside.Average(w => w.P) : 0;
-            OnlyUnsure = inside.Count > 0 && (lang.Length == 0 || lang == written) && !TextLanguage.LooksForeign(text, written, known);
+            // a second listen to do better, hardly ever a reason to take the words out.
+            var text = string.Join(' ', Words.Select(w => w.Text));
+            Language = TextLanguage.Detect(text, written, vocabulary);
+            P = Words.Count > 0 ? Words.Average(w => w.P) : 0;
+            OnlyUnsure = Words.Count > 0 && (Language.Length == 0 || Language == written) && !TextLanguage.LooksForeign(text, written, vocabulary, P < SureName);
         }
 
+        /// <summary>Gets the start.</summary>
         public double From { get; }
 
+        /// <summary>Gets the end of what was written.</summary>
         public double To { get; }
 
+        /// <summary>Gets the end of what to listen to.</summary>
         public double HearTo { get; }
 
-        public double Offset { get; }
+        /// <summary>Gets what was written there.</summary>
+        public List<Word> Words { get; }
 
+        /// <summary>Gets the language it is written in, or empty when it can't be told.</summary>
+        public string Language { get; }
+
+        /// <summary>Gets how sure Whisper was.</summary>
         public double P { get; }
 
+        /// <summary>Gets a value indicating whether it reads like the film's language, only heard with little confidence.</summary>
         public bool OnlyUnsure { get; }
     }
+
+    // Unknown words with a capital, heard at least this clearly, are taken for names.
+    private const double SureName = 0.8;
 
     // A word belongs to a stretch if it starts inside it; one that starts as the stretch ends ("Fuoco!" right after)
     // is the next line, not part of it.
     private static bool Within(Word w, double from, double to) => w.Start >= from - 0.01 && (w.Start < to - 0.005 || w.Start <= from + 0.01);
 
-    private static void Replace(List<Word> words, double from, double to, List<Word>? with)
-    {
-        words.RemoveAll(w => Within(w, from, to));
-        if (with is not null)
-        {
-            words.AddRange(with);
-        }
-    }
+    private static void Replace(ref List<Word> words, double from, double to, List<Word>? with)
+        => words = words.Where(w => !Within(w, from, to)).Concat(with ?? []).OrderBy(w => w.Start).ToList();
 
     /// <summary>Groups whole sentences into blocks of at most about <paramref name="seconds"/>.</summary>
     /// <param name="words">The words of a stretch.</param>
@@ -273,12 +538,12 @@ public static class LanguageCheck
     /// <summary>The stretches to check: sentences written in another language, or heard with very little confidence.</summary>
     /// <param name="words">The words.</param>
     /// <param name="written">The language they should be in.</param>
-    /// <param name="known">Optional words of the written language.</param>
+    /// <param name="vocabulary">Optional words of the written language and names of the film.</param>
     /// <returns>Start and end of each stretch, in time order.</returns>
-    public static List<(double Start, double End)> Suspicious(IReadOnlyList<Word> words, string written, IReadOnlyDictionary<string, int>? known = null)
+    public static List<(double Start, double End)> Suspicious(IReadOnlyList<Word> words, string written, Vocabulary? vocabulary = null)
     {
         var textCheck = TextLanguage.Knows(written);
-        var units = SplitTails(Sentences(words), known);
+        var units = SplitRuns(Sentences(words), written, vocabulary);
 
         // 1 = odd (another language, or very unsure), 0 = can't tell, -1 = fine.
         var state = new int[units.Count];
@@ -286,18 +551,19 @@ public static class LanguageCheck
         {
             var unit = units[i];
             var text = string.Join(' ', unit.Select(w => w.Text));
-            var lang = TextLanguage.Detect(text, written);
+            var lang = TextLanguage.Detect(text, written, vocabulary);
             var otherLanguage = (textCheck || (lang.Length == 2 && !TextLanguage.Knows(lang))) && lang.Length > 0 && lang != written;
             var unsure = unit.Count >= 3 && unit.Average(w => w.P) < UnsureBelow;
-            var nonsense = TextLanguage.LooksForeign(text, written, known);
+            var nonsense = TextLanguage.LooksForeign(text, written, vocabulary, unit.Average(w => w.P) < SureName);
             state[i] = otherLanguage || unsure || nonsense ? 1 : lang == written ? -1 : 0;
         }
 
-        // A shout of one or two real words right after a stretch in another language ("Fuoco!", "Basta!") is the
-        // film's language: it must not be swallowed by the stretch beside it.
+        // A shout of one or two real words right after a stretch in another language ("Fuoco!", "Basta!"), or a short
+        // sentence of frequent words ("Non chiedo altro."), is the film's language: it must not be swallowed by
+        // the stretch beside it.
         for (var i = 0; i < units.Count; i++)
         {
-            if (state[i] == 0 && units[i].Count <= 2 && RealWords(units[i], known))
+            if (state[i] == 0 && ((units[i].Count <= 2 && RealWords(units[i], vocabulary)) || (vocabulary is not null && units[i].All(w => vocabulary.Strange(w.Text) == 0) && vocabulary.Own(units[i].Select(w => w.Text)))))
             {
                 state[i] = -1;
             }
@@ -354,41 +620,77 @@ public static class LanguageCheck
     }
 
     /// <summary>
-    /// Real words stuck on the end of a line of invented ones ("Fashur rikazim Fuoco!"): Whisper often writes them
-    /// without a full stop between. They become a line of their own, so they are kept.
+    /// Made-up words and real ones in the same line ("Fashur rikazim Fuoco!", "Ki rassi astilgoi, dobbiamo andare"):
+    /// Whisper often writes them without a full stop between. Three made-up words or more in a row become a line of
+    /// their own, and so do the real ones before and after them, so those are kept.
     /// </summary>
-    private static List<List<Word>> SplitTails(List<List<Word>> units, IReadOnlyDictionary<string, int>? known)
+    private static List<List<Word>> SplitRuns(List<List<Word>> units, string written, Vocabulary? vocabulary)
     {
-        if (known is null)
+        if (vocabulary is null || !TextLanguage.Knows(written))
         {
             return units;
         }
 
+        // What is left beside a run stands by itself: a few words, nearly all real, or a new sentence of everyday ones.
+        bool Stands(List<Word> part) => part.Count == 0
+            || (part.Count >= 3 && part.Sum(w => vocabulary.Strange(w.Text)) <= part.Count / 4.0)
+            || (part.Count <= 2 && char.IsUpper(part[0].Text.FirstOrDefault(char.IsLetter)) && vocabulary.Everyday(part.Select(w => w.Text)));
         var result = new List<List<Word>>();
-        foreach (var unit in units)
+        foreach (var whole in units)
         {
-            var cut = -1;
-            for (var k = 2; k >= 1 && cut < 0; k--)
+            var unit = whole;
+            for (var at = 0; at < unit.Count;)
             {
-                if (unit.Count < k + 2)
+                if (vocabulary.Strange(unit[at].Text) == 0)
                 {
+                    at++;
                     continue;
                 }
 
-                var tail = unit.GetRange(unit.Count - k, k);
-                var head = unit.GetRange(0, unit.Count - k);
-                if (RealWords(tail, known) && head.Count(w => RealWords([w], known)) * 2 < head.Count)
+                // The run goes on over one short real word between two strange ones ("zelhan su gondo").
+                var end = at;
+                double strange = 0;
+                for (var i = at; i < unit.Count; i++)
                 {
-                    cut = unit.Count - k;
+                    var s = vocabulary.Strange(unit[i].Text);
+                    if (s > 0)
+                    {
+                        strange += s;
+                        end = i;
+                    }
+                    else if (i > end + 1 || unit[i].Text.Count(char.IsLetter) > 3)
+                    {
+                        break;
+                    }
                 }
+
+                var left = unit.GetRange(0, at);
+                var right = unit.GetRange(end + 1, unit.Count - end - 1);
+                if (strange >= 2.5 && (left.Count > 0 || right.Count > 0) && Stands(left))
+                {
+                    if (left.Count > 0)
+                    {
+                        result.Add(left);
+                    }
+
+                    if (!Stands(right))
+                    {
+                        // Not clear where the real words start again: they stay with the run.
+                        result.Add(unit.GetRange(at, unit.Count - at));
+                        unit = new List<Word>();
+                        break;
+                    }
+
+                    result.Add(unit.GetRange(at, end - at + 1));
+                    unit = right;
+                    at = 0;
+                    continue;
+                }
+
+                at = end + 1;
             }
 
-            if (cut > 0)
-            {
-                result.Add(unit.GetRange(0, cut));
-                result.Add(unit.GetRange(cut, unit.Count - cut));
-            }
-            else
+            if (unit.Count > 0)
             {
                 result.Add(unit);
             }
@@ -398,24 +700,8 @@ public static class LanguageCheck
     }
 
     /// <summary>Whether a short line is made of real words of the language (or, with no word list, heard clearly).</summary>
-    private static bool RealWords(List<Word> unit, IReadOnlyDictionary<string, int>? known)
-    {
-        var parts = unit.Select(w => new string(w.Text.Where(ch => char.IsLetter(ch) || ch == '\'').ToArray()).Trim('\'').ToLowerInvariant()).Where(p => p.Length > 1).ToList();
-        if (parts.Count == 0)
-        {
-            return false;
-        }
-
-        if (known is null)
-        {
-            return unit.Average(w => w.P) >= 0.6;
-        }
-
-        // Common words only: the list also holds rare oddities from subtitles ("gondo"), which invented speech can match.
-        return parts.All(p => Common(known, p) || (p.Contains('\'') && Common(known, p[(p.IndexOf('\'') + 1)..])));
-    }
-
-    private static bool Common(IReadOnlyDictionary<string, int> known, string word) => known.TryGetValue(word, out var n) && n >= 500;
+    private static bool RealWords(List<Word> unit, Vocabulary? vocabulary)
+        => vocabulary?.Everyday(unit.Select(w => w.Text)) ?? (unit.Any(w => w.Text.Any(char.IsLetter)) && unit.Average(w => w.P) >= 0.6);
 
     private static List<List<Word>> Sentences(IReadOnlyList<Word> words)
     {

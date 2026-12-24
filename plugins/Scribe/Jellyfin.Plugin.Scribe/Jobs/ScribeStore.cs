@@ -90,12 +90,19 @@ public sealed class HistoryEntry
 
     /// <summary>Gets or sets how many stretches written in the wrong language were heard again correctly.</summary>
     public int Recovered { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the notes of the job are there to read.</summary>
+    public bool Report { get; set; }
 }
 
 /// <summary>Scribe's memory: what was done, and the requests still waiting.</summary>
 public sealed class ScribeStore
 {
+    // Notes are kept for the latest jobs only: a hundred kilobytes a film.
+    private const int MostReports = 50;
+
     private readonly string _path;
+    private readonly string _reports;
     private readonly object _lock = new();
     private State _state;
 
@@ -104,6 +111,7 @@ public sealed class ScribeStore
     public ScribeStore(EngineSetup setup)
     {
         _path = Path.Combine(setup.Root, "state.json");
+        _reports = ReportFolder(setup);
         try
         {
             _state = File.Exists(_path) ? JsonSerializer.Deserialize<State>(File.ReadAllText(_path)) ?? new State() : new State();
@@ -111,6 +119,51 @@ public sealed class ScribeStore
         catch (Exception e) when (e is IOException or JsonException)
         {
             _state = new State();
+        }
+    }
+
+    /// <summary>The folder of the jobs' notes.</summary>
+    /// <param name="setup">Scribe's folders.</param>
+    /// <returns>The path.</returns>
+    public static string ReportFolder(EngineSetup setup) => Path.Combine(setup.Root, "reports");
+
+    /// <summary>The notes of a job.</summary>
+    /// <param name="id">The entry's id.</param>
+    /// <returns>The entry and the file, or null when there are none.</returns>
+    public (HistoryEntry Entry, string Path)? Report(string id)
+    {
+        lock (_lock)
+        {
+            var entry = _state.History.FirstOrDefault(h => h.Id == id && h.Report);
+            var path = entry is null ? null : Path.Combine(_reports, entry.Id + ".txt");
+            return path is not null && File.Exists(path) ? (entry!, path) : null;
+        }
+    }
+
+    // Notes whose job is no longer in the history go; those of older jobs too.
+    private void TidyReports()
+    {
+        try
+        {
+            if (!Directory.Exists(_reports))
+            {
+                return;
+            }
+
+            foreach (var old in _state.History.Where(h => h.Report).Skip(MostReports))
+            {
+                old.Report = false;
+            }
+
+            var keep = _state.History.Where(h => h.Report).Select(h => h.Id + ".txt").ToHashSet(StringComparer.Ordinal);
+            foreach (var file in Directory.EnumerateFiles(_reports, "*.txt").Where(f => !keep.Contains(Path.GetFileName(f))).ToList())
+            {
+                File.Delete(file);
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // Left for the next time.
         }
     }
 
@@ -157,6 +210,7 @@ public sealed class ScribeStore
                 _state.History.RemoveRange(300, _state.History.Count - 300);
             }
 
+            TidyReports();
             Save();
         }
     }
@@ -169,6 +223,7 @@ public sealed class ScribeStore
         {
             if (_state.History.RemoveAll(h => h.Id == id) > 0)
             {
+                TidyReports();
                 Save();
             }
         }
@@ -180,6 +235,7 @@ public sealed class ScribeStore
         lock (_lock)
         {
             _state.History.Clear();
+            TidyReports();
             Save();
         }
     }

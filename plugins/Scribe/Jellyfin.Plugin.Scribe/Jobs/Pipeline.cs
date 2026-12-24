@@ -266,11 +266,17 @@ public sealed class Pipeline
         // Where the subtitles will go: checked now, not after hours of listening.
         var outDir = OutputFolder(item, entry);
         var stopped = false;
+        var report = new JobReport();
         ISpeechEngine? engine = null;
         try
         {
             progress.Report(new JobProgress("dossier", string.Empty, 0.01));
             var dossier = await _dossiers.BuildAsync(item, audioLang ?? targets[0], c, false, ct).ConfigureAwait(false);
+            report.Add($"Scribe {entry.Version}, {entry.At:yyyy-MM-dd HH:mm} UTC, {entry.Name}");
+            report.Add($"asked: {string.Join(", ", targets)}{(force ? ", again" : string.Empty)}");
+            report.Add($"audio: {(audio is null ? "the first track" : $"track {audio.Index}, {audio.Codec}, {audio.Channels} channels, labelled {audio.Language ?? "nothing"}")}");
+            report.Add($"settings: engine {c.Engine}, model {c.Model}, {c.Speed}, only dialogue {c.DialogueFocus}, silences again {c.FillGaps}, other languages marked {c.MarkForeign}, intros skipped {c.SkipIntros}");
+            report.Add($"names, from {string.Join(", ", dossier.Glossary.Sources)}: {string.Join(", ", dossier.AllTerms)}");
             var prompt = dossier.Prompt();
             var rules = Rules(c);
             var translator = TranslatorFactory.Create(_http, c);
@@ -299,7 +305,7 @@ public sealed class Pipeline
                 entry.Skipped = english.Skipped;
                 entry.AudioSeconds = english.Seconds;
                 var spokenLang = english.Lang.Length > 0 ? english.Lang : audioLang ?? string.Empty;
-                var cues = await CuesAsync(english, spokenLang, "en", c, rules, dossier, work, entry, progress, 0.95, null, ct).ConfigureAwait(false);
+                var cues = await CuesAsync(english, spokenLang, "en", c, rules, dossier, work, entry, report, progress, 0.95, null, ct).ConfigureAwait(false);
                 if (cues.Count == 0)
                 {
                     throw new InvalidOperationException("No speech found in the audio.");
@@ -329,7 +335,7 @@ public sealed class Pipeline
                 audioLang = heard.Lang.Length > 0 ? heard.Lang : audioLang ?? targets[0];
 
                 // 2. Other languages marked, invented text out, names fixed, cut by the rules.
-                source = await CuesAsync(heard, audioLang, audioLang, c, rules, dossier, work, entry, progress, 0.78, gapMemory, ct).ConfigureAwait(false);
+                source = await CuesAsync(heard, audioLang, audioLang, c, rules, dossier, work, entry, report, progress, 0.78, gapMemory, ct).ConfigureAwait(false);
                 if (source.Count == 0)
                 {
                     throw new InvalidOperationException("No speech found in the audio.");
@@ -406,7 +412,7 @@ public sealed class Pipeline
                         engine = other.Engine;
                         if (other.Lang.Length == 0 || other.Lang == to)
                         {
-                            results[to] = await CuesAsync(other, to, to, c, rules, dossier, work, null, progress, from + 0.15, null, ct).ConfigureAwait(false);
+                            results[to] = await CuesAsync(other, to, to, c, rules, dossier, work, null, report, progress, from + 0.15, null, ct).ConfigureAwait(false);
                         }
                         else
                         {
@@ -418,7 +424,7 @@ public sealed class Pipeline
                         engine ??= await EngineAsync(c, ct).ConfigureAwait(false);
                         var english = await ListenAsync(item, audio, c, engine, spoken, prompt, true, work, from, 0.12, progress, ct).ConfigureAwait(false);
                         engine = english.Engine;
-                        results[to] = await CuesAsync(english, spoken, "en", c, rules, dossier, work, null, progress, from + 0.15, gapMemory, ct).ConfigureAwait(false);
+                        results[to] = await CuesAsync(english, spoken, "en", c, rules, dossier, work, null, report, progress, from + 0.15, gapMemory, ct).ConfigureAwait(false);
                     }
                     else
                     {
@@ -460,6 +466,18 @@ public sealed class Pipeline
         finally
         {
             entry.Seconds = watch.Elapsed.TotalSeconds;
+            if (!stopped && report.Any)
+            {
+                try
+                {
+                    report.Save(Path.Combine(ScribeStore.ReportFolder(_setup), entry.Id + ".txt"));
+                    entry.Report = true;
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                    _logger.LogDebug("Scribe: the notes of the job couldn't be saved: {Message}", e.Message);
+                }
+            }
 
             // Keep what was heard unless the job went through: asking again goes on from there.
             Tidy(work, stopped || !entry.Ok);
@@ -934,7 +952,7 @@ public sealed class Pipeline
     /// spoken there, and either hears them again (the film's language: Whisper was dragged along by a scene before)
     /// or takes them out to mark them. Only with whisper.cpp, which can say how sure it is and detect the language.
     /// </summary>
-    private async Task<(List<Word> Words, List<ForeignStretch> Foreign)> CheckLanguagesAsync(Heard heard, string spoken, string written, PluginConfiguration c, string work, HistoryEntry? entry, IProgress<JobProgress> progress, double at, CancellationToken ct, IReadOnlyCollection<string>? terms = null, GapMemory? memory = null)
+    private async Task<(List<Word> Words, List<ForeignStretch> Foreign)> CheckLanguagesAsync(Heard heard, string spoken, string written, PluginConfiguration c, string work, HistoryEntry? entry, IProgress<JobProgress> progress, double at, JobReport? report, CancellationToken ct, IReadOnlyCollection<string> terms, GapMemory? memory = null)
     {
         var full = heard.AudioPath;
         if (heard.Engine is not WhisperCppEngine whisper || !File.Exists(full) || string.IsNullOrEmpty(spoken))
@@ -943,13 +961,16 @@ public sealed class Pipeline
         }
 
         var words = heard.Words;
+        var known = await _setup.WordsAsync(written, ct).ConfigureAwait(false);
+        var names = known is null ? null : new Vocabulary(known, terms);
+        var vocabulary = TextLanguage.Knows(written) ? names : null;
         if (c.FillGaps)
         {
             progress.Report(new JobProgress("filling_gaps", written, at - 0.03));
             try
             {
-                var gapWords = await _setup.WordsAsync(written, ct).ConfigureAwait(false);
-                var (filled, found) = await GapFill.RunAsync(whisper, full, words, spoken, written == "en" && spoken != "en", work, ct, null, gapWords, terms, memory).ConfigureAwait(false);
+                report?.Part("Silences heard again, " + written);
+                var (filled, found) = await GapFill.RunAsync(whisper, full, words, spoken, written == "en" && spoken != "en", work, ct, report is null ? null : report.Add, vocabulary, memory).ConfigureAwait(false);
                 words = filled;
                 if (entry is not null)
                 {
@@ -984,8 +1005,15 @@ public sealed class Pipeline
         progress.Report(new JobProgress("checking_languages", written, at - 0.02));
         try
         {
-            var known = await _setup.WordsAsync(written, ct).ConfigureAwait(false);
-            var r = await LanguageCheck.RunAsync(whisper, full, words, spoken, written, c.MarkForeign, work, ct, null, known).ConfigureAwait(false);
+            // Misheard names put right first, so they count as names and not as words of another language.
+            words = GlossaryFixer.Fix(words, terms, out var before, names);
+            if (entry is not null)
+            {
+                entry.NameFixes = before;
+            }
+
+            report?.Part("Doubtful lines, " + written);
+            var r = await LanguageCheck.RunAsync(whisper, full, words, spoken, written, c.MarkForeign, work, ct, report is null ? null : report.Add, vocabulary).ConfigureAwait(false);
             if (entry is not null)
             {
                 entry.Foreign = r.Foreign.Count;
@@ -1010,17 +1038,37 @@ public sealed class Pipeline
     /// From what was heard to the subtitles: stretches in another language marked (or heard again when Whisper was
     /// dragged into it), invented text taken out, names and spelling fixed, lines cut by the rules.
     /// </summary>
-    private async Task<List<Cue>> CuesAsync(Heard heard, string spoken, string written, PluginConfiguration c, SubtitleRules rules, Dossier.Dossier dossier, string work, HistoryEntry? entry, IProgress<JobProgress> progress, double at, GapMemory? memory, CancellationToken ct)
+    private async Task<List<Cue>> CuesAsync(Heard heard, string spoken, string written, PluginConfiguration c, SubtitleRules rules, Dossier.Dossier dossier, string work, HistoryEntry? entry, JobReport report, IProgress<JobProgress> progress, double at, GapMemory? memory, CancellationToken ct)
     {
-        var (words, foreign) = await CheckLanguagesAsync(heard, spoken, written, c, work, entry, progress, at, ct, dossier.AllTerms, memory).ConfigureAwait(false);
+        var terms = dossier.AllTerms;
+        report.Part("Listening, " + written);
+        report.Add($"spoken {spoken}, {heard.Seconds / 60:0} minutes, on {heard.Engine.Device}, {heard.Words.Count} words heard, {heard.Resumed:0%} from an earlier start, {heard.Skipped:0} s of intro and credits skipped");
+        var (words, foreign) = await CheckLanguagesAsync(heard, spoken, written, c, work, entry, progress, at, report, ct, terms, memory).ConfigureAwait(false);
         progress.Report(new JobProgress("writing", written, at));
-        words = GlossaryFixer.Fix(Hallucinations.Remove(words), dossier.AllTerms, out var fixes, await _setup.WordsAsync(written, ct).ConfigureAwait(false));
-        if (entry is not null)
+        report.Part("Words changed, " + written);
+        var known = await _setup.WordsAsync(written, ct).ConfigureAwait(false);
+        var vocabulary = known is null ? null : new Vocabulary(known, terms);
+        words = GlossaryFixer.Fix(Hallucinations.Remove(words), terms, out var fixes, vocabulary, report.Add);
+        if (known is not null && vocabulary is not null)
         {
-            entry.NameFixes = fixes;
+            words = GlossaryFixer.Unify(words, vocabulary, out var same, report.Add);
+            fixes += same;
+            words = SpellFix.Fix(words, known, terms, out var spelt, report.Add);
+            if (entry is not null)
+            {
+                entry.SpellFixes = spelt;
+            }
         }
 
-        words = await SpellAsync(words, written, dossier.AllTerms, entry ?? new HistoryEntry(), ct).ConfigureAwait(false);
+        words = Accents.Fix(words, written, out var accents);
+        report.Add(accents + " accents put right");
+        if (entry is not null)
+        {
+            entry.NameFixes += fixes;
+        }
+
+        report.Heard("Heard the first time, " + written, heard.Words);
+        report.Heard("Written, " + written, words);
         return WithLabels(Segmenter.Build(words, rules, written), foreign, written, rules);
     }
 
@@ -1338,20 +1386,6 @@ public sealed class Pipeline
     private static string ReadText(string path) => File.Exists(path) ? File.ReadAllText(path).Trim() : string.Empty;
 
     private static string Hash(string text) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..12].ToLowerInvariant();
-
-    /// <summary>Fixes words Whisper got a letter wrong, with the list of words of that language (downloaded once).</summary>
-    private async Task<List<Word>> SpellAsync(List<Word> words, string lang, IEnumerable<string> terms, HistoryEntry entry, CancellationToken ct)
-    {
-        var counts = await _setup.WordsAsync(lang, ct).ConfigureAwait(false);
-        if (counts is null)
-        {
-            return words;
-        }
-
-        var fixedWords = SpellFix.Fix(words, counts, terms, out var n);
-        entry.SpellFixes = n;
-        return fixedWords;
-    }
 
     /// <summary>An ffmpeg map for a track by its place among the tracks of its kind ("0:a:1"), which stays right when
     /// Jellyfin's stream numbers don't match ffmpeg's.</summary>

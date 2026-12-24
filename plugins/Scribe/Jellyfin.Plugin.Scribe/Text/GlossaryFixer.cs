@@ -15,17 +15,18 @@ public static class GlossaryFixer
     /// <param name="terms">The glossary terms (names, places, invented words).</param>
     /// <param name="fixes">How many words were fixed.</param>
     /// <returns>The fixed words.</returns>
-    /// <param name="known">Optional words of the language with how often subtitles use them. A capitalised word
+    /// <param name="vocabulary">Optional words of the language and names of the title. A capitalised word
     /// that is no word of the language ("Cianni", "Guadib") is most likely a misheard name, so it may be a little
     /// further from the term; a real word ("Gianni") is left alone unless it is very close.</param>
-    public static List<Word> Fix(IReadOnlyList<Word> words, IEnumerable<string> terms, out int fixes, IReadOnlyDictionary<string, int>? known = null)
+    /// <param name="log">Optional log of each change.</param>
+    public static List<Word> Fix(IReadOnlyList<Word> words, IEnumerable<string> terms, out int fixes, Vocabulary? vocabulary = null, Action<string>? log = null)
     {
         fixes = 0;
         var list = terms
             .Select(t => t.Trim())
             .Where(t => t.Length >= 4)
             .Distinct(StringComparer.OrdinalIgnoreCase)
-            .Select(t => (Term: t, Key: Hallucinations.Key(t), Parts: Parts(t)))
+            .Select(t => (Term: t, Key: Hallucinations.Key(t), Parts: Parts(t), Most: Parts(t.Replace('\'', ' ').Replace('’', ' '))))
             .Where(t => t.Key.Length >= 4 && t.Parts <= 3)
             .ToList();
         var outWords = new List<Word>();
@@ -48,30 +49,55 @@ public static class GlossaryFixer
                     continue;
                 }
 
-                // Never across the end of a sentence or a pause in it: "fate qui. Un" is not a name.
-                if (span.Take(n - 1).Any(x => x.Text.TrimEnd('"', '»', '”', ')').LastOrDefault() is '.' or '!' or '?' or '…' or ',' or ';' or ':'))
+                // Never across the end of a sentence or a pause in it: "fate qui. Un" is not a name. Only a comma
+                // Whisper put inside a name ("Feyd, Routa") is allowed, when both halves look like names.
+                if (span.Take(n - 1).Any(x => x.Text.TrimEnd('"', '»', '”', ')').LastOrDefault() is '.' or '!' or '?' or '…' or ';' or ':'))
+                {
+                    continue;
+                }
+
+                var comma = span.Take(n - 1).Any(x => x.Text.EndsWith(','));
+                if (comma && (vocabulary is null || span.Any(x => !char.IsUpper(x.Text.FirstOrDefault(char.IsLetter)) || vocabulary.Ordinary(x.Text))))
                 {
                     continue;
                 }
 
                 var capital = span.Any(x => x.Text.TrimStart('"', '«', '“', '(', '¿', '¡').FirstOrDefault() is var c && char.IsUpper(c));
                 var heardParts = Parts(raw);
-                var best = list
+                var upper = char.IsUpper(span[0].Text.TrimStart('"', '«', '“', '(', '¿', '¡').FirstOrDefault());
+                var near = list
                     // As many words as the term, or one fewer when two were heard as one ("benegesserit"): an extra
                     // word around a name ("i Fremen", "Harkonnen è") is never part of it.
-                    .Where(t => heardParts <= t.Parts && heardParts >= t.Parts - 1)
+                    .Where(t => heardParts <= t.Most && heardParts >= t.Parts - 1)
                     .Where(t => Math.Abs(t.Key.Replace(" ", string.Empty, StringComparison.Ordinal).Length - key.Replace(" ", string.Empty, StringComparison.Ordinal).Length) <= Math.Max(3, t.Key.Length / 3))
-                    .Select(t => (t.Term, t.Key, Score: Score(t.Key, key, char.IsUpper(span[0].Text.TrimStart('"', '«', '“', '(', '¿', '¡').FirstOrDefault()))))
+                    .Select(t => (t.Term, t.Key, Score: Score(t.Key, key, upper)))
                     .OrderByDescending(t => t.Score)
-                    .FirstOrDefault();
+                    .Take(6)
+                    .ToList();
+                var best = near.FirstOrDefault();
                 if (best.Term is null || best.Key == key)
                 {
                     continue;
                 }
 
-                // A capitalised word may be a name; an ordinary word must be almost identical to change.
-                var needed = capital ? (known is not null && span.All(x => !Common(known, x.Text)) ? 0.7 : 0.8) : 0.92;
-                if (best.Score < needed)
+                // A capitalised word may be a name; an ordinary word must be almost identical to change, with a
+                // capital too when it is alone: "Barone" is a word of the language, not a misheard "Baron".
+                var ordinary = vocabulary is not null && n == 1 && vocabulary.Strange(span[0].Text) == 0;
+                var needed = comma ? 0.88 : !capital || ordinary ? 0.92 : vocabulary is not null && span.All(x => vocabulary.Strange(x.Text) > 0) ? 0.7 : 0.8;
+                if (best.Score < needed || (best.Score < 0.8 && !Plausible(best.Key, key)))
+                {
+                    continue;
+                }
+
+                // Nearly as close to another name: which of the two was said can't be told ("Arrakin": Arrakis or
+                // Arrakeen?), so it stays as heard.
+                if (best.Score < 0.95 && near.Skip(1).Any(t => t.Score >= best.Score - 0.1 && t.Score >= needed && !t.Key.Contains(best.Key, StringComparison.Ordinal) && !best.Key.Contains(t.Key, StringComparison.Ordinal)))
+                {
+                    continue;
+                }
+
+                // A word too many ("Muadib è", "e Muad'Dib"): the name is closer without it, and the word stays.
+                if (n > 1 && new[] { span.Take(n - 1), span.Skip(1) }.Any(part => Score(best.Key, Hallucinations.Key(string.Join(' ', part.Select(x => x.Text))), upper) >= best.Score))
                 {
                     continue;
                 }
@@ -79,6 +105,7 @@ public static class GlossaryFixer
                 var tail = TrailingPunctuation(span[^1].Text);
                 var lead = LeadingPunctuation(span[0].Text);
                 outWords.Add(new Word(span[0].Start, span[^1].End, lead + best.Term + tail, span.Average(w => w.P)));
+                log?.Invoke($"{raw} -> {lead + best.Term + tail} ({best.Score:0.00})");
                 fixes++;
                 i += n;
                 done = true;
@@ -93,6 +120,57 @@ public static class GlossaryFixer
         }
 
         return outWords;
+    }
+
+    /// <summary>
+    /// One spelling for each name no list knows: "Nabarone", written so most of the times, also where Whisper once
+    /// wrote "Naparone" or "Navarone". Only names said three times or more, and twice as often as the other spelling.
+    /// </summary>
+    /// <param name="words">The words.</param>
+    /// <param name="vocabulary">The words of the language and the names already right.</param>
+    /// <param name="fixes">How many words were changed.</param>
+    /// <param name="log">Optional log of each change.</param>
+    /// <returns>The words.</returns>
+    public static List<Word> Unify(IReadOnlyList<Word> words, Vocabulary vocabulary, out int fixes, Action<string>? log = null)
+    {
+        fixes = 0;
+        static string Core(string text) => text.Trim('.', ',', '!', '?', ';', ':', '"', '«', '»', '…', '“', '”', '(', ')', '\'', '’');
+        bool Unknown(string core) => core.Length >= 5 && char.IsUpper(core[0]) && !core.Contains(' ') && vocabulary.Strange(core) >= 1;
+        var spellings = words.Select(w => Core(w.Text)).Where(Unknown)
+            .GroupBy(Hallucinations.Key).Where(g => g.Key.Length >= 5)
+            .Select(g => (g.Key, Count: g.Count(), Text: g.GroupBy(t => t).OrderByDescending(t => t.Count()).First().Key))
+            .ToList();
+        var change = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var s in spellings)
+        {
+            var best = spellings.Where(o => o.Key != s.Key && o.Count >= Math.Max(3, s.Count * 2))
+                .Select(o => (o.Text, o.Count, Score: Score(o.Key, s.Key, true)))
+                .Where(o => o.Score >= 0.8)
+                .OrderByDescending(o => o.Score).ThenByDescending(o => o.Count)
+                .FirstOrDefault();
+            if (best.Text is not null)
+            {
+                change[s.Key] = best.Text;
+                log?.Invoke($"{s.Text} -> {best.Text} (written so {best.Count} times)");
+            }
+        }
+
+        var result = new List<Word>();
+        foreach (var w in words)
+        {
+            var core = Core(w.Text);
+            if (change.Count > 0 && Unknown(core) && change.TryGetValue(Hallucinations.Key(core), out var right))
+            {
+                result.Add(w with { Text = w.Text.Replace(core, right, StringComparison.Ordinal) });
+                fixes++;
+            }
+            else
+            {
+                result.Add(w);
+            }
+        }
+
+        return result;
     }
 
     /// <summary>
@@ -122,10 +200,19 @@ public static class GlossaryFixer
         return score;
     }
 
-    private static bool Common(IReadOnlyDictionary<string, int> known, string word)
+    // Not that close: it must at least start with the same sound ("Quesad" and "Kwisatz", not "Jacker" and "Maker"),
+    // or differ in one sound only ("Guadib" and "Muad'Dib"), and share a good part of the letters.
+    private static bool Plausible(string term, string heard)
     {
-        var w = new string(word.Where(ch => char.IsLetter(ch) || ch == '\'').ToArray()).Trim('\'').ToLowerInvariant();
-        return w.Length > 0 && known.TryGetValue(w, out var n) && n >= 50;
+        var a = Sound(term.Replace(" ", string.Empty, StringComparison.Ordinal));
+        var b = Sound(heard.Replace(" ", string.Empty, StringComparison.Ordinal));
+        if (a.Length == 0 || b.Length == 0 || Similarity(term, heard) < 0.45)
+        {
+            return false;
+        }
+
+        static char First(char c) => "aeiou".Contains(c, StringComparison.Ordinal) ? 'a' : c is 'g' or 'k' or 'q' or 'j' ? 'c' : c is 'b' ? 'p' : c is 'd' ? 't' : c is 'v' ? 'f' : c is 'z' ? 's' : c;
+        return First(a[0]) == First(b[0]) || (Math.Min(a.Length, b.Length) >= 5 && Similarity(a, b) >= 0.83);
     }
 
     private static int Parts(string text) => text.Split([' ', '-'], StringSplitOptions.RemoveEmptyEntries).Length;

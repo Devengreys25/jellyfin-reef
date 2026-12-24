@@ -113,5 +113,25 @@ if os.path.exists(voices):
     starts = [int(h) * 3600 + int(m) * 60 + int(s) + int(ms) / 1000 for h, m, s, ms in re.findall(r"(\d+):(\d+):(\d+),(\d+) -->", text["it"])]
     off = [min((abs(x - s["start"]) for x in starts), default=99) for s in said]
     expect("lines start where they are said", max(off) < 1.5, ", ".join(f"{o:.2f}" for o in off))
+    # The report of the job: only for administrators, with what was heard and decided; gone with its entry.
+    done = next(h for h in call("GET", "/Scribe/Status")["History"] if h["ItemId"] == vid)
+    status, raw = server.raw("GET", f'/Scribe/History/{done["Id"]}/Report')
+    report = raw.decode("utf-8", "replace")
+    print(report[:3000])
+    expect("the job has a report", done.get("Report") is True and status == 200 and all(x in report for x in ("== Listening, it ==", "== Doubtful lines, it ==", "== Heard the first time, it", "names, from")), str(status))
+    expect("nobody signed out reads it", Server(BASE).raw("GET", f'/Scribe/History/{done["Id"]}/Report')[0] in (401, 403))
+    call("POST", "/Scribe/History/Remove", {"Id": done["Id"]})
+    expect("removing the job removes its report", server.raw("GET", f'/Scribe/History/{done["Id"]}/Report')[0] == 404 and not any(done["Id"] in f for _, _, fs in os.walk(os.path.join(MEDIA, "..", "config", "data", "scribe", "reports")) for f in fs))
+
+# Names from the plot on Wikipedia, in the language of the audio: the page found by the IMDb id, not by the title (a
+# film called "film" could be anything), and read whole, since names come up in the plot and not in the first lines.
+dto = call("GET", f"/Users/{server.user}/Items/{iid}")
+dto["ProviderIds"] = {"Imdb": "tt0133093"}
+call("POST", f"/Items/{iid}", dto)
+wait("the film's IMDb id saved", lambda: (call("GET", f"/Users/{server.user}/Items/{iid}").get("ProviderIds") or {}).get("Imdb") == "tt0133093", 60)
+glossary = call("POST", f"/Scribe/Glossary/{iid}/Refresh")
+found = glossary.get("Found") or []
+print("names:", glossary.get("Sources"), found)
+expect("names read from the plot on Wikipedia", any("Wikipedia" in x for x in glossary.get("Sources") or []) and all(n in found for n in ("Morpheus", "Trinity", "Zion")) and len(found) >= 10, ", ".join(found)[:300])
 
 Server.finish()

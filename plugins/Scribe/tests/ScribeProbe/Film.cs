@@ -21,7 +21,7 @@ public static class Film
         return windows.Count == 0 ? new Transcript(string.Empty, new List<Word>()) : await FilmVoices.ListenAsync(engine, audio, windows, Path.Combine(work, "run"), voices.Language(language), prompt, toEnglish, null, CancellationToken.None);
     }
 
-    /// <summary>film &lt;folder&gt; &lt;audio.wav&gt; &lt;language&gt; &lt;names&gt; &lt;out.json&gt; [speed] [translate].</summary>
+    /// <summary>film &lt;folder&gt; &lt;audio.wav&gt; &lt;language&gt; &lt;names&gt; &lt;out.json&gt; [speed] [translate] [words=&lt;list&gt;].</summary>
     public static async Task<int> RunAsync(string[] a)
     {
         var dir = Path.GetFullPath(a[1]);
@@ -44,16 +44,27 @@ public static class Film
         var heard = await ListenAsync(engine, audio, language, a[4], work, toEnglish);
         var words = Segmenter.Clean(heard.Words);
         Step($"heard {words.Count} words");
+        var terms = a[4].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var list = a.FirstOrDefault(x => x.StartsWith("words=", StringComparison.Ordinal));
+        var known = list is null ? null : SpellFix.Load(list[6..]);
+        var vocabulary = known is null ? null : new Vocabulary(known, terms);
         var steps = new Dictionary<string, List<Word>> { ["listen"] = words };
-        var (filled, found) = await GapFill.RunAsync(engine, audio, words, language, toEnglish, work, CancellationToken.None, m => Console.WriteLine("    gap " + m));
+        var (filled, found) = await GapFill.RunAsync(engine, audio, words, language, toEnglish, work, CancellationToken.None, m => Console.WriteLine("    gap " + m), vocabulary);
         words = filled;
         steps["gaps"] = words;
         Step($"silences heard again: {found} lines");
         words = WordPlacement.Fix(words, WavAudio.Energy(audio, WavAudio.Read(audio)), out var moved);
         Step($"words put back: {moved}");
-        var check = await LanguageCheck.RunAsync(engine, audio, words, language, written, true, work, CancellationToken.None, m => Console.WriteLine("    check " + m));
+        words = GlossaryFixer.Fix(words, terms, out _, vocabulary);
+        var check = await LanguageCheck.RunAsync(engine, audio, words, language, written, true, work, CancellationToken.None, m => Console.WriteLine("    check " + m), vocabulary);
         Step($"heard again {check.Recovered}, other languages: " + string.Join(", ", check.Foreign.Select(f => $"{f.Start:0.0}-{f.End:0.0} '{f.Language}'")));
-        words = Hallucinations.Remove(check.Words);
+        words = GlossaryFixer.Fix(Hallucinations.Remove(check.Words), terms, out _, vocabulary, m => Console.WriteLine("    name " + m));
+        if (known is not null)
+        {
+            words = SpellFix.Fix(GlossaryFixer.Unify(words, vocabulary!, out _), known, terms, out _, m => Console.WriteLine("    word " + m));
+        }
+
+        words = Accents.Fix(words, written, out _);
         steps["final"] = words;
         var cues = ForeignLabels.Insert(Segmenter.Build(words, new SubtitleRules(), written), check.Foreign.Select(f => (f.Start, f.End, ForeignLabels.Text(written, f.Language))), new SubtitleRules());
         await File.WriteAllTextAsync(a[5], JsonSerializer.Serialize(new

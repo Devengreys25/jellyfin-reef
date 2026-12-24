@@ -12,12 +12,14 @@ on:
     paths:
       - '.github/workflows/engine-test.yml'
       - '.github/scripts/scribe-mixed.sh'
+      - '.github/scripts/scribe-film.py'
       - 'plugins/Scribe/Jellyfin.Plugin.Scribe/Engines/WhisperCppEngine.cs'
       - 'plugins/Scribe/Jellyfin.Plugin.Scribe/Engines/LanguageCheck.cs'
       - 'plugins/Scribe/Jellyfin.Plugin.Scribe/Engines/GapFill.cs'
       - 'plugins/Scribe/Jellyfin.Plugin.Scribe/Engines/FilmVoices.cs'
       - 'plugins/Scribe/Jellyfin.Plugin.Scribe/Engines/EngineFiles.cs'
       - 'plugins/Scribe/Jellyfin.Plugin.Scribe/Text/**'
+      - 'plugins/Scribe/Jellyfin.Plugin.Scribe/Dossier/PlotNames.cs'
       - 'plugins/Scribe/tests/**'
   workflow_dispatch:
 
@@ -74,3 +76,34 @@ jobs:
         run: .github/scripts/scribe-mixed.sh
       - name: Run Scribe's listening code
         run: dotnet run --project plugins/Scribe/tests/ScribeProbe -c Release -- "$PWD/e"
+
+  # An Italian film of seven minutes: talk, an invented language with Italian in between, a battle, another language,
+  # a lone line in a minute of loud music, low voices. Every line must come out, and only the other languages may be
+  # marked as such.
+  film:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Engine, model and word list
+        run: |
+          V=$(tr -d '[:space:]' < engine/whispercpp.version)
+          mkdir e && cd e
+          curl -sSfL "https://github.com/${{ github.repository }}/releases/download/engine-whispercpp-$V/whisper-cli-linux-x64.tar.gz" | tar xz
+          curl -sSfL --retry 4 -o turbo.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin
+          curl -sSfL --retry 4 -o vad.bin https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin
+          words=$(grep -oE 'https://raw.githubusercontent.com/hermitdave[^"]+' ../plugins/Scribe/Jellyfin.Plugin.Scribe/Engines/EngineFiles.cs)
+          curl -sSfL --retry 4 -o it.txt "${words}it/it_full.txt"
+      - name: Make the film
+        run: |
+          pip install -q numpy soundfile
+          mkdir film && cd film && python3 ../.github/scripts/scribe-film.py make
+      - name: Listen to it with Scribe's own code
+        run: |
+          dotnet publish plugins/Scribe/tests/ScribeProbe -c Release -o probe -v quiet
+          cd film && dotnet ../probe/ScribeProbe.dll film ../e film.wav it "" out.json balanced words=../e/it.txt
+      - name: What came out
+        run: cd film && python3 ../.github/scripts/scribe-film.py score

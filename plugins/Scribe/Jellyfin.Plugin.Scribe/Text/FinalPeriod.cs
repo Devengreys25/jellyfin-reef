@@ -4,8 +4,10 @@ using System.Linq;
 namespace Jellyfin.Plugin.Scribe.Text;
 
 /// <summary>
-/// Takes away the full stop at the end of each line, as many subtitle styles do: the line break already says the
-/// sentence ended. Question and exclamation marks stay, and so do the dots that leave a line hanging ("..." and "…").
+/// Takes away the full stop at the end of each subtitle, as many subtitle styles do: the subtitle going away already
+/// says the sentence ended. A full stop in the middle of a subtitle stays, also at the end of its first line: without
+/// it two sentences would read as one ("È del sud / Non hai notato l'accento?"). Question and exclamation marks stay,
+/// and so do the dots that leave a line hanging ("..." and "…").
 /// </summary>
 public static class FinalPeriod
 {
@@ -16,7 +18,7 @@ public static class FinalPeriod
     {
         Start = c.Start,
         End = c.End,
-        Lines = c.Lines.Select(Line).ToList(),
+        Lines = c.Lines.Select((l, i) => i == c.Lines.Count - 1 ? Line(l) : l).ToList(),
     }).ToList();
 
     /// <summary>One line without its final full stop.</summary>

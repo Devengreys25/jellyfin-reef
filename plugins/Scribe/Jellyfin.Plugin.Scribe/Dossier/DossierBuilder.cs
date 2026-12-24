@@ -45,6 +45,9 @@ public sealed class Glossary
     /// <summary>Gets or sets when it was searched.</summary>
     public DateTime Updated { get; set; }
 
+    /// <summary>Gets or sets how it was searched: an older way of looking for names is worth looking again.</summary>
+    public int Way { get; set; }
+
     /// <summary>Gets the terms in use.</summary>
     /// <returns>The terms.</returns>
     public List<string> Terms() => Found.Concat(Added).Where(t => !Removed.Contains(t, StringComparer.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
@@ -80,16 +83,9 @@ public sealed record Dossier(Glossary Glossary, List<string> EpisodeTerms, strin
 public sealed class DossierBuilder
 {
     private static readonly Regex Html = new("<[^>]+>", RegexOptions.Compiled);
-    private static readonly HashSet<string> CommonCapitalised = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "the", "a", "an", "in", "on", "at", "it", "he", "she", "they", "we", "you", "i", "his", "her", "their", "after", "when", "while", "during", "season", "episode", "series", "film", "movie",
-        "il", "lo", "la", "i", "gli", "le", "un", "una", "in", "nel", "nella", "dopo", "quando", "mentre", "durante", "stagione", "episodio", "serie", "lui", "lei", "loro",
-        "le", "les", "der", "die", "das", "el", "los", "las", "de", "o", "os", "as", "het", "een",
-        "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december",
-        "gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre",
-        "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica",
-        "wikipedia", "netflix", "hbo", "amazon", "disney", "television", "televisione", "american", "british", "italian", "statunitense", "italiano", "americano",
-    };
+
+    // How names are looked for: a glossary found by an older way is looked for again.
+    private const int CurrentWay = 2;
 
     private readonly ILibraryManager _library;
     private readonly IHttpClientFactory _http;
@@ -155,7 +151,7 @@ public sealed class DossierBuilder
         var key = owner.Id.ToString("N");
         var g = Load(key) ?? new Glossary { Key = key };
         g.Title = owner.Name ?? string.Empty;
-        var fresh = !refresh && g.Updated > DateTime.UtcNow.AddDays(-30) && g.Found.Count > 0;
+        var fresh = !refresh && g.Way == CurrentWay && g.Updated > DateTime.UtcNow.AddDays(-30) && g.Found.Count > 0;
         var episodeTerms = new List<string>();
         var plot = item.Overview ?? string.Empty;
         if (!fresh)
@@ -164,7 +160,7 @@ public sealed class DossierBuilder
             var sources = new List<string> { "Jellyfin" };
             found.AddRange(Characters(owner));
             g.Plot = Clip(owner.Overview ?? string.Empty, 600);
-            found.AddRange(ProperNouns(g.Plot, 1));
+            found.AddRange(PlotNames.Find(g.Plot, 1));
 
             if (c.UseTvMaze && owner is Series series)
             {
@@ -199,13 +195,14 @@ public sealed class DossierBuilder
             g.Found = Tidy(found).Take(120).ToList();
             g.Sources = sources;
             g.Updated = DateTime.UtcNow;
+            g.Way = CurrentWay;
             Save(g);
         }
 
         if (item is Episode)
         {
             episodeTerms.AddRange(Characters(item));
-            episodeTerms.AddRange(ProperNouns(plot, 1));
+            episodeTerms.AddRange(PlotNames.Find(plot, 1));
             if (c.UseTvMaze && item is Episode e && e.Series is { } s)
             {
                 episodeTerms.AddRange(await Safe(() => TvMazeEpisodeAsync(s, e, ct), "TVmaze").ConfigureAwait(false));
@@ -251,41 +248,6 @@ public sealed class DossierBuilder
         }
     }
 
-    /// <summary>Capitalised words that are not at the start of a sentence, and short runs of them ("Grande Inverno").</summary>
-    /// <param name="text">The text.</param>
-    /// <param name="minCount">How many times a name must appear.</param>
-    /// <returns>The names.</returns>
-    public static IEnumerable<string> ProperNouns(string text, int minCount)
-    {
-        var counts = new Dictionary<string, int>(StringComparer.Ordinal);
-        foreach (var sentence in Regex.Split(text, @"(?<=[.!?…])\s+"))
-        {
-            var words = sentence.Split([' ', '\n', '\t'], StringSplitOptions.RemoveEmptyEntries).Select(w => w.Trim('"', '«', '»', '“', '”', '(', ')', ',', ';', ':', '.', '!', '?', '\'')).ToList();
-            for (var i = 1; i < words.Count; i++)
-            {
-                if (!IsName(words[i]))
-                {
-                    continue;
-                }
-
-                var run = new List<string> { words[i] };
-                while (i + 1 < words.Count && run.Count < 3 && (IsName(words[i + 1]) || (words[i + 1] is "di" or "de" or "of" or "von" or "van" or "del" or "da" && i + 2 < words.Count && IsName(words[i + 2]))))
-                {
-                    run.Add(words[++i]);
-                }
-
-                foreach (var name in new[] { string.Join(' ', run) }.Concat(run.Count > 1 ? run.Where(IsName) : []))
-                {
-                    counts[name] = counts.GetValueOrDefault(name) + 1;
-                }
-            }
-        }
-
-        return counts.Where(kv => kv.Value >= minCount).OrderByDescending(kv => kv.Value).Select(kv => kv.Key);
-    }
-
-    private static bool IsName(string w) => w.Length >= 3 && char.IsUpper(w[0]) && w.Skip(1).Any(char.IsLower) && !CommonCapitalised.Contains(w) && !w.All(ch => char.IsUpper(ch) || !char.IsLetter(ch));
-
     private static IEnumerable<string> Tidy(IEnumerable<string> terms) => terms
         .Select(t => Regex.Replace(t ?? string.Empty, @"\s+", " ").Trim())
         .Where(t => t.Length >= 3 && t.Length <= 40)
@@ -319,7 +281,7 @@ public sealed class DossierBuilder
         var list = new List<string>();
         if (e.RootElement.TryGetProperty("summary", out var sum) && sum.GetString() is { } html)
         {
-            list.AddRange(ProperNouns(Html.Replace(html, " "), 1));
+            list.AddRange(PlotNames.Find(Html.Replace(html, " "), 1));
         }
 
         if (e.RootElement.TryGetProperty("id", out var eid))
@@ -364,24 +326,84 @@ public sealed class DossierBuilder
     private async Task<List<string>> WikipediaAsync(BaseItem owner, string language, CancellationToken ct)
     {
         var lang = string.IsNullOrEmpty(language) ? "en" : language;
-        var kind = owner is Series ? (lang == "it" ? "serie televisiva" : "TV series") : (lang == "it" ? "film" : "film");
-        var query = (owner.Name ?? string.Empty) + " " + (owner.ProductionYear?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty) + " " + kind;
-        using var search = await GetJsonAsync("https://" + lang + ".wikipedia.org/w/api.php?action=query&list=search&srlimit=1&format=json&srsearch=" + Uri.EscapeDataString(query), ct).ConfigureAwait(false);
-        var hits = search.RootElement.GetProperty("query").GetProperty("search");
-        if (hits.GetArrayLength() == 0)
+        var site = "https://" + lang + ".wikipedia.org/w/api.php?action=query&format=json&";
+
+        // The very page of this title, by its IMDb or TMDB id; a search by name only when Wikidata doesn't have it.
+        var title = await PageTitleAsync(owner, lang, ct).ConfigureAwait(false);
+        if (string.IsNullOrEmpty(title))
         {
-            return [];
+            var kind = owner is Series ? (lang == "it" ? "serie televisiva" : "TV series") : "film";
+            var query = (owner.Name ?? string.Empty) + " " + (owner.ProductionYear?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty) + " " + kind;
+            using var search = await GetJsonAsync(site + "list=search&srlimit=1&srsearch=" + Uri.EscapeDataString(query), ct).ConfigureAwait(false);
+            var hits = search.RootElement.GetProperty("query").GetProperty("search");
+            if (hits.GetArrayLength() == 0)
+            {
+                return [];
+            }
+
+            title = hits[0].GetProperty("title").GetString() ?? string.Empty;
         }
 
-        var title = hits[0].GetProperty("title").GetString() ?? string.Empty;
-        using var page = await GetJsonAsync("https://" + lang + ".wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&exchars=12000&redirects=1&format=json&titles=" + Uri.EscapeDataString(title), ct).ConfigureAwait(false);
+        // The whole article: asked for a number of characters, Wikipedia gives at most 1200, not even the plot.
+        using var page = await GetJsonAsync(site + "prop=extracts&explaintext=1&redirects=1&titles=" + Uri.EscapeDataString(title), ct).ConfigureAwait(false);
         var text = string.Empty;
         foreach (var p in page.RootElement.GetProperty("query").GetProperty("pages").EnumerateObject())
         {
             text = p.Value.TryGetProperty("extract", out var ex) ? ex.GetString() ?? string.Empty : string.Empty;
         }
 
-        return ProperNouns(text, 2).Take(60).ToList();
+        return PlotNames.FromArticle(Clip(text, 200_000)).Take(80).ToList();
+    }
+
+    private async Task<string?> PageTitleAsync(BaseItem owner, string lang, CancellationToken ct)
+    {
+        try
+        {
+            foreach (var id in await EntitiesAsync(owner, ct).ConfigureAwait(false))
+            {
+                using var doc = await GetJsonAsync("https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&props=sitelinks&sitefilter=" + lang + "wiki&ids=" + id, ct).ConfigureAwait(false);
+                if (doc.RootElement.TryGetProperty("entities", out var all) && all.TryGetProperty(id, out var e)
+                    && e.TryGetProperty("sitelinks", out var links) && links.ValueKind == JsonValueKind.Object && links.TryGetProperty(lang + "wiki", out var link))
+                {
+                    return link.GetProperty("title").GetString();
+                }
+            }
+        }
+        catch (Exception e) when (e is HttpRequestException or JsonException or KeyNotFoundException or InvalidOperationException or TaskCanceledException && !ct.IsCancellationRequested)
+        {
+            _logger.LogDebug("Scribe: page not found through Wikidata: {Message}", e.Message);
+        }
+
+        return null;
+    }
+
+    /// <summary>What Wikidata calls a title ("Q…"), by its IMDb id, then its TMDB id.</summary>
+    private async Task<List<string>> EntitiesAsync(BaseItem owner, CancellationToken ct)
+    {
+        var ids = owner.ProviderIds ?? new Dictionary<string, string>();
+        var queries = new List<string>();
+        if (ids.TryGetValue("Imdb", out var imdb) && Regex.IsMatch(imdb ?? string.Empty, "^tt[0-9]+$"))
+        {
+            queries.Add("haswbstatement:P345=" + imdb);
+        }
+
+        if (ids.TryGetValue("Tmdb", out var tmdb) && Regex.IsMatch(tmdb ?? string.Empty, "^[0-9]+$"))
+        {
+            queries.Add("haswbstatement:" + (owner is Series ? "P4983=" : "P4947=") + tmdb);
+        }
+
+        var found = new List<string>();
+        foreach (var q in queries)
+        {
+            using var hitsDoc = await GetJsonAsync("https://www.wikidata.org/w/api.php?action=query&format=json&list=search&srlimit=1&srsearch=" + Uri.EscapeDataString(q), ct).ConfigureAwait(false);
+            var hits = hitsDoc.RootElement.GetProperty("query").GetProperty("search");
+            if (hits.GetArrayLength() > 0 && hits[0].GetProperty("title").GetString() is { } id && Regex.IsMatch(id, "^Q[0-9]+$") && !found.Contains(id))
+            {
+                found.Add(id);
+            }
+        }
+
+        return found;
     }
 
     private async Task<List<string>> TmdbCastAsync(BaseItem owner, string key, CancellationToken ct)
@@ -421,30 +443,10 @@ public sealed class DossierBuilder
     public async Task<string?> OriginalLanguageAsync(BaseItem item, CancellationToken ct)
     {
         var owner = item is Episode ep && ep.Series is { } series ? series : item;
-        var ids = owner.ProviderIds ?? new Dictionary<string, string>();
-        var queries = new List<string>();
-        if (ids.TryGetValue("Imdb", out var imdb) && Regex.IsMatch(imdb ?? string.Empty, "^tt[0-9]+$"))
-        {
-            queries.Add("haswbstatement:P345=" + imdb);
-        }
-
-        if (ids.TryGetValue("Tmdb", out var tmdb) && Regex.IsMatch(tmdb ?? string.Empty, "^[0-9]+$"))
-        {
-            queries.Add("haswbstatement:" + (owner is Series ? "P4983=" : "P4947=") + tmdb);
-        }
-
         try
         {
-            foreach (var q in queries)
+            foreach (var qid in await EntitiesAsync(owner, ct).ConfigureAwait(false))
             {
-                using var found = await GetJsonAsync("https://www.wikidata.org/w/api.php?action=query&format=json&list=search&srlimit=1&srsearch=" + Uri.EscapeDataString(q), ct).ConfigureAwait(false);
-                var hits = found.RootElement.GetProperty("query").GetProperty("search");
-                if (hits.GetArrayLength() == 0)
-                {
-                    continue;
-                }
-
-                var qid = hits[0].GetProperty("title").GetString();
                 var langId = (await ClaimsAsync(qid, "P364", ct).ConfigureAwait(false)).FirstOrDefault();
                 if (langId is null)
                 {

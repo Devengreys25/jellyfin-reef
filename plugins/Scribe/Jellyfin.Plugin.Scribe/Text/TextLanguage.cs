@@ -39,6 +39,18 @@ public static class TextLanguage
     /// <summary>The language a text is written in.</summary>
     /// <param name="text">The text (a sentence or more).</param>
     /// <param name="expected">The language it should be in: it wins any tie.</param>
+    /// <param name="vocabulary">Optional words of the expected language: a sentence made of its frequent words is in
+    /// it, even when the little ones are shared with another.</param>
+    /// <returns>The code, or empty when the text is too short or unclear.</returns>
+    public static string Detect(string text, string expected, Vocabulary? vocabulary)
+    {
+        var found = Detect(text, expected);
+        return found.Length > 0 && found != expected && Knows(expected) && Knows(found) && vocabulary?.Own(text.Split(' ', StringSplitOptions.RemoveEmptyEntries)) == true ? expected : found;
+    }
+
+    /// <summary>The language a text is written in, from its little words alone.</summary>
+    /// <param name="text">The text (a sentence or more).</param>
+    /// <param name="expected">The language it should be in: it wins any tie.</param>
     /// <returns>The code, or empty when the text is too short or unclear.</returns>
     public static string Detect(string text, string expected)
     {
@@ -64,7 +76,9 @@ public static class TextLanguage
             return string.Empty;
         }
 
-        var scores = Common.ToDictionary(k => k.Key, k => words.Count(w => k.Value.Contains(w) || (w.Contains('\'') && k.Value.Contains(w[..(w.IndexOf('\'') + 1)]))));
+        // Each word once, and those of one letter for half: "a" is in half of the languages of Europe.
+        words = words.Distinct(StringComparer.Ordinal).ToList();
+        var scores = Common.ToDictionary(k => k.Key, k => words.Where(w => k.Value.Contains(w) || (w.Contains('\'') && k.Value.Contains(w[..(w.IndexOf('\'') + 1)]))).Sum(w => w.Length > 1 ? 1 : 0.5));
         var best = scores.OrderByDescending(x => x.Value).ThenBy(x => x.Key == expected ? 0 : 1).First();
         if (best.Value < 2 || best.Value < words.Count * 0.2)
         {
@@ -94,76 +108,54 @@ public static class TextLanguage
     };
 
     /// <summary>
-    /// Whether a sentence can't be in the expected language: five words or more and not one of its common little
-    /// words (articles, "and", "of"…), which every real sentence has. Names alone don't count.
-    /// That is how a language Whisper doesn't know shows up: invented words that look like none.
+    /// Whether a sentence can't be in the expected language. That is how a language Whisper doesn't know shows up:
+    /// made-up words that look like none. With the words of the language, when most of its words are in no dialogue
+    /// and are no name of the film, whatever little word is among them by chance; without them, when a sentence of
+    /// five words or more has not one of the little words (articles, "and", "of"…) every real sentence has.
     /// </summary>
     /// <param name="text">The sentence.</param>
     /// <param name="expected">The language it should be in.</param>
-    /// <param name="known">Optional: the words of that language and how often they are used in subtitles. A sentence
-    /// most of whose words are in it is a real one ("Presto, corri, scappa, andiamo, subito!"), little words or not.</param>
+    /// <param name="vocabulary">Optional: the words of that language and the names of the film.</param>
+    /// <param name="capitalsToo">Whether unknown words with a capital count as well. In doubt they may be names
+    /// ("Paul, Chani, Stilgar"), and a list of names is still the film's language.</param>
     /// <returns>True when it reads like no sentence of that language.</returns>
-    public static bool LooksForeign(string text, string expected, IReadOnlyDictionary<string, int>? known = null)
+    public static bool LooksForeign(string text, string expected, Vocabulary? vocabulary = null, bool capitalsToo = false)
     {
-        if (!Little.TryGetValue(expected, out var common) || string.IsNullOrWhiteSpace(text))
+        if (string.IsNullOrWhiteSpace(text))
         {
             return false;
         }
 
-        var all = text.Split([' ', ',', '.', '!', '?', ';', ':', '"', '«', '»', '(', ')', '…', '¿', '¡', '“', '”', '-'], StringSplitOptions.RemoveEmptyEntries)
-            .Select(w => w.Trim('\'', '’'))
+        var all = text.Split([' ', ',', '.', '!', '?', ';', ':', '"', '«', '»', '(', ')', '…', '¿', '¡', '“', '”'], StringSplitOptions.RemoveEmptyEntries)
+            .Select(w => w.Trim('\'', '’', '-'))
             .Where(w => w.Any(char.IsLetter))
             .ToList();
         var raw = all.Where(w => w.Length > 1).ToList();
-        if (raw.Count < 5)
+        Little.TryGetValue(expected, out var little);
+        bool IsLittle(string w)
         {
-            return ShortLooksForeign(all, raw, common, known);
+            w = w.ToLowerInvariant();
+            return little is not null && (little.Contains(w) || (w.Contains('\'') && little.Contains(w[..(w.IndexOf('\'') + 1)])));
         }
 
-        var lower = all.Select(w => w.ToLowerInvariant()).ToList();
-        if (lower.Any(w => common.Contains(w) || (w.Contains('\'') && common.Contains(w[..(w.IndexOf('\'') + 1)]))))
+        if (vocabulary is not null && Knows(expected))
         {
-            return false;
-        }
-
-        // A list of names ("Paul, Chani, Stilgar, Jamis") is still the film's language.
-        if (raw.Count(w => char.IsUpper(w[0])) * 2 >= raw.Count)
-        {
-            return false;
-        }
-
-        // Real words of the language, only none of the little ones: still the film's language.
-        if (known is not null)
-        {
-            var real = raw.Select(w => w.ToLowerInvariant()).Count(w => known.ContainsKey(w) || (w.Contains('\'') && known.ContainsKey(w[(w.IndexOf('\'') + 1)..])));
-            if (real * 2 >= raw.Count)
+            if (raw.Count < 2)
             {
                 return false;
             }
+
+            // A short line with a capital inside it, or a longer one with capitals everywhere, may be names.
+            if (!capitalsToo && (raw.Count <= 4 ? raw.Skip(1).Any(w => char.IsUpper(w[0])) : raw.Count(w => char.IsUpper(w[0])) * 2 >= raw.Count))
+            {
+                return false;
+            }
+
+            var strange = raw.Sum(w => little is not null && little.Contains(w.ToLowerInvariant()) ? 0 : vocabulary.Strange(w));
+            return strange >= raw.Count switch { 2 => 2, 3 => 2.5, 4 => 3, _ => raw.Count * 0.5 };
         }
 
-        return true;
-    }
-
-    /// <summary>
-    /// A short line (two to four words) of an invented or unknown language ("Fashoor rikazim"). Only with the word
-    /// list of the language, and only when nothing in the line is a word of it: no little word, no word that dialogue
-    /// uses often, and no capital after the first word (a list of names stays). In doubt, the line stays.
-    /// </summary>
-    private static bool ShortLooksForeign(List<string> all, List<string> raw, HashSet<string> common, IReadOnlyDictionary<string, int>? known)
-    {
-        if (known is null || raw.Count < 2 || all.Count > 4 || raw.Skip(1).Any(w => char.IsUpper(w[0])))
-        {
-            return false;
-        }
-
-        var lower = all.Select(w => w.ToLowerInvariant()).ToList();
-        if (lower.Any(w => common.Contains(w) || (w.Contains('\'') && common.Contains(w[..(w.IndexOf('\'') + 1)]))))
-        {
-            return false;
-        }
-
-        return !lower.Any(w => known.TryGetValue(w, out var n) && n >= 50);
+        return little is not null && raw.Count >= 5 && !all.Any(IsLittle) && raw.Count(w => char.IsUpper(w[0])) * 2 < raw.Count;
     }
 
     private static string Script(string text)

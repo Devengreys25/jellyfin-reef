@@ -338,6 +338,16 @@ public class ScribeController : ControllerBase
         return NoContent();
     }
 
+    /// <summary>The notes of a job, as a text file: what was heard and why each doubtful line was kept or not.</summary>
+    /// <param name="id">The entry's id.</param>
+    /// <returns>The file.</returns>
+    [HttpGet("History/{id}/Report")]
+    [Produces("text/plain", "application/json")]
+    public ActionResult Report([FromRoute] string id)
+        => _store.Report(id) is { } found
+            ? PhysicalFile(found.Path, "text/plain; charset=utf-8", "scribe-" + string.Concat(found.Entry.Name.Select(ch => char.IsLetterOrDigit(ch) ? ch : '-')) + ".txt")
+            : NotFound();
+
     /// <summary>Empties the history.</summary>
     /// <returns>No content.</returns>
     [HttpPost("History/Clear")]
