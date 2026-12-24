@@ -286,7 +286,10 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets the SMTP server.</summary>
     public string SmtpHost { get; set; } = string.Empty;
 
-    /// <summary>Gets or sets the SMTP port (587 with STARTTLS; 465 is not supported).</summary>
+    /// <summary>Gets or sets a value indicating whether each title has the "Not interested" and "Already seen" links (they need the public address).</summary>
+    public bool FeedbackLinks { get; set; } = true;
+
+    /// <summary>Gets or sets the SMTP port (587 with STARTTLS, or 465, encrypted from the start).</summary>
     public int SmtpPort { get; set; } = 587;
 
     /// <summary>Gets or sets a value indicating whether to use STARTTLS.</summary>

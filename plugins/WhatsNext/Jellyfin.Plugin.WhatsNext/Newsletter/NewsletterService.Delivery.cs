@@ -74,6 +74,7 @@ public partial class NewsletterService
             await Try("Email", async () =>
             {
                 content.UnsubscribeUrl = UnsubscribeUrl(cfg, user.Id);
+                content.FeedbackUrl = (item, what) => Feedback.Url(cfg, user.Id, item, what);
                 var posters = PosterSet.For(this, cfg, preview: false);
                 var html = await HtmlRenderer.RenderAsync(content, cfg, posters, ct).ConfigureAwait(false);
                 var text = HtmlRenderer.RenderText(content, cfg);
@@ -194,7 +195,7 @@ public partial class NewsletterService
                         Public = false,
                     }).ConfigureAwait(false);
                     known[key] = created.Id;
-                    File.WriteAllText(path, JsonSerializer.Serialize(known));
+                    Storage.Write("playlists.json", JsonSerializer.Serialize(known));
                 }
             }
             finally
@@ -238,7 +239,10 @@ public partial class NewsletterService
     }
 
     /// <summary>The signature that proves an unsubscribe link was made by this server for this user.</summary>
-    public static string UnsubscribeToken(Guid userId)
+    public static string UnsubscribeToken(Guid userId) => Sign(userId.ToString("N"));
+
+    /// <summary>Signs a text with this server's own secret.</summary>
+    internal static string Sign(string text)
     {
         var plugin = Plugin.Instance ?? throw new InvalidOperationException("Plugin not loaded");
         var cfg = plugin.Configuration;
@@ -249,7 +253,7 @@ public partial class NewsletterService
         }
 
         using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(cfg.UnsubscribeSecret));
-        return Convert.ToHexString(hmac.ComputeHash(Encoding.UTF8.GetBytes(userId.ToString("N")))).ToLowerInvariant()[..32];
+        return Convert.ToHexString(hmac.ComputeHash(Encoding.UTF8.GetBytes(text))).ToLowerInvariant()[..32];
     }
 
     /// <summary>True if the token belongs to this user.</summary>

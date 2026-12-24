@@ -4,7 +4,7 @@ const textFields = ['SmtpHost', 'SmtpUser', 'SmtpPassword', 'FromAddress', 'From
 const numberFields = ['RadarCount', 'RadarDays', 'SmtpPort', 'DaysBack', 'Recommendations', 'AvoidRepeatWeeks', 'ContinueCount', 'ContinueIdleDays', 'AnniversaryCount', 'OverviewLength', 'WatchedCount'];
 // Checkboxes that are on unless the saved settings say otherwise
 const checkFields = ['UsePopcornMatch', 'RadarSection', 'RadarOnlyWatched', 'OnePerSaga', 'ShowKicker', 'ShowRange', 'HeaderShade', 'SkipKnownSagas', 'SeasonalPicks', 'ContinueWatching', 'YearInReview', 'Anniversaries', 'UpdatePlaylist',
-    'ShowFacts', 'ShowRating', 'ShowReason', 'ShowTagline', 'ShowOverview', 'ShowButton', 'ShowWatched'];
+    'ShowFacts', 'ShowRating', 'ShowReason', 'ShowTagline', 'ShowOverview', 'ShowButton', 'ShowWatched', 'FeedbackLinks'];
 // Choice lists: field → allowed values (first = default)
 const selectFields = { Engine: ['Smart', 'Classic'], Style: ['Cards', 'List'], Theme: ['Auto', 'Light', 'Dark'], Images: ['Auto', 'Linked', 'Attached', 'None'],
     HeaderBackground: ['Accent', 'Solid', 'Gradient', 'Backdrop', 'Image'], HeaderText: ['White', 'Black', 'Custom'] };
@@ -81,8 +81,8 @@ const strings = {
         smtpHost: 'SMTP server',
         smtpHostHelp: 'For Gmail: smtp.gmail.com',
         smtpPort: 'Port',
-        smtpPortHelp: '587 with STARTTLS (recommended). Port 465 is not supported.',
-        smtpTls: 'Use STARTTLS',
+        smtpPortHelp: '587 with STARTTLS, or 465 (encrypted from the start): use the one your provider gives.',
+        smtpTls: 'Encrypt the connection (STARTTLS). With port 465 it always is.',
         smtpUser: 'SMTP user',
         smtpPassword: 'SMTP password',
         smtpPasswordHelp: 'With Gmail you need an "app password" (Google Account → Security), not your normal password.',
@@ -207,6 +207,8 @@ const strings = {
         showOverview: 'Plot',
         overviewLength: 'Longest plot, in characters',
         showButton: '"Open in Jellyfin" button (needs the public address)',
+        feedbackLinks: '"Not interested" and "Already seen" under each suggested title (needs the public address)',
+        feedbackLinksHelp: 'Who gets the email can answer without signing in: that title isn\'t suggested to them again, and a "Not interested" also counts for the next picks.',
         showWatched: '"What you watched" section',
         watchedCount: 'How many watched titles',
         orderTitle: 'Order of the sections',
@@ -284,8 +286,8 @@ const strings = {
         smtpHost: 'Server SMTP',
         smtpHostHelp: 'Per Gmail: smtp.gmail.com',
         smtpPort: 'Porta',
-        smtpPortHelp: '587 con STARTTLS (consigliata). La porta 465 non è supportata.',
-        smtpTls: 'Usa STARTTLS',
+        smtpPortHelp: '587 con STARTTLS, oppure 465 (cifrata dall\'inizio): usa quella indicata dal tuo provider.',
+        smtpTls: 'Cifra la connessione (STARTTLS). Con la porta 465 lo è sempre.',
         smtpUser: 'Utente SMTP',
         smtpPassword: 'Password SMTP',
         smtpPasswordHelp: 'Con Gmail serve una "password per le app" (Account Google → Sicurezza), non la password normale.',
@@ -410,6 +412,8 @@ const strings = {
         showOverview: 'Trama',
         overviewLength: 'Lunghezza massima della trama, in caratteri',
         showButton: 'Pulsante "Apri in Jellyfin" (serve l\'indirizzo pubblico)',
+        feedbackLinks: '"Non mi interessa" e "Già visto" sotto ogni titolo consigliato (serve l\'indirizzo pubblico)',
+        feedbackLinksHelp: 'Chi riceve l\'email può rispondere senza accedere: quel titolo non gli viene più proposto, e un "Non mi interessa" conta anche per i consigli successivi.',
         showWatched: 'Sezione "Cosa hai guardato"',
         watchedCount: 'Quanti titoli visti mostrare',
         orderTitle: 'Ordine delle sezioni',

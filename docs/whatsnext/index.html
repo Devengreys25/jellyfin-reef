@@ -250,8 +250,8 @@ ol.plain b{display:block}
           <dt><span class="l-en">User</span><span class="l-it">Utente</span></dt><dd><span class="l-en">your full address</span><span class="l-it">il tuo indirizzo completo</span></dd>
           <dt><span class="l-en">Password</span><span class="l-it">Password</span></dt><dd><span class="l-en">the app password</span><span class="l-it">la password per le app</span></dd>
         </dl>
-        <p class="l-en" style="margin:12px 0 0;color:var(--muted);font-size:15px">Port 465 (SSL from the start) is not supported: use 587. Other providers work the same way with their own server.</p>
-        <p class="l-it" style="margin:12px 0 0;color:var(--muted);font-size:15px">La porta 465 (SSL dall'inizio) non è supportata: usa la 587. Gli altri provider funzionano allo stesso modo, con il loro server.</p>
+        <p class="l-en" style="margin:12px 0 0;color:var(--muted);font-size:15px">Other providers work the same way with their own server and the port they give: 587 (STARTTLS) or 465 (encrypted from the start, used for example by Libero, Virgilio and Tiscali).</p>
+        <p class="l-it" style="margin:12px 0 0;color:var(--muted);font-size:15px">Gli altri provider funzionano allo stesso modo, con il loro server e la porta che indicano: 587 (STARTTLS) oppure 465 (cifrata dall'inizio, usata per esempio da Libero, Virgilio e Tiscali).</p>
       </div>
     </div>
     <figure class="shot" style="margin:0">
@@ -424,7 +424,7 @@ ol.plain b{display:block}
   <div class="l-en">
   <h3>Email account and unsubscribing</h3>
   <table class="stack"><thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead><tbody>
-  <tr><td>SMTP server, port, STARTTLS</td><td>— · 587 · on</td><td>Port 465 is not supported.</td></tr>
+  <tr><td>SMTP server, port, STARTTLS</td><td>— · 587 · on</td><td>587 or 465: with 465 the connection is always encrypted.</td></tr>
   <tr><td>Sender address and name</td><td>SMTP user · Jellyfin</td><td>What recipients see as the sender.</td></tr>
   <tr><td>Address told when someone unsubscribes</td><td>the sender</td><td>Every email has an unsubscribe link and supports the one-click button of Gmail and other apps. The recipient is switched off and you get an email. Ticking them again turns them back on.</td></tr>
   </tbody></table>
@@ -432,7 +432,7 @@ ol.plain b{display:block}
   <div class="l-it">
   <h3>Account email e disiscrizione</h3>
   <table class="stack"><thead><tr><th>Impostazione</th><th>Di base</th><th>Cosa fa</th></tr></thead><tbody>
-  <tr><td>Server SMTP, porta, STARTTLS</td><td>— · 587 · attivo</td><td>La porta 465 non è supportata.</td></tr>
+  <tr><td>Server SMTP, porta, STARTTLS</td><td>— · 587 · attivo</td><td>587 oppure 465: con la 465 la connessione è sempre cifrata.</td></tr>
   <tr><td>Indirizzo e nome del mittente</td><td>utente SMTP · Jellyfin</td><td>Quello che i destinatari vedono come mittente.</td></tr>
   <tr><td>Indirizzo avvisato quando qualcuno si disiscrive</td><td>il mittente</td><td>Ogni email ha un link per disiscriversi e supporta il pulsante di Gmail e delle altre app. Il destinatario viene spento e ricevi un'email. Rispuntarlo lo riattiva.</td></tr>
   </tbody></table>

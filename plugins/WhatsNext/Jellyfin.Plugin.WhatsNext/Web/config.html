@@ -234,6 +234,10 @@
                     <input is="emby-input" type="number" id="OverviewLength" min="60" max="2000" label="Longest plot, in characters" data-i18n-label="overviewLength" />
                 </div>
                 <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="ShowButton" /><span data-i18n="showButton">"Open in Jellyfin" button (needs the public address)</span></label></div>
+                <div class="checkboxContainer">
+                    <label><input is="emby-checkbox" type="checkbox" id="FeedbackLinks" /><span data-i18n="feedbackLinks">"Not interested" and "Already seen" under each suggested title (needs the public address)</span></label>
+                    <div class="fieldDescription" data-i18n="feedbackLinksHelp">Who gets the email can answer without signing in: that title isn't suggested to them again, and a "Not interested" also counts for the next picks.</div>
+                </div>
                 <div class="checkboxContainer"><label><input is="emby-checkbox" type="checkbox" id="ShowWatched" /><span data-i18n="showWatched">"What you watched" section</span></label></div>
                 <div class="inputContainer" id="wpWatchedBox" style="padding-left:2.2em;">
                     <input is="emby-input" type="number" id="WatchedCount" min="1" max="30" label="How many watched titles" data-i18n-label="watchedCount" />
@@ -256,10 +260,10 @@
                 </div>
                 <div class="inputContainer">
                     <input is="emby-input" type="number" id="SmtpPort" min="1" max="65535" label="Port" data-i18n-label="smtpPort" />
-                    <div class="fieldDescription" data-i18n="smtpPortHelp">587 with STARTTLS (recommended). Port 465 is not supported.</div>
+                    <div class="fieldDescription" data-i18n="smtpPortHelp">587 with STARTTLS, or 465 (encrypted from the start): use the one your provider gives.</div>
                 </div>
                 <div class="checkboxContainer">
-                    <label><input is="emby-checkbox" type="checkbox" id="SmtpUseTls" /><span data-i18n="smtpTls">Use STARTTLS</span></label>
+                    <label><input is="emby-checkbox" type="checkbox" id="SmtpUseTls" /><span data-i18n="smtpTls">Encrypt the connection (STARTTLS). With port 465 it always is.</span></label>
                 </div>
                 <div class="inputContainer">
                     <input is="emby-input" type="text" id="SmtpUser" label="SMTP user" data-i18n-label="smtpUser" autocomplete="off" />

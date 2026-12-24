@@ -293,8 +293,20 @@ public static class HtmlRenderer
             sb.Append(CultureInfo.InvariantCulture, $"<p class=\"wn-muted\" style=\"font-size:14px;color:{p.Muted};margin:0 0 16px;\">{E(c.Note)}</p>");
         }
 
+        // "Not interested" and "Already seen", for the titles suggested.
+        string Said(BaseItem item)
+        {
+            if (c.FeedbackUrl?.Invoke(item.Id, Feedback.No) is not { } no || c.FeedbackUrl(item.Id, Feedback.Seen) is not { } seen)
+            {
+                return string.Empty;
+            }
+
+            var style = $"class=\"wn-muted\" style=\"color:{p.Muted};\"";
+            return $"<div class=\"wn-muted\" style=\"font-size:12px;color:{p.Muted};margin-top:10px;\"><a href=\"{E(no)}\" {style}>{E(t.FeedNo)}</a> &nbsp;·&nbsp; <a href=\"{E(seen)}\" {style}>{E(t.FeedSeen)}</a></div>";
+        }
+
         // A small row: poster, name, and a line under it (watched titles, titles to finish, list style).
-        async Task SmallRowAsync(BaseItem item, string? line, string? pill, string? link)
+        async Task SmallRowAsync(BaseItem item, string? line, string? pill, string? link, string? after = null)
         {
             ct.ThrowIfCancellationRequested();
             var src = await posters.SrcAsync(item, 120).ConfigureAwait(false);
@@ -317,7 +329,7 @@ public static class HtmlRenderer
                 sb.Append(CultureInfo.InvariantCulture, $"<br><span class=\"wn-accent\" style=\"font-size:13px;color:{p.Accent};\">{E(pill)}</span>");
             }
 
-            sb.Append("</td></tr>");
+            sb.Append(after).Append("</td></tr>");
         }
 
         // A recommended title: a card, or a small row in the list style.
@@ -329,7 +341,7 @@ public static class HtmlRenderer
             var facts = Facts(it, t, cfg);
             if (list)
             {
-                await SmallRowAsync(it, facts, reason, link).ConfigureAwait(false);
+                await SmallRowAsync(it, facts, reason, link, Said(it)).ConfigureAwait(false);
                 return;
             }
 
@@ -370,7 +382,7 @@ public static class HtmlRenderer
                 sb.Append(CultureInfo.InvariantCulture, $"<div style=\"margin-top:12px;\"><a href=\"{E(link)}\" style=\"display:inline-block;background:{accent};color:#fff;text-decoration:none;font-size:13px;padding:7px 14px;border-radius:8px;\">{E(t.OpenInJellyfin)}</a></div>");
             }
 
-            sb.Append("</td></tr></table>");
+            sb.Append(Said(it)).Append("</td></tr></table>");
         }
 
         async Task TitlesAsync(IEnumerable<Pick> picks)

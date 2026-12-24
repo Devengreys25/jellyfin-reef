@@ -94,12 +94,14 @@ public partial class NewsletterService
         Guid[] libs,
         bool skipSagas,
         bool useSwipes,
+        IReadOnlyDictionary<Guid, Verdict> said,
         Texts t,
         CancellationToken ct)
     {
         var now = DateTime.UtcNow;
         var taste = TasteHistory(user, now);
         var liked = useSwipes ? AddSwipes(user, taste, now) : [];
+        AddRefusals(taste, said, now);
         if (taste.Count == 0)
         {
             return [];
@@ -408,6 +410,27 @@ public partial class NewsletterService
         }
 
         return result.Values.Where(x => x.Weight != 0).ToList();
+    }
+
+    /// <summary>
+    /// Adds the titles refused from the email to the taste: what they are made of counts against others like them. The
+    /// ones already seen say nothing about whether they were liked, so they are only left out.
+    /// </summary>
+    private void AddRefusals(List<TasteItem> taste, IReadOnlyDictionary<Guid, Verdict> said, DateTime now)
+    {
+        var byId = taste.ToDictionary(x => x.Item.Id);
+        foreach (var (id, verdict) in said.Where(kv => kv.Value.What == Feedback.No))
+        {
+            var decay = Math.Max(0.15, Math.Pow(0.5, Math.Max(0, (now - verdict.At).TotalDays) / HalfLifeDays));
+            if (byId.TryGetValue(id, out var known))
+            {
+                known.Weight = known.Watched ? known.Weight * 0.5 : -0.8 * decay;
+            }
+            else if (_library.GetItemById(id) is Movie or Series)
+            {
+                taste.Add(new TasteItem { Item = _library.GetItemById(id)!, Watched = false, Last = verdict.At, Weight = -0.8 * decay });
+            }
+        }
     }
 
     /// <summary>

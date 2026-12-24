@@ -87,6 +87,9 @@ public sealed class NewsletterContent
     /// <summary>Gets or sets the address of the unsubscribe page for this recipient, or null when there is none.</summary>
     public string? UnsubscribeUrl { get; set; }
 
+    /// <summary>Gets or sets what makes the "Not interested" and "Already seen" links of a title (null = no links).</summary>
+    public Func<Guid, string, string?>? FeedbackUrl { get; set; }
+
     /// <summary>Gets or sets the "in numbers" summary, or null.</summary>
     public WatchStats? Stats { get; set; }
 
@@ -142,6 +145,7 @@ public partial class NewsletterService
     {
         var content = await BuildAsync(user, cfg, ct).ConfigureAwait(false);
         content.UnsubscribeUrl = UnsubscribeUrl(cfg, user.Id);
+        content.FeedbackUrl = (item, what) => Feedback.Url(cfg, user.Id, item, what);
         var posters = PosterSet.For(this, cfg, preview: true);
         return await HtmlRenderer.RenderAsync(content, cfg, posters, ct).ConfigureAwait(false);
     }
@@ -176,11 +180,13 @@ public partial class NewsletterService
         }
 
         var exclude = await LoadExcludedAsync(user.Id, cfg.AvoidRepeatWeeks).ConfigureAwait(false);
+        var said = Feedback.Of(user.Id);
+        exclude.UnionWith(said.Keys);
         var libs = SelectedLibraries(cfg);
         List<Pick> picks;
         if (cfg.Engine == RecommendationEngine.Smart)
         {
-            picks = await SmartRecommendAsync(user, Math.Max(1, cfg.Recommendations), exclude, libs, cfg.SkipKnownSagas, cfg.UsePopcornMatch, t, ct).ConfigureAwait(false);
+            picks = await SmartRecommendAsync(user, Math.Max(1, cfg.Recommendations), exclude, libs, cfg.SkipKnownSagas, cfg.UsePopcornMatch, said, t, ct).ConfigureAwait(false);
         }
         else
         {
@@ -230,7 +236,7 @@ public partial class NewsletterService
 
         if (cfg.Anniversaries)
         {
-            AddAnniversaries(user, cfg, content, libs);
+            AddAnniversaries(user, cfg, content, libs, said.Where(kv => kv.Value.What == Feedback.No).Select(kv => kv.Key).ToHashSet());
         }
 
         content.Range = t.DateRange(since.ToLocalTime(), now.ToLocalTime());
@@ -779,17 +785,23 @@ public partial class NewsletterService
             msg.AlternateViews.Add(htmlView);
         }
 
-        using var client = new SmtpClient(cfg.SmtpHost, cfg.SmtpPort) { EnableSsl = cfg.SmtpUseTls };
-        if (!string.IsNullOrEmpty(cfg.SmtpUser))
-        {
-            client.Credentials = new NetworkCredential(cfg.SmtpUser, cfg.SmtpPassword);
-        }
-
         // SmtpClient has no time limit of its own here: a server that goes silent would keep the task running for good.
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
         limit.CancelAfter(TimeSpan.FromMinutes(5));
         try
         {
+            if (cfg.SmtpPort == ImplicitTlsMail.Port)
+            {
+                await ImplicitTlsMail.SendAsync(cfg.SmtpHost.Trim(), cfg.SmtpPort, cfg.SmtpUser, cfg.SmtpPassword, msg, Storage.Folder, limit.Token).ConfigureAwait(false);
+                return;
+            }
+
+            using var client = new SmtpClient(cfg.SmtpHost, cfg.SmtpPort) { EnableSsl = cfg.SmtpUseTls };
+            if (!string.IsNullOrEmpty(cfg.SmtpUser))
+            {
+                client.Credentials = new NetworkCredential(cfg.SmtpUser, cfg.SmtpPassword);
+            }
+
             await client.SendMailAsync(msg, limit.Token).ConfigureAwait(false);
         }
         catch (Exception) when (limit.IsCancellationRequested && !ct.IsCancellationRequested)
@@ -868,7 +880,7 @@ public partial class NewsletterService
                 mine[id.ToString("N")] = DateTime.UtcNow;
             }
 
-            await File.WriteAllTextAsync(HistoryPath(), JsonSerializer.Serialize(all)).ConfigureAwait(false);
+            Storage.Write("history.json", JsonSerializer.Serialize(all));
         }
         finally
         {

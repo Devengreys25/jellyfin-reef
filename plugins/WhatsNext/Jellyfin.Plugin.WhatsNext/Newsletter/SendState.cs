@@ -50,7 +50,7 @@ public sealed class SendState
             change(state);
             try
             {
-                File.WriteAllText(Storage.File("state.json"), JsonSerializer.Serialize(state));
+                Storage.Write("state.json", JsonSerializer.Serialize(state));
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {

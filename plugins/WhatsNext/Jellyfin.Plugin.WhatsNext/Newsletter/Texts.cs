@@ -60,6 +60,14 @@ public sealed class Texts
         PlaylistName = "What's Next",
         ErrNoChannel = "This recipient has no email address and no channel switched on.",
         ErrNoTelegramToken = "Telegram bot token missing",
+        FeedNo = "Not interested",
+        FeedSeen = "Already seen",
+        FeedNoAsk = "Not interested in \"{0}\"? It won't be suggested again, and it counts for the next picks.",
+        FeedSeenAsk = "Have you already seen \"{0}\"? It won't be suggested again.",
+        FeedConfirm = "Confirm",
+        FeedDone = "Done: \"{0}\" won't be suggested again.",
+        FeedUndo = "Undo",
+        FeedUndone = "Done: \"{0}\" can be suggested again.",
         UnsubLine = "Don't want these emails any more?",
         UnsubLink = "Unsubscribe",
         UnsubNoLink = "To stop receiving these emails, reply to this message.",
@@ -163,6 +171,14 @@ public sealed class Texts
         PlaylistName = "Da vedere",
         ErrNoChannel = "Questo destinatario non ha né un indirizzo email né un canale attivo.",
         ErrNoTelegramToken = "Manca il token del bot Telegram",
+        FeedNo = "Non mi interessa",
+        FeedSeen = "Già visto",
+        FeedNoAsk = "«{0}» non ti interessa? Non te lo proporremo più e ne terremo conto nei prossimi consigli.",
+        FeedSeenAsk = "Hai già visto «{0}»? Non te lo proporremo più.",
+        FeedConfirm = "Conferma",
+        FeedDone = "Fatto: «{0}» non ti sarà più proposto.",
+        FeedUndo = "Annulla",
+        FeedUndone = "Fatto: «{0}» può essere proposto di nuovo.",
         UnsubLine = "Non vuoi più ricevere queste email?",
         UnsubLink = "Annulla l'iscrizione",
         UnsubNoLink = "Per non ricevere più queste email, rispondi a questo messaggio.",
@@ -344,6 +360,22 @@ public sealed class Texts
     public required string ErrNoChannel { get; init; }
 
     public required string ErrNoTelegramToken { get; init; }
+
+    public required string FeedNo { get; init; }
+
+    public required string FeedSeen { get; init; }
+
+    public required string FeedNoAsk { get; init; }
+
+    public required string FeedSeenAsk { get; init; }
+
+    public required string FeedConfirm { get; init; }
+
+    public required string FeedDone { get; init; }
+
+    public required string FeedUndo { get; init; }
+
+    public required string FeedUndone { get; init; }
 
     public required string UnsubLine { get; init; }
 

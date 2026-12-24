@@ -13,11 +13,31 @@ internal static class Storage
     private static readonly object MigrateLock = new();
     private static bool _migrated;
 
+    /// <summary>The folder itself.</summary>
+    public static string Folder => Dir();
+
     public static string File(string name)
     {
         var dir = Dir();
         MigrateOnce(dir);
         return Path.Combine(dir, name);
+    }
+
+    /// <summary>
+    /// Writes a file in one go: to the side first, then in place of the old one. If the power goes in the middle, the
+    /// old one is still there, whole.
+    /// </summary>
+    public static void Write(string name, string text)
+    {
+        var path = File(name);
+        var side = path + ".tmp";
+        using (var stream = new FileStream(side, FileMode.Create, FileAccess.Write))
+        {
+            stream.Write(System.Text.Encoding.UTF8.GetBytes(text));
+            stream.Flush(flushToDisk: true);
+        }
+
+        System.IO.File.Move(side, path, overwrite: true);
     }
 
     private static string BaseDir()

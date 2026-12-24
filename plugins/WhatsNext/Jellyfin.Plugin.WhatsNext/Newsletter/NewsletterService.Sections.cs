@@ -393,7 +393,7 @@ public partial class NewsletterService
     // Anniversaries: films that turn a round number of years before the next email
     // ------------------------------------------------------------------ //
 
-    private void AddAnniversaries(User user, PluginConfiguration cfg, NewsletterContent content, Guid[] libs)
+    private void AddAnniversaries(User user, PluginConfiguration cfg, NewsletterContent content, Guid[] libs, HashSet<Guid> notWanted)
     {
         var t = content.Texts;
         var today = DateTime.Now.Date;
@@ -422,7 +422,7 @@ public partial class NewsletterService
             });
             foreach (var film in films)
             {
-                if (film.PremiereDate is { } date && !shown.Contains(film.Id))
+                if (film.PremiereDate is { } date && !shown.Contains(film.Id) && !notWanted.Contains(film.Id))
                 {
                     found.Add((film, years, date.Date));
                 }
