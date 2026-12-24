@@ -2,7 +2,7 @@
 """Health Check, Series Radar, What's Next and Popcorn Match on a real Jellyfin 12, all installed together with
 Scribe and File Transformation (from its own catalog, as a user would): each one loads, is closed to who may not use
 it, and does the thing it is for. Usage: plugins-e2e.py <base url> <media folder> <docker container>"""
-import datetime, email, email.policy, hashlib, json, os, re, socketserver, stat, subprocess, sys, threading, time
+import base64, datetime, email, email.policy, hashlib, html as htmllib, http.server, json, os, re, shutil, socketserver, sqlite3, ssl, stat, subprocess, sys, threading, time
 
 from reef_test import Server
 
@@ -16,7 +16,7 @@ class Mailbox(socketserver.ThreadingTCPServer):
     """A mail server that keeps what it gets, except for the addresses it doesn't know."""
 
     allow_reuse_address = daemon_threads = True
-    mails, unknown = [], set()
+    mails, unknown, accounts = [], set(), None
 
     class Handler(socketserver.StreamRequestHandler):
         def handle(self):
@@ -25,8 +25,14 @@ class Mailbox(socketserver.ThreadingTCPServer):
             say("220 reef test")
             while line := self.rfile.readline():
                 word = line[:4].upper().strip()
-                if word == b"EHLO":
+                if word == b"EHLO" and self.server.accounts is not None:
+                    say("250-reef test")
+                    say("250 AUTH PLAIN")
+                elif word == b"EHLO":
                     say("250 reef test")
+                elif word == b"AUTH":
+                    self.server.accounts.append(base64.b64decode(line.split()[2]).decode().split("\0")[1:])
+                    say("235 come in")
                 elif word == b"RCPT":
                     if any(x in line.decode() for x in Mailbox.unknown):
                         say("550 no such box")
@@ -45,6 +51,45 @@ class Mailbox(socketserver.ThreadingTCPServer):
                     return
                 else:
                     say("250 ok")
+
+
+class SafeMailbox(Mailbox):
+    """The same, but encrypted from the first byte and with a password: port 465."""
+
+    accounts = []
+
+    def get_request(self):
+        sock, who = super().get_request()
+        tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        tls.load_cert_chain("e2e/ca/mail.pem", "e2e/ca/mail.key")
+        return tls.wrap_socket(sock, server_side=True), who
+
+
+class Inbox(http.server.BaseHTTPRequestHandler):
+    """Where the plugins' notifications go in this test, instead of ntfy or Discord."""
+
+    got = []
+
+    def do_POST(self):
+        Inbox.got.append(self.rfile.read(int(self.headers.get("Content-Length", 0))).decode("utf-8"))
+        self.send_response(200)
+        self.end_headers()
+
+    def log_message(self, *a):
+        pass
+
+    @staticmethod
+    def take(seconds=20):
+        """What came since the last look, waiting a little for it."""
+        end = time.time() + seconds
+        while not Inbox.got and time.time() < end:
+            time.sleep(1)
+        out, Inbox.got = Inbox.got, []
+        return [json.loads(x) for x in out]
+
+
+threading.Thread(target=http.server.ThreadingHTTPServer(("0.0.0.0", 2580), Inbox).serve_forever, daemon=True).start()
+INBOX = "http://host.docker.internal:2580"
 
 
 def probe(path):
@@ -82,7 +127,7 @@ expect("the page still says it is UTF-8, first of all", re.search(r"<head[^>]*>\
 
 # ---- the library, and a user who isn't an administrator
 for name, kind, folder in (("Films", "movies", "movies"), ("Shows", "tvshows", "shows")):
-    call("POST", f"/Library/VirtualFolders?name={name}&collectionType={kind}&refreshLibrary=true", {"LibraryOptions": {"PathInfos": [{"Path": f"/media/{folder}"}]}})
+    call("POST", f"/Library/VirtualFolders?name={name}&collectionType={kind}&refreshLibrary=true", {"LibraryOptions": {"EnableRealtimeMonitor": False, "PathInfos": [{"Path": f"/media/{folder}"}]}})
 asked = [time.time()]
 
 
@@ -119,7 +164,13 @@ serious = [i["Path"] for i in issues if i["Severity"] == "error" and not any(x i
 expect("no serious problem in the good files", not serious, ", ".join(serious))
 expect("a DVD subtitle made of pictures isn't taken for badly written text", not any(k.startswith("subtitle") for k in found.get("The Long Way Down (2011).mkv", {})))
 gaps = {i["Name"]: i["Detail"] for i in issues if i["Kind"] == "missing_episodes"}
-expect("the missing episode, and none invented in a series numbered straight through", gaps == {"Breaking Bad": "S01: E03"}, str(gaps))
+expect("the missing episode, and none invented in a series numbered straight through", list(gaps) == ["Breaking Bad"] and gaps["Breaking Bad"].startswith("S01: E03"), str(gaps)[:200])
+
+
+def setting(plugin, **what):
+    """Changes some settings of a plugin."""
+    path = f"/Plugins/{IDS[plugin]}/Configuration"
+    call("POST", path, call("GET", path) | what)
 
 
 def deep(title):
@@ -144,10 +195,9 @@ if "decode_errors" in damage:
 
 
 
-def quick(excluded):
+def quick(excluded=()):
     """A quick scan with some libraries left out."""
-    path = f"/Plugins/{IDS['Health Check']}/Configuration"
-    call("POST", path, call("GET", path) | {"ExcludedLibraries": excluded})
+    setting("Health Check", ExcludedLibraries=list(excluded))
     was = call("GET", "/HealthCheck/Summary")["Quick"]["Started"]
     call("POST", "/HealthCheck/Scan/quick")
     wait("the quick scan", lambda: (lambda q: q["Started"] != was and q.get("Finished"))(call("GET", "/HealthCheck/Summary")["Quick"]), 300)
@@ -164,6 +214,33 @@ found = {}
 for i in call("GET", "/HealthCheck/Issues"):
     found.setdefault(os.path.basename(i["Path"]), {})[i["Kind"]] = i
 
+# A disk that isn't connected: its folder is there, but empty
+setting("Health Check", WebhookUrl=INBOX, WebhookMinSeverity="info")
+listed = lambda **k: {(i["Kind"], os.path.basename(i["Path"])) for i in call("GET", "/HealthCheck/Issues?ignored=true") if all(i.get(a) == b for a, b in k.items())}
+before, disk = listed(), os.path.join(MEDIA, "movies")
+os.rename(disk, disk + "-away")
+os.mkdir(disk)
+quick()
+away = [i for i in call("GET", "/HealthCheck/Issues") if i["Kind"] == "folder_offline"]
+expect("a disk that isn't connected is one problem, with how many titles", len(away) == 1 and away[0]["Path"] == "/media/movies" and away[0]["Detail"] == "12", str([(i["Path"], i["Detail"]) for i in away]))
+expect("no title on it is called missing", not listed(Kind="file_missing"), str(listed(Kind="file_missing")))
+news = Inbox.take()
+print("notification:", news)
+expect("the notification says it once and in plain words", len(news) == 1 and len(news[0]["newIssues"]) == 1 and "is the disk connected" in news[0]["text"] and "folder_offline" not in news[0]["text"], str(news)[:300])
+os.rmdir(disk)
+os.rename(disk + "-away", disk)
+quick()
+expect("connected again, everything is as before, ignored problems included", listed() == before and {i["Kind"] for i in call("GET", "/HealthCheck/Issues?ignored=true") if i["Ignored"]} == {"no_audio", "metadata_missing"}, str(listed() ^ before))
+expect("and it isn't news", Inbox.take(4) == [])
+lost = os.path.join(disk, "Paper Moons (2008)", "Paper Moons (2008).mkv")
+os.rename(lost, lost + ".aside")
+quick()
+news = Inbox.take()
+expect("one file gone is still a missing file, said in plain words", listed(Kind="file_missing") == {("file_missing", "Paper Moons (2008).mkv")} and len(news) == 1 and re.search(r"Paper Moons[^\n]*: file missing", news[0]["text"]), str(news)[:300])
+os.rename(lost + ".aside", lost)
+quick()
+expect("until it is back", not listed(Kind="file_missing") and Inbox.take(4) == [])
+
 target = os.path.join(MEDIA, "movies", "Track Without Language (2002)", "Track Without Language (2002).mkv")
 others = {f: content(f) for f in (os.path.join(MEDIA, "movies", d, d + ".mkv") for d in ("The Red Lantern (2001)", "Quiet Harbour (2004)"))}
 os.chmod(target, 0o664)
@@ -178,6 +255,44 @@ expect("the other films weren't touched", all(content(f) == h for f, h in others
 left = [f for f in os.listdir(os.path.dirname(target)) if not f.endswith((".mkv", ".nfo"))]
 expect("the original is kept next to it, and nothing else", left == [os.path.basename(target) + ".hc-backup"] and md5(target + ".hc-backup") == first, ", ".join(left))
 expect("the new file has the permissions of the old one", stat.S_IMODE(os.stat(target).st_mode) == 0o664, oct(os.stat(target).st_mode))
+
+# What it fixes by itself is no news
+os.replace(target + ".hc-backup", target)
+setting("Health Check", AutoFixKinds=["no_language"], DefaultAudioLanguage="ita")
+Inbox.got.clear()
+quick()
+after = [s for s in probe(target) if s["codec_type"] == "audio"][0]
+news = Inbox.take(6)
+expect("a problem it fixes by itself is fixed", after.get("tags", {}).get("language") == "ita" and not listed(Kind="no_language"), str(after.get("tags")))
+expect("and nobody is told about it", not any("Track Without Language" in n["text"] for n in news), str(news)[:300])
+setting("Health Check", AutoFixKinds=[], DefaultAudioLanguage="")
+
+# Titles without subtitles in the language wanted, and Scribe to make them
+setting("Health Check", WantedSubtitles=["it"], WebhookUrl="")
+quick()
+bare = {os.path.basename(i["Path"]): i for i in call("GET", "/HealthCheck/Issues") if i["Kind"] == "no_subtitles"}
+expect("titles without Italian subtitles are listed", "The Red Lantern (2001).mkv" in bare and "Not A Video (2006).mkv" not in bare, str(len(bare)))
+call("POST", "/HealthCheck/Fix", {"Ids": [bare["The Red Lantern (2001).mkv"]["Id"]]})
+job = wait("the request to Scribe", lambda: (lambda j: j if j and not j["Running"] and j["Kind"] == "fix" else None)(call("GET", "/HealthCheck/Job")), 60)
+expect("Scribe is found, and says it has no engine yet", job["Results"][0]["Code"] == "scribe_not_ready", json.dumps(job["Results"][0]))
+setting("Health Check", WantedSubtitles=[])
+quick()
+expect("without a language wanted, the list is empty", not listed(Kind="no_subtitles"))
+
+# A deep scan stands still while someone watches
+live = lambda: call("GET", "/HealthCheck/Status").get("Live") or {}
+watching = {"ItemId": films["Northern Lights"], "MediaSourceId": films["Northern Lights"], "PlaySessionId": "reef", "CanSeek": True, "PositionTicks": 0, "PlayMethod": "DirectPlay"}
+setting("Health Check", DeepOnlyNewOrChanged=False)
+anna.call("POST", "/Sessions/Playing", watching)
+call("POST", "/HealthCheck/Scan/deep")
+wait("the deep scan to wait", lambda: live().get("Waiting"), 60)
+time.sleep(12)
+still = live()
+expect("a deep scan waits while someone watches", still.get("Waiting") is True and still.get("Done") == 0, json.dumps(still))
+anna.call("POST", "/Sessions/Playing/Stopped", watching)
+anna.call("DELETE", f"/UserPlayedItems/{films['Northern Lights']}")
+wait("the deep scan to end", lambda: (lambda x: x if x["Deep"] == "idle" and not x.get("Live") else None)(call("GET", "/HealthCheck/Status")), 240)
+expect("and goes on when they stop", call("GET", "/HealthCheck/Summary")["Deep"].get("Finished") is not None, str(call("GET", "/HealthCheck/Summary")["Deep"]))
 
 # ---- Series Radar: knows the series and what is missing, and its calendar opens only with the secret
 print("\n== Series Radar")
@@ -203,10 +318,21 @@ def update():
     return {("odd" if "Zqxw" in s["Name"] else "show"): s for s in call("GET", "/SeriesRadar/Series")}
 
 
+setting("Series Radar", NtfyServer=INBOX, NtfyTopic="reef")
+tried = call("POST", "/SeriesRadar/Notify/Test", {"Language": "it", "NtfyServer": INBOX, "NtfyTopic": "reef"})
+news = Inbox.take()
+expect("a test notification arrives", tried["Ok"] is True and len(news) == 1 and news[0]["topic"] == "reef" and "Messaggio di prova" in news[0]["message"], str(news))
+expect("without a channel it says so", call("POST", "/SeriesRadar/Notify/Test", {"Language": "it"}) == {"Ok": False, "Message": "not_set"})
+
+for n in (5, 6):
+    shutil.copy(os.path.join(MEDIA, "shows", "Zqxw Straight Numbers (2012)", "Season 02", "Zqxw Straight Numbers S02E04.mkv"), os.path.join(MEDIA, "shows", "Zqxw Straight Numbers (2012)", "Season 02", f"Zqxw Straight Numbers S02E{n:02}.mkv"))
+call("POST", "/Library/Refresh")
+wait("the added episodes", lambda: len(admin.items("Episode")) == 9, 180)
 item = call("GET", f"/Items/{odd['SeriesId']}?userId={admin.user}")
 item["ProviderIds"] = {"Tvdb": "78874"}
 call("POST", f"/Items/{odd['SeriesId']}", item)
 now = update()["odd"]
+expect("episodes TVmaze doesn't have: it says the numbering is different", now.get("OddNumbers") == 4, str(now.get("OddNumbers")))
 expect("until Jellyfin has its ids: then the next update links it by itself", now.get("TvmazeId") is not None and now["Match"] == "auto", f'{now.get("Match")}, {now.get("TvmazeId")}')
 call("POST", f"/SeriesRadar/Series/{odd['SeriesId']}/Link", {"TvmazeId": None})
 now = update()["odd"]
@@ -227,6 +353,32 @@ def limit(who, **what):
     policy = call("GET", f"/Users/{who.user}")["Policy"]
     call("POST", f"/Users/{who.user}/Policy", policy | what)
 
+
+# Added episodes stop being missing without another update, and what changed on TVmaze is told once
+expect("no news at the first updates", Inbox.take(2) == [])
+call("POST", f"/SeriesRadar/Series/{show['SeriesId']}/Follow", {"Follow": 1, "FromSeason": 1, "SeasonsOnly": False})
+one = lambda: call("GET", f"/SeriesRadar/Series/{show['SeriesId']}")
+was, last = one(), call("GET", "/SeriesRadar/Summary")["LastRun"]
+season = os.path.join(MEDIA, "shows", "Breaking Bad (2008)", "Season 01")
+shutil.copy(os.path.join(season, "Breaking Bad S01E02.mkv"), os.path.join(season, "Breaking Bad S01E03.mkv"))
+call("POST", "/Library/Refresh")
+wait("the radar to see the new episode", lambda: one()["Owned"] == 4, 240)
+now = one()
+expect("an episode just added isn't missing any more, without an update", was["Missing"].startswith("S01: E03, E05") and now["Missing"].startswith("S01: E05") and now["MissingCount"] == was["MissingCount"] - 1 and call("GET", "/SeriesRadar/Summary")["LastRun"] == last, f'{was["Missing"][:20]} -> {now["Missing"][:20]}')
+quick()
+gaps = {i["Name"]: i["Detail"] for i in call("GET", "/HealthCheck/Issues") if i["Kind"] == "missing_episodes"}
+expect("Health Check lists the same missing episodes as Series Radar", gaps.get("Breaking Bad") == now["Missing"], str(gaps)[:200])
+file = os.path.join(os.path.dirname(MEDIA.rstrip("/")), "config", "data", "seriesradar", "seriesradar.db")
+with sqlite3.connect(file, timeout=30) as db:
+    row = json.loads(db.execute("SELECT analysis FROM series WHERE tvmaze_id = 169").fetchone()[0])
+    row["Told"]["Ended"] = False
+    db.execute("UPDATE series SET analysis = ? WHERE tvmaze_id = 169", (json.dumps(row),))
+db.close()
+update()
+news = Inbox.take()
+expect("a series that ends is told, by name", len(news) == 1 and "Breaking Bad" in news[0]["message"] and "ended" in news[0]["message"], str(news))
+update()
+expect("once", Inbox.take(4) == [])
 
 folders = {f["Name"]: f["ItemId"] for f in call("GET", "/Library/VirtualFolders")}
 limit(anna, EnableAllFolders=False, EnabledFolders=[folders["Films"]])
@@ -271,11 +423,43 @@ call("POST", f"/PopcornMatch/Sessions/{code}/Guests/{waiting[0]['Id']}?accept=tr
 expect("the host lets the guest in", outside.call("GET", "/PopcornMatch/Guest/State", headers=guest)["Status"] == "in")
 expect("who then sees the films", len(outside.call("GET", "/PopcornMatch/Guest/Deck", headers=guest)) == 12)
 
+call("POST", f"/PopcornMatch/Sessions/{code}/End", headers=host)
+
+# Titles nobody in the session has watched, the ones everybody refused, and the evenings that are over
+new = lambda **k: call("POST", "/PopcornMatch/Sessions", {"Mode": "group", "ItemType": "Movie", "UnwatchedOnly": True} | k, headers=host)["Code"]
+key = lambda i: i.replace("-", "").lower()
+inplay = lambda who, h: {key(c["Card"]["Id"]) for c in who.call("GET", f"/PopcornMatch/Sessions/{code}/Deck", headers=h)}
+past = lambda who: call("GET", "/PopcornMatch/Evenings") if who is admin else who.call("GET", "/PopcornMatch/Evenings")
+evenings = past(anna)
+expect("a closed evening keeps its match for who was there", len(evenings) == 1 and [key(t["Id"]) for t in evenings[0]["Titles"]] == [key(yes)] and "Luca" in evenings[0]["Names"], json.dumps(evenings)[:300])
+call("DELETE", f"/PopcornMatch/Evenings/{evenings[0]['Id']}")
+expect("taken off one list, it stays on the others", past(admin) == [] and len(past(anna)) == 1)
+seen = films["A Winter Map"]
+anna.call("POST", f"/UserPlayedItems/{seen}")
+code = new()
+expect("the deck starts with what the host hasn't watched", key(seen) in inplay(admin, host) and len(inplay(admin, host)) == 12)
+anna.call("POST", f"/PopcornMatch/Sessions/{code}/Join", headers=friend)
+expect("what someone who joins has watched leaves the deck for everybody", key(seen) not in inplay(admin, host) and inplay(admin, host) == inplay(anna, friend) and len(inplay(anna, friend)) == 11, str(len(inplay(admin, host))))
+told = [e for e in call("GET", f"/PopcornMatch/Sessions/{code}?since=0", headers=host)["Events"] if e["Type"] == "titles"]
+expect("and the others are told why", [e["Message"] for e in told] == ["seen"], str(told))
+unwanted = films["Quiet Harbour"]
+for who, h in ((admin, host), (anna, friend)):
+    who.call("POST", f"/PopcornMatch/Sessions/{code}/Vote", {"ItemId": unwanted, "Kind": "nope"}, headers=h)
+call("POST", f"/PopcornMatch/Sessions/{code}/End", headers=host)
+expect("an evening without matches leaves nothing", past(admin) == [])
+anna.call("DELETE", f"/UserPlayedItems/{seen}")
+code = new()
+expect("a title everybody refused isn't dealt again", key(unwanted) not in inplay(admin, host) and len(inplay(admin, host)) == 11, str(len(inplay(admin, host))))
+call("POST", f"/PopcornMatch/Sessions/{code}/End", headers=host)
+setting("Popcorn Match", SkipRefusedDays=0)
+code = new()
+expect("unless the settings say it can come back", len(inplay(admin, host)) == 12)
+call("POST", f"/PopcornMatch/Sessions/{code}/End", headers=host)
+
 # A child with parental control comes into a session of grown-ups
 call("POST", "/Users/New", {"Name": "leo", "Password": "leo-e2e"})
 leo = Server(BASE, "leo-tablet").sign_in("leo", "leo-e2e")
 limit(leo, BlockedTags=["grownups"])
-key = lambda i: i.replace("-", "").lower()
 adult, plain, late, more = (key(films[t]) for t in ("Glass Orchard", "Paper Moons", "Quiet Harbour", "Northern Lights"))
 tablet = {"X-PopcornMatch-Client": "tablet"}
 code = call("POST", "/PopcornMatch/Sessions", {"Mode": "group", "ItemType": "Movie", "UnwatchedOnly": False}, headers=host)["Code"]
@@ -343,6 +527,40 @@ if Mailbox.mails:
         after = call("GET", f"/Plugins/{IDS[NEXT]}/Configuration")["Recipients"]
         expect("that works with one click", after and after[0].get("Enabled") is False, json.dumps(after)[:200])
 
+    # "Not interested" under a title: it asks first, then that title doesn't come back, until it is undone
+    links = {}
+    for address in (htmllib.unescape(a) for a in re.findall(r'href="([^"]*/WhatsNext/Feedback[^"]*)"', html)):
+        links.setdefault(re.search(r"item=(\w+)", address).group(1), {})[re.search(r"what=(\w+)", address).group(1)] = address.replace(BASE, "")
+    expect("each title in the email has its two answers", len(links) >= 3 and all(set(x) == {"no", "seen"} for x in links.values()), str(len(links)))
+    title = next(t for t in fresh if films[t] in links and t in html)
+    mine, stranger = links[films[title]], Server(BASE)
+    suggested = lambda: title in admin.raw("GET", f"/WhatsNext/Preview/{admin.user}")[1].decode("utf-8")
+    status, body = stranger.raw("GET", mine["no"])
+    expect("opening the link only asks", status == 200 and title in body.decode() and suggested())
+    forged = mine["no"].replace(films[title], next(f for f in links if f != films[title]))
+    expect("a link changed by hand does nothing", b"not valid" in stranger.raw("POST", forged)[1])
+    done = stranger.raw("POST", mine["no"])[1].decode()
+    expect("confirmed, the title isn't suggested any more", "won't be suggested" in htmllib.unescape(done) and not suggested())
+    again = htmllib.unescape(re.search(r'action="([^"]+)"', done).group(1))
+    stranger.raw("POST", "/WhatsNext/" + again)
+    expect("and undone, it can be again", suggested())
+
+# Port 465: encrypted from the start, with a password
+safe = SafeMailbox(("0.0.0.0", 465), Mailbox.Handler)
+threading.Thread(target=safe.serve_forever, daemon=True).start()
+Mailbox.mails.clear()
+config = call("GET", f"/Plugins/{IDS[NEXT]}/Configuration")
+call("POST", f"/Plugins/{IDS[NEXT]}/Configuration", config | {"SmtpPort": 465, "SmtpUseTls": True, "SmtpUser": "reef", "SmtpPassword": "p\u00e0ss",
+     "Recipients": [{"UserId": admin.user, "Email": "reef@example.test", "Enabled": True}]})
+sent = admin.raw("POST", f"/WhatsNext/Send/{admin.user}")
+expect("an email leaves on port 465 too", sent[0] == 200 and len(Mailbox.mails) == 1 and SafeMailbox.accounts == [["reef", "p\u00e0ss"]], f"{sent[1][:300]} {SafeMailbox.accounts}")
+if Mailbox.mails:
+    mail = email.message_from_bytes(Mailbox.mails[0][1], policy=email.policy.default)
+    whole = mail.get_body(("html",)).get_content()
+    expect("whole: subject, films, way out, nothing of ours left inside", bool(mail["Subject"]) and "</html>" in whole and mail["List-Unsubscribe"] and not mail["X-Receiver"] and sum(t in whole for t in fresh) >= 3, str(mail["Subject"]))
+config = config | {"SmtpPort": 2525, "SmtpUseTls": False}
+Mailbox.mails.clear()
+
 # One address in two doesn't work the first time: who got the email doesn't get it twice, the other gets it later
 memory = os.path.join(os.path.dirname(MEDIA.rstrip("/")), "config", "plugins", "configurations", "WhatsNext", "state.json")
 remembered = lambda: json.load(open(memory, encoding="utf-8")) if os.path.exists(memory) else {}
@@ -372,6 +590,7 @@ expect("and the send isn't over", remembered().get("PendingDueUtc") is not None 
 Mailbox.unknown.clear()
 got = send()
 expect("the next try is only for who got nothing", got == ["anna"], str(got))
+expect("no file of its own is left half written", not [f for f in os.listdir(os.path.dirname(memory)) if f.endswith(".tmp") or f.startswith("outgoing")], str(os.listdir(os.path.dirname(memory))))
 expect("then it is over", remembered().get("PendingDueUtc") is None and remembered().get("LastSentUtc") is not None, str(remembered()))
 
 Server.finish()

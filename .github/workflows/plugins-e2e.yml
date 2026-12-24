@@ -51,7 +51,12 @@ jobs:
           chmod -R a+rwX e2e
       - name: Start Jellyfin 12
         run: |
+          # The mail server of the test on port 465: its own certificate, which this Jellyfin trusts.
+          sudo sysctl -q net.ipv4.ip_unprivileged_port_start=0
+          mkdir -p e2e/ca && openssl req -x509 -newkey rsa:2048 -nodes -days 2 -keyout e2e/ca/mail.key -out e2e/ca/mail.pem \
+            -subj "/CN=host.docker.internal" -addext "subjectAltName=DNS:host.docker.internal" 2> /dev/null
           docker run -d --name jellyfin -p 8096:8096 --user "$(id -u):$(id -g)" --add-host host.docker.internal:host-gateway \
+            -e SSL_CERT_FILE=/ca/mail.pem -v "$PWD/e2e/ca:/ca:ro" \
             -v "$PWD/e2e/config:/config" -v "$PWD/e2e/cache:/cache" -v "$PWD/e2e/media:/media" jellyfin/jellyfin:12
       - name: Every plugin end to end
         run: python3 -u .github/scripts/plugins-e2e.py http://localhost:8096 e2e/media jellyfin
