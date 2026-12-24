@@ -123,13 +123,15 @@ public static class TasteLog
         }
     }
 
-    /// <summary>Forgets every swipe of a user.</summary>
-    /// <param name="userId">Jellyfin user.</param>
-    public static void ForgetUser(Guid userId)
+    /// <summary>Forgets the swipes of who isn't among these users any more.</summary>
+    /// <param name="users">The users of the server.</param>
+    public static void KeepOnly(IReadOnlySet<Guid> users)
     {
         lock (Lock)
         {
-            if (Data().Remove(userId.ToString("N")))
+            var gone = Data().Keys.Where(k => !(Guid.TryParse(k, out var id) && users.Contains(id))).ToList();
+            gone.ForEach(k => Data().Remove(k));
+            if (gone.Count > 0)
             {
                 Save();
             }

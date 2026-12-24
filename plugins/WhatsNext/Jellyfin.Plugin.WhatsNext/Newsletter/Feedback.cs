@@ -109,6 +109,20 @@ public static class Feedback
         }
     }
 
+    /// <summary>Forgets what was said by who isn't among these users any more.</summary>
+    /// <param name="users">The users of the server.</param>
+    public static void KeepOnly(IReadOnlySet<Guid> users)
+    {
+        lock (Lock)
+        {
+            var all = Read();
+            if (Storage.DropOthers(all, users))
+            {
+                Storage.Write(FileName, JsonSerializer.Serialize(all));
+            }
+        }
+    }
+
     private static Dictionary<string, Dictionary<string, Verdict>> Read()
     {
         try

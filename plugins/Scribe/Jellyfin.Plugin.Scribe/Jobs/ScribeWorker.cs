@@ -45,6 +45,7 @@ public sealed class ScribeWorker : BackgroundService
     private readonly ScribeStore _store;
     private readonly ILibraryManager _library;
     private readonly ILogger<ScribeWorker> _logger;
+    private readonly JobNews _news;
     private readonly List<QueueEntry> _queue;
     private readonly object _lock = new();
     private readonly SemaphoreSlim _signal = new(0);
@@ -56,8 +57,10 @@ public sealed class ScribeWorker : BackgroundService
     /// <param name="store">History and saved queue.</param>
     /// <param name="library">Library.</param>
     /// <param name="logger">Logger.</param>
-    public ScribeWorker(Pipeline pipeline, ScribeStore store, ILibraryManager library, ILogger<ScribeWorker> logger)
+    /// <param name="news">Notifications.</param>
+    public ScribeWorker(Pipeline pipeline, ScribeStore store, ILibraryManager library, ILogger<ScribeWorker> logger, JobNews news)
     {
+        _news = news;
         _pipeline = pipeline;
         _store = store;
         _library = library;
@@ -140,6 +143,8 @@ public sealed class ScribeWorker : BackgroundService
             _queue.RemoveAll(q => q.ItemId == id);
             Persist();
         }
+
+        Tell();
     }
 
     /// <summary>Empties the queue.</summary>
@@ -150,6 +155,8 @@ public sealed class ScribeWorker : BackgroundService
             _queue.Clear();
             Persist();
         }
+
+        Tell();
     }
 
     /// <summary>Stops the current job. What was heard is kept: asking again goes on from there.</summary>
@@ -162,6 +169,8 @@ public sealed class ScribeWorker : BackgroundService
     /// <inheritdoc />
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        // What was still to tell when Jellyfin stopped.
+        _ = Task.Delay(TimeSpan.FromMinutes(1), stoppingToken).ContinueWith(_ => Tell(), stoppingToken, TaskContinuationOptions.OnlyOnRanToCompletion, TaskScheduler.Default);
         while (!stoppingToken.IsCancellationRequested)
         {
             QueueEntry? next;
@@ -237,9 +246,25 @@ public sealed class ScribeWorker : BackgroundService
             if (entry is not null)
             {
                 entry.By = next.By;
+                JobNews.Mark(entry);
                 _store.Add(entry);
+                Tell();
             }
         }
+    }
+
+    // In the background: a service that is slow to answer doesn't keep the next title waiting.
+    private void Tell() => _ = Task.Run(() => _news.TellAsync(Waiting));
+
+    private List<Guid> Waiting()
+    {
+        var waiting = Queue().Select(q => q.ItemId).ToList();
+        if (Current is { } now)
+        {
+            waiting.Add(now.ItemId);
+        }
+
+        return waiting;
     }
 
     private void Persist() => _store.SaveQueue(_queue);

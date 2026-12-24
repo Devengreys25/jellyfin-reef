@@ -368,22 +368,61 @@ public class HealthCheckController : ControllerBase
         return NoContent();
     }
 
-    /// <summary>Sends a test message to the webhook.</summary>
+    /// <summary>Sends a test message to the channels on the page, saved or not.</summary>
+    /// <param name="channels">The channels; null for the saved ones.</param>
     /// <param name="cancellationToken">Cancellation.</param>
-    /// <returns>Whether it worked.</returns>
+    /// <returns>Whether it went, and what went wrong.</returns>
     [HttpPost("Webhook/Test")]
     [HealthCheckAdmin]
-    public async Task<ActionResult<bool>> TestWebhook(CancellationToken cancellationToken)
+    public async Task<ActionResult<object>> TestWebhook([FromBody] NotifyTestRequest channels, CancellationToken cancellationToken)
     {
-        try
-        {
-            return await _webhook.SendAsync("test", Array.Empty<Issue>(), 0, cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception)
-        {
-            return false;
-        }
+        var failed = await _webhook.TestAsync(
+            new Configuration.PluginConfiguration
+            {
+                Language = channels.Language ?? "auto",
+                TelegramBotToken = channels.TelegramBotToken ?? string.Empty,
+                TelegramChatId = channels.TelegramChatId ?? string.Empty,
+                DiscordWebhook = channels.DiscordWebhook ?? string.Empty,
+                NtfyServer = channels.NtfyServer ?? string.Empty,
+                NtfyTopic = channels.NtfyTopic ?? string.Empty,
+                NtfyToken = channels.NtfyToken ?? string.Empty,
+                WebhookUrl = channels.WebhookUrl ?? string.Empty,
+                WebhookFormat = channels.WebhookFormat ?? "json",
+            },
+            cancellationToken).ConfigureAwait(false);
+        return new { Ok = failed is { Count: 0 }, Message = failed is null ? "not_set" : string.Join(" \u00b7 ", failed) };
     }
+}
+
+/// <summary>The channels to try a notification on.</summary>
+public class NotifyTestRequest
+{
+    /// <summary>Gets or sets the language of the page.</summary>
+    public string? Language { get; set; }
+
+    /// <summary>Gets or sets the Telegram bot token.</summary>
+    public string? TelegramBotToken { get; set; }
+
+    /// <summary>Gets or sets the Telegram chat.</summary>
+    public string? TelegramChatId { get; set; }
+
+    /// <summary>Gets or sets the Discord webhook.</summary>
+    public string? DiscordWebhook { get; set; }
+
+    /// <summary>Gets or sets the ntfy server.</summary>
+    public string? NtfyServer { get; set; }
+
+    /// <summary>Gets or sets the ntfy topic.</summary>
+    public string? NtfyTopic { get; set; }
+
+    /// <summary>Gets or sets the ntfy token.</summary>
+    public string? NtfyToken { get; set; }
+
+    /// <summary>Gets or sets the generic webhook.</summary>
+    public string? WebhookUrl { get; set; }
+
+    /// <summary>Gets or sets its format.</summary>
+    public string? WebhookFormat { get; set; }
 }
 
 /// <summary>Languages chosen on the page.</summary>

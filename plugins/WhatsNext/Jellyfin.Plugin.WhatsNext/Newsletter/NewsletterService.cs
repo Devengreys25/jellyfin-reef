@@ -154,7 +154,13 @@ public partial class NewsletterService
     // Building the content
     // ------------------------------------------------------------------ //
 
-    public async Task<NewsletterContent> BuildAsync(User user, PluginConfiguration cfg, CancellationToken ct)
+    /// <summary>Chooses what goes in the email of a user.</summary>
+    /// <param name="user">The person.</param>
+    /// <param name="cfg">Settings.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <param name="forget">Titles suggested from this time on don't count as already suggested (another try of the same send).</param>
+    /// <returns>The content.</returns>
+    public async Task<NewsletterContent> BuildAsync(User user, PluginConfiguration cfg, CancellationToken ct, DateTime? forget = null)
     {
         var t = Texts.For(cfg.EmailLanguage);
         var now = DateTime.UtcNow;
@@ -179,7 +185,7 @@ public partial class NewsletterService
             content.Watched = titles;
         }
 
-        var exclude = await LoadExcludedAsync(user.Id, cfg.AvoidRepeatWeeks).ConfigureAwait(false);
+        var exclude = await LoadExcludedAsync(user.Id, cfg.AvoidRepeatWeeks, forget).ConfigureAwait(false);
         var said = Feedback.Of(user.Id);
         exclude.UnionWith(said.Keys);
         var libs = SelectedLibraries(cfg);
@@ -835,7 +841,7 @@ public partial class NewsletterService
         }
     }
 
-    private static async Task<HashSet<Guid>> LoadExcludedAsync(Guid userId, int weeks)
+    private static async Task<HashSet<Guid>> LoadExcludedAsync(Guid userId, int weeks, DateTime? forget)
     {
         await HistoryLock.WaitAsync().ConfigureAwait(false);
         try
@@ -847,7 +853,7 @@ public partial class NewsletterService
                 return [];
             }
 
-            return mine.Where(kv => kv.Value >= cutoff && Guid.TryParse(kv.Key, out _))
+            return mine.Where(kv => kv.Value >= cutoff && (forget is null || kv.Value < forget) && Guid.TryParse(kv.Key, out _))
                 .Select(kv => Guid.Parse(kv.Key)).ToHashSet();
         }
         finally

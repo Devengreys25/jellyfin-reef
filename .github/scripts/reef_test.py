@@ -1,5 +1,5 @@
 """What the tests on a real Jellyfin have in common: calls to the server, waiting, results, the first setup."""
-import json, sys, time, urllib.error, urllib.request
+import http.server, json, sys, threading, time, urllib.error, urllib.request
 
 NAME, PASSWORD = "reef", "reef-e2e"
 
@@ -80,3 +80,42 @@ class Server:
 
     def items(self, kind, fields="Path"):
         return self.call("GET", f"/Items?Recursive=true&IncludeItemTypes={kind}&Fields={fields}").get("Items") or []
+
+
+class Inbox(http.server.BaseHTTPRequestHandler):
+    """Where the plugins' notifications go in this test, instead of ntfy or Discord."""
+
+    got = []
+
+    def do_POST(self):
+        body = b""
+        if "chunked" in (self.headers.get("Transfer-Encoding") or ""):
+            while size := int(self.rfile.readline().split(b";")[0], 16):
+                body += self.rfile.read(size)
+                self.rfile.readline()
+            self.rfile.readline()
+        else:
+            body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        Inbox.got.append(body.decode("utf-8"))
+        self.send_response(200)
+        self.end_headers()
+
+    def log_message(self, *a):
+        pass
+
+    @staticmethod
+    def open():
+        """From now on it takes messages, at INBOX for a plugin in the container."""
+        threading.Thread(target=http.server.ThreadingHTTPServer(("0.0.0.0", 2580), Inbox).serve_forever, daemon=True).start()
+
+    @staticmethod
+    def take(seconds=20):
+        """What came since the last look, waiting a little for it."""
+        end = time.time() + seconds
+        while not Inbox.got and time.time() < end:
+            time.sleep(1)
+        out, Inbox.got = Inbox.got, []
+        return [json.loads(x) for x in out]
+
+
+INBOX = "http://host.docker.internal:2580"

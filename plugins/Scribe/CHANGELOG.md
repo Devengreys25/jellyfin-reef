@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.23
+
+- Nuovo: Scribe ti scrive su Telegram, Discord o ntfy quando i sottotitoli sono pronti o quando non è riuscito a farli, e perché. Per una serie arriva un solo messaggio, dopo l'ultimo episodio. Si imposta nella scheda Richieste, anche copiando i canali da un altro plugin.
+  New: Scribe writes to you on Telegram, Discord or ntfy when the subtitles are ready, or when it couldn't make them, and why. For a series there is a single message, after the last episode. Set it up in the Requests tab, also by copying the channels from another plugin.
+- Nella cronologia, «not_found_online» ora è scritto in parole.
+  In the history, "not_found_online" is now in words.
+
 ## 1.0.22
 
 - Cestino nella finestra del titolo: il file veniva eliminato, ma compariva lo stesso «Non riesco a eliminarlo: controlla i permessi». Ora l'avviso esce solo quando l'eliminazione non riesce davvero. Lo stesso valeva per «Salva lo stile», che diceva «Non salvato» dopo aver salvato.

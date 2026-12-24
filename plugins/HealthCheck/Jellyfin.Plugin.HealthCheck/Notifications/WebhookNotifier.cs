@@ -11,12 +11,13 @@ using System.Threading.Tasks;
 using Jellyfin.Plugin.HealthCheck.Configuration;
 using Jellyfin.Plugin.HealthCheck.Models;
 using Microsoft.Extensions.Logging;
+using Reef.Shared;
 
 namespace Jellyfin.Plugin.HealthCheck.Notifications;
 
 /// <summary>
 /// Optional notification after a scan, only when there are new problems at or above the chosen
-/// severity. Formats: generic JSON, Discord, or ntfy (plain text).
+/// severity: on Telegram, Discord or ntfy, and as JSON to a webhook for automations.
 /// </summary>
 public class WebhookNotifier
 {
@@ -34,72 +35,119 @@ public class WebhookNotifier
 
     private static PluginConfiguration Config => Plugin.Instance?.Configuration ?? new PluginConfiguration();
 
-    /// <summary>Sends the notification for a finished scan, if there is something to say.</summary>
-    /// <param name="mode">"quick", "deep" or "test".</param>
+    /// <summary>Sends the notification for a finished scan, if there is something to say, on every channel.</summary>
+    /// <param name="mode">"quick" or "deep".</param>
     /// <param name="fresh">New problems.</param>
     /// <param name="files">Files checked.</param>
     /// <param name="cancellationToken">Cancellation.</param>
-    /// <returns>True if something was sent.</returns>
-    public async Task<bool> SendAsync(string mode, IReadOnlyList<Issue> fresh, int files, CancellationToken cancellationToken)
+    /// <returns>A task.</returns>
+    public async Task SendAsync(string mode, IReadOnlyList<Issue> fresh, int files, CancellationToken cancellationToken)
     {
         var config = Config;
-        var url = (config.WebhookUrl ?? string.Empty).Trim();
-        if (url.Length == 0 || !Uri.TryCreate(url, UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
-        {
-            return false;
-        }
-
         var min = Severity.Rank(config.WebhookMinSeverity);
         var report = fresh.Where(i => Severity.Rank(i.Severity) >= min).ToList();
-        if (report.Count == 0 && mode != "test")
+        if (report.Count > 0)
         {
-            return false;
+            await SendEverywhereAsync(config, mode, report, files, cancellationToken).ConfigureAwait(false);
         }
+    }
 
+    /// <summary>Sends a test message on the channels given, saved or not.</summary>
+    /// <param name="config">The channels.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <returns>What went wrong, or null when no channel is filled in.</returns>
+    public async Task<List<string>?> TestAsync(PluginConfiguration config, CancellationToken cancellationToken) =>
+        Channels(config).Count == 0 && Hook(config) is null ? null : await SendEverywhereAsync(config, "test", Array.Empty<Issue>(), 0, cancellationToken).ConfigureAwait(false);
+
+    // Before 1.0.16 Discord was one of the formats of the webhook.
+    private static List<Channel> Channels(PluginConfiguration c) => Channel.From(
+        c.TelegramBotToken,
+        c.TelegramChatId,
+        string.IsNullOrWhiteSpace(c.DiscordWebhook) && string.Equals(c.WebhookFormat, "discord", StringComparison.OrdinalIgnoreCase) ? c.WebhookUrl : c.DiscordWebhook,
+        c.NtfyServer,
+        c.NtfyTopic,
+        c.NtfyToken);
+
+    private static Uri? Hook(PluginConfiguration c) =>
+        !string.Equals(c.WebhookFormat, "discord", StringComparison.OrdinalIgnoreCase)
+        && Uri.TryCreate((c.WebhookUrl ?? string.Empty).Trim(), UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp) ? uri : null;
+
+    // One that doesn't work doesn't stop the others.
+    private async Task<List<string>> SendEverywhereAsync(PluginConfiguration config, string mode, IReadOnlyList<Issue> report, int files, CancellationToken cancellationToken)
+    {
         var it = Italian(config.Language);
-        var text = Summary(mode, report, files, it);
-        using var client = _http.CreateClient();
-        client.Timeout = TimeSpan.FromSeconds(20);
-        HttpResponseMessage response;
-        switch ((config.WebhookFormat ?? "json").ToLowerInvariant())
+        var (title, text) = Message(mode, report, files, it);
+        var failed = new List<string>();
+        foreach (var channel in Channels(config))
         {
-            case "discord":
-                response = await client.PostAsJsonAsync(uri, new { content = text.Length > 1900 ? text[..1900] + "…" : text }, cancellationToken).ConfigureAwait(false);
-                break;
-            case "ntfy":
-                using (var msg = new HttpRequestMessage(HttpMethod.Post, uri) { Content = new StringContent(text, Encoding.UTF8, "text/plain") })
-                {
-                    msg.Headers.TryAddWithoutValidation("Title", "Jellyfin Health Check");
-                    msg.Headers.TryAddWithoutValidation("Tags", report.Any(i => i.Severity == Severity.Error) ? "rotating_light" : "warning");
-                    response = await client.SendAsync(msg, cancellationToken).ConfigureAwait(false);
-                }
-
-                break;
-            default:
-                response = await client.PostAsJsonAsync(
-                    uri,
-                    new
-                    {
-                        source = "jellyfin-healthcheck",
-                        mode,
-                        filesChecked = files,
-                        newIssues = report.Select(i => new { i.Severity, i.Kind, Problem = Kind(i.Kind, it), i.Name, i.Library, i.Path, i.SubPath, i.Detail, ItemId = i.ItemId.ToString("N") }),
-                        text
-                    },
-                    cancellationToken).ConfigureAwait(false);
-                break;
-        }
-
-        using (response)
-        {
-            if (!response.IsSuccessStatusCode)
+            if (await channel.TryAsync(_http, title, text).ConfigureAwait(false) is { } problem)
             {
-                _logger.LogWarning("Health Check: webhook answered {Status}", (int)response.StatusCode);
-                return false;
+                failed.Add(problem);
             }
         }
 
-        return true;
+        if (Hook(config) is { } uri && await SendHookAsync(uri, config, mode, report, files, it, cancellationToken).ConfigureAwait(false) is { } wrong)
+        {
+            failed.Add(wrong);
+        }
+
+        foreach (var problem in failed)
+        {
+            _logger.LogWarning("Health Check: notification not sent: {Reason}", problem);
+        }
+
+        return failed;
+    }
+
+    private async Task<string?> SendHookAsync(Uri uri, PluginConfiguration config, string mode, IReadOnlyList<Issue> report, int files, bool it, CancellationToken cancellationToken)
+    {
+        var text = Summary(mode, report, files, it);
+        try
+        {
+            using var client = _http.CreateClient();
+            client.Timeout = TimeSpan.FromSeconds(20);
+            using var msg = new HttpRequestMessage(HttpMethod.Post, uri);
+            if (string.Equals(config.WebhookFormat, "ntfy", StringComparison.OrdinalIgnoreCase))
+            {
+                msg.Content = new StringContent(text, Encoding.UTF8, "text/plain");
+                msg.Headers.TryAddWithoutValidation("Title", "Jellyfin Health Check");
+            }
+            else
+            {
+                msg.Content = JsonContent.Create(new
+                {
+                    source = "jellyfin-healthcheck",
+                    mode,
+                    filesChecked = files,
+                    newIssues = report.Select(i => new { i.Severity, i.Kind, Problem = Kind(i.Kind, it), i.Name, i.Library, i.Path, i.SubPath, i.Detail, ItemId = i.ItemId.ToString("N") }),
+                    text
+                });
+            }
+
+            using var response = await client.SendAsync(msg, cancellationToken).ConfigureAwait(false);
+            return response.IsSuccessStatusCode ? null : "Webhook: " + (int)response.StatusCode;
+        }
+        catch (Exception e) when (e is HttpRequestException or InvalidOperationException || (e is TaskCanceledException && !cancellationToken.IsCancellationRequested))
+        {
+            return "Webhook: " + e.Message;
+        }
+    }
+
+    private static (string Title, string Text) Message(string mode, IReadOnlyList<Issue> report, int files, bool it)
+    {
+        if (mode == "test")
+        {
+            return ("Health Check", it ? "Messaggio di prova: le notifiche di Health Check arrivano qui." : "Test message: Health Check's notifications arrive here.");
+        }
+
+        var errors = report.Count(i => i.Severity == Severity.Error);
+        var warnings = report.Count(i => i.Severity == Severity.Warning);
+        var others = report.Count - errors - warnings;
+        string Count(int n, string one, string many) => n == 0 ? string.Empty : n + " " + (n == 1 ? one : many);
+        var counts = string.Join(", ", new[] { Count(errors, it ? "errore" : "error", it ? "errori" : "errors"), Count(warnings, it ? "avviso" : "warning", it ? "avvisi" : "warnings"), Count(others, it ? "da sistemare" : "to tidy up", it ? "da sistemare" : "to tidy up") }.Where(x => x.Length > 0));
+        var title = "Health Check: " + Count(report.Count, it ? "nuovo problema" : "new problem", it ? "nuovi problemi" : "new problems");
+        var how = mode == "deep" ? (it ? "Controllo profondo" : "Deep scan") : (it ? "Controllo veloce" : "Quick scan");
+        return (title, how + ": " + counts + "." + Lines(report, it));
     }
 
     private static bool Italian(string? language) =>
@@ -118,6 +166,12 @@ public class WebhookNotifier
         sb.Append(it
             ? $"Health Check ({(mode == "deep" ? "profondo" : "veloce")}): {report.Count} nuovi problemi su {files} file controllati ({errors} errori, {warnings} avvisi)."
             : $"Health Check ({mode}): {report.Count} new problems in {files} files checked ({errors} errors, {warnings} warnings).");
+        return sb.Append(Lines(report, it)).ToString();
+    }
+
+    private static string Lines(IReadOnlyList<Issue> report, bool it)
+    {
+        var sb = new StringBuilder();
         foreach (var i in report.OrderByDescending(i => Severity.Rank(i.Severity)).Take(15))
         {
             var detail = Detail(i, it);

@@ -465,6 +465,46 @@
                         </div>
                     </div>
                     <div class="ec-card">
+                        <h3 data-ec="secNews"></h3>
+                        <div class="ec-small" data-ec="newsHelp"></div>
+                        <div class="checkboxContainer" style="margin-top:10px">
+                            <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="ecNewsDone"><span data-ec="newsDone"></span></label>
+                        </div>
+                        <div class="checkboxContainer">
+                            <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="ecNewsFailed"><span data-ec="newsFailed"></span></label>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="ecTgToken" data-ec="tgToken"></label>
+                            <input is="emby-input" type="password" id="ecTgToken" autocomplete="new-password">
+                            <div class="fieldDescription" data-ec="tgTokenHelp"></div>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="ecTgChat" data-ec="tgChat"></label>
+                            <input is="emby-input" type="text" id="ecTgChat" autocomplete="off">
+                            <div class="fieldDescription" data-ec="tgChatHelp"></div>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="ecDiscord" data-ec="discord"></label>
+                            <input is="emby-input" type="url" id="ecDiscord" autocomplete="off" placeholder="https://discord.com/api/webhooks/...">
+                            <div class="fieldDescription" data-ec="discordHelp"></div>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="ecNtfyTopic" data-ec="ntfyTopic"></label>
+                            <input is="emby-input" type="text" id="ecNtfyTopic" autocomplete="off">
+                            <div class="fieldDescription" data-ec="ntfyTopicHelp"></div>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="ecNtfyServer" data-ec="ntfyServer"></label>
+                            <input is="emby-input" type="url" id="ecNtfyServer" autocomplete="off" placeholder="https://ntfy.sh">
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="ecNtfyToken" data-ec="ntfyToken"></label>
+                            <input is="emby-input" type="password" id="ecNtfyToken" autocomplete="new-password">
+                        </div>
+                        <div style="margin:4px 0 10px"><button type="button" class="ec-btn" id="ecNewsTest" data-ec="newsTest"></button> <span class="ec-small" id="ecNewsTestOut"></span></div>
+                        <div><button type="button" class="ec-btn" id="ecCopy" data-ec="copyFrom"></button> <span class="ec-small" id="ecCopyOut"></span></div>
+                    </div>
+                    <div class="ec-card">
                         <div class="selectContainer">
                             <label class="selectLabel" for="ecLang" data-ec="pageLang"></label>
                             <select is="emby-select" id="ecLang">
@@ -531,6 +571,11 @@
                     sync: 'Rimetti a tempo la copia', syncHelp: 'Sottotitoli fatti per un\u2019altra copia del film possono essere in anticipo o in ritardo, o scivolare piano (un altro frame rate). Scribe confronta i tempi con l\u2019audio dei dialoghi e corregge la copia con lo stile solo se lo spostamento \u00e8 chiaro e uguale in tutto il film. L\u2019originale resta com\u2019\u00e8.', syncN: 'rimessi a tempo: {l}', styled: 'Copia con lo stile per le TV', styledHelp: 'Lo stile vale gi\u00e0 per tutti i sottotitoli nel player web e nelle app desktop. Le app per TV lo ignorano: per loro Scribe crea una copia (.styled.ass) dei sottotitoli scaricati o gi\u00e0 presenti, con lo stesso testo e lo stile scelto. L\u2019originale resta com\u2019\u00e8.', styledN: 'stile per le TV: {l}', net: 'Quando non scegli, prima cerca su internet', netHelp: 'Nella finestra del titolo scegli tu: \u00abCerca su internet\u00bb o \u00abCrea con Scribe\u00bb. Questa opzione vale per le richieste fatte da questa pagina, dove la scelta non c\u2019\u00e8: per ogni lingua Scribe chiede prima ai fornitori di sottotitoli installati in Jellyfin (per esempio il plugin Open Subtitles, con il suo account). Se trova sottotitoli fatti da persone, preferibilmente per questo stesso file, li scarica; altrimenti li crea. Le traduzioni automatiche vengono scartate. Senza fornitori installati non fa nulla.', netN: 'scaricati: {l}', gaps: 'Riascolta i silenzi', gapsHelp: 'Dove nel testo resta un silenzio lungo ma nell\u2019audio dei dialoghi c\u2019\u00e8 suono (una voce roca o sussurrata sopra la folla), Scribe riascolta quel pezzo con pi\u00f9 attenzione. Tiene solo le frasi di cui \u00e8 abbastanza sicuro. Allunga un po\u2019 il lavoro.', gapN: '{n} frasi ritrovate nei silenzi', pickHelp: 'Lingue da creare:', pickMore: 'Aggiungi una lingua\u2026', pickGo: 'Crea', pickRedo: 'Rifai anche quelle presenti', pickNone: 'Scegli almeno una lingua.', queued: 'Richiesta aggiunta: {n} titoli.', skipped: '{t} di sigle saltate', foreignN: '{n} parti in altre lingue segnalate', recoveredN: '{n} tratti riascoltati',
                     foreignTitle: 'Parti in altre lingue', markForeign: 'Segnala le parti in altre lingue', markForeignHelp: 'Dove nel film si parla un\u2019altra lingua (come il fremen in Dune) Scribe scrive per esempio \u00ab[in francese]\u00bb o \u00ab[in un\u2019altra lingua]\u00bb invece di frasi inventate. Se Whisper, dopo una scena in un\u2019altra lingua, continua in quella lingua sui dialoghi normali, Scribe riascolta quel tratto e lo recupera sempre. Con whisper.cpp.',
                     historyTitle: 'Ultimi lavori', historyEmpty: 'Ancora niente.', took: '{t} per {a} di audio', fixes: '{n} nomi corretti', spellN: '{n} parole corrette', cues: '{n} battute',
+                    secNews: 'Notifiche', newsHelp: 'Un film pu\u00f2 richiedere ore: Scribe ti scrive quando ha finito. Per una serie arriva un solo messaggio, dopo l\u2019ultimo episodio. Compila uno o pi\u00f9 canali; lasciali vuoti per non ricevere nulla.', newsDone: 'I sottotitoli sono pronti', newsFailed: 'Non \u00e8 riuscito a farli', m_not_found_online: 'non trovati su internet',
+                    tgToken: 'Telegram: token del bot', tgTokenHelp: 'Su Telegram scrivi a @BotFather, manda /newbot e copia qui il token che ti d\u00e0.', tgChat: 'Telegram: chat', tgChatHelp: 'Il numero della chat (scrivi a @userinfobot per sapere il tuo) o il nome di un canale, per esempio @lemieserie. Prima apri il tuo bot e premi Avvia.',
+                    discord: 'Discord: indirizzo del webhook', discordHelp: 'Nel canale: Modifica canale \u2192 Integrazioni \u2192 Webhook \u2192 Copia URL.', ntfyTopic: 'ntfy: argomento', ntfyTopicHelp: 'Lo stesso nome a cui ti iscrivi nell\u2019app ntfy. Scegline uno difficile da indovinare.', ntfyServer: 'ntfy: server', ntfyToken: 'ntfy: token (se serve)',
+                    newsTest: 'Manda un messaggio di prova', newsTesting: 'Invio\u2026', newsTestOk: '\u2713 Inviato: controlla che sia arrivato.', newsTestKo: '\u2717 Non inviato: {d}', newsTestNone: 'Compila prima un canale.',
+                    copyFrom: 'Copia i canali da un altro plugin', copyPick: 'Da quale?', copyNone: 'Nessun altro plugin di Reef ha dei canali impostati.', copyDone: 'Copiati da {p}. Premi \u00abSalva\u00bb per conservarli.',
                     m_nothing_missing: 'non mancava niente', m_no_translator: 'nessun traduttore impostato', m_stopped: 'fermato (chiedi di nuovo per continuare da dove era)', m_cancelled: 'interrotto', m_audio_is: 'l\u2019audio \u00e8 in {l}, non tra le lingue scelte',
                     engineWarn: 'Il motore non \u00e8 pronto: vai in \u00abMotore\u00bb.',
                     engineTitle: 'Motore di trascrizione', engineWhich: 'Cosa usa Scribe per ascoltare',
@@ -608,6 +653,11 @@
                     sync: 'Put the copy back in time', syncHelp: 'Subtitles made for another copy of the film may come early or late, or slowly slide (another frame rate). Scribe compares the times with the dialogue audio and fixes the copy in the look only when the shift is clear and the same across the film. The original stays as it is.', syncN: 'back in time: {l}', styled: 'Copy in the look for TVs', styledHelp: 'The look already applies to every subtitle in the web player and desktop apps. TV apps ignore it: for them Scribe makes a copy (.styled.ass) of subtitles downloaded or already there, with the same text and the chosen look. The original stays as it is.', styledN: 'look for TVs: {l}', net: 'When no choice is made, look online first', netHelp: 'In the title dialog you choose: "Look online" or "Make with Scribe". This option applies to requests made from this page, where there is no choice: for each language Scribe first asks the subtitle sources installed in Jellyfin (such as the Open Subtitles plugin, with its account). If it finds subtitles made by people, preferably for this very file, it downloads them; otherwise it makes them. Machine translations are left out. Without a source installed it does nothing.', netN: 'downloaded: {l}', gaps: 'Listen again to silences', gapsHelp: 'Where the text has a long silence but the dialogue audio has sound (a rasping or whispered voice over a crowd), Scribe listens to it again more carefully. Only lines it is fairly sure of are kept. Makes the job a little longer.', gapN: '{n} lines found in the silences', pickHelp: 'Languages to make:', pickMore: 'Add a language\u2026', pickGo: 'Make', pickRedo: 'Redo those present too', pickNone: 'Choose at least one language.', queued: 'Request added: {n} titles.', skipped: '{t} of intros skipped', foreignN: '{n} stretches in other languages marked', recoveredN: '{n} stretches heard again',
                     foreignTitle: 'Stretches in other languages', markForeign: 'Mark stretches in other languages', markForeignHelp: 'Where the film speaks another language (like Fremen in Dune) Scribe writes for example "[in French]" or "[in another language]" instead of invented lines. If Whisper, after a scene in another language, goes on in that language over normal dialogue, Scribe always hears that stretch again and recovers it. With whisper.cpp.',
                     historyTitle: 'Latest jobs', historyEmpty: 'Nothing yet.', took: '{t} for {a} of audio', fixes: '{n} names fixed', spellN: '{n} words fixed', cues: '{n} subtitles',
+                    secNews: 'Notifications', newsHelp: 'A film can take hours: Scribe writes to you when it is done. For a series there is a single message, after the last episode. Fill in one or more channels; leave them empty to receive nothing.', newsDone: 'The subtitles are ready', newsFailed: 'They couldn\u2019t be made', m_not_found_online: 'not found online',
+                    tgToken: 'Telegram: bot token', tgTokenHelp: 'On Telegram write to @BotFather, send /newbot and copy here the token it gives you.', tgChat: 'Telegram: chat', tgChatHelp: 'The number of the chat (write to @userinfobot to know yours) or the name of a channel, for example @myseries. First open your bot and press Start.',
+                    discord: 'Discord: webhook address', discordHelp: 'In the channel: Edit channel \u2192 Integrations \u2192 Webhooks \u2192 Copy URL.', ntfyTopic: 'ntfy: topic', ntfyTopicHelp: 'The same name you subscribe to in the ntfy app. Pick one that is hard to guess.', ntfyServer: 'ntfy: server', ntfyToken: 'ntfy: token (if needed)',
+                    newsTest: 'Send a test message', newsTesting: 'Sending\u2026', newsTestOk: '\u2713 Sent: check that it arrived.', newsTestKo: '\u2717 Not sent: {d}', newsTestNone: 'Fill in a channel first.',
+                    copyFrom: 'Copy the channels from another plugin', copyPick: 'From which one?', copyNone: 'No other Reef plugin has channels set up.', copyDone: 'Copied from {p}. Press "Save" to keep them.',
                     m_nothing_missing: 'nothing was missing', m_no_translator: 'no translator set', m_stopped: 'stopped (ask again to go on from where it was)', m_cancelled: 'interrupted', m_audio_is: 'the audio is in {l}, not among the chosen languages',
                     engineWarn: 'The engine is not ready: go to "Engine".',
                     engineTitle: 'Speech engine', engineWhich: 'What Scribe uses to listen',
@@ -1115,6 +1165,8 @@
                     set('ecChars', c.MaxCharsPerLine || 42); set('ecCps', c.MaxCps || 17); set('ecMaxDur', c.MaxDuration || 7); set('ecFormat', c.Format || 'srt'); set('ecNoPeriod', c.DropFinalPeriod !== false);
                     set('ecStyleWeb', c.StyleWeb !== false);
                     set('ecShowButton', c.ShowButton !== false); set('ecYield', c.YieldToPlayback !== false); set('ecSkipIntros', c.SkipIntros !== false);
+                    set('ecNewsDone', c.NotifyDone !== false); set('ecNewsFailed', c.NotifyFailed !== false);
+                    Object.keys(NEWS).forEach(function (id) { set(id, c[NEWS[id]] || ''); });
                     setStyle(c.Style || {});
                     choosePreset(c.StylePreset || 'netflix', true);
                     renderLanguages();
@@ -1140,10 +1192,66 @@
                     c.Format = page.querySelector('#ecFormat').value; c.DropFinalPeriod = page.querySelector('#ecNoPeriod').checked;
                     c.StylePreset = preset; c.Style = currentStyle(); c.StyleWeb = page.querySelector('#ecStyleWeb').checked;
                     c.ShowButton = page.querySelector('#ecShowButton').checked; c.YieldToPlayback = page.querySelector('#ecYield').checked; c.SkipIntros = page.querySelector('#ecSkipIntros').checked;
+                    c.NotifyDone = page.querySelector('#ecNewsDone').checked; c.NotifyFailed = page.querySelector('#ecNewsFailed').checked; readNews(c);
                     if (page.querySelector('[data-user]')) c.AllowedUsers = [].slice.call(page.querySelectorAll('[data-user]')).filter(function (x) { return x.checked; }).map(function (x) { return x.getAttribute('data-user'); });
                     return ApiClient.updatePluginConfiguration(pluginId, c).then(function (r) { var before = config; config = c; if (c.Speed === 'accurate' && (!before || before.Speed !== 'accurate') && (c.Engine === 'bundled' || c.Engine === 'local')) { api('Engine/Install', 'POST').catch(function () { }); } return r; });
                 });
             }
+            // ---- notifications: the fields and the settings they fill
+            var NEWS = { ecTgToken: 'TelegramBotToken', ecTgChat: 'TelegramChatId', ecDiscord: 'DiscordWebhook', ecNtfyServer: 'NtfyServer', ecNtfyTopic: 'NtfyTopic', ecNtfyToken: 'NtfyToken' };
+            function readNews(c) { Object.keys(NEWS).forEach(function (id) { c[NEWS[id]] = page.querySelector('#' + id).value.trim(); }); return c; }
+            page.querySelector('#ecNewsTest').addEventListener('click', function () {
+                var out = page.querySelector('#ecNewsTestOut');
+                out.className = 'ec-small'; out.textContent = t('newsTesting');
+                api('Notify/Test', 'POST', readNews({ Language: lang() })).then(function (r) {
+                    out.className = r && r.Ok ? 'ec-ok' : 'ec-ko';
+                    out.textContent = r && r.Ok ? t('newsTestOk') : r && r.Message === 'not_set' ? t('newsTestNone') : t('newsTestKo', { d: (r && r.Message) || '' });
+                }, function () { out.className = 'ec-ko'; out.textContent = t('newsTestKo', { d: '' }); });
+            });
+            // reef:channels (the same lines in the settings of every plugin with notifications: scripts/check_page.py compares them)
+            var REEF_PLUGINS = { 'Health Check': 'de0d1472-fc09-4d48-b424-332b0ed67fe9', 'Series Radar': 'b92bdf52-86ab-4bb3-9098-7d99cfebb808', 'What\u2019s Next': 'b4ae6f9e-d438-4dd3-8150-4de92132b06d', 'Scribe': '5f4a5630-6733-4461-b0be-19a821c2a6f8' };
+            var REEF_CHANNELS = ['TelegramBotToken', 'TelegramChatId', 'DiscordWebhook', 'NtfyServer', 'NtfyTopic', 'NtfyToken'];
+            // The channels in a plugin's settings, whichever way it keeps them.
+            function reefChannels(c) {
+                var r = {}, id = function (x) { return String(x || '').replace(/-/g, '').toLowerCase(); }, me = id(ApiClient.getCurrentUserId());
+                REEF_CHANNELS.forEach(function (k) { r[k] = c[k] || ''; });
+                // Health Check before 1.0.16: one address, and what it is.
+                if (c.WebhookFormat === 'discord' && !r.DiscordWebhook) r.DiscordWebhook = c.WebhookUrl || '';
+                var ntfy = c.WebhookFormat === 'ntfy' && !r.NtfyTopic && /^(https?:\/\/.+)\/([^\/?#]+)$/.exec(c.WebhookUrl || '');
+                if (ntfy) { r.NtfyServer = ntfy[1]; r.NtfyTopic = ntfy[2]; }
+                // What's Next has a destination for each person: only the one of who is here now, never someone else's.
+                (c.Recipients || []).filter(function (p) { return id(p.UserId) === me; }).forEach(function (p) {
+                    ['TelegramChatId', 'DiscordWebhook', 'NtfyTopic'].forEach(function (k) { r[k] = r[k] || p[k] || ''; });
+                });
+                return r;
+            }
+            // The button that copies the channels from another plugin: asks which one when there are several.
+            function reefCopy(button, out, mine, text, fill) {
+                button.addEventListener('click', function () {
+                    out.textContent = '';
+                    Promise.all(Object.keys(REEF_PLUGINS).filter(function (n) { return REEF_PLUGINS[n] !== mine; }).map(function (n) {
+                        return ApiClient.getPluginConfiguration(REEF_PLUGINS[n]).then(function (c) { return { name: n, channels: reefChannels(c || {}) }; }, function () { return null; });
+                    })).then(function (all) {
+                        var found = all.filter(function (x) { return x && (x.channels.TelegramBotToken || x.channels.DiscordWebhook || x.channels.NtfyTopic); });
+                        var take = function (x) { fill(x.channels); out.textContent = text('copyDone', { p: x.name }); };
+                        if (!found.length) out.textContent = text('copyNone');
+                        else if (found.length === 1) take(found[0]);
+                        else {
+                            out.textContent = text('copyPick') + ' ';
+                            found.forEach(function (x) {
+                                var b = document.createElement('button');
+                                b.type = 'button'; b.className = button.className; b.style.marginLeft = '6px'; b.textContent = x.name;
+                                b.addEventListener('click', function () { take(x); });
+                                out.appendChild(b);
+                            });
+                        }
+                    });
+                });
+            }
+            // /reef:channels
+            reefCopy(page.querySelector('#ecCopy'), page.querySelector('#ecCopyOut'), pluginId, t, function (c) {
+                Object.keys(NEWS).forEach(function (id) { if (c[NEWS[id]]) set(id, c[NEWS[id]]); });
+            });
             page.querySelector('#ScribeForm').addEventListener('submit', function (e) {
                 e.preventDefault();
                 Dashboard.showLoadingMsg();

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Checks Jellyfin settings pages: every block is closed and every script sits inside the page block
 (div data-role="page"). Jellyfin keeps only that block, so a script left outside never runs and the page
-shows up empty.
+shows up empty. A few lines are the same in several pages (reef:channels): it says when one of them is different.
 
-Usage: check_page.py page.html [page.html ...]
+Usage: check_page.py page.html [page.html ...]   (a .js file is only compared)
 """
 import sys
 from html.parser import HTMLParser
@@ -33,11 +33,27 @@ class Page(HTMLParser):
             self.stack.pop()
 
 
-ok = True
+def shared(text):
+    """The lines every plugin with notifications has in common, whatever their indentation; None without them."""
+    if "// reef:channels" not in text or "// /reef:channels" not in text:
+        return None
+    return [line.strip() for line in text.split("// reef:channels", 1)[1].split("// /reef:channels", 1)[0].splitlines() if line.strip()]
+
+
+ok, first = True, None
 for path in sys.argv[1:]:
     p = Page()
-    p.feed(open(path, encoding="utf-8").read())
+    text = open(path, encoding="utf-8").read()
     problems = []
+    lines = shared(text)
+    if lines and first and lines != first[1]:
+        problems.append(f"its reef:channels lines aren't those of {first[0]}")
+    first = first or (lines and (path, lines))
+    if path.endswith(".js"):
+        print(f"{path}: " + ("; ".join(problems) if problems else "ok"))
+        ok &= not problems
+        continue
+    p.feed(text)
     if not p.has_page:
         problems.append('no div data-role="page"')
     if p.scripts_outside:

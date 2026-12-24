@@ -5,9 +5,10 @@ API: the copy in the look is written and put back in time, the original is untou
 the bin deletes the copy. Usage: scribe-e2e.py <base url> <media folder>"""
 import json, os, re, sys, time, urllib.request
 
-from reef_test import Server
+from reef_test import INBOX, Inbox, Server
 
 BASE, MEDIA = sys.argv[1].rstrip("/"), sys.argv[2]
+Inbox.open()
 server = Server(BASE).first_run()
 call, wait, expect = server.call, server.wait, server.expect
 
@@ -38,10 +39,14 @@ except SystemExit:
 expect("dialog sees the Italian subtitles", "it" in (state.get("Have") or []), str(state.get("Have")))
 expect("dialog has a look preview", bool(state.get("Look")), str(state.get("LookName")))
 
+scribe = f'/Plugins/{next(p["guid"] for p in json.load(open("plugins.json", encoding="utf-8")) if p["slug"] == "scribe")}/Configuration'
+call("POST", scribe, call("GET", scribe) | {"NtfyServer": INBOX, "NtfyTopic": "reef"})
 call("POST", "/Scribe/Queue", {"ItemId": iid, "Force": False, "Mode": "make", "Languages": ["it"]})
 last = wait("the job", lambda: (lambda s: s["Last"] if s.get("Last") and not s.get("Working") and not s.get("Queued") else None)(call("GET", f"/Scribe/Item/{iid}")), 300)
 print("job:", json.dumps(last)[:600])
 expect("job ok", last.get("Ok") is True, str(last.get("Message")))
+news = Inbox.take()
+expect("a message says the subtitles are ready", len(news) == 1 and news[0]["title"] == "Scribe: subtitles ready" and "Italian" in news[0]["message"], str(news))
 expect("copy in the look made", "it" in (last.get("Styled") or []))
 synced = " ".join(last.get("Synced") or [])
 m = re.search(r"([+-]\d+\.\d) s", synced)
@@ -93,9 +98,12 @@ if os.path.exists(voices):
     engine = wait("the engine and the model", lambda: (lambda e: e if e.get("Ready") and not e.get("Downloading") else None)(call("GET", "/Scribe/Status")["Engine"]), 900)
     expect("engine and voice detection installed", bool(engine.get("Binary") and engine.get("Model") and engine.get("Vad")), str(engine.get("ModelPath")))
     vid = wait("the film with voices", lambda: next((i for i in call("GET", "/Items?Recursive=true&IncludeItemTypes=Movie&Fields=MediaStreams,Path")["Items"] if i.get("Path", "").endswith("voices.mkv") and len([s for s in i.get("MediaStreams") or [] if s["Type"] == "Audio"]) == 2), None), 300)["Id"]
+    Inbox.got.clear()
     call("POST", "/Scribe/Queue", {"ItemId": vid, "Force": False, "Mode": "make", "Languages": ["it", "en"]})
     made = wait("the subtitles of the film with voices", lambda: (lambda s: s["Last"] if s.get("Last") and not s.get("Working") and not s.get("Queued") else None)(call("GET", f"/Scribe/Item/{vid}")), 1500)
     print("job:", json.dumps(made)[:900])
+    news = Inbox.take()
+    expect("and here with both languages", len(news) == 1 and "Italian" in news[0]["message"] and "English" in news[0]["message"], str(news))
     expect("both languages made", sorted(made.get("Languages") or []) == ["en", "it"], str(made.get("Message")))
     folder = os.path.dirname(voices)
     text = {}

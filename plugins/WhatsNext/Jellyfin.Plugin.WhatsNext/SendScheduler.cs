@@ -208,6 +208,7 @@ public sealed class SendScheduler : IHostedService, IDisposable
                     {
                         st.PendingDueUtc = due;
                         st.DoneFor = [];
+                        st.DoneChannels = [];
                         st.Attempts = 0;
                     }
 

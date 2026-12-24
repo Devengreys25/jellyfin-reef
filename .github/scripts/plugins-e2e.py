@@ -2,9 +2,9 @@
 """Health Check, Series Radar, What's Next and Popcorn Match on a real Jellyfin 12, all installed together with
 Scribe and File Transformation (from its own catalog, as a user would): each one loads, is closed to who may not use
 it, and does the thing it is for. Usage: plugins-e2e.py <base url> <media folder> <docker container>"""
-import base64, datetime, email, email.policy, hashlib, html as htmllib, http.server, json, os, re, shutil, socketserver, sqlite3, ssl, stat, subprocess, sys, threading, time
+import base64, datetime, email, email.policy, hashlib, html as htmllib, json, os, re, shutil, socketserver, sqlite3, ssl, stat, subprocess, sys, threading, time
 
-from reef_test import Server
+from reef_test import INBOX, Inbox, Server
 
 BASE, MEDIA, CONTAINER = sys.argv[1:4]
 expect, wait = Server.expect, Server.wait
@@ -65,41 +65,6 @@ class SafeMailbox(Mailbox):
         return tls.wrap_socket(sock, server_side=True), who
 
 
-class Inbox(http.server.BaseHTTPRequestHandler):
-    """Where the plugins' notifications go in this test, instead of ntfy or Discord."""
-
-    got = []
-
-    def do_POST(self):
-        body = b""
-        if "chunked" in (self.headers.get("Transfer-Encoding") or ""):
-            while size := int(self.rfile.readline().split(b";")[0], 16):
-                body += self.rfile.read(size)
-                self.rfile.readline()
-            self.rfile.readline()
-        else:
-            body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
-        Inbox.got.append(body.decode("utf-8"))
-        self.send_response(200)
-        self.end_headers()
-
-    def log_message(self, *a):
-        pass
-
-    @staticmethod
-    def take(seconds=20):
-        """What came since the last look, waiting a little for it."""
-        end = time.time() + seconds
-        while not Inbox.got and time.time() < end:
-            time.sleep(1)
-        out, Inbox.got = Inbox.got, []
-        return [json.loads(x) for x in out]
-
-
-threading.Thread(target=http.server.ThreadingHTTPServer(("0.0.0.0", 2580), Inbox).serve_forever, daemon=True).start()
-INBOX = "http://host.docker.internal:2580"
-
-
 def probe(path):
     return json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_streams", "-of", "json", path], capture_output=True, text=True, check=True).stdout)["streams"]
 
@@ -113,6 +78,7 @@ def content(path):
     return subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-map", "0", "-c", "copy", "-f", "streamhash", "-hash", "md5", "-"], capture_output=True, text=True, check=True).stdout.split()
 
 
+Inbox.open()
 admin = Server(BASE).first_run()
 call = admin.call
 
@@ -235,6 +201,11 @@ expect("no title on it is called missing", not listed(Kind="file_missing"), str(
 news = Inbox.take()
 print("notification:", news)
 expect("the notification says it once and in plain words", len(news) == 1 and len(news[0]["newIssues"]) == 1 and "is the disk connected" in news[0]["text"] and "folder_offline" not in news[0]["text"], str(news)[:300])
+# The channels: each on its own, Telegram too, with nothing secret in what comes back
+channels = {"Language": "it", "NtfyServer": INBOX, "NtfyTopic": "reef", "TelegramBotToken": "123456:AAsecret", "TelegramChatId": "1"}
+tried = call("POST", "/HealthCheck/Webhook/Test", channels)
+expect("a channel that doesn't work is named, without its secret, and doesn't stop the others", tried["Ok"] is False and "Telegram" in tried["Message"] and "AAsecret" not in tried["Message"] and [n.get("topic") for n in Inbox.take()] == ["reef"], str(tried))
+expect("no channel, no message", call("POST", "/HealthCheck/Webhook/Test", {}) == {"Ok": False, "Message": "not_set"})
 os.rmdir(disk)
 os.rename(disk + "-away", disk)
 quick()
@@ -242,8 +213,14 @@ expect("connected again, everything is as before, ignored problems included", li
 expect("and it isn't news", Inbox.take(4) == [])
 lost = os.path.join(disk, "Paper Moons (2008)", "Paper Moons (2008).mkv")
 os.rename(lost, lost + ".aside")
+setting("Health Check", NtfyServer=INBOX, NtfyTopic="reef")
 quick()
-news = Inbox.take()
+time.sleep(2)
+both = Inbox.take()
+news = [n for n in both if "text" in n]
+note = next((n for n in both if n.get("topic") == "reef"), {})
+expect("a channel and the webhook for automations work together", note.get("title") == "Health Check: 1 new problem" and "Quick scan: 1 error." in note.get("message", "") and "Paper Moons" in note["message"], str(note))
+setting("Health Check", NtfyTopic="")
 expect("one file gone is still a missing file, said in plain words", listed(Kind="file_missing") == {("file_missing", "Paper Moons (2008).mkv")} and len(news) == 1 and re.search(r"Paper Moons[^\n]*: file missing", news[0]["text"]), str(news)[:300])
 os.rename(lost + ".aside", lost)
 quick()
@@ -313,6 +290,19 @@ anna.call("POST", "/Sessions/Playing/Stopped", watching)
 anna.call("DELETE", f"/UserPlayedItems/{films['Northern Lights']}")
 wait("the deep scan to end", lambda: (lambda x: x if x["Deep"] == "idle" and not x.get("Live") else None)(call("GET", "/HealthCheck/Status")), 240)
 expect("and goes on when they stop", call("GET", "/HealthCheck/Summary")["Deep"].get("Finished") is not None, str(call("GET", "/HealthCheck/Summary")["Deep"]))
+
+# ---- Scribe: a series asked together is one message, when the last episode is done
+print("\n== Scribe")
+tried = call("POST", "/Scribe/Notify/Test", {"Language": "it", "NtfyServer": INBOX, "NtfyTopic": "reef"})
+expect("Scribe's test message arrives", tried["Ok"] is True and "Scribe" in str(Inbox.take()), str(tried))
+setting("Scribe", NtfyServer=INBOX, NtfyTopic="reef", Language="en")
+serial = next(e["SeriesId"] for e in admin.items("Episode") if e["SeriesName"] == "Breaking Bad")
+call("POST", "/Scribe/Queue", {"ItemId": serial, "Force": False, "Mode": "make", "Languages": ["it"]})
+news = Inbox.take(60)
+time.sleep(5)
+news += Inbox.take(3)
+expect("three episodes that can't be made are one message, with the reason", len(news) == 1 and news[0]["title"] == "Scribe: subtitles not made" and news[0]["message"].count("\n") == 2 and "model is not downloaded" in news[0]["message"], str(news))
+setting("Scribe", NtfyTopic="")
 
 # ---- Series Radar: knows the series and what is missing, and its calendar opens only with the secret
 print("\n== Series Radar")
@@ -632,5 +622,33 @@ got = send()
 expect("the next try is only for who got nothing", got == ["anna"], str(got))
 expect("no file of its own is left half written", not [f for f in os.listdir(os.path.dirname(memory)) if f.endswith(".tmp") or f.startswith("outgoing")], str(os.listdir(os.path.dirname(memory))))
 expect("then it is over", remembered().get("PendingDueUtc") is None and remembered().get("LastSentUtc") is not None, str(remembered()))
+
+# One channel in two doesn't work: only that one gets it later, with the same titles
+config = call("GET", f"/Plugins/{IDS[NEXT]}/Configuration") | {"NtfyEnabled": True, "NtfyServer": "http://host.docker.internal:2599", "Recipients": [{"UserId": admin.user, "Email": "reef@example.test", "NtfyTopic": "reef", "Enabled": True}]}
+call("POST", f"/Plugins/{IDS[NEXT]}/Configuration", config)
+time.sleep(5)
+json.dump(remembered() | {"PendingDueUtc": due, "DoneFor": [], "DoneChannels": [], "Attempts": 1}, open(memory, "w", encoding="utf-8"))
+got = send()
+said = [t for t in fresh if t in email.message_from_bytes(Mailbox.mails[0][1], policy=email.policy.default).get_body(("plain",)).get_content()] if Mailbox.mails else []
+expect("an email that arrives isn't enough when the other channel doesn't work", got == ["reef"] and remembered().get("DoneChannels") == [f"{admin.user}|Email"] and remembered().get("PendingDueUtc") is not None, str(remembered()))
+call("POST", f"/Plugins/{IDS[NEXT]}/Configuration", config | {"NtfyServer": INBOX})
+time.sleep(5)
+Inbox.got.clear()
+got = send()
+news = Inbox.take()
+expect("the next try is only for that channel, with the same titles", got == [] and len(news) == 1 and said and [t for t in fresh if t in news[0]["message"]] == said, f"{said} / {str(news)[:400]}")
+expect("then it is over too", remembered().get("PendingDueUtc") is None and remembered().get("DoneChannels") == [], str(remembered()))
+
+# A user deleted from Jellyfin: nothing about them stays behind
+root = os.path.join(os.path.dirname(MEDIA.rstrip("/")), "config", "plugins")
+kept = lambda: sorted({os.path.basename(f) for d, _, fs in os.walk(root) for f in (os.path.join(d, x) for x in fs) if f.endswith((".json", ".xml")) and os.path.basename(f) in ("taste.json", "evenings.json", "history.json", "playlists.json", "feedback.json", "Jellyfin.Plugin.WhatsNext.xml") and anna.user in open(f, encoding="utf-8").read().replace("-", "")})
+call("POST", f"/Plugins/{IDS[NEXT]}/Configuration", config | {"Recipients": [{"UserId": who.user, "Email": f"{name}@example.test", "Enabled": True} for who, name in ((admin, "reef"), (anna, "anna"))]})
+time.sleep(2)
+had = kept()
+call("DELETE", f"/Users/{anna.user}")
+time.sleep(3)
+expect("before, something was remembered of them", {"taste.json", "evenings.json", "history.json"} <= set(had), str(had))
+expect("after, nothing", kept() == [], str(kept()))
+expect("and the others keep theirs", [r["UserId"] for r in call("GET", f"/Plugins/{IDS[NEXT]}/Configuration")["Recipients"]] == [admin.user])
 
 Server.finish()

@@ -2,6 +2,12 @@
 
 ## 1.0.16
 
+- Notifiche anche su Telegram. Telegram, Discord e ntfy hanno ora i loro campi e possono funzionare insieme; il webhook resta per le automazioni, in JSON. Le impostazioni di prima vengono portate nei campi nuovi da sole.
+  Notifications on Telegram too. Telegram, Discord and ntfy now have their own fields and can work together; the webhook stays for automations, as JSON. The earlier settings move to the new fields by themselves.
+- Il messaggio di prova usa quello che c'è scritto nella pagina, anche se non è ancora salvato, e dice quale canale non funziona e perché.
+  The test message uses what is on the page, even if not saved yet, and says which channel doesn't work and why.
+- «Copia i canali da un altro plugin»: li prende da Series Radar, What's Next o Scribe, senza riscriverli.
+  "Copy the channels from another plugin": takes them from Series Radar, What's Next or Scribe, without typing them again.
 - Quando un singolo file manca e poi torna, quello che avevi ignorato o annotato resta com'era e i suoi problemi non vengono annunciati di nuovo. Prima succedeva solo per un disco intero.
   When a single file is missing and then comes back, what you ignored or noted stays as it was and its problems aren't announced again. Before, that held only for a whole disk.
 - Controllo profondo: il tempo che manca non conta più i minuti in cui è fermo perché qualcuno sta guardando.

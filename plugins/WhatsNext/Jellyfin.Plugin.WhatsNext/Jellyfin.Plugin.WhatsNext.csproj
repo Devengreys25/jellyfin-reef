@@ -27,6 +27,11 @@
     <InternalsVisibleTo Include="EmailPreview" />
   </ItemGroup>
 
+  <!-- What it has in common with the other Reef plugins, compiled into each one. -->
+  <ItemGroup>
+    <Compile Include="..\..\Shared\DeletedUsers.cs" LinkBase="Shared" />
+  </ItemGroup>
+
   <ItemGroup>
     <None Remove="Web\config.html" />
     <None Remove="Web\config.js" />

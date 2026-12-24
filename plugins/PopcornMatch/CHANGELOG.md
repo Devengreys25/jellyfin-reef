@@ -2,6 +2,13 @@
 
 Tutte le modifiche rilevanti / All notable changes.
 
+## 1.0.19
+
+- Quando un utente viene eliminato da Jellyfin, vengono cancellati anche i suoi swipe e le sue serate passate. Gli altri che c'erano tengono le loro.
+  When a user is deleted from Jellyfin, their swipes and past evenings go too. The others who were there keep theirs.
+- L'installazione dai sorgenti (install.sh) mette la versione giusta, e funziona di nuovo anche con Docker.
+  Installing from source (install.sh) sets the right version, and works again with Docker too.
+
 ## 1.0.18
 
 - **«Solo titoli non visti» vale per tutti.** Finora contava solo chi creava la serata. Ora il mazzo tiene i titoli che nessuno di voi ha visto: quando entra qualcuno, quelli che ha già visto escono dal gioco e ne arrivano altri. Vale per chi entra con il proprio profilo Jellyfin; i match già fatti restano.

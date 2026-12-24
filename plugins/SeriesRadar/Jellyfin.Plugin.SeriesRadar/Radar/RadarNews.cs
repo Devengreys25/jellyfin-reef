@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Net.Http;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using System.Threading;
@@ -12,6 +10,7 @@ using System.Threading.Tasks;
 using Jellyfin.Plugin.SeriesRadar.Configuration;
 using Jellyfin.Plugin.SeriesRadar.Data;
 using Microsoft.Extensions.Logging;
+using Reef.Shared;
 
 namespace Jellyfin.Plugin.SeriesRadar.Radar;
 
@@ -77,8 +76,7 @@ public class RadarNews
     /// <summary>Whether there is somewhere to send news to.</summary>
     /// <param name="c">Settings.</param>
     /// <returns>True if so.</returns>
-    public static bool On(PluginConfiguration c) =>
-        (!string.IsNullOrWhiteSpace(c.TelegramBotToken) && !string.IsNullOrWhiteSpace(c.TelegramChatId)) || !string.IsNullOrWhiteSpace(c.DiscordWebhook) || !string.IsNullOrWhiteSpace(c.NtfyTopic);
+    public static bool On(PluginConfiguration c) => Channels(c).Count > 0;
 
     /// <summary>What there is to tell of a series now.</summary>
     /// <param name="a">The analysis.</param>
@@ -149,7 +147,7 @@ public class RadarNews
         foreach (var channel in Channels(c))
         {
             var mine = (left.TryGetValue(channel.Name, out var old) ? old : []).Concat(news).ToList();
-            if (mine.Count > 0 && await SendOneAsync(channel, c, Title(c), Text(mine, c, DateTime.Now)).ConfigureAwait(false) is not null)
+            if (mine.Count > 0 && await SendOneAsync(channel, Title(c), Text(mine, c, DateTime.Now)).ConfigureAwait(false) is not null)
             {
                 still[channel.Name] = mine.TakeLast(MostWaiting).ToList();
             }
@@ -166,7 +164,7 @@ public class RadarNews
         var failed = new List<string>();
         foreach (var channel in Channels(c))
         {
-            if (await SendOneAsync(channel, c, Title(c), Italian(c) ? "Messaggio di prova: le notifiche di Series Radar arrivano qui." : "Test message: Series Radar's notifications arrive here.").ConfigureAwait(false) is { } problem)
+            if (await SendOneAsync(channel, Title(c), Italian(c) ? "Messaggio di prova: le notifiche di Series Radar arrivano qui." : "Test message: Series Radar's notifications arrive here.").ConfigureAwait(false) is { } problem)
             {
                 failed.Add(problem);
             }
@@ -246,66 +244,15 @@ public class RadarNews
         return sb.ToString();
     }
 
-    private sealed record Channel(string Name, Func<HttpClient, string, string, Task<HttpResponseMessage>> Send);
-
-    private static string Fit(string s, int most) => s.Length <= most ? s : s[..(s.LastIndexOf('\n', most - 2) is > 0 and var cut ? cut : most - 1)] + "\n…";
-
-    private static List<Channel> Channels(PluginConfiguration c)
-    {
-        var list = new List<Channel>();
-        if (!string.IsNullOrWhiteSpace(c.TelegramBotToken) && !string.IsNullOrWhiteSpace(c.TelegramChatId))
-        {
-            list.Add(new Channel("Telegram", (h, title, text) => h.PostAsJsonAsync("https://api.telegram.org/bot" + c.TelegramBotToken.Trim() + "/sendMessage", new { chat_id = c.TelegramChatId.Trim(), text = Fit(title + "\n\n" + text, 4000), disable_web_page_preview = true })));
-        }
-
-        if (!string.IsNullOrWhiteSpace(c.DiscordWebhook))
-        {
-            list.Add(new Channel("Discord", (h, title, text) => h.PostAsJsonAsync(c.DiscordWebhook.Trim(), new { content = Fit("**" + title + "**\n" + text, 1900) })));
-        }
-
-        if (!string.IsNullOrWhiteSpace(c.NtfyTopic))
-        {
-            list.Add(new Channel("ntfy", (h, title, text) =>
-            {
-                var req = new HttpRequestMessage(HttpMethod.Post, string.IsNullOrWhiteSpace(c.NtfyServer) ? "https://ntfy.sh" : c.NtfyServer.Trim().TrimEnd('/'))
-                {
-                    Content = JsonContent.Create(new { topic = c.NtfyTopic.Trim(), title, message = Fit(text, 1800) }),
-                };
-                if (!string.IsNullOrWhiteSpace(c.NtfyToken))
-                {
-                    req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", c.NtfyToken.Trim());
-                }
-
-                return h.SendAsync(req);
-            }));
-        }
-
-        return list;
-    }
+    private static List<Channel> Channels(PluginConfiguration c) => Channel.From(c.TelegramBotToken, c.TelegramChatId, c.DiscordWebhook, c.NtfyServer, c.NtfyTopic, c.NtfyToken);
 
     // What went wrong, or null.
-    private async Task<string?> SendOneAsync(Channel channel, PluginConfiguration c, string title, string text)
+    private async Task<string?> SendOneAsync(Channel channel, string title, string text)
     {
-        string? problem = null;
-        try
-        {
-            using var client = _http.CreateClient("SeriesRadarNews");
-            client.Timeout = TimeSpan.FromSeconds(20);
-            using var res = await channel.Send(client, title, text).ConfigureAwait(false);
-            if (!res.IsSuccessStatusCode)
-            {
-                var body = await res.Content.ReadAsStringAsync().ConfigureAwait(false);
-                problem = channel.Name + ": " + (int)res.StatusCode + " " + (body.Length > 200 ? body[..200] : body);
-            }
-        }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or InvalidOperationException or UriFormatException)
-        {
-            problem = channel.Name + ": " + e.Message;
-        }
-
+        var problem = await channel.TryAsync(_http, title, text).ConfigureAwait(false);
         if (problem is not null)
         {
-            _logger.LogWarning("Series Radar: notification not sent: {Reason}", c.TelegramBotToken.Trim() is { Length: > 0 } token ? problem.Replace(token, "…", StringComparison.Ordinal) : problem);
+            _logger.LogWarning("Series Radar: notification not sent: {Reason}", problem);
         }
 
         return problem;

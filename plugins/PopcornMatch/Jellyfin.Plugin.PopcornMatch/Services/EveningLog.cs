@@ -116,6 +116,27 @@ public static class EveningLog
         }
     }
 
+    /// <summary>Takes who isn't among these users any more off the evenings; those left without anyone go.</summary>
+    /// <param name="users">The users of the server.</param>
+    public static void KeepOnly(IReadOnlySet<Guid> users)
+    {
+        lock (Lock)
+        {
+            var changed = 0;
+            foreach (var list in Data().Evenings.Select(e => e.Users).Concat(Data().Refused.Select(r => r.Users)))
+            {
+                changed += list.RemoveAll(u => !users.Contains(u));
+            }
+
+            if (changed > 0)
+            {
+                Data().Evenings.RemoveAll(e => e.Users.Count == 0);
+                Data().Refused.RemoveAll(r => r.Users.Count == 0);
+                Save();
+            }
+        }
+    }
+
     /// <summary>Notes a title that everybody refused.</summary>
     /// <param name="item">The title.</param>
     /// <param name="users">The Jellyfin users who were there.</param>

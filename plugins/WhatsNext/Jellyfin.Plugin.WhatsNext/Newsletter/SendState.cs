@@ -27,6 +27,12 @@ public sealed class SendState
     /// <summary>Gets or sets who already got the emails of <see cref="PendingDueUtc"/>, so a retry leaves them alone.</summary>
     public List<string> DoneFor { get; set; } = [];
 
+    /// <summary>
+    /// Gets or sets the channels that worked for who isn't in <see cref="DoneFor"/> yet, because another one of theirs
+    /// didn't ("user id|Email"): a retry leaves those alone.
+    /// </summary>
+    public List<string> DoneChannels { get; set; } = [];
+
     /// <summary>Gets or sets how many times the send of <see cref="PendingDueUtc"/> was started.</summary>
     public int Attempts { get; set; }
 

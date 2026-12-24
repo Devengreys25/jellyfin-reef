@@ -148,6 +148,10 @@ const strings = {
         adminEmail: 'Address told when someone unsubscribes',
         adminEmailHelp: 'Every email has an unsubscribe link (and the "Unsubscribe" button of Gmail and other mail apps). It needs the public address of Jellyfin above, reachable from the internet. If empty, the notice goes to the sender address.',
         channelsTitle: 'Other channels',
+        copyFrom: 'Copy the channels from another plugin',
+        copyPick: 'From which one?',
+        copyNone: 'No other Reef plugin has channels set up.',
+        copyDone: 'Copied from {0}. Press "Save" to keep them.',
         channelsHelp: 'Besides email, or instead of it. Switch a channel on here, then write each recipient\'s destination under their name above.',
         telegramToken: 'Bot token',
         telegramHelp: 'Create a bot with @BotFather on Telegram and paste its token. Each recipient writes /start to the bot, then their chat id (a number, e.g. from @userinfobot) goes under their name.',
@@ -353,6 +357,10 @@ const strings = {
         adminEmail: 'Indirizzo da avvisare quando qualcuno si disiscrive',
         adminEmailHelp: 'Ogni email ha un link per annullare l\'iscrizione (e il pulsante "Annulla iscrizione" di Gmail e delle altre app di posta). Serve l\'indirizzo pubblico di Jellyfin qui sopra, raggiungibile da internet. Se vuoto, l\'avviso va all\'indirizzo mittente.',
         channelsTitle: 'Altri canali',
+        copyFrom: 'Copia i canali da un altro plugin',
+        copyPick: 'Da quale?',
+        copyNone: 'Nessun altro plugin di Reef ha dei canali impostati.',
+        copyDone: 'Copiati da {0}. Premi \u00abSalva\u00bb per conservarli.',
         channelsHelp: 'Oltre all\'email, o al suo posto. Attiva qui un canale, poi scrivi la destinazione di ogni destinatario sotto il suo nome, più in alto.',
         telegramToken: 'Token del bot',
         telegramHelp: 'Crea un bot con @BotFather su Telegram e incolla il suo token. Ogni destinatario scrive /start al bot; poi il suo chat id (un numero, per esempio da @userinfobot) va sotto il suo nome.',
@@ -704,6 +712,48 @@ function readCustomOccasions(view) {
     })).filter(o => o.Name);
 }
 
+// reef:channels (the same lines in the settings of every plugin with notifications: scripts/check_page.py compares them)
+var REEF_PLUGINS = { 'Health Check': 'de0d1472-fc09-4d48-b424-332b0ed67fe9', 'Series Radar': 'b92bdf52-86ab-4bb3-9098-7d99cfebb808', 'What\u2019s Next': 'b4ae6f9e-d438-4dd3-8150-4de92132b06d', 'Scribe': '5f4a5630-6733-4461-b0be-19a821c2a6f8' };
+var REEF_CHANNELS = ['TelegramBotToken', 'TelegramChatId', 'DiscordWebhook', 'NtfyServer', 'NtfyTopic', 'NtfyToken'];
+// The channels in a plugin's settings, whichever way it keeps them.
+function reefChannels(c) {
+    var r = {}, id = function (x) { return String(x || '').replace(/-/g, '').toLowerCase(); }, me = id(ApiClient.getCurrentUserId());
+    REEF_CHANNELS.forEach(function (k) { r[k] = c[k] || ''; });
+    // Health Check before 1.0.16: one address, and what it is.
+    if (c.WebhookFormat === 'discord' && !r.DiscordWebhook) r.DiscordWebhook = c.WebhookUrl || '';
+    var ntfy = c.WebhookFormat === 'ntfy' && !r.NtfyTopic && /^(https?:\/\/.+)\/([^\/?#]+)$/.exec(c.WebhookUrl || '');
+    if (ntfy) { r.NtfyServer = ntfy[1]; r.NtfyTopic = ntfy[2]; }
+    // What's Next has a destination for each person: only the one of who is here now, never someone else's.
+    (c.Recipients || []).filter(function (p) { return id(p.UserId) === me; }).forEach(function (p) {
+        ['TelegramChatId', 'DiscordWebhook', 'NtfyTopic'].forEach(function (k) { r[k] = r[k] || p[k] || ''; });
+    });
+    return r;
+}
+// The button that copies the channels from another plugin: asks which one when there are several.
+function reefCopy(button, out, mine, text, fill) {
+    button.addEventListener('click', function () {
+        out.textContent = '';
+        Promise.all(Object.keys(REEF_PLUGINS).filter(function (n) { return REEF_PLUGINS[n] !== mine; }).map(function (n) {
+            return ApiClient.getPluginConfiguration(REEF_PLUGINS[n]).then(function (c) { return { name: n, channels: reefChannels(c || {}) }; }, function () { return null; });
+        })).then(function (all) {
+            var found = all.filter(function (x) { return x && (x.channels.TelegramBotToken || x.channels.DiscordWebhook || x.channels.NtfyTopic); });
+            var take = function (x) { fill(x.channels); out.textContent = text('copyDone', { p: x.name }); };
+            if (!found.length) out.textContent = text('copyNone');
+            else if (found.length === 1) take(found[0]);
+            else {
+                out.textContent = text('copyPick') + ' ';
+                found.forEach(function (x) {
+                    var b = document.createElement('button');
+                    b.type = 'button'; b.className = button.className; b.style.marginLeft = '6px'; b.textContent = x.name;
+                    b.addEventListener('click', function () { take(x); });
+                    out.appendChild(b);
+                });
+            }
+        });
+    });
+}
+// /reef:channels
+
 function readForm(view, config) {
     textFields.forEach(f => { config[f] = view.querySelector('#' + f).value.trim(); });
     numberFields.forEach(f => { config[f] = parseInt(view.querySelector('#' + f).value, 10) || 0; });
@@ -912,6 +962,17 @@ export default function (view) {
         if (e.target.classList.contains('cSource')) {
             e.target.closest('.wpCustomRow').querySelector('.cValueBox').innerHTML = valueField(e.target.value, '');
         }
+    });
+
+    // The bot and the ntfy server are for everyone; the chat, the webhook and the topic go to who is here now
+    reefCopy(view.querySelector('#wpCopy'), view.querySelector('#wpCopyOut'), pluginId, (k, vars) => fmt(S[k], vars && vars.p), c => {
+        [['TelegramBotToken', 'TelegramEnabled'], ['DiscordWebhook', 'DiscordEnabled'], ['NtfyTopic', 'NtfyEnabled']].forEach(([has, on]) => { if (c[has]) { view.querySelector('#' + on).checked = true; } });
+        ['TelegramBotToken', 'NtfyServer', 'NtfyToken'].forEach(f => { if (c[f]) { view.querySelector('#' + f).value = c[f]; } });
+        const row = Array.from(view.querySelectorAll('.wpRecipient')).find(r => normId(r.dataset.userid) === normId(ApiClient.getCurrentUserId()));
+        if (row) {
+            [['.wpTelegram', 'TelegramChatId'], ['.wpDiscord', 'DiscordWebhook'], ['.wpNtfy', 'NtfyTopic']].forEach(([sel, f]) => { if (c[f] && !row.querySelector(sel).value) { row.querySelector(sel).value = c[f]; } });
+        }
+        toggleBoxes(view);
     });
 
     view.addEventListener('viewshow', () => load(view));

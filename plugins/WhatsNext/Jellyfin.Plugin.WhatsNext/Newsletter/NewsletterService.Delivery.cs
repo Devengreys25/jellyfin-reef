@@ -46,16 +46,29 @@ public partial class NewsletterService
 
     /// <summary>
     /// Builds the picks for a user and sends them on each of the recipient's channels. Unless it is a test,
-    /// it then remembers the titles and fills the user's playlist. Fails only if no channel worked.
+    /// it then remembers the titles and fills the user's playlist. Fails only if no channel worked, now or earlier.
     /// </summary>
-    public async Task<DeliveryResult> SendAsync(User user, Recipient r, PluginConfiguration cfg, CancellationToken ct, bool test = false)
+    /// <param name="user">The person.</param>
+    /// <param name="r">Their channels.</param>
+    /// <param name="cfg">Settings.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <param name="test">A test: nothing is remembered.</param>
+    /// <param name="already">The channels that already got it on an earlier try.</param>
+    /// <param name="since">When that try was due: the titles it suggested are suggested again.</param>
+    public async Task<DeliveryResult> SendAsync(User user, Recipient r, PluginConfiguration cfg, CancellationToken ct, bool test = false, IReadOnlySet<string>? already = null, DateTime? since = null)
     {
-        var content = await BuildAsync(user, cfg, ct).ConfigureAwait(false);
+        var again = already is { Count: > 0 };
+        var content = await BuildAsync(user, cfg, ct, again ? since : null).ConfigureAwait(false);
         var t = content.Texts;
         var result = new DeliveryResult();
 
         async Task Try(string channel, Func<Task> send)
         {
+            if (already?.Contains(channel) == true)
+            {
+                return;
+            }
+
             try
             {
                 await send().ConfigureAwait(false);
@@ -97,7 +110,7 @@ public partial class NewsletterService
             await Try("ntfy", () => SendNtfyAsync(cfg, r.NtfyTopic.Trim(), content, ct)).ConfigureAwait(false);
         }
 
-        if (result.Sent.Count == 0)
+        if (result.Sent.Count == 0 && !again)
         {
             throw new InvalidOperationException(
                 result.Failed.Count > 0 ? string.Join(" · ", result.Failed) : t.ErrNoChannel);
@@ -109,11 +122,11 @@ public partial class NewsletterService
             string.Join(", ", result.Sent),
             content.Picks.Count);
 
-        if (!test)
+        if (!test && result.Sent.Count > 0)
         {
             var sent = content.Picks.Concat(content.Themed).Select(p => p.Item.Id);
             await UpdateHistoryAsync(user.Id, sent, cfg.AvoidRepeatWeeks).ConfigureAwait(false);
-            if (cfg.UpdatePlaylist)
+            if (cfg.UpdatePlaylist && !again)
             {
                 await UpdatePlaylistAsync(user, cfg, content).ConfigureAwait(false);
             }
@@ -207,6 +220,53 @@ public partial class NewsletterService
         {
             // The playlist is a bonus: a failure must not count as a failed send.
             _logger.LogWarning(e, "What's Next: could not update the playlist of {User}", user.Username);
+        }
+    }
+
+    /// <summary>
+    /// Forgets who was deleted from Jellyfin: their addresses among the recipients, what was suggested to them, what they
+    /// said about it.
+    /// </summary>
+    /// <param name="users">The users of the server.</param>
+    public static void KeepOnly(IReadOnlySet<Guid> users)
+    {
+        Feedback.KeepOnly(users);
+        HistoryLock.Wait();
+        try
+        {
+            var all = ReadJson<Dictionary<string, Dictionary<string, DateTime>>>(HistoryPath());
+            if (all is not null && Storage.DropOthers(all, users))
+            {
+                Storage.Write("history.json", JsonSerializer.Serialize(all));
+            }
+        }
+        finally
+        {
+            HistoryLock.Release();
+        }
+
+        PlaylistLock.Wait();
+        try
+        {
+            var known = ReadJson<Dictionary<string, string>>(Storage.File("playlists.json"));
+            if (known is not null && Storage.DropOthers(known, users))
+            {
+                Storage.Write("playlists.json", JsonSerializer.Serialize(known));
+            }
+        }
+        finally
+        {
+            PlaylistLock.Release();
+        }
+
+        if (Plugin.Instance is { } plugin && plugin.Configuration.Recipients is { } recipients)
+        {
+            var left = recipients.Where(r => !Guid.TryParse(r.UserId, out var id) || users.Contains(id)).ToList();
+            if (left.Count < recipients.Count())
+            {
+                plugin.Configuration.Recipients = [.. left];
+                plugin.SaveConfiguration();
+            }
         }
     }
 

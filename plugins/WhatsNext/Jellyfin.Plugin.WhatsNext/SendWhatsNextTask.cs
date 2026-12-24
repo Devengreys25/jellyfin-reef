@@ -54,6 +54,7 @@ public class SendWhatsNextTask : IScheduledTask
         var state = SendState.Load();
         var pendingDue = state.PendingDueUtc;
         var done = pendingDue is null ? [] : state.DoneFor.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var channels = pendingDue is null ? [] : state.DoneChannels.ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         var recipients = cfg.Recipients
             .Where(r => r.Enabled && NewsletterService.HasChannel(r, cfg) && Guid.TryParse(r.UserId, out _))
@@ -84,16 +85,34 @@ public class SendWhatsNextTask : IScheduledTask
 
             try
             {
-                await _service.SendAsync(user, r, cfg, cancellationToken).ConfigureAwait(false);
-                done.Add(r.UserId);
+                var already = channels.Where(x => x.StartsWith(r.UserId + "|", StringComparison.OrdinalIgnoreCase)).Select(x => x[(r.UserId.Length + 1)..]).ToHashSet(StringComparer.Ordinal);
+                var result = await _service.SendAsync(user, r, cfg, cancellationToken, already: already, since: pendingDue).ConfigureAwait(false);
+                if (pendingDue is null || result.Failed.Count == 0)
+                {
+                    done.Add(r.UserId);
+                }
+                else
+                {
+                    // Some channels got it: only the others are tried again.
+                    channels.UnionWith(result.Sent.Select(c => r.UserId + "|" + c));
+                    failed.Add(user.Username + " (" + string.Join(", ", result.Failed.Select(f => f.Split(':')[0])) + ")");
+                }
+
                 if (pendingDue is not null)
                 {
                     SendState.Update(st =>
                     {
-                        if (st.PendingDueUtc == pendingDue && !st.DoneFor.Contains(r.UserId))
+                        if (st.PendingDueUtc != pendingDue)
+                        {
+                            return;
+                        }
+
+                        if (done.Contains(r.UserId) && !st.DoneFor.Contains(r.UserId))
                         {
                             st.DoneFor.Add(r.UserId);
                         }
+
+                        st.DoneChannels = channels.ToList();
                     });
                 }
             }
@@ -106,7 +125,7 @@ public class SendWhatsNextTask : IScheduledTask
             progress.Report(100.0 * (i + 1) / recipients.Count);
         }
 
-        if (failed.Count > 0 && done.Count == 0)
+        if (failed.Count > 0 && done.Count == 0 && channels.Count == 0)
         {
             // Nothing went out: the scheduler tries again in an hour.
             throw new InvalidOperationException(Texts.For(cfg.EmailLanguage).ErrNothingSent);
@@ -116,7 +135,7 @@ public class SendWhatsNextTask : IScheduledTask
         {
             if (state.Attempts < MostAttempts)
             {
-                // Someone got nothing: the scheduler tries again in an hour, for them alone.
+                // Someone got nothing, or not on every channel: the scheduler tries again in an hour, only for what is missing.
                 throw new InvalidOperationException(string.Format(CultureInfo.InvariantCulture, Texts.For(cfg.EmailLanguage).ErrSomeNotSent, string.Join(", ", failed)));
             }
 
@@ -144,6 +163,7 @@ public class SendWhatsNextTask : IScheduledTask
             st.LastSentUtc = DateTime.UtcNow;
             st.PendingDueUtc = null;
             st.DoneFor = [];
+            st.DoneChannels = [];
             st.Attempts = 0;
         });
     }

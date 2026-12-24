@@ -93,6 +93,9 @@ public sealed class HistoryEntry
 
     /// <summary>Gets or sets a value indicating whether the notes of the job are there to read.</summary>
     public bool Report { get; set; }
+
+    /// <summary>Gets or sets the channels still to be told about it.</summary>
+    public List<string> ToTell { get; set; } = new();
 }
 
 /// <summary>Scribe's memory: what was done, and the requests still waiting.</summary>
@@ -211,6 +214,23 @@ public sealed class ScribeStore
             }
 
             TidyReports();
+            Save();
+        }
+    }
+
+    /// <summary>Notes that a channel was told about some jobs.</summary>
+    /// <param name="ids">The jobs.</param>
+    /// <param name="channel">The channel.</param>
+    public void Told(IEnumerable<string> ids, string channel)
+    {
+        var done = ids.ToHashSet(StringComparer.Ordinal);
+        lock (_lock)
+        {
+            foreach (var h in _state.History.Where(h => done.Contains(h.Id)))
+            {
+                h.ToTell = h.ToTell.Where(c => c != channel).ToList();
+            }
+
             Save();
         }
     }

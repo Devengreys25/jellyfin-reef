@@ -2,6 +2,7 @@ using Jellyfin.Plugin.WhatsNext.Newsletter;
 using MediaBrowser.Controller;
 using MediaBrowser.Controller.Plugins;
 using Microsoft.Extensions.DependencyInjection;
+using Reef.Shared;
 
 namespace Jellyfin.Plugin.WhatsNext;
 
@@ -12,5 +13,6 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
     {
         serviceCollection.AddSingleton<NewsletterService>();
         serviceCollection.AddHostedService<SendScheduler>();
+        DeletedUsers.Register(serviceCollection, NewsletterService.KeepOnly);
     }
 }

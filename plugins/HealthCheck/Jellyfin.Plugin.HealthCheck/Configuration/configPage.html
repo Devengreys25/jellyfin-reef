@@ -497,19 +497,7 @@
                 </div>
 
                 <h4 data-hc="secWebhook"></h4>
-                <div class="inputContainer">
-                    <label class="inputLabel inputLabelUnfocused" for="hcHookUrl" data-hc="hookUrl"></label>
-                    <input is="emby-input" type="url" id="hcHookUrl" placeholder="https://">
-                    <div class="fieldDescription" data-hc="hookHelp"></div>
-                </div>
-                <div class="selectContainer">
-                    <label class="selectLabel" for="hcHookFormat" data-hc="hookFormat"></label>
-                    <select is="emby-select" id="hcHookFormat" class="emby-select-withcolor emby-select">
-                        <option value="json">JSON</option>
-                        <option value="discord">Discord</option>
-                        <option value="ntfy">ntfy</option>
-                    </select>
-                </div>
+                <div class="fieldDescription" data-hc="hookHelp"></div>
                 <div class="selectContainer">
                     <label class="selectLabel" for="hcHookMin" data-hc="hookMin"></label>
                     <select is="emby-select" id="hcHookMin" class="emby-select-withcolor emby-select">
@@ -518,7 +506,41 @@
                         <option value="info" data-hc="hookMinAll"></option>
                     </select>
                 </div>
-                <button is="emby-button" type="button" class="raised" id="hcHookTest"><span data-hc="hookTest"></span></button>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="hcTgToken" data-hc="tgToken"></label>
+                    <input is="emby-input" type="password" id="hcTgToken" autocomplete="new-password">
+                    <div class="fieldDescription" data-hc="tgTokenHelp"></div>
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="hcTgChat" data-hc="tgChat"></label>
+                    <input is="emby-input" type="text" id="hcTgChat" autocomplete="off">
+                    <div class="fieldDescription" data-hc="tgChatHelp"></div>
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="hcDiscord" data-hc="discord"></label>
+                    <input is="emby-input" type="url" id="hcDiscord" autocomplete="off" placeholder="https://discord.com/api/webhooks/...">
+                    <div class="fieldDescription" data-hc="discordHelp"></div>
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="hcNtfyTopic" data-hc="ntfyTopic"></label>
+                    <input is="emby-input" type="text" id="hcNtfyTopic" autocomplete="off">
+                    <div class="fieldDescription" data-hc="ntfyTopicHelp"></div>
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="hcNtfyServer" data-hc="ntfyServer"></label>
+                    <input is="emby-input" type="url" id="hcNtfyServer" autocomplete="off" placeholder="https://ntfy.sh">
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="hcNtfyToken" data-hc="ntfyToken"></label>
+                    <input is="emby-input" type="password" id="hcNtfyToken" autocomplete="new-password">
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="hcHookUrl" data-hc="hookUrl"></label>
+                    <input is="emby-input" type="url" id="hcHookUrl" placeholder="https://">
+                    <div class="fieldDescription" data-hc="hookUrlHelp"></div>
+                </div>
+                <div><button is="emby-button" type="button" class="raised" id="hcHookTest"><span data-hc="newsTest"></span></button> <span class="hc-small" id="hcHookTestOut"></span></div>
+                <div><button is="emby-button" type="button" class="raised" id="hcCopy"><span data-hc="copyFrom"></span></button> <span class="hc-small" id="hcCopyOut"></span></div>
 
                 <div style="margin-top:24px">
                     <button is="emby-button" type="submit" class="raised button-submit block"><span data-hc="save"></span></button>
@@ -690,10 +712,13 @@
                     deepNew: 'Solo file nuovi o modificati dall\u2019ultimo controllo profondo',
                     deepMax: 'File massimi per esecuzione (0 = nessun limite)', deepHours: 'Ore massime per esecuzione (0 = nessun limite)',
                     deepTimeout: 'Tempo massimo per un singolo file (minuti)',
-                    secWebhook: 'Notifica (facoltativa)', hookUrl: 'Indirizzo del webhook',
-                    hookHelp: 'Dopo ogni controllo, solo se ci sono problemi nuovi. Lascia vuoto per non inviare nulla.',
-                    hookFormat: 'Formato', hookMin: 'Avvisa per', hookMinWarning: 'Errori e avvisi', hookMinAll: 'Tutto',
-                    hookTest: 'Invia un messaggio di prova', hookOk: 'Messaggio inviato.', hookFail: 'Invio non riuscito: controlla l\u2019indirizzo e salva prima di provare.',
+                    secWebhook: 'Notifiche', hookHelp: 'Dopo ogni controllo, solo se ci sono problemi nuovi. Compila uno o pi\u00f9 canali; lasciali vuoti per non ricevere nulla.',
+                    tgToken: 'Telegram: token del bot', tgTokenHelp: 'Su Telegram scrivi a @BotFather, manda /newbot e copia qui il token che ti d\u00e0.', tgChat: 'Telegram: chat', tgChatHelp: 'Il numero della chat (scrivi a @userinfobot per sapere il tuo) o il nome di un canale, per esempio @lemieserie. Prima apri il tuo bot e premi Avvia.',
+                    discord: 'Discord: indirizzo del webhook', discordHelp: 'Nel canale: Modifica canale \u2192 Integrazioni \u2192 Webhook \u2192 Copia URL.', ntfyTopic: 'ntfy: argomento', ntfyTopicHelp: 'Lo stesso nome a cui ti iscrivi nell\u2019app ntfy. Scegline uno difficile da indovinare.', ntfyServer: 'ntfy: server', ntfyToken: 'ntfy: token (se serve)',
+                    hookUrl: 'Webhook per automazioni', hookUrlHelp: 'Facoltativo: riceve gli stessi problemi in JSON (Home Assistant, n8n, uno script tuo).',
+                    hookMin: 'Avvisa per', hookMinWarning: 'Errori e avvisi', hookMinAll: 'Tutto',
+                    newsTest: 'Manda un messaggio di prova', newsTesting: 'Invio\u2026', newsTestOk: '\u2713 Inviato: controlla che sia arrivato.', newsTestKo: '\u2717 Non inviato: {d}', newsTestNone: 'Compila prima un canale.',
+                    copyFrom: 'Copia i canali da un altro plugin', copyPick: 'Da quale?', copyNone: 'Nessun altro plugin di Reef ha dei canali impostati.', copyDone: 'Copiati da {p}. Premi \u00abSalva\u00bb per conservarli.',
                     save: 'Salva'
                 },
                 en: {
@@ -852,10 +877,13 @@
                     deepNew: 'Only files new or changed since their last deep check',
                     deepMax: 'Most files per run (0 = no limit)', deepHours: 'Most hours per run (0 = no limit)',
                     deepTimeout: 'Time limit for a single file (minutes)',
-                    secWebhook: 'Notification (optional)', hookUrl: 'Webhook address',
-                    hookHelp: 'After each scan, only when there are new problems. Leave empty to send nothing.',
-                    hookFormat: 'Format', hookMin: 'Notify for', hookMinWarning: 'Errors and warnings', hookMinAll: 'Everything',
-                    hookTest: 'Send a test message', hookOk: 'Message sent.', hookFail: 'Not sent: check the address and save before testing.',
+                    secWebhook: 'Notifications', hookHelp: 'After each scan, only when there are new problems. Fill in one or more channels; leave them empty to receive nothing.',
+                    tgToken: 'Telegram: bot token', tgTokenHelp: 'On Telegram write to @BotFather, send /newbot and copy here the token it gives you.', tgChat: 'Telegram: chat', tgChatHelp: 'The number of the chat (write to @userinfobot to know yours) or the name of a channel, for example @myseries. First open your bot and press Start.',
+                    discord: 'Discord: webhook address', discordHelp: 'In the channel: Edit channel \u2192 Integrations \u2192 Webhooks \u2192 Copy URL.', ntfyTopic: 'ntfy: topic', ntfyTopicHelp: 'The same name you subscribe to in the ntfy app. Pick one that is hard to guess.', ntfyServer: 'ntfy: server', ntfyToken: 'ntfy: token (if needed)',
+                    hookUrl: 'Webhook for automations', hookUrlHelp: 'Optional: gets the same problems as JSON (Home Assistant, n8n, a script of yours).',
+                    hookMin: 'Notify for', hookMinWarning: 'Errors and warnings', hookMinAll: 'Everything',
+                    newsTest: 'Send a test message', newsTesting: 'Sending\u2026', newsTestOk: '\u2713 Sent: check that it arrived.', newsTestKo: '\u2717 Not sent: {d}', newsTestNone: 'Fill in a channel first.',
+                    copyFrom: 'Copy the channels from another plugin', copyPick: 'From which one?', copyNone: 'No other Reef plugin has channels set up.', copyDone: 'Copied from {p}. Press "Save" to keep them.',
                     save: 'Save'
                 }
             };
@@ -1862,9 +1890,71 @@
                 wanted = wanted.filter(function (c) { return c !== b.getAttribute('data-want'); });
                 renderWanted();
             });
+            // ---- notifications: the fields and the settings they fill
+            var NEWS = { hcTgToken: 'TelegramBotToken', hcTgChat: 'TelegramChatId', hcDiscord: 'DiscordWebhook', hcNtfyServer: 'NtfyServer', hcNtfyTopic: 'NtfyTopic', hcNtfyToken: 'NtfyToken' }, oldHook = null;
+            function readNews(c) {
+                Object.keys(NEWS).forEach(function (id) { c[NEWS[id]] = page.querySelector('#' + id).value.trim(); });
+                c.WebhookUrl = page.querySelector('#hcHookUrl').value.trim();
+                c.WebhookFormat = oldHook && oldHook.WebhookUrl === c.WebhookUrl ? oldHook.WebhookFormat : 'json';
+                return c;
+            }
+            function showNews(c) {
+                // Before 1.0.16 Discord and ntfy were formats of the webhook: they go in their own fields.
+                var r = reefChannels(c), moved = (c.WebhookFormat === 'discord' && !c.DiscordWebhook) || (c.WebhookFormat === 'ntfy' && !c.NtfyTopic && !!r.NtfyTopic);
+                Object.keys(NEWS).forEach(function (id) { set(id, r[NEWS[id]]); });
+                set('hcHookUrl', moved ? '' : c.WebhookUrl || '');
+                oldHook = moved ? null : { WebhookUrl: c.WebhookUrl, WebhookFormat: c.WebhookFormat };
+            }
             page.querySelector('#hcHookTest').addEventListener('click', function () {
-                ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('HealthCheck/Webhook/Test'), dataType: 'json' })
-                    .then(function (ok) { Dashboard.alert(ok ? t('hookOk') : t('hookFail')); }, function () { Dashboard.alert(t('hookFail')); });
+                var out = page.querySelector('#hcHookTestOut');
+                out.textContent = t('newsTesting');
+                ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('HealthCheck/Webhook/Test'), data: JSON.stringify(readNews({ Language: lang() })), contentType: 'application/json', dataType: 'json' }).then(function (r) {
+                    out.textContent = r && r.Ok ? t('newsTestOk') : r && r.Message === 'not_set' ? t('newsTestNone') : t('newsTestKo', { d: (r && r.Message) || '' });
+                }, function () { out.textContent = t('newsTestKo', { d: '' }); });
+            });
+            // reef:channels (the same lines in the settings of every plugin with notifications: scripts/check_page.py compares them)
+            var REEF_PLUGINS = { 'Health Check': 'de0d1472-fc09-4d48-b424-332b0ed67fe9', 'Series Radar': 'b92bdf52-86ab-4bb3-9098-7d99cfebb808', 'What\u2019s Next': 'b4ae6f9e-d438-4dd3-8150-4de92132b06d', 'Scribe': '5f4a5630-6733-4461-b0be-19a821c2a6f8' };
+            var REEF_CHANNELS = ['TelegramBotToken', 'TelegramChatId', 'DiscordWebhook', 'NtfyServer', 'NtfyTopic', 'NtfyToken'];
+            // The channels in a plugin's settings, whichever way it keeps them.
+            function reefChannels(c) {
+                var r = {}, id = function (x) { return String(x || '').replace(/-/g, '').toLowerCase(); }, me = id(ApiClient.getCurrentUserId());
+                REEF_CHANNELS.forEach(function (k) { r[k] = c[k] || ''; });
+                // Health Check before 1.0.16: one address, and what it is.
+                if (c.WebhookFormat === 'discord' && !r.DiscordWebhook) r.DiscordWebhook = c.WebhookUrl || '';
+                var ntfy = c.WebhookFormat === 'ntfy' && !r.NtfyTopic && /^(https?:\/\/.+)\/([^\/?#]+)$/.exec(c.WebhookUrl || '');
+                if (ntfy) { r.NtfyServer = ntfy[1]; r.NtfyTopic = ntfy[2]; }
+                // What's Next has a destination for each person: only the one of who is here now, never someone else's.
+                (c.Recipients || []).filter(function (p) { return id(p.UserId) === me; }).forEach(function (p) {
+                    ['TelegramChatId', 'DiscordWebhook', 'NtfyTopic'].forEach(function (k) { r[k] = r[k] || p[k] || ''; });
+                });
+                return r;
+            }
+            // The button that copies the channels from another plugin: asks which one when there are several.
+            function reefCopy(button, out, mine, text, fill) {
+                button.addEventListener('click', function () {
+                    out.textContent = '';
+                    Promise.all(Object.keys(REEF_PLUGINS).filter(function (n) { return REEF_PLUGINS[n] !== mine; }).map(function (n) {
+                        return ApiClient.getPluginConfiguration(REEF_PLUGINS[n]).then(function (c) { return { name: n, channels: reefChannels(c || {}) }; }, function () { return null; });
+                    })).then(function (all) {
+                        var found = all.filter(function (x) { return x && (x.channels.TelegramBotToken || x.channels.DiscordWebhook || x.channels.NtfyTopic); });
+                        var take = function (x) { fill(x.channels); out.textContent = text('copyDone', { p: x.name }); };
+                        if (!found.length) out.textContent = text('copyNone');
+                        else if (found.length === 1) take(found[0]);
+                        else {
+                            out.textContent = text('copyPick') + ' ';
+                            found.forEach(function (x) {
+                                var b = document.createElement('button');
+                                b.type = 'button'; b.className = button.className; b.style.marginLeft = '6px'; b.textContent = x.name;
+                                b.addEventListener('click', function () { take(x); });
+                                out.appendChild(b);
+                            });
+                        }
+                    });
+                });
+            }
+            // /reef:channels
+            reefCopy(page.querySelector('#hcCopy'), page.querySelector('#hcCopyOut'), pluginId, t, function (c) {
+                Object.keys(NEWS).forEach(function (id) { if (c[NEWS[id]]) set(id, c[NEWS[id]]); });
             });
 
             page.addEventListener('pageshow', function () {
@@ -1912,8 +2002,7 @@
                     set('hcDeepMax', c.DeepMaxFilesPerRun === undefined ? 50 : c.DeepMaxFilesPerRun);
                     set('hcDeepHours', c.DeepMaxHours === undefined ? 6 : c.DeepMaxHours);
                     set('hcDeepTimeout', c.DeepTimeoutMinutes || 240);
-                    set('hcHookUrl', c.WebhookUrl || '');
-                    set('hcHookFormat', c.WebhookFormat || 'json');
+                    showNews(c);
                     set('hcHookMin', c.WebhookMinSeverity || 'warning');
                     translate();
                     check().then(function (running) { if (running) watch(); });
@@ -1970,8 +2059,7 @@
                     c.DeepMaxFilesPerRun = Math.max(0, num('hcDeepMax', 50));
                     c.DeepMaxHours = Math.max(0, Math.min(168, num('hcDeepHours', 6)));
                     c.DeepTimeoutMinutes = Math.max(5, Math.min(1440, num('hcDeepTimeout', 240)));
-                    c.WebhookUrl = (page.querySelector('#hcHookUrl').value || '').trim();
-                    c.WebhookFormat = page.querySelector('#hcHookFormat').value;
+                    readNews(c);
                     c.WebhookMinSeverity = page.querySelector('#hcHookMin').value;
                     if (page.querySelector('[data-lib]')) c.ExcludedLibraries = [].slice.call(page.querySelectorAll('[data-lib]')).filter(function (x) { return !x.checked; }).map(function (x) { return x.getAttribute('data-lib'); });
                     return ApiClient.updatePluginConfiguration(pluginId, c).then(function (r) {

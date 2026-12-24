@@ -311,6 +311,7 @@
                     <input is="emby-input" type="password" id="srNtfyToken" autocomplete="new-password">
                 </div>
                 <div style="margin:4px 0 14px"><button type="button" class="sr-mini" id="srNewsTest" data-sr="newsTest"></button> <span class="sr-small" id="srNewsTestOut"></span></div>
+                <div style="margin:0 0 14px"><button type="button" class="sr-mini" id="srCopy" data-sr="copyFrom"></button> <span class="sr-small" id="srCopyOut"></span></div>
 
                 <h4 data-sr="secUsers"></h4>
                 <div class="fieldDescription" data-sr="usersHelp"></div>
@@ -370,7 +371,7 @@
                     newsEp: '\u00c8 uscito un episodio che non hai', newsSeason: '\u00c8 stata annunciata una nuova stagione, o ne cambia la data', newsEnded: 'Una serie \u00e8 conclusa',
                     tgToken: 'Telegram: token del bot', tgTokenHelp: 'Su Telegram scrivi a @BotFather, manda /newbot e copia qui il token che ti d\u00e0.', tgChat: 'Telegram: chat', tgChatHelp: 'Il numero della chat (scrivi a @userinfobot per sapere il tuo) o il nome di un canale, per esempio @lemieserie. Prima apri il tuo bot e premi Avvia.',
                     discord: 'Discord: indirizzo del webhook', discordHelp: 'Nel canale: Modifica canale \u2192 Integrazioni \u2192 Webhook \u2192 Copia URL.', ntfyTopic: 'ntfy: argomento', ntfyTopicHelp: 'Lo stesso nome a cui ti iscrivi nell\u2019app ntfy. Scegline uno difficile da indovinare.', ntfyServer: 'ntfy: server', ntfyToken: 'ntfy: token (se serve)',
-                    newsTest: 'Manda un messaggio di prova', newsTesting: 'Invio\u2026', newsTestOk: '\u2713 Inviato: controlla che sia arrivato.', newsTestKo: '\u2717 Non inviato: {d}', newsTestNone: 'Compila prima un canale.',
+                    newsTest: 'Manda un messaggio di prova', newsTesting: 'Invio\u2026', newsTestOk: '\u2713 Inviato: controlla che sia arrivato.', newsTestKo: '\u2717 Non inviato: {d}', newsTestNone: 'Compila prima un canale.', copyFrom: 'Copia i canali da un altro plugin', copyPick: 'Da quale?', copyNone: 'Nessun altro plugin di Reef ha dei canali impostati.', copyDone: 'Copiati da {p}. Premi \u00abSalva\u00bb per conservarli.',
                     secUsers: 'Chi pu\u00f2 usare Series Radar', usersHelp: 'Gli amministratori sempre. Spunta gli altri profili: trovano Series Radar nel menu laterale (serve il plugin File Transformation). Le impostazioni restano agli amministratori.', usersNone: 'Non ci sono altri profili.',
                     today: 'Oggi', calMonthView: 'Mese', calListView: 'Elenco', lgHave: 'ce l\u2019hai', lgNew: 'nuovo', lgMissing: 'manca', lgFuture: 'in arrivo', calNoDate: 'Stagioni annunciate senza data',
                     icsTitle: 'Nel calendario del telefono', icsHelp: 'Aggiungi questo indirizzo al calendario di iPhone, Android, Google o Outlook: le uscite si aggiornano da sole. Chi ha l\u2019indirizzo vede le serie che segui, quindi non condividerlo.',
@@ -417,7 +418,7 @@
                     newsEp: 'An episode you don\u2019t have is out', newsSeason: 'A new season is announced, or its date changes', newsEnded: 'A series has ended',
                     tgToken: 'Telegram: bot token', tgTokenHelp: 'On Telegram write to @BotFather, send /newbot and copy here the token it gives you.', tgChat: 'Telegram: chat', tgChatHelp: 'The number of the chat (write to @userinfobot to know yours) or the name of a channel, for example @myseries. First open your bot and press Start.',
                     discord: 'Discord: webhook address', discordHelp: 'In the channel: Edit channel \u2192 Integrations \u2192 Webhooks \u2192 Copy URL.', ntfyTopic: 'ntfy: topic', ntfyTopicHelp: 'The same name you subscribe to in the ntfy app. Pick one that is hard to guess.', ntfyServer: 'ntfy: server', ntfyToken: 'ntfy: token (if needed)',
-                    newsTest: 'Send a test message', newsTesting: 'Sending\u2026', newsTestOk: '\u2713 Sent: check that it arrived.', newsTestKo: '\u2717 Not sent: {d}', newsTestNone: 'Fill in a channel first.',
+                    newsTest: 'Send a test message', newsTesting: 'Sending\u2026', newsTestOk: '\u2713 Sent: check that it arrived.', newsTestKo: '\u2717 Not sent: {d}', newsTestNone: 'Fill in a channel first.', copyFrom: 'Copy the channels from another plugin', copyPick: 'From which one?', copyNone: 'No other Reef plugin has channels set up.', copyDone: 'Copied from {p}. Press "Save" to keep them.',
                     secUsers: 'Who can use Series Radar', usersHelp: 'Administrators always. Tick other profiles: they find Series Radar in the side menu (needs the File Transformation plugin). Settings stay with administrators.', usersNone: 'There are no other profiles.',
                     today: 'Today', calMonthView: 'Month', calListView: 'List', lgHave: 'you have it', lgNew: 'new', lgMissing: 'missing', lgFuture: 'coming', calNoDate: 'Seasons announced without a date',
                     icsTitle: 'In your phone\u2019s calendar', icsHelp: 'Add this address to the iPhone, Android, Google or Outlook calendar: releases update by themselves. Anyone with the address sees the series you follow, so don\u2019t share it.',
@@ -869,6 +870,51 @@
                     out.className = r && r.Ok ? 'sr-ok' : 'sr-ko';
                     out.textContent = r && r.Ok ? t('newsTestOk') : r && r.Message === 'not_set' ? t('newsTestNone') : t('newsTestKo', { d: (r && r.Message) || '' });
                 }, function () { out.className = 'sr-ko'; out.textContent = t('newsTestKo', { d: '' }); });
+            });
+
+            // reef:channels (the same lines in the settings of every plugin with notifications: scripts/check_page.py compares them)
+            var REEF_PLUGINS = { 'Health Check': 'de0d1472-fc09-4d48-b424-332b0ed67fe9', 'Series Radar': 'b92bdf52-86ab-4bb3-9098-7d99cfebb808', 'What\u2019s Next': 'b4ae6f9e-d438-4dd3-8150-4de92132b06d', 'Scribe': '5f4a5630-6733-4461-b0be-19a821c2a6f8' };
+            var REEF_CHANNELS = ['TelegramBotToken', 'TelegramChatId', 'DiscordWebhook', 'NtfyServer', 'NtfyTopic', 'NtfyToken'];
+            // The channels in a plugin's settings, whichever way it keeps them.
+            function reefChannels(c) {
+                var r = {}, id = function (x) { return String(x || '').replace(/-/g, '').toLowerCase(); }, me = id(ApiClient.getCurrentUserId());
+                REEF_CHANNELS.forEach(function (k) { r[k] = c[k] || ''; });
+                // Health Check before 1.0.16: one address, and what it is.
+                if (c.WebhookFormat === 'discord' && !r.DiscordWebhook) r.DiscordWebhook = c.WebhookUrl || '';
+                var ntfy = c.WebhookFormat === 'ntfy' && !r.NtfyTopic && /^(https?:\/\/.+)\/([^\/?#]+)$/.exec(c.WebhookUrl || '');
+                if (ntfy) { r.NtfyServer = ntfy[1]; r.NtfyTopic = ntfy[2]; }
+                // What's Next has a destination for each person: only the one of who is here now, never someone else's.
+                (c.Recipients || []).filter(function (p) { return id(p.UserId) === me; }).forEach(function (p) {
+                    ['TelegramChatId', 'DiscordWebhook', 'NtfyTopic'].forEach(function (k) { r[k] = r[k] || p[k] || ''; });
+                });
+                return r;
+            }
+            // The button that copies the channels from another plugin: asks which one when there are several.
+            function reefCopy(button, out, mine, text, fill) {
+                button.addEventListener('click', function () {
+                    out.textContent = '';
+                    Promise.all(Object.keys(REEF_PLUGINS).filter(function (n) { return REEF_PLUGINS[n] !== mine; }).map(function (n) {
+                        return ApiClient.getPluginConfiguration(REEF_PLUGINS[n]).then(function (c) { return { name: n, channels: reefChannels(c || {}) }; }, function () { return null; });
+                    })).then(function (all) {
+                        var found = all.filter(function (x) { return x && (x.channels.TelegramBotToken || x.channels.DiscordWebhook || x.channels.NtfyTopic); });
+                        var take = function (x) { fill(x.channels); out.textContent = text('copyDone', { p: x.name }); };
+                        if (!found.length) out.textContent = text('copyNone');
+                        else if (found.length === 1) take(found[0]);
+                        else {
+                            out.textContent = text('copyPick') + ' ';
+                            found.forEach(function (x) {
+                                var b = document.createElement('button');
+                                b.type = 'button'; b.className = button.className; b.style.marginLeft = '6px'; b.textContent = x.name;
+                                b.addEventListener('click', function () { take(x); });
+                                out.appendChild(b);
+                            });
+                        }
+                    });
+                });
+            }
+            // /reef:channels
+            reefCopy(page.querySelector('#srCopy'), page.querySelector('#srCopyOut'), pluginId, t, function (c) {
+                Object.keys(NEWS).forEach(function (id) { if (c[NEWS[id]]) set(id, c[NEWS[id]]); });
             });
 
             // ---- events

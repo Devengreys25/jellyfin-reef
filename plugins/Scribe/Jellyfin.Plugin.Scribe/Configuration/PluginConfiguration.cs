@@ -145,6 +145,32 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets a value indicating whether intros and end credits Jellyfin knows about are skipped.</summary>
     public bool SkipIntros { get; set; } = true;
 
+    // ---- notifications
+
+    /// <summary>Gets or sets a value indicating whether to say when subtitles are ready.</summary>
+    public bool NotifyDone { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether to say when they couldn't be made.</summary>
+    public bool NotifyFailed { get; set; } = true;
+
+    /// <summary>Gets or sets the token of the Telegram bot that sends the notifications.</summary>
+    public string TelegramBotToken { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the Telegram chat that gets them.</summary>
+    public string TelegramChatId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the Discord webhook.</summary>
+    public string DiscordWebhook { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the ntfy server. Empty = ntfy.sh.</summary>
+    public string NtfyServer { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the ntfy topic.</summary>
+    public string NtfyTopic { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the ntfy access token, if the topic is protected.</summary>
+    public string NtfyToken { get; set; } = string.Empty;
+
     // ---- look
 
     /// <summary>Gets or sets the look preset: netflix, cinema, large, contrast, custom or off.</summary>

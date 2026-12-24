@@ -42,11 +42,29 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets the time limit per file for the deep scan, in minutes.</summary>
     public int DeepTimeoutMinutes { get; set; } = 240;
 
-    /// <summary>Gets or sets the webhook address (empty = off).</summary>
+    /// <summary>Gets or sets the address of a generic webhook, for automations (empty = off).</summary>
     public string WebhookUrl { get; set; } = string.Empty;
 
-    /// <summary>Gets or sets the webhook format: "json", "discord" or "ntfy".</summary>
+    /// <summary>Gets or sets the webhook's format: "json"; "discord" and "ntfy" are from before 1.0.16, when there was no field of their own.</summary>
     public string WebhookFormat { get; set; } = "json";
+
+    /// <summary>Gets or sets the token of the Telegram bot that sends the notifications.</summary>
+    public string TelegramBotToken { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the Telegram chat that gets them.</summary>
+    public string TelegramChatId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the Discord webhook.</summary>
+    public string DiscordWebhook { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the ntfy server. Empty = ntfy.sh.</summary>
+    public string NtfyServer { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the ntfy topic.</summary>
+    public string NtfyTopic { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the ntfy access token, if the topic is protected.</summary>
+    public string NtfyToken { get; set; } = string.Empty;
 
     /// <summary>Gets or sets the lowest severity that triggers the webhook: "error", "warning" or "info".</summary>
     public string WebhookMinSeverity { get; set; } = "warning";

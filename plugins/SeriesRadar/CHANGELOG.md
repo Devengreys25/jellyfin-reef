@@ -2,6 +2,8 @@
 
 ## 1.0.11
 
+- «Copia i canali da un altro plugin»: prende Telegram, Discord e ntfy da Health Check, What's Next o Scribe, senza riscriverli.
+  "Copy the channels from another plugin": takes Telegram, Discord and ntfy from Health Check, What's Next or Scribe, without typing them again.
 - Con più canali di notifica, se uno non funziona gli altri non ricevono più le stesse novità a ogni aggiornamento. Quello che non funziona le riceve quando torna a posto.
   With several notification channels, when one doesn't work the others no longer get the same news at every update. The one that doesn't work gets them when it is back.
 - Le serie numerate di seguito passano a What's Next anche i numeri che vedi in Jellyfin.

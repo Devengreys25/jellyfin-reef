@@ -27,6 +27,11 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<CardBuilder>();
         serviceCollection.AddSingleton<WatchLaterService>();
         serviceCollection.AddSingleton<CollectionService>();
+        DeletedUsers.Register(serviceCollection, users =>
+        {
+            TasteLog.KeepOnly(users);
+            EveningLog.KeepOnly(users);
+        });
         Script.Register(serviceCollection);
     }
 }

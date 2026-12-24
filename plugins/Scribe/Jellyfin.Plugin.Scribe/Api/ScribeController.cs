@@ -91,6 +91,7 @@ public class ScribeController : ControllerBase
     private readonly ILibraryManager _library;
     private readonly IMediaEncoder _encoder;
     private readonly IHttpClientFactory _http;
+    private readonly JobNews _news;
 
     /// <summary>Initializes a new instance of the <see cref="ScribeController"/> class.</summary>
     /// <param name="worker">Queue.</param>
@@ -101,8 +102,10 @@ public class ScribeController : ControllerBase
     /// <param name="library">Library.</param>
     /// <param name="encoder">ffmpeg.</param>
     /// <param name="http">HTTP clients.</param>
-    public ScribeController(ScribeWorker worker, ScribeStore store, EngineSetup setup, Pipeline pipeline, DossierBuilder dossiers, ILibraryManager library, IMediaEncoder encoder, IHttpClientFactory http)
+    /// <param name="news">Notifications.</param>
+    public ScribeController(ScribeWorker worker, ScribeStore store, EngineSetup setup, Pipeline pipeline, DossierBuilder dossiers, ILibraryManager library, IMediaEncoder encoder, IHttpClientFactory http, JobNews news)
     {
+        _news = news;
         _worker = worker;
         _store = store;
         _setup = setup;
@@ -487,6 +490,50 @@ public class ScribeController : ControllerBase
         {
             return new { Ok = false, Ms = watch.ElapsedMilliseconds, e.Message };
         }
+    }
+
+    /// <summary>Sends a test notification to the channels on the page, saved or not.</summary>
+    /// <param name="channels">The channels.</param>
+    /// <returns>Whether it went, and what went wrong.</returns>
+    [HttpPost("Notify/Test")]
+    public async Task<ActionResult<object>> TestNotify([FromBody] NotifyTestRequest channels)
+    {
+        var failed = await _news.TestAsync(new PluginConfiguration
+        {
+            Language = channels.Language ?? "auto",
+            TelegramBotToken = channels.TelegramBotToken ?? string.Empty,
+            TelegramChatId = channels.TelegramChatId ?? string.Empty,
+            DiscordWebhook = channels.DiscordWebhook ?? string.Empty,
+            NtfyServer = channels.NtfyServer ?? string.Empty,
+            NtfyTopic = channels.NtfyTopic ?? string.Empty,
+            NtfyToken = channels.NtfyToken ?? string.Empty,
+        }).ConfigureAwait(false);
+        return new { Ok = failed is { Count: 0 }, Message = failed is null ? "not_set" : string.Join(" \u00b7 ", failed) };
+    }
+
+    /// <summary>The channels to try a notification on.</summary>
+    public sealed class NotifyTestRequest
+    {
+        /// <summary>Gets or sets the language of the page.</summary>
+        public string? Language { get; set; }
+
+        /// <summary>Gets or sets the Telegram bot token.</summary>
+        public string? TelegramBotToken { get; set; }
+
+        /// <summary>Gets or sets the Telegram chat.</summary>
+        public string? TelegramChatId { get; set; }
+
+        /// <summary>Gets or sets the Discord webhook.</summary>
+        public string? DiscordWebhook { get; set; }
+
+        /// <summary>Gets or sets the ntfy server.</summary>
+        public string? NtfyServer { get; set; }
+
+        /// <summary>Gets or sets the ntfy topic.</summary>
+        public string? NtfyTopic { get; set; }
+
+        /// <summary>Gets or sets the ntfy token.</summary>
+        public string? NtfyToken { get; set; }
     }
 
     /// <summary>Tries the translator on one line.</summary>

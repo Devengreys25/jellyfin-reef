@@ -2,6 +2,14 @@
 
 ## 2.6.4.0
 
+- When the email arrives but Telegram, Discord or ntfy doesn't (or the other way round), the missing one is tried again every hour, with the same titles. The channels that worked don't get it twice.
+  Quando l'email arriva ma Telegram, Discord o ntfy no (o viceversa), quello che manca viene ritentato ogni ora, con gli stessi titoli. I canali che hanno funzionato non lo ricevono due volte.
+- "Copy the channels from another plugin": takes them from Health Check, Series Radar or Scribe. The bot and the ntfy server are for everyone; the chat, the webhook and the topic go only to your own row.
+  «Copia i canali da un altro plugin»: li prende da Health Check, Series Radar o Scribe. Il bot e il server ntfy valgono per tutti; la chat, il webhook e l'argomento vanno solo nella tua riga.
+- When a user is deleted from Jellyfin, their address, the titles suggested to them and what they said about them go too.
+  Quando un utente viene eliminato da Jellyfin, vengono cancellati anche il suo indirizzo, i titoli che gli erano stati consigliati e quello che ne aveva detto.
+- Installing from source (install.sh) sets the right version.
+  L'installazione dai sorgenti (install.sh) mette la versione giusta.
 - "Your series" no longer announces as new an episode you have already watched, in series numbered straight through (many anime) or whose metadata is locked in Jellyfin. When Series Radar can't tell whether an episode is there, nothing is said.
   «Le tue serie» non annuncia più come nuovo un episodio che hai già visto, nelle serie numerate di seguito (tanti anime) o con i metadati bloccati in Jellyfin. Quando Series Radar non sa dire se un episodio c'è, non dice nulla.
 

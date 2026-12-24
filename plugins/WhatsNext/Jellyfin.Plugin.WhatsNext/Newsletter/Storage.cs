@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
@@ -38,6 +39,15 @@ internal static class Storage
         }
 
         System.IO.File.Move(side, path, overwrite: true);
+    }
+
+    /// <summary>Takes out of a list kept by user what isn't of these users.</summary>
+    /// <returns>True if something went.</returns>
+    public static bool DropOthers<T>(Dictionary<string, T> byUser, IReadOnlySet<Guid> users)
+    {
+        var gone = byUser.Keys.Where(k => !(Guid.TryParse(k, out var id) && users.Contains(id))).ToList();
+        gone.ForEach(k => byUser.Remove(k));
+        return gone.Count > 0;
     }
 
     private static string BaseDir()

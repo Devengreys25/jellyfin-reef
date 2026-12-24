@@ -59,7 +59,7 @@ jobs:
           sudo chmod -R a+rwX e2e
       - name: Start Jellyfin 12
         run: |
-          docker run -d --name jellyfin -p 8096:8096 --user "$(id -u):$(id -g)" \
+          docker run -d --name jellyfin -p 8096:8096 --user "$(id -u):$(id -g)" --add-host host.docker.internal:host-gateway \
             -v "$PWD/e2e/config:/config" -v "$PWD/e2e/cache:/cache" -v "$PWD/e2e/media:/media" jellyfin/jellyfin:12
       - name: Scribe end to end
         run: python3 .github/scripts/scribe-e2e.py http://localhost:8096 e2e/media
