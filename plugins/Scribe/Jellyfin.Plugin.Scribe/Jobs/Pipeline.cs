@@ -63,6 +63,7 @@ public sealed class Pipeline
     private readonly IMediaSegmentManager _segments;
     private readonly ILibraryManager _library;
     private readonly ISubtitleManager _subtitles;
+    private readonly ScribeStore _store;
 
     /// <summary>Initializes a new instance of the <see cref="Pipeline"/> class.</summary>
     /// <param name="encoder">Jellyfin's ffmpeg.</param>
@@ -75,8 +76,11 @@ public sealed class Pipeline
     /// <param name="sessions">Who is watching (to leave them processors).</param>
     /// <param name="segments">Intros and credits Jellyfin knows about.</param>
     /// <param name="library">Library.</param>
-    public Pipeline(IMediaEncoder encoder, IHttpClientFactory http, EngineSetup setup, DossierBuilder dossiers, IProviderManager providers, IFileSystem fileSystem, ILogger<Pipeline> logger, ISessionManager sessions, IMediaSegmentManager segments, ILibraryManager library, ISubtitleManager subtitles)
+    /// <param name="subtitles">Jellyfin's subtitle downloads.</param>
+    /// <param name="store">How fast the last jobs were.</param>
+    public Pipeline(IMediaEncoder encoder, IHttpClientFactory http, EngineSetup setup, DossierBuilder dossiers, IProviderManager providers, IFileSystem fileSystem, ILogger<Pipeline> logger, ISessionManager sessions, IMediaSegmentManager segments, ILibraryManager library, ISubtitleManager subtitles, ScribeStore store)
     {
+        _store = store;
         _subtitles = subtitles;
         _sessions = sessions;
         _segments = segments;
@@ -167,7 +171,49 @@ public sealed class Pipeline
     /// <param name="ct">Cancellation.</param>
     /// <returns>What happened.</returns>
     /// <param name="mode">"web": only download what exists; "make": only make with Scribe; empty: as the settings say.</param>
-    public async Task<HistoryEntry> RunAsync(BaseItem item, PluginConfiguration c, bool force, IReadOnlyCollection<string>? languages, IProgress<JobProgress> progress, CancellationToken ct, string mode = "")
+    /// <param name="clock">Told what there is to do and how far it is, for the time left.</param>
+    public async Task<HistoryEntry> RunAsync(BaseItem item, PluginConfiguration c, bool force, IReadOnlyCollection<string>? languages, IProgress<JobProgress> progress, CancellationToken ct, string mode = "", JobClock? clock = null)
+    {
+        _clock = clock ?? new JobClock();
+        CleanOldWork();
+        _audioMade = null;
+        try
+        {
+            return await WorkAsync(item, c, force, languages, progress, ct, mode).ConfigureAwait(false);
+        }
+        finally
+        {
+            // Read only to put a downloaded subtitle in time: a film's audio is hundreds of megabytes.
+            if (_audioMade is not null)
+            {
+                Forget(_audioMade);
+            }
+        }
+    }
+
+    // What there is to do in this job and how far it is.
+    private JobClock _clock = new();
+
+    // The audio this job wrote, until it is the listening's (which keeps it for a job stopped halfway).
+    private string? _audioMade;
+
+    private static void Forget(string audio)
+    {
+        try
+        {
+            File.Delete(audio);
+            if (Path.GetDirectoryName(audio) is { } work && !Directory.EnumerateFileSystemEntries(work).Any())
+            {
+                Directory.Delete(work);
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // It goes in a few days with the other leftovers.
+        }
+    }
+
+    private async Task<HistoryEntry> WorkAsync(BaseItem item, PluginConfiguration c, bool force, IReadOnlyCollection<string>? languages, IProgress<JobProgress> progress, CancellationToken ct, string mode)
     {
         var watch = Stopwatch.StartNew();
         var entry = new HistoryEntry { ItemId = item.Id.ToString("N"), Name = Title(item), At = DateTime.UtcNow, Version = typeof(Pipeline).Assembly.GetName().Version?.ToString(3) ?? string.Empty };
@@ -223,16 +269,15 @@ public sealed class Pipeline
                 {
                     foreach (var (lang, file) in downloaded)
                     {
-                        var cues = await ReadAnyAsync(file.Data, file.Format, styleWork, ct).ConfigureAwait(false);
+                        var cues = await ReadAnyAsync(file.Data, file.Format, lang, styleWork, ct).ConfigureAwait(false);
                         if (cues.Count > 0)
                         {
                             await StyledCopyAsync(item, entry, lang, cues, c, styleWork, progress, ct).ConfigureAwait(false);
                         }
                     }
-
-                    Refresh(item);
                 }
 
+                Refresh(item);
                 targets = targets.Except(got).ToList();
                 if (targets.Count == 0)
                 {
@@ -255,7 +300,7 @@ public sealed class Pipeline
             return entry;
         }
 
-        CleanOldWork();
+        _audioMade = null;
         var translatorSet = TranslatorFactory.Create(_http, c) is not null;
         var original = c.PreferOriginal && translatorSet && HasSeveralAudioLanguages(item) ? await _dossiers.OriginalLanguageAsync(item, ct).ConfigureAwait(false) : null;
         var audio = PickAudio(item, c, original, targets);
@@ -281,11 +326,46 @@ public sealed class Pipeline
             var rules = Rules(c);
             var translator = TranslatorFactory.Create(_http, c);
 
+            // The steps, for the time left: each listen, and the other languages after it.
+            var length = item.RunTimeTicks is long runs && runs > 0 ? runs / 10_000_000.0 : 5400;
+            void PlanListen(string key, MediaStream? track)
+            {
+                var whisper = c.Engine is not ("asr" or "openai");
+                _clock.Listen(key, length, !File.Exists(AudioPath(track, c, work)), whisper && c.FillGaps, whisper);
+                _clock.Other("write" + key, 2);
+            }
+
+            void PlanOthers(string from)
+            {
+                var after = targets.Where(t => t != from).ToList();
+                if (translator is not null && after.Count > 1 && c.Translator is "deepl" or "libre")
+                {
+                    _clock.Translation("translate", length);
+                    return;
+                }
+
+                foreach (var to in after)
+                {
+                    if (translator is not null)
+                    {
+                        _clock.Translation("translate " + to, length);
+                    }
+                    else if (entry.Source != "subtitles" && AudioIn(item, to) is { } dubbed && dubbed.Index != audio?.Index)
+                    {
+                        PlanListen(" " + to, dubbed);
+                    }
+                    else if (to == "en" && c.EnglishFromEngine)
+                    {
+                        PlanListen(" " + to, audio);
+                    }
+                }
+            }
+
             // 0. Subtitles in the spoken language already there: translate them, no need to listen at all.
             List<Cue>? source = null;
             if (c.ReuseSubtitles && !force && translator is not null && audioLang is not null && !targets.Contains(audioLang))
             {
-                progress.Report(new JobProgress("reading_subtitles", audioLang, 0.03));
+                progress.Report(new JobProgress("reading_subtitles", audioLang, 0.01));
                 source = await ExistingAsync(item, audioLang, work, ct).ConfigureAwait(false);
                 if (source is { Count: > 0 })
                 {
@@ -299,13 +379,15 @@ public sealed class Pipeline
             if (source is not { Count: > 0 } && translator is null && c.EnglishFromEngine && targets.Count == 1 && targets[0] == "en" && audioLang != "en")
             {
                 engine = await EngineAsync(c, ct).ConfigureAwait(false);
-                var english = await ListenAsync(item, audio, c, engine, audioLang, prompt, true, work, 0.04, 0.87, progress, ct).ConfigureAwait(false);
+                _clock.Remember(_store.PaceOf(Kind(c, engine.Device)));
+                PlanListen(string.Empty, audio);
+                var english = await ListenAsync(item, audio, c, engine, audioLang, prompt, true, work, string.Empty, "en", dossier.AllTerms, null, progress, ct).ConfigureAwait(false);
                 entry.Device = english.Engine.Device;
                 entry.Resumed = english.Resumed;
                 entry.Skipped = english.Skipped;
                 entry.AudioSeconds = english.Seconds;
                 var spokenLang = english.Lang.Length > 0 ? english.Lang : audioLang ?? string.Empty;
-                var cues = await CuesAsync(english, spokenLang, "en", c, rules, dossier, work, entry, report, progress, 0.95, null, ct).ConfigureAwait(false);
+                var cues = await CuesAsync(english, spokenLang, "en", c, rules, dossier, work, entry, report, progress, string.Empty, null, ct).ConfigureAwait(false);
                 if (cues.Count == 0)
                 {
                     throw new InvalidOperationException("No speech found in the audio.");
@@ -326,16 +408,25 @@ public sealed class Pipeline
                 // 1. Listen: the audio is read once, cut in pauses, and every piece heard is kept until the job ends,
                 //    so a job stopped at the end of the night goes on from there the next night.
                 engine = await EngineAsync(c, ct).ConfigureAwait(false);
-                var heard = await ListenAsync(item, audio, c, engine, audioLang, prompt, false, work, 0.04, 0.7, progress, ct).ConfigureAwait(false);
+                _clock.Remember(_store.PaceOf(Kind(c, engine.Device)), _store.PaceOf(TranslatorKind(c)));
+                PlanListen(string.Empty, audio);
+                PlanOthers(audioLang ?? targets[0]);
+                var heard = await ListenAsync(item, audio, c, engine, audioLang, prompt, false, work, string.Empty, null, dossier.AllTerms, null, progress, ct).ConfigureAwait(false);
                 engine = heard.Engine;
                 entry.Device = engine.Device;
                 entry.Resumed = heard.Resumed;
                 entry.Skipped = heard.Skipped;
                 entry.AudioSeconds = heard.Seconds;
-                audioLang = heard.Lang.Length > 0 ? heard.Lang : audioLang ?? targets[0];
+                var expected = audioLang ?? targets[0];
+                audioLang = heard.Lang.Length > 0 ? heard.Lang : expected;
+                if (audioLang != expected)
+                {
+                    _clock.After("write");
+                    PlanOthers(audioLang);
+                }
 
                 // 2. Other languages marked, invented text out, names fixed, cut by the rules.
-                source = await CuesAsync(heard, audioLang, audioLang, c, rules, dossier, work, entry, report, progress, 0.78, gapMemory, ct).ConfigureAwait(false);
+                source = await CuesAsync(heard, audioLang, audioLang, c, rules, dossier, work, entry, report, progress, string.Empty, gapMemory, ct).ConfigureAwait(false);
                 if (source.Count == 0)
                 {
                     throw new InvalidOperationException("No speech found in the audio.");
@@ -344,6 +435,8 @@ public sealed class Pipeline
             else
             {
                 entry.AudioSeconds = item.RunTimeTicks is long ticks && ticks > 0 ? ticks / 10_000_000.0 : source[^1].End;
+                _clock.Remember(null, _store.PaceOf(TranslatorKind(c)));
+                PlanOthers(audioLang!);
             }
 
             var spoken = audioLang ?? targets[0];
@@ -359,11 +452,11 @@ public sealed class Pipeline
             var others = targets.Where(t => t != spoken).ToList();
             var skipped = new List<string>();
             var context = new TranslationContext(dossier.Glossary.Title, dossier.Plot, dossier.AllTerms);
-            async Task<List<Cue>?> TranslateOne(string to)
+            async Task<List<Cue>?> TranslateOne(string to, string step)
             {
                 try
                 {
-                    var texts = await translator!.TranslateAsync(source.Select(s => s.Text).ToList(), spoken, to, context, ct).ConfigureAwait(false);
+                    var texts = await translator!.TranslateAsync(source.Select(s => s.Text).ToList(), spoken, to, context, ct, new Straight<double>(p => _clock.At(step, p))).ConfigureAwait(false);
                     return source.Select((s, k) => new Cue
                     {
                         Start = s.Start,
@@ -371,7 +464,7 @@ public sealed class Pipeline
                         Lines = LineBreaker.Break(k < texts.Count ? texts[k] : s.Text, rules.MaxCharsPerLine, rules.MaxLines, to) ?? LineBreaker.ForceTwo(k < texts.Count ? texts[k] : s.Text, rules.MaxCharsPerLine),
                     }).ToList();
                 }
-                catch (Exception e) when (e is HttpRequestException or InvalidOperationException or System.Text.Json.JsonException or TaskCanceledException && !ct.IsCancellationRequested)
+                catch (Exception e) when (e is HttpRequestException or InvalidOperationException or System.Text.Json.JsonException or KeyNotFoundException or IndexOutOfRangeException or TaskCanceledException && !ct.IsCancellationRequested)
                 {
                     _logger.LogWarning("Scribe: translation into {To} failed: {Message}", to, e.Message);
                     lock (skipped)
@@ -386,8 +479,9 @@ public sealed class Pipeline
             var results = new Dictionary<string, List<Cue>?>();
             if (translator is not null && others.Count > 1 && c.Translator is "deepl" or "libre")
             {
-                progress.Report(new JobProgress("translating", string.Join(",", others), 0.82));
-                var all = await Task.WhenAll(others.Select(async to => (to, await TranslateOne(to).ConfigureAwait(false)))).ConfigureAwait(false);
+                progress.Report(new JobProgress("translating", string.Join(",", others), 0.5));
+                _clock.At("translate", 0);
+                var all = await Task.WhenAll(others.Select(async to => (to, await TranslateOne(to, "translate").ConfigureAwait(false)))).ConfigureAwait(false);
                 foreach (var (to, cues) in all)
                 {
                     results[to] = cues;
@@ -398,21 +492,21 @@ public sealed class Pipeline
                 for (var i = 0; i < others.Count; i++)
                 {
                     var to = others[i];
-                    var from = 0.8 + (0.18 * i / Math.Max(1, others.Count));
-                    progress.Report(new JobProgress("translating", to, from));
+                    progress.Report(new JobProgress("translating", to, 0.5));
                     if (translator is not null)
                     {
-                        results[to] = await TranslateOne(to).ConfigureAwait(false);
+                        _clock.At("translate " + to, 0);
+                        results[to] = await TranslateOne(to, "translate " + to).ConfigureAwait(false);
                     }
                     else if (entry.Source != "subtitles" && AudioIn(item, to) is { } dubbed && dubbed.Index != audio?.Index)
                     {
                         // The film has a track in this language too: its own words, better than a translation.
                         engine ??= await EngineAsync(c, ct).ConfigureAwait(false);
-                        var other = await ListenAsync(item, dubbed, c, engine, to, prompt, false, work, from, 0.12, progress, ct).ConfigureAwait(false);
+                        var other = await ListenAsync(item, dubbed, c, engine, to, prompt, false, work, " " + to, null, dossier.AllTerms, null, progress, ct).ConfigureAwait(false);
                         engine = other.Engine;
                         if (other.Lang.Length == 0 || other.Lang == to)
                         {
-                            results[to] = await CuesAsync(other, to, to, c, rules, dossier, work, null, report, progress, from + 0.15, null, ct).ConfigureAwait(false);
+                            results[to] = await CuesAsync(other, to, to, c, rules, dossier, work, null, report, progress, " " + to, null, ct).ConfigureAwait(false);
                         }
                         else
                         {
@@ -422,9 +516,9 @@ public sealed class Pipeline
                     else if (to == "en" && c.EnglishFromEngine)
                     {
                         engine ??= await EngineAsync(c, ct).ConfigureAwait(false);
-                        var english = await ListenAsync(item, audio, c, engine, spoken, prompt, true, work, from, 0.12, progress, ct).ConfigureAwait(false);
+                        var english = await ListenAsync(item, audio, c, engine, spoken, prompt, true, work, " " + to, "en", dossier.AllTerms, gapMemory, progress, ct).ConfigureAwait(false);
                         engine = english.Engine;
-                        results[to] = await CuesAsync(english, spoken, "en", c, rules, dossier, work, null, report, progress, from + 0.15, gapMemory, ct).ConfigureAwait(false);
+                        results[to] = await CuesAsync(english, spoken, "en", c, rules, dossier, work, null, report, progress, " " + to, gapMemory, ct).ConfigureAwait(false);
                     }
                     else
                     {
@@ -470,6 +564,19 @@ public sealed class Pipeline
             {
                 try
                 {
+                    // What each step took, and what the next job can expect from this server.
+                    if (entry.Ok)
+                    {
+                        _store.Learn(Kind(c, engine?.Device ?? string.Empty), _clock.Learned(entry.AudioSeconds));
+                        _store.Learn(TranslatorKind(c), _clock.LearnedTranslator());
+                    }
+
+                    report.Part("Time");
+                    foreach (var line in _clock.Notes())
+                    {
+                        report.Add(line);
+                    }
+
                     report.Save(Path.Combine(ScribeStore.ReportFolder(_setup), entry.Id + ".txt"));
                     entry.Report = true;
                 }
@@ -483,6 +590,13 @@ public sealed class Pipeline
             Tidy(work, stopped || !entry.Ok);
         }
     }
+
+    // Jobs that go at the same speed: the time of one tells that of the next.
+    private static string Kind(PluginConfiguration c, string device) => string.Join('|', c.Engine, device, c.Engine is "openai" ? c.EngineModel : c.Model, c.Speed, c.Threads);
+
+    private static string TranslatorKind(PluginConfiguration c) => string.Join('|', "translator", c.Translator, c.TranslatorModel);
+
+    private static string Percent(double done, double total) => total > 0 ? Math.Round(100 * Math.Clamp(done / total, 0, 1)).ToString(CultureInfo.InvariantCulture) + "%" : string.Empty;
 
     /// <summary>The languages asked for, or the default ones, as known codes.</summary>
     /// <param name="c">Settings.</param>
@@ -664,13 +778,38 @@ public sealed class Pipeline
     /// the voices pulled out of a stereo one): far less music and noise under the words. If ffmpeg can't do that for
     /// this track, the whole mix.
     /// </summary>
-    private async Task<string> AudioFileAsync(BaseItem item, MediaStream? audio, PluginConfiguration c, string work, IProgress<JobProgress> progress, double from, CancellationToken ct)
+    private async Task<string> AudioFileAsync(BaseItem item, MediaStream? audio, PluginConfiguration c, string work, IProgress<JobProgress> progress, string key, CancellationToken ct)
     {
         var focus = c.DialogueFocus ? AudioFocus.Filter(audio?.Channels) : null;
-        var full = Path.Combine(work, "audio-" + Hash((audio?.Index ?? -1) + "|" + focus + "|" + c.SkipIntros) + ".wav");
+        var full = AudioPath(audio, c, work);
         if (!File.Exists(full))
         {
-            progress.Report(new JobProgress("reading_audio", string.Empty, from));
+            progress.Report(new JobProgress("reading_audio", string.Empty, 0.02));
+            _clock.At("read" + key, 0);
+
+            // ffmpeg doesn't say how far it is, but the file it writes does: 32000 bytes for each second.
+            var length = item.RunTimeTicks is long ticks ? ticks / 10_000_000.0 : 0;
+            using var watching = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            using var watch = new Timer(
+                _ =>
+                {
+                    try
+                    {
+                        if (length > 0 && !watching.IsCancellationRequested && new FileInfo(full + ".part") is { Exists: true } part)
+                        {
+                            var read = Math.Min(length, part.Length / 32000.0);
+                            _clock.At("read" + key, read, length);
+                            progress.Report(new JobProgress("reading_audio", Percent(read, length), 0.02));
+                        }
+                    }
+                    catch (Exception e) when (e is IOException or UnauthorizedAccessException or ObjectDisposedException)
+                    {
+                        // Only the progress shown.
+                    }
+                },
+                null,
+                TimeSpan.FromSeconds(2),
+                TimeSpan.FromSeconds(2));
             // The track by its place among the audio tracks ("the second audio track"), not by Jellyfin's stream
             // number: that one can differ from ffmpeg's (pictures, attachments, a file replaced since the last scan).
             var map = TypeMap(item, audio, MediaStreamType.Audio, "a");
@@ -707,13 +846,56 @@ public sealed class Pipeline
                 }
             }
 
+            await watching.CancelAsync().ConfigureAwait(false);
             File.Move(full + ".part", full, true);
+            _audioMade = full;
         }
 
         return full;
     }
 
-    private async Task<Heard> ListenAsync(BaseItem item, MediaStream? audio, PluginConfiguration c, ISpeechEngine engine, string? lang, string prompt, bool toEnglish, string work, double from, double span, IProgress<JobProgress> progress, CancellationToken ct)
+    private static string AudioPath(MediaStream? audio, PluginConfiguration c, string work)
+        => Path.Combine(work, "audio-" + Hash((audio?.Index ?? -1) + "|" + (c.DialogueFocus ? AudioFocus.Filter(audio?.Channels) : null) + "|" + c.SkipIntros) + ".wav");
+
+    /// <summary>
+    /// How much there will be to hear again, from the part of the film heard so far, for the time left. Now and then,
+    /// beside the listening, and only a forecast: whatever goes wrong here changes nothing in the subtitles.
+    /// </summary>
+    private void Foresee(JobClock clock, string key, string audio, WhisperCppEngine engine, List<Word> words, double heard, string written, IReadOnlyCollection<string> terms, bool gaps, GapMemory? memory, double seconds)
+    {
+        if (Interlocked.CompareExchange(ref _foreseeing, 1, 0) != 0)
+        {
+            return;
+        }
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                words = Segmenter.Clean(words);
+                var known = await _setup.WordsAsync(written, CancellationToken.None).ConfigureAwait(false);
+                var names = known is null ? null : new Vocabulary(known, terms);
+                var silences = !gaps ? 0
+                    : memory is { Done: true } ? (int)Math.Round(memory.Hits.Count * heard)
+                    : GapFill.Gaps(words, GapFill.Loudness(audio), most: int.MaxValue).Count;
+                words = GlossaryFixer.Fix(words, terms, out _, names);
+                var doubts = LanguageCheck.Questions(words.OrderBy(w => w.Start).ToList(), written, TextLanguage.Knows(written) ? names : null, seconds).Count;
+                clock.Forecast(key, heard, silences, doubts, GapFill.Most(engine), LanguageCheck.Most(engine));
+            }
+            catch (Exception e)
+            {
+                _logger.LogDebug("Scribe: no forecast of the time left: {Message}", e.Message);
+            }
+            finally
+            {
+                Interlocked.Exchange(ref _foreseeing, 0);
+            }
+        });
+    }
+
+    private int _foreseeing;
+
+    private async Task<Heard> ListenAsync(BaseItem item, MediaStream? audio, PluginConfiguration c, ISpeechEngine engine, string? lang, string prompt, bool toEnglish, string work, string key, string? written, IReadOnlyCollection<string> terms, GapMemory? memory, IProgress<JobProgress> progress, CancellationToken ct)
     {
         var gpu = engine.Device.StartsWith("gpu", StringComparison.Ordinal);
         var pieceSeconds = gpu ? PieceSecondsGpu : PieceSecondsCpu;
@@ -725,7 +907,8 @@ public sealed class Pipeline
         Directory.CreateDirectory(dir);
 
         // 1. The audio of the whole film, once.
-        var full = await AudioFileAsync(item, audio, c, work, progress, from, ct).ConfigureAwait(false);
+        var full = await AudioFileAsync(item, audio, c, work, progress, key, ct).ConfigureAwait(false);
+        _audioMade = null;
 
         var wav = WavAudio.Read(full);
         if (wav.Seconds < 1)
@@ -742,8 +925,14 @@ public sealed class Pipeline
         FilmVoices? voices = null;
         if (engine is WhisperCppEngine finder)
         {
-            progress.Report(new JobProgress(toEnglish ? "english" : "listening", string.Empty, from));
-            voices = await VoicesAsync(finder, full, work, Path.Combine(dir, "voices.json"), c, ct).ConfigureAwait(false);
+            progress.Report(new JobProgress("finding_voices", string.Empty, 0.04));
+            _clock.At("voices" + key, 0);
+            var search = new Straight<double>(p =>
+            {
+                _clock.At("voices" + key, p);
+                progress.Report(new JobProgress("finding_voices", Percent(p, 1), 0.04));
+            });
+            voices = await VoicesAsync(finder, full, work, Path.Combine(dir, "voices.json"), c, search, ct).ConfigureAwait(false);
         }
 
         if (voices is not null)
@@ -779,6 +968,7 @@ public sealed class Pipeline
             }
         }
 
+        var windows = voices is null ? total / 30 : total;
         void Report(string label)
         {
             double done = 0;
@@ -787,8 +977,22 @@ public sealed class Pipeline
                 done += fraction[k] * plan[k].Weight / total;
             }
 
-            progress.Report(new JobProgress(toEnglish ? "english" : "listening", label, from + (span * done)));
+            _clock.At("listen" + key, windows * done, windows, windows * resumed);
+            progress.Report(new JobProgress(toEnglish ? "english" : "listening", label, 0.05 + (0.6 * done)));
         }
+
+        // How much there will be to hear again, from the pieces heard so far, from the first on.
+        void Look()
+        {
+            var ready = heard.TakeWhile(h => h is not null).ToList();
+            if (engine is WhisperCppEngine whisper && ready.Count > 0 && !string.IsNullOrEmpty(detected))
+            {
+                Foresee(_clock, key, full, whisper, ready.SelectMany(h => h!).ToList(), plan.Take(ready.Count).Sum(p => p.Weight) / total, written ?? detected, terms, c.FillGaps, memory, wav.Seconds);
+            }
+        }
+
+        Report(string.Empty);
+        Look();
 
         // 4. Listen to what is left. On a big processor (16 threads or more) two pieces at once: Whisper gains little
         //    past about eight threads each. Fewer threads while someone watches with transcoding.
@@ -821,7 +1025,7 @@ public sealed class Pipeline
                         var (start, end, run) = plan[index];
                         var label = (index + 1) + "/" + plan.Count;
                         Report(label);
-                        var inPiece = new Progress<double>(f =>
+                        var inPiece = new Straight<double>(f =>
                         {
                             fraction[index] = Math.Max(fraction[index], f);
                             Report(label);
@@ -896,6 +1100,7 @@ public sealed class Pipeline
                         await File.WriteAllTextAsync(Path.Combine(dir, "piece" + index.ToString(CultureInfo.InvariantCulture) + ".json"), JsonSerializer.Serialize(piece), ct).ConfigureAwait(false);
                         heard[index] = piece;
                         fraction[index] = 1;
+                        Look();
                     }
                     finally
                     {
@@ -928,13 +1133,13 @@ public sealed class Pipeline
     }
 
     /// <summary>Finds the voices; on the processor when the graphics card can't, and null when whisper.cpp can't at all.</summary>
-    private async Task<FilmVoices?> VoicesAsync(WhisperCppEngine engine, string audio, string work, string saved, PluginConfiguration c, CancellationToken ct)
+    private async Task<FilmVoices?> VoicesAsync(WhisperCppEngine engine, string audio, string work, string saved, PluginConfiguration c, IProgress<double> progress, CancellationToken ct)
     {
         for (var use = engine; ; use = (WhisperCppEngine)Engine(c, "cpu"))
         {
             try
             {
-                return await FilmVoices.FindAsync(use, audio, work, saved, ct).ConfigureAwait(false);
+                return await FilmVoices.FindAsync(use, audio, work, saved, ct, progress).ConfigureAwait(false);
             }
             catch (InvalidOperationException e)
             {
@@ -952,7 +1157,7 @@ public sealed class Pipeline
     /// spoken there, and either hears them again (the film's language: Whisper was dragged along by a scene before)
     /// or takes them out to mark them. Only with whisper.cpp, which can say how sure it is and detect the language.
     /// </summary>
-    private async Task<(List<Word> Words, List<ForeignStretch> Foreign)> CheckLanguagesAsync(Heard heard, string spoken, string written, PluginConfiguration c, string work, HistoryEntry? entry, IProgress<JobProgress> progress, double at, JobReport? report, CancellationToken ct, IReadOnlyCollection<string> terms, GapMemory? memory = null)
+    private async Task<(List<Word> Words, List<ForeignStretch> Foreign)> CheckLanguagesAsync(Heard heard, string spoken, string written, PluginConfiguration c, string work, HistoryEntry? entry, IProgress<JobProgress> progress, string key, JobReport? report, CancellationToken ct, IReadOnlyCollection<string> terms, GapMemory? memory = null)
     {
         var full = heard.AudioPath;
         if (heard.Engine is not WhisperCppEngine whisper || !File.Exists(full) || string.IsNullOrEmpty(spoken))
@@ -960,17 +1165,25 @@ public sealed class Pipeline
             return (heard.Words, new List<ForeignStretch>());
         }
 
+        // How far a second listen is, on the clock and on the page.
+        Action<double, double> Work(string step, string stage) => (done, all) =>
+        {
+            _clock.At(step + key, done, all);
+            progress.Report(new JobProgress(stage, Percent(done, all), step == "gaps" ? 0.7 : 0.8));
+        };
+
         var words = heard.Words;
         var known = await _setup.WordsAsync(written, ct).ConfigureAwait(false);
         var names = known is null ? null : new Vocabulary(known, terms);
         var vocabulary = TextLanguage.Knows(written) ? names : null;
         if (c.FillGaps)
         {
-            progress.Report(new JobProgress("filling_gaps", written, at - 0.03));
+            progress.Report(new JobProgress("filling_gaps", string.Empty, 0.7));
+            _clock.At("gaps" + key, 0);
             try
             {
                 report?.Part("Silences heard again, " + written);
-                var (filled, found) = await GapFill.RunAsync(whisper, full, words, spoken, written == "en" && spoken != "en", work, ct, report is null ? null : report.Add, vocabulary, memory).ConfigureAwait(false);
+                var (filled, found) = await GapFill.RunAsync(whisper, full, words, spoken, written == "en" && spoken != "en", work, ct, report is null ? null : report.Add, vocabulary, memory, Work("gaps", "filling_gaps")).ConfigureAwait(false);
                 words = filled;
                 if (entry is not null)
                 {
@@ -1002,7 +1215,8 @@ public sealed class Pipeline
             _logger.LogDebug("Scribe: word places not checked: {Message}", e.Message);
         }
 
-        progress.Report(new JobProgress("checking_languages", written, at - 0.02));
+        progress.Report(new JobProgress("checking_languages", string.Empty, 0.8));
+        _clock.At("check" + key, 0);
         try
         {
             // Misheard names put right first, so they count as names and not as words of another language.
@@ -1013,7 +1227,7 @@ public sealed class Pipeline
             }
 
             report?.Part("Doubtful lines, " + written);
-            var r = await LanguageCheck.RunAsync(whisper, full, words, spoken, written, c.MarkForeign, work, ct, report is null ? null : report.Add, vocabulary).ConfigureAwait(false);
+            var r = await LanguageCheck.RunAsync(whisper, full, words, spoken, written, c.MarkForeign, work, ct, report is null ? null : report.Add, vocabulary, Work("check", "checking_languages")).ConfigureAwait(false);
             if (entry is not null)
             {
                 entry.Foreign = r.Foreign.Count;
@@ -1038,13 +1252,14 @@ public sealed class Pipeline
     /// From what was heard to the subtitles: stretches in another language marked (or heard again when Whisper was
     /// dragged into it), invented text taken out, names and spelling fixed, lines cut by the rules.
     /// </summary>
-    private async Task<List<Cue>> CuesAsync(Heard heard, string spoken, string written, PluginConfiguration c, SubtitleRules rules, Dossier.Dossier dossier, string work, HistoryEntry? entry, JobReport report, IProgress<JobProgress> progress, double at, GapMemory? memory, CancellationToken ct)
+    private async Task<List<Cue>> CuesAsync(Heard heard, string spoken, string written, PluginConfiguration c, SubtitleRules rules, Dossier.Dossier dossier, string work, HistoryEntry? entry, JobReport report, IProgress<JobProgress> progress, string key, GapMemory? memory, CancellationToken ct)
     {
         var terms = dossier.AllTerms;
         report.Part("Listening, " + written);
         report.Add($"spoken {spoken}, {heard.Seconds / 60:0} minutes, on {heard.Engine.Device}, {heard.Words.Count} words heard, {heard.Resumed:0%} from an earlier start, {heard.Skipped:0} s of intro and credits skipped");
-        var (words, foreign) = await CheckLanguagesAsync(heard, spoken, written, c, work, entry, progress, at, report, ct, terms, memory).ConfigureAwait(false);
-        progress.Report(new JobProgress("writing", written, at));
+        var (words, foreign) = await CheckLanguagesAsync(heard, spoken, written, c, work, entry, progress, key, report, ct, terms, memory).ConfigureAwait(false);
+        progress.Report(new JobProgress("writing", written, 0.9));
+        _clock.At("write" + key, 0);
         report.Part("Words changed, " + written);
         var known = await _setup.WordsAsync(written, ct).ConfigureAwait(false);
         var vocabulary = known is null ? null : new Vocabulary(known, terms);
@@ -1147,15 +1362,30 @@ public sealed class Pipeline
                 string srt;
                 if (s.IsExternal && !string.IsNullOrEmpty(s.Path) && s.Path.EndsWith(".srt", StringComparison.OrdinalIgnoreCase))
                 {
-                    srt = await File.ReadAllTextAsync(s.Path, ct).ConfigureAwait(false);
+                    srt = SubtitleEncoding.Read(await File.ReadAllBytesAsync(s.Path, ct).ConfigureAwait(false), lang);
                 }
                 else
                 {
                     var file = Path.Combine(work, "existing.srt");
-                    var args = s.IsExternal && !string.IsNullOrEmpty(s.Path)
-                        ? new List<string> { "-i", s.Path, "-f", "srt", file }
-                        : new List<string> { "-i", item.Path!, "-map", TypeMap(item, s, MediaStreamType.Subtitle, "s"), "-f", "srt", file };
-                    await FfmpegAsync(args, ct).ConfigureAwait(false);
+                    if (s.IsExternal && !string.IsNullOrEmpty(s.Path))
+                    {
+                        // ffmpeg reads only UTF-8.
+                        var plain = Path.Combine(work, "existing-utf8" + Path.GetExtension(s.Path));
+                        await File.WriteAllTextAsync(plain, SubtitleEncoding.Read(await File.ReadAllBytesAsync(s.Path, ct).ConfigureAwait(false), lang), ct).ConfigureAwait(false);
+                        try
+                        {
+                            await FfmpegAsync(["-i", plain, "-f", "srt", file], ct).ConfigureAwait(false);
+                        }
+                        finally
+                        {
+                            File.Delete(plain);
+                        }
+                    }
+                    else
+                    {
+                        await FfmpegAsync(["-i", item.Path!, "-map", TypeMap(item, s, MediaStreamType.Subtitle, "s"), "-f", "srt", file], ct).ConfigureAwait(false);
+                    }
+
                     srt = await File.ReadAllTextAsync(file, ct).ConfigureAwait(false);
                     File.Delete(file);
                 }
@@ -1188,16 +1418,17 @@ public sealed class Pipeline
     }
 
     /// <summary>Reads a subtitle file of any text format (srt, ass, vtt…) through ffmpeg.</summary>
-    private async Task<List<Cue>> ReadAnyAsync(byte[] data, string format, string work, CancellationToken ct)
+    private async Task<List<Cue>> ReadAnyAsync(byte[] data, string format, string lang, string work, CancellationToken ct)
     {
         var ext = new string((format ?? "srt").ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray());
         var input = Path.Combine(work, "downloaded." + (ext.Length > 0 ? ext : "srt"));
-        await File.WriteAllBytesAsync(input, data, ct).ConfigureAwait(false);
+        var text = SubtitleEncoding.Read(data, lang);
+        await File.WriteAllTextAsync(input, text, ct).ConfigureAwait(false);
         try
         {
             if (ext is "srt" or "subrip")
             {
-                return SubtitleWriter.ReadSrt(Encoding.UTF8.GetString(data));
+                return SubtitleWriter.ReadSrt(text);
             }
 
             var output = Path.Combine(work, "downloaded-read.srt");
@@ -1229,7 +1460,7 @@ public sealed class Pipeline
             try
             {
                 progress.Report(new JobProgress("syncing", lang, 0.02));
-                var audioFile = await AudioFileAsync(item, PickAudio(item, c, null, [lang]), c, work, progress, 0.02, ct).ConfigureAwait(false);
+                var audioFile = await AudioFileAsync(item, PickAudio(item, c, null, [lang]), c, work, progress, string.Empty, ct).ConfigureAwait(false);
                 var r = SyncFix.Find(cues, WavAudio.Energy(audioFile, WavAudio.Read(audioFile)));
                 if (r.Sure)
                 {

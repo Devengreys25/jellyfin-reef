@@ -74,10 +74,32 @@ public sealed class ScribeWorker : BackgroundService
     /// <summary>Gets where the current job is.</summary>
     public JobProgress? Progress { get; private set; }
 
+    // How long the current job still takes.
+    private JobClock _clock = new();
+
     /// <summary>Gets when the current job started.</summary>
     public DateTime? StartedAt { get; private set; }
 
     private static PluginConfiguration Config => Plugin.Instance?.Configuration ?? new PluginConfiguration();
+
+    /// <summary>How far the current job is, and how long it still takes.</summary>
+    /// <returns>The share done (0 to 1), the seconds left or null, and whether they are being worked out.</returns>
+    public (double Fraction, double? Left, bool Timing) Time()
+    {
+        if (Progress is not { } p)
+        {
+            return (0, null, false);
+        }
+
+        var clock = _clock;
+        if (!clock.Known)
+        {
+            return (p.Fraction, null, false);
+        }
+
+        var (fraction, left) = clock.Now();
+        return (Math.Max(0.01, fraction), left, left is null);
+    }
 
     /// <summary>The queue, in order.</summary>
     /// <returns>A copy.</returns>
@@ -108,7 +130,8 @@ public sealed class ScribeWorker : BackgroundService
         {
             foreach (var it in items)
             {
-                var existing = _queue.FirstOrDefault(q => q.ItemId == it.Id);
+                var running = Current is { } now && now.ItemId == it.Id ? now : null;
+                var existing = _queue.FirstOrDefault(q => q.ItemId == it.Id && !ReferenceEquals(q, running));
                 if (existing is not null)
                 {
                     // Asked again: the new choice wins.
@@ -118,7 +141,8 @@ public sealed class ScribeWorker : BackgroundService
                     continue;
                 }
 
-                if (Current?.ItemId == it.Id)
+                // Being worked on right now: only languages it isn't already making are a new request.
+                if (running is not null && !force && Pipeline.Wanted(Config, langs).All(Pipeline.Wanted(Config, running.Languages).Contains))
                 {
                     continue;
                 }
@@ -140,7 +164,7 @@ public sealed class ScribeWorker : BackgroundService
     {
         lock (_lock)
         {
-            _queue.RemoveAll(q => q.ItemId == id);
+            _queue.RemoveAll(q => q.ItemId == id && !ReferenceEquals(q, Current));
             Persist();
         }
 
@@ -152,7 +176,7 @@ public sealed class ScribeWorker : BackgroundService
     {
         lock (_lock)
         {
-            _queue.Clear();
+            _queue.RemoveAll(q => !ReferenceEquals(q, Current));
             Persist();
         }
 
@@ -202,6 +226,7 @@ public sealed class ScribeWorker : BackgroundService
 
             Current = next;
             StartedAt = DateTime.UtcNow;
+            _clock = new JobClock();
             Progress = new JobProgress("starting", string.Empty, 0);
             _stopAsked = false;
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
@@ -210,7 +235,7 @@ public sealed class ScribeWorker : BackgroundService
             var keep = false;
             try
             {
-                entry = await _pipeline.RunAsync(item, Config, next.Force, next.Languages, new Progress<JobProgress>(p => Progress = p), cts.Token, next.Mode ?? string.Empty).ConfigureAwait(false);
+                entry = await _pipeline.RunAsync(item, Config, next.Force, next.Languages, new Engines.Straight<JobProgress>(p => Progress = p), cts.Token, next.Mode ?? string.Empty, _clock).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {

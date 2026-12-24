@@ -31,6 +31,8 @@ jobs:
           dotnet-version: '10.0.x'
       - name: Series Radar matches episodes numbered in other ways
         run: dotnet run --project tests/RadarNumbers -c Release
+      - name: Scribe's time left holds through a whole job
+        run: dotnet run --project tests/JobClock -c Release
 
   build:
     runs-on: ubuntu-latest

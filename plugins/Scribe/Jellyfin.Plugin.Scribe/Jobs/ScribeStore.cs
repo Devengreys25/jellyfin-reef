@@ -275,6 +275,39 @@ public sealed class ScribeStore
         }
     }
 
+    /// <summary>How fast this server was in the last jobs of a kind.</summary>
+    /// <param name="kind">The kind: engine, device, model.</param>
+    /// <returns>The speed, or null for the first one.</returns>
+    public Pace? PaceOf(string kind)
+    {
+        lock (_lock)
+        {
+            return _state.Paces.GetValueOrDefault(kind);
+        }
+    }
+
+    /// <summary>Keeps how fast this server was in a job.</summary>
+    /// <param name="kind">The kind: engine, device, model.</param>
+    /// <param name="pace">The speed; null leaves what there was.</param>
+    public void Learn(string kind, Pace? pace)
+    {
+        if (pace is null)
+        {
+            return;
+        }
+
+        lock (_lock)
+        {
+            if (_state.Paces.Count >= 30 && !_state.Paces.ContainsKey(kind))
+            {
+                _state.Paces.Clear();
+            }
+
+            _state.Paces[kind] = pace;
+            Save();
+        }
+    }
+
     private void Save()
     {
         File.WriteAllText(_path + ".tmp", JsonSerializer.Serialize(_state));
@@ -286,5 +319,7 @@ public sealed class ScribeStore
         public List<HistoryEntry> History { get; set; } = new();
 
         public List<QueueEntry> Queue { get; set; } = new();
+
+        public Dictionary<string, Pace> Paces { get; set; } = new();
     }
 }

@@ -32,6 +32,15 @@ public interface ISpeechEngine
     Task<Transcript> TranscribeAsync(string audioPath, string? language, string prompt, bool toEnglish, IProgress<double>? progress, CancellationToken ct);
 }
 
+/// <summary>Progress told at once and in order; .NET's own class passes it on whenever it can.</summary>
+/// <typeparam name="T">What is told.</typeparam>
+/// <param name="tell">What to do with it.</param>
+public sealed class Straight<T>(Action<T> tell) : IProgress<T>
+{
+    /// <inheritdoc />
+    public void Report(T value) => tell(value);
+}
+
 /// <summary>Helpers shared by the engines.</summary>
 public static class EngineText
 {

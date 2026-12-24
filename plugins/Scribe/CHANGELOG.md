@@ -6,6 +6,22 @@
   New: Scribe writes to you on Telegram, Discord or ntfy when the subtitles are ready, or when it couldn't make them, and why. For a series there is a single message, after the last episode. Set it up in the Requests tab, also by copying the channels from another plugin.
 - Nella cronologia, «not_found_online» ora è scritto in parole.
   In the history, "not_found_online" is now in words.
+- Tempo rimanente: prima saliva e scendeva, perché la barra restava ferma mentre Scribe riascoltava i silenzi e le battute dubbie, che in un film difficile durano più del primo ascolto. Ora conta tutto il lavoro: già dopo i primi minuti prevede quanto ci sarà da riascoltare, misura la velocità del server mentre lavora e la ricorda per il film successivo. Finché non può saperlo scrive «calcolo quanto manca». Nel resoconto di ogni lavoro c'è quanto è durato ogni passaggio.
+  Time left: it used to go up and down, because the bar stood still while Scribe listened again to the silences and the doubtful lines, which in a hard film takes longer than the first listen. Now all the work counts: after the first minutes it foresees how much there will be to hear again, measures how fast the server is as it goes, and remembers it for the next film. Until it can tell, it says "working out the time left". The report of each job says how long every step took.
+- Copia con lo stile: il corsivo resta corsivo e le battute messe in alto restano in alto. Prima si leggevano i codici, come «<i>» o «(\an8)».
+  Copy in the look: italics stay italics and lines placed at the top stay at the top. Before, their codes showed up as text, such as "<i>" or "(\an8)".
+- I sottotitoli vecchi salvati con le lettere accentate di Windows vengono letti bene (prima «perché» diventava «perch�»), anche quelli di greco, cirillico, turco, polacco e lingue baltiche.
+  Old subtitles saved with Windows' accented letters are read right (before, "perché" became "perch�"), Greek, Cyrillic, Turkish, Polish and Baltic ones too.
+- L'audio del film, letto per mettere a tempo una copia, viene cancellato a lavoro finito: restavano centinaia di MB nella cartella temporanea.
+  The film's audio, read to put a copy in time, is deleted when the job is over: hundreds of MB were left in the temporary folder.
+- Chiedere un'altra lingua per il titolo su cui Scribe sta lavorando la mette in coda; prima la richiesta andava persa.
+  Asking for another language for the title Scribe is working on puts it in the queue; before, the request was lost.
+- Se il servizio di traduzione dice di aspettare o è occupato, Scribe riprova dopo un po' invece di rinunciare alla lingua.
+  When the translation service says to wait or is busy, Scribe tries again a little later instead of giving the language up.
+- Dopo aver scaricato i sottotitoli, Jellyfin li mostra subito anche quando la copia con lo stile è spenta.
+  Downloaded subtitles show up in Jellyfin at once, also when the copy in the look is off.
+- Chi può chiedere i sottotitoli senza essere amministratore può farlo solo per i titoli che vede in Jellyfin.
+  People who may ask for subtitles without being administrators can do so only for the titles they see in Jellyfin.
 
 ## 1.0.22
 

@@ -118,6 +118,19 @@ public class ScribeController : ControllerBase
 
     private static PluginConfiguration Config => Plugin.Instance?.Configuration ?? new PluginConfiguration();
 
+    // A title the caller can see in Jellyfin: who isn't an administrator can't ask about the others.
+    private BaseItem? Title(string? id)
+    {
+        var item = Guid.TryParse(id, out var guid) ? _library.GetItemById(guid) : null;
+        if (item is null || User.IsInRole("Administrator"))
+        {
+            return item;
+        }
+
+        var user = Guid.TryParse(User.FindFirst("Jellyfin-UserId")?.Value, out var who) ? HttpContext.RequestServices.GetRequiredService<IUserManager>().GetUserById(who) : null;
+        return user is null ? null : _library.GetItemById<BaseItem>(guid, user);
+    }
+
     /// <summary>The current job, the queue, the history and the engine.</summary>
     /// <returns>Status.</returns>
     [HttpGet("Status")]
@@ -127,10 +140,11 @@ public class ScribeController : ControllerBase
         var (bin, model, binPath, modelPath) = _setup.State(c);
         var cur = _worker.Current;
         var p = _worker.Progress;
+        var time = _worker.Time();
         return new
         {
-            Current = cur is null ? null : new { ItemId = cur.ItemId.ToString("N"), cur.Name, cur.Languages, cur.By, Stage = p?.Stage, Detail = p?.Detail, Fraction = p?.Fraction ?? 0, Started = _worker.StartedAt },
-            Queue = _worker.Queue().Where(q => cur is null || q.ItemId != cur.ItemId).Select(q => new { ItemId = q.ItemId.ToString("N"), q.Name, q.Languages, q.By }).ToList(),
+            Current = cur is null ? null : new { ItemId = cur.ItemId.ToString("N"), cur.Name, cur.Languages, cur.By, Stage = p?.Stage, Detail = p?.Detail, time.Fraction, time.Left, time.Timing, Started = _worker.StartedAt },
+            Queue = _worker.Queue().Where(q => cur is null || !ReferenceEquals(q, cur)).Select(q => new { ItemId = q.ItemId.ToString("N"), q.Name, q.Languages, q.By }).ToList(),
             History = _store.History().Take(60),
             Engine = new
             {
@@ -202,7 +216,7 @@ public class ScribeController : ControllerBase
     [ScribeRequest]
     public ActionResult<object> Queue([FromBody] QueueBody body)
     {
-        if (!Guid.TryParse(body.ItemId, out var id) || _library.GetItemById(id) is not { } item)
+        if (Title(body.ItemId) is not { } item)
         {
             return NotFound();
         }
@@ -219,7 +233,7 @@ public class ScribeController : ControllerBase
     [ScribeRequest]
     public ActionResult<object> ItemState([FromRoute] string itemId)
     {
-        if (!Guid.TryParse(itemId, out var id) || _library.GetItemById(id) is not { } item)
+        if (Title(itemId) is not { } item)
         {
             return NotFound();
         }
@@ -227,6 +241,7 @@ public class ScribeController : ControllerBase
         var c = Config;
         var cur = _worker.Current;
         var p = _worker.Progress;
+        var time = _worker.Time();
         var queue = _worker.Queue();
         var episodes = item is Series or Season;
         var ids = episodes
@@ -244,9 +259,9 @@ public class ScribeController : ControllerBase
             Defaults = c.Targets ?? Array.Empty<string>(),
             Ready = c.Engine is "asr" or "openai" ? !string.IsNullOrWhiteSpace(c.EngineUrl) : _setup.State(c).Binary && _setup.State(c).Model,
             Translator = TranslatorFactory.Create(_http, c) is not null,
-            Working = cur is not null && ids.Contains(cur.ItemId) ? new { cur.Name, Stage = p?.Stage, Detail = p?.Detail, Fraction = p?.Fraction ?? 0, Started = _worker.StartedAt } : null,
-            Queued = queue.Count(q => ids.Contains(q.ItemId) && (cur is null || q.ItemId != cur.ItemId)),
-            Ahead = queue.TakeWhile(q => !ids.Contains(q.ItemId)).Count(),
+            Working = cur is not null && ids.Contains(cur.ItemId) ? new { cur.Name, Stage = p?.Stage, Detail = p?.Detail, time.Fraction, time.Left, time.Timing, Started = _worker.StartedAt } : null,
+            Queued = queue.Count(q => ids.Contains(q.ItemId) && (cur is null || !ReferenceEquals(q, cur))),
+            Ahead = queue.TakeWhile(q => !ids.Contains(q.ItemId) || ReferenceEquals(q, cur)).Count(),
             Last = last is { Hidden: false } ? last : null,
             CanStop = User.IsInRole("Administrator"),
             Look = c.StylePreset == "off" ? null : StylePresets.Resolve(c),
@@ -267,7 +282,7 @@ public class ScribeController : ControllerBase
     [ScribeRequest]
     public ActionResult DeleteFile([FromRoute] string itemId, [FromBody] FileBody body)
     {
-        if (!Guid.TryParse(itemId, out var id) || _library.GetItemById(id) is not { } item)
+        if (Title(itemId) is not { } item)
         {
             return NotFound();
         }
@@ -289,7 +304,7 @@ public class ScribeController : ControllerBase
     [ScribeRequest]
     public ActionResult RefreshItem([FromRoute] string itemId)
     {
-        if (!Guid.TryParse(itemId, out var id) || _library.GetItemById(id) is not { } item)
+        if (Title(itemId) is not { } item)
         {
             return NotFound();
         }
@@ -319,7 +334,7 @@ public class ScribeController : ControllerBase
     [ScribeRequest]
     public ActionResult Dismiss([FromRoute] string itemId)
     {
-        if (!Guid.TryParse(itemId, out var id) || _library.GetItemById(id) is not { } item)
+        if (Title(itemId) is not { } item)
         {
             return NotFound();
         }
@@ -554,7 +569,7 @@ public class ScribeController : ControllerBase
             var r = await t.TranslateAsync(new[] { "Ciao Daenerys, sei pronta a partire per Grande Inverno?" }, "it", to, new TranslationContext("Test", string.Empty, new[] { "Daenerys", "Grande Inverno" }), HttpContext.RequestAborted).ConfigureAwait(false);
             return new { Ok = true, To = to, Text = r.FirstOrDefault() ?? string.Empty };
         }
-        catch (Exception e) when (e is InvalidOperationException or HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or KeyNotFoundException)
+        catch (Exception e) when (e is InvalidOperationException or HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or KeyNotFoundException or IndexOutOfRangeException)
         {
             return new { Ok = false, e.Message };
         }

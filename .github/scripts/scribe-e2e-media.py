@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """A 5-minute test film for scribe-e2e.py: a tone wherever a line is "said", and Italian subtitles for the same lines
-made for "another copy" that starts 2.5 s later, so every line comes 2.5 s early. Usage: scribe-e2e-media.py <folder>"""
+made for "another copy" that starts 2.5 s later, so every line comes 2.5 s early. Saved as many old subtitles are: with
+Windows' accents instead of UTF-8, italics and a line at the top of the picture. Usage: scribe-e2e-media.py <folder>"""
 import os, random, subprocess, sys
 
 out = sys.argv[1]
@@ -25,8 +26,9 @@ def ts(x):
     return f"{int(h):02}:{int(m):02}:{x:06.3f}".replace(".", ",")
 
 
-srt = "".join(f"{i}\n{ts(a - 2.5)} --> {ts(b - 2.5)}\nRiga di prova numero {i}.\n\n" for i, (a, b) in enumerate(lines, 1))
+said = {1: "<i>Perch\u00e9 no?</i>", 2: "{\\an8}<font color=\"#ffff00\">Cos\u00ec \u00e8 la vita.</font>"}
+srt = "".join(f"{i}\n{ts(a - 2.5)} --> {ts(b - 2.5)}\n{said.get(i, f'Riga di prova numero {i}.')}\n\n" for i, (a, b) in enumerate(lines, 1))
 for path in (os.path.join(out, "film.it.srt"), os.path.join(out, "..", "film.it.srt.orig")):
-    with open(path, "w", encoding="utf-8") as f:
+    with open(path, "w", encoding="cp1252") as f:
         f.write(srt)
 print(f"{len(lines)} lines, first said at {lines[0][0]:.1f} s, written at {lines[0][0] - 2.5:.1f} s")

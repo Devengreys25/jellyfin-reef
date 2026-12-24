@@ -27,8 +27,9 @@ public interface ITranslator
     /// <param name="to">Target language (ISO 639-1).</param>
     /// <param name="context">Title, plot and names.</param>
     /// <param name="ct">Cancellation.</param>
+    /// <param name="progress">How much is done, 0 to 1.</param>
     /// <returns>The translations.</returns>
-    Task<List<string>> TranslateAsync(IReadOnlyList<string> texts, string from, string to, TranslationContext context, CancellationToken ct);
+    Task<List<string>> TranslateAsync(IReadOnlyList<string> texts, string from, string to, TranslationContext context, CancellationToken ct, IProgress<double>? progress = null);
 }
 
 /// <summary>Creates the translator chosen in the settings.</summary>
@@ -45,6 +46,41 @@ public static class TranslatorFactory
         "llm" when !string.IsNullOrWhiteSpace(c.TranslatorUrl) => new LlmTranslator(http, c.TranslatorUrl, c.TranslatorKey, c.TranslatorModel, c.Formality),
         _ => null,
     };
+}
+
+/// <summary>
+/// Asks a translation service again when it says it is too busy, or that too much was asked at once: one such answer in
+/// the middle of a film would throw away a whole language.
+/// </summary>
+internal static class Patience
+{
+    private const int Tries = 6;
+
+    /// <summary>Sends a request as JSON.</summary>
+    /// <param name="client">Client.</param>
+    /// <param name="url">Address.</param>
+    /// <param name="body">What to send.</param>
+    /// <param name="key">The key, if any.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>The answer.</returns>
+    public static async Task<HttpResponseMessage> PostAsync(HttpClient client, string url, object body, AuthenticationHeaderValue? key, CancellationToken ct)
+    {
+        var json = JsonSerializer.Serialize(body);
+        for (var n = 1; ; n++)
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Post, url) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
+            req.Headers.Authorization = key;
+            var res = await client.SendAsync(req, ct).ConfigureAwait(false);
+            if (n == Tries || (int)res.StatusCode is not (429 or 502 or 503 or 504 or 529))
+            {
+                return res;
+            }
+
+            var asked = res.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(Math.Pow(2, n));
+            res.Dispose();
+            await Task.Delay(asked < TimeSpan.FromMinutes(1) ? asked : TimeSpan.FromMinutes(1), ct).ConfigureAwait(false);
+        }
+    }
 }
 
 /// <summary>DeepL (free or Pro key). Uses the plot as context and the chosen register.</summary>
@@ -66,7 +102,7 @@ public sealed class DeepLTranslator : ITranslator
     }
 
     /// <inheritdoc />
-    public async Task<List<string>> TranslateAsync(IReadOnlyList<string> texts, string from, string to, TranslationContext context, CancellationToken ct)
+    public async Task<List<string>> TranslateAsync(IReadOnlyList<string> texts, string from, string to, TranslationContext context, CancellationToken ct, IProgress<double>? progress = null)
     {
         var target = Languages.Find(to)?.DeepL;
         if (string.IsNullOrEmpty(target))
@@ -93,9 +129,7 @@ public sealed class DeepLTranslator : ITranslator
                 body["formality"] = _formality == "formal" ? "prefer_more" : "prefer_less";
             }
 
-            using var req = new HttpRequestMessage(HttpMethod.Post, url) { Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json") };
-            req.Headers.Authorization = new AuthenticationHeaderValue("DeepL-Auth-Key", _key);
-            using var res = await client.SendAsync(req, ct).ConfigureAwait(false);
+            using var res = await Patience.PostAsync(client, url, body, new AuthenticationHeaderValue("DeepL-Auth-Key", _key), ct).ConfigureAwait(false);
             var json = await res.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
             if (!res.IsSuccessStatusCode)
             {
@@ -104,6 +138,7 @@ public sealed class DeepLTranslator : ITranslator
 
             using var doc = JsonDocument.Parse(json);
             result.AddRange(doc.RootElement.GetProperty("translations").EnumerateArray().Select(t => t.GetProperty("text").GetString() ?? string.Empty));
+            progress?.Report((double)result.Count / texts.Count);
         }
 
         return result;
@@ -131,7 +166,7 @@ public sealed class LibreTranslator : ITranslator
     }
 
     /// <inheritdoc />
-    public async Task<List<string>> TranslateAsync(IReadOnlyList<string> texts, string from, string to, TranslationContext context, CancellationToken ct)
+    public async Task<List<string>> TranslateAsync(IReadOnlyList<string> texts, string from, string to, TranslationContext context, CancellationToken ct, IProgress<double>? progress = null)
     {
         var result = new List<string>();
         using var client = _http.CreateClient("Scribe");
@@ -144,7 +179,7 @@ public sealed class LibreTranslator : ITranslator
                 body["api_key"] = _key.Trim();
             }
 
-            using var res = await client.PostAsync(_url + "/translate", new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json"), ct).ConfigureAwait(false);
+            using var res = await Patience.PostAsync(client, _url + "/translate", body, null, ct).ConfigureAwait(false);
             var json = await res.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
             if (!res.IsSuccessStatusCode)
             {
@@ -154,6 +189,7 @@ public sealed class LibreTranslator : ITranslator
             using var doc = JsonDocument.Parse(json);
             var t = doc.RootElement.GetProperty("translatedText");
             result.AddRange(t.ValueKind == JsonValueKind.Array ? t.EnumerateArray().Select(x => x.GetString() ?? string.Empty) : [t.GetString() ?? string.Empty]);
+            progress?.Report((double)result.Count / texts.Count);
         }
 
         return result;
@@ -188,7 +224,7 @@ public sealed class LlmTranslator : ITranslator
     }
 
     /// <inheritdoc />
-    public async Task<List<string>> TranslateAsync(IReadOnlyList<string> texts, string from, string to, TranslationContext context, CancellationToken ct)
+    public async Task<List<string>> TranslateAsync(IReadOnlyList<string> texts, string from, string to, TranslationContext context, CancellationToken ct, IProgress<double>? progress = null)
     {
         var result = new List<string>();
         for (var i = 0; i < texts.Count; i += 30)
@@ -207,6 +243,7 @@ public sealed class LlmTranslator : ITranslator
             }
 
             result.AddRange(done);
+            progress?.Report((double)result.Count / texts.Count);
         }
 
         return result;
@@ -247,13 +284,8 @@ public sealed class LlmTranslator : ITranslator
         };
         using var client = _http.CreateClient("Scribe");
         client.Timeout = TimeSpan.FromMinutes(10);
-        using var req = new HttpRequestMessage(HttpMethod.Post, _url + "/chat/completions") { Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json") };
-        if (!string.IsNullOrWhiteSpace(_key))
-        {
-            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _key.Trim());
-        }
-
-        using var res = await client.SendAsync(req, ct).ConfigureAwait(false);
+        var key = string.IsNullOrWhiteSpace(_key) ? null : new AuthenticationHeaderValue("Bearer", _key.Trim());
+        using var res = await Patience.PostAsync(client, _url + "/chat/completions", body, key, ct).ConfigureAwait(false);
         var json = await res.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
         if (!res.IsSuccessStatusCode)
         {

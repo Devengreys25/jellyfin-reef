@@ -456,7 +456,11 @@ public sealed class EngineSetup
                 if (!res.IsSuccessStatusCode)
                 {
                     _logger.LogInformation("Scribe: no word list for {Lang} ({Status}); spelling left as heard", lang, (int)res.StatusCode);
-                    _words[lang] = null;
+                    if (res.StatusCode == System.Net.HttpStatusCode.NotFound)
+                    {
+                        _words[lang] = null; // there is none; any other answer may be another one next time
+                    }
+
                     return null;
                 }
 

@@ -53,26 +53,27 @@
     button: 'Sottotitoli', title: 'Sottotitoli con Scribe', has: 'Ci sono gi\u00e0: {l}', hasNone: 'Non ci sono ancora sottotitoli.', episodes: '{n} episodi: Scribe li fa uno dopo l\u2019altro.',
     pick: 'Lingue', more: 'Aggiungi una lingua\u2026', web: 'Cerca su internet', lookIs: 'Stile dei sottotitoli: {n}', lookEdit: 'Modifica lo stile', lookPreset: 'Stile', lookSize: 'Grandezza', lookHeight: 'Altezza', lookColor: 'Colore', lookBold: 'Grassetto', lookBox: 'Riquadro scuro', lookSave: 'Salva lo stile', lookSaved: 'Salvato: vale per tutti, dalla prossima riproduzione.', lookFail: 'Non salvato.', sample1: 'Cos\u00ec appariranno', sample2: 'i sottotitoli sullo schermo.', looks: { netflix: 'Netflix', cinema: 'Cinema', large: 'Grande', contrast: 'Contrasto', custom: 'personalizzato' }, go: 'Crea con Scribe', redo: 'Rifai anche quelle presenti', notFound: 'Non trovati su internet: {l}. Puoi crearli con \u00abCrea con Scribe\u00bb.', lastSame: 'Queste lingue c\u2019erano gi\u00e0: niente di nuovo. Per crearle di nuovo premi \u00abRifai anche quelle presenti\u00bb.', close: 'Chiudi', dismiss: 'Togli il messaggio', files: 'File di Scribe:', fromNet: '(scaricati da internet: {l})', styledMsg: '(copia con lo stile per le TV: {l})', syncedMsg: '(rimessi a tempo: {l})', styledKind: 'copia con lo stile', inMedia: 'cartella del film', inMeta: 'cartella di Jellyfin', del: 'Elimina questo file', delAsk: 'Eliminare {n}? Il file viene cancellato dal disco.', delFail: 'Non riesco a eliminarlo: controlla i permessi della cartella.', twoFiles: 'Ci sono due file uguali per la stessa lingua: di solito basta tenere il pi\u00f9 recente.', stale: 'Jellyfin mostra ancora un sottotitolo di Scribe il cui file non c\u2019\u00e8 pi\u00f9.', reread: 'Aggiorna la lista', rereadDone: 'Fatto, ricarica la pagina tra poco', none: 'Scegli almeno una lingua.',
     notReady: 'Scribe non \u00e8 ancora pronto: un amministratore deve installare il motore nelle impostazioni di Scribe.', noTr: 'Senza traduttore Scribe crea solo la lingua parlata nel film (e l\u2019inglese).',
-    left: 'mancano circa {t}', queued: 'In coda: {n} titoli prima di questo.', queuedNow: 'In coda, parte subito.', queuedEp: '{n} episodi in coda.', working: 'Al lavoro: {s} \u00b7 {p}%', stop: 'Ferma',
+    left: 'mancano circa {t}', leftNone: 'calcolo quanto manca\u2026', leftLast: 'manca meno di un minuto', queued: 'In coda: {n} titoli prima di questo.', queuedNow: 'In coda, parte subito.', queuedEp: '{n} episodi in coda.', working: 'Al lavoro: {s} \u00b7 {p}%', stop: 'Ferma',
     lastOk: 'Ultimo lavoro: fatto ({l}).', lastKo: 'Ultimo lavoro non riuscito: {m}', sent: 'Richiesta inviata.',
-    st: { syncing: 'controllo i tempi', styling: 'applico lo stile', downloading: 'cerco sottotitoli su internet', filling_gaps: 'riascolto i silenzi', starting: 'preparo', dossier: 'cerco trama e nomi', reading_subtitles: 'leggo i sottotitoli esistenti', reading_audio: 'leggo l\u2019audio', checking_languages: 'controllo le altre lingue', listening: 'ascolto ({d})', english: 'inglese ({d})', writing: 'scrivo', translating: 'traduco', done: 'fatto' }
+    st: { syncing: 'controllo i tempi', styling: 'applico lo stile', downloading: 'cerco sottotitoli su internet', finding_voices: 'cerco dove si parla ({d})', filling_gaps: 'riascolto i silenzi ({d})', starting: 'preparo', dossier: 'cerco trama e nomi', reading_subtitles: 'leggo i sottotitoli esistenti', reading_audio: 'leggo l\u2019audio ({d})', checking_languages: 'riascolto le battute dubbie ({d})', listening: 'ascolto ({d})', english: 'inglese ({d})', writing: 'scrivo', translating: 'traduco', done: 'fatto' }
   } : {
     button: 'Subtitles', title: 'Subtitles with Scribe', has: 'Already there: {l}', hasNone: 'No subtitles yet.', episodes: '{n} episodes: Scribe does them one after another.',
     pick: 'Languages', more: 'Add a language\u2026', web: 'Look online', lookIs: 'Subtitle look: {n}', lookEdit: 'Change the look', lookPreset: 'Look', lookSize: 'Size', lookHeight: 'Height', lookColor: 'Colour', lookBold: 'Bold', lookBox: 'Dark box', lookSave: 'Save the look', lookSaved: 'Saved: for everyone, from the next playback.', lookFail: 'Not saved.', sample1: 'This is how subtitles', sample2: 'will look on screen.', looks: { netflix: 'Netflix', cinema: 'Cinema', large: 'Large', contrast: 'Contrast', custom: 'custom' }, go: 'Make with Scribe', redo: 'Redo those present too', notFound: 'Not found online: {l}. You can make them with "Make with Scribe".', lastSame: 'These languages were already there: nothing new. To make them again press "Redo those present too".', close: 'Close', dismiss: 'Remove the message', files: 'Scribe\u2019s files:', fromNet: '(downloaded: {l})', styledMsg: '(copy in the look for TVs: {l})', syncedMsg: '(put back in time: {l})', styledKind: 'copy in the look', inMedia: 'film folder', inMeta: 'Jellyfin folder', del: 'Delete this file', delAsk: 'Delete {n}? The file is removed from disk.', delFail: 'Could not delete it: check the folder permissions.', twoFiles: 'There are two alike files for the same language: keeping the newest is usually enough.', stale: 'Jellyfin still lists a Scribe subtitle whose file is gone.', reread: 'Refresh the list', rereadDone: 'Done, reload the page shortly', none: 'Choose at least one language.',
     notReady: 'Scribe isn\u2019t ready yet: an administrator has to install the engine in Scribe\u2019s settings.', noTr: 'Without a translator Scribe makes only the language spoken in the film (and English).',
-    left: 'about {t} left', queued: 'Queued: {n} titles before this one.', queuedNow: 'Queued, starting now.', queuedEp: '{n} episodes queued.', working: 'Working: {s} \u00b7 {p}%', stop: 'Stop',
+    left: 'about {t} left', leftNone: 'working out the time left\u2026', leftLast: 'less than a minute left', queued: 'Queued: {n} titles before this one.', queuedNow: 'Queued, starting now.', queuedEp: '{n} episodes queued.', working: 'Working: {s} \u00b7 {p}%', stop: 'Stop',
     lastOk: 'Last job: done ({l}).', lastKo: 'Last job failed: {m}', sent: 'Request sent.',
-    st: { syncing: 'checking the timing', styling: 'applying the look', downloading: 'looking for subtitles online', filling_gaps: 'listening again to silences', starting: 'getting ready', dossier: 'looking up plot and names', reading_subtitles: 'reading existing subtitles', reading_audio: 'reading the audio', checking_languages: 'checking other languages', listening: 'listening ({d})', english: 'English ({d})', writing: 'writing', translating: 'translating', done: 'done' }
+    st: { syncing: 'checking the timing', styling: 'applying the look', downloading: 'looking for subtitles online', finding_voices: 'finding where people speak ({d})', filling_gaps: 'listening again to silences ({d})', starting: 'getting ready', dossier: 'looking up plot and names', reading_subtitles: 'reading existing subtitles', reading_audio: 'reading the audio ({d})', checking_languages: 'listening again to doubtful lines ({d})', listening: 'listening ({d})', english: 'English ({d})', writing: 'writing', translating: 'translating', done: 'done' }
   };
   function dur(sec) {
     var m = Math.round(sec / 60);
     return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60 ? (m % 60) + ' min' : '');
   }
-  function remaining(started, fraction) {
-    if (!started || !fraction || fraction < 0.08 || fraction >= 1) return null;
-    var spent = (Date.now() - new Date(started).getTime()) / 1000;
-    if (spent < 60) return null;
-    return Math.max(60, spent * (1 - fraction) / fraction);
+  // The time left as the server tells it: the longer it is, the rounder.
+  function timeLeft(w) {
+    if (w.Left === null || w.Left === undefined) return w.Timing ? T.leftNone : '';
+    if (w.Left < 60) return T.leftLast;
+    var step = w.Left > 5400 ? 600 : w.Left > 1500 ? 300 : 60;
+    return f(T.left, { t: dur(Math.round(w.Left / step) * step).trim() });
   }
   function f(s, v) { Object.keys(v || {}).forEach(function (k) { s = s.split('{' + k + '}').join(v[k]); }); return s; }
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -207,9 +208,9 @@
         var html = '';
         if (st.Working) {
           var p = Math.round((st.Working.Fraction || 0) * 100);
-          var stage = f(T.st[st.Working.Stage] || st.Working.Stage || '', { d: st.Working.Detail || '' });
-          var left = remaining(st.Working.Started, st.Working.Fraction);
-          html += '<div class="small">' + esc(f(T.working, { s: stage, p: p }) + (left ? ' \u00b7 ' + f(T.left, { t: dur(left).trim() }) : '')) + '</div><div class="bar"><i style="width:' + p + '%"></i></div>' +
+          var stage = f(T.st[st.Working.Stage] || st.Working.Stage || '', { d: st.Working.Detail || '' }).replace(' ()', '');
+          var left = timeLeft(st.Working);
+          html += '<div class="small">' + esc(f(T.working, { s: stage, p: p }) + (left ? ' \u00b7 ' + left : '')) + '</div><div class="bar"><i style="width:' + p + '%"></i></div>' +
             (st.CanStop ? '<button type="button" data-a="stop">' + esc(T.stop) + '</button>' : '');
         }
         if (st.Queued > 0) html += '<div class="small">' + esc(st.Episodes ? f(T.queuedEp, { n: st.Queued }) : (st.Ahead > 0 ? f(T.queued, { n: st.Ahead }) : T.queuedNow)) + '</div>';

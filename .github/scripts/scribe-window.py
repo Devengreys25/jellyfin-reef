@@ -19,7 +19,7 @@ window.ApiClient = { getUrl: p => '/' + p, ajax: q => fetch(q.url, { method: q.t
   return r;
 }) };
 </script><script src="/client.js"></script></body></html>""" % ID
-now = {"files": [], "answer": 204}
+now = {"files": [], "answer": 204, "working": None}
 
 
 class Server(http.server.BaseHTTPRequestHandler):
@@ -43,7 +43,7 @@ class Server(http.server.BaseHTTPRequestHandler):
             self.send(200, json.dumps([{"Code": "it", "NameEn": "Italian", "NameIt": "Italiano"}]).encode(), "application/json")
         elif "/Item/" in self.path:
             self.send(200, json.dumps({"ItemId": ID, "Name": "Film", "Kind": "Movie", "Button": True, "Episodes": 0, "Have": ["it"], "Defaults": ["it"], "Ready": True, "Translator": False,
-                                       "Working": None, "Queued": 0, "Ahead": 0, "Last": None, "CanStop": True, "Look": LOOK, "LookName": "netflix", "Files": now["files"], "Stale": False}).encode(), "application/json")
+                                       "Working": now["working"], "Queued": 0, "Ahead": 0, "Last": None, "CanStop": True, "Look": LOOK, "LookName": "netflix", "Files": now["files"], "Stale": False}).encode(), "application/json")
         else:
             self.send(404)
 
@@ -85,6 +85,22 @@ with sync_playwright() as p:
         page.wait_for_timeout(500)
         message = page.locator(".lookmsg").inner_text()
         expect(f"save the look, {what}", message.startswith("Salvato") == (answer == 204), message)
+    # What it says while Scribe works: how much is left as the server tells it, rounder when it is long.
+    now.update(files=[])
+    for stage, detail, left, timing, said in (
+            ("dossier", "", None, False, "cerco trama e nomi \u00b7 12%"),
+            ("reading_audio", "", None, True, "leggo l\u2019audio \u00b7 12% \u00b7 calcolo quanto manca\u2026"),
+            ("listening", "3/25", 9130.0, False, "ascolto (3/25) \u00b7 12% \u00b7 mancano circa 2 h 30 min"),
+            ("filling_gaps", "45%", 1750.0, False, "riascolto i silenzi (45%) \u00b7 12% \u00b7 mancano circa 30 min"),
+            ("checking_languages", "90%", 170.0, False, "riascolto le battute dubbie (90%) \u00b7 12% \u00b7 mancano circa 3 min"),
+            ("writing", "it", 5.0, False, "scrivo \u00b7 12% \u00b7 manca meno di un minuto")):
+        now["working"] = {"Name": "Film", "Stage": stage, "Detail": detail, "Fraction": 0.121, "Left": left, "Timing": timing, "Started": "2026-01-01T10:00:00Z"}
+        page = browser.new_context(locale="it-IT").new_page()
+        page.goto("http://127.0.0.1:8833/")
+        page.locator(".scribeBtn").click()
+        page.wait_for_timeout(700)
+        text = page.locator(".state .small").first.inner_text()
+        expect("time left, " + stage, text == "Al lavoro: " + said, text)
     browser.close()
 print("WINDOW FAILED: " + ", ".join(failures) if failures else "WINDOW OK")
 sys.exit(1 if failures else 0)

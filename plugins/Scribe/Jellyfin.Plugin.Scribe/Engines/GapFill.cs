@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Jellyfin.Plugin.Scribe.Jobs;
 using Jellyfin.Plugin.Scribe.Text;
 
 namespace Jellyfin.Plugin.Scribe.Engines;
@@ -41,6 +42,16 @@ public static class GapFill
     // Most stretches heard again, whatever the film.
     private const int MostOnCpu = 60;
     private const int MostOnGpu = 150;
+
+    /// <summary>The most stretches heard again in a film.</summary>
+    /// <param name="engine">whisper.cpp.</param>
+    /// <returns>How many.</returns>
+    public static int Most(WhisperCppEngine engine) => engine.Device.StartsWith("gpu", StringComparison.Ordinal) ? MostOnGpu : MostOnCpu;
+
+    /// <summary>How loud a film is, moment by moment, as <see cref="Gaps"/> wants it.</summary>
+    /// <param name="audio">The film's audio (16 kHz mono WAV).</param>
+    /// <returns>One value for each frame.</returns>
+    public static float[] Loudness(string audio) => WavAudio.Energy(audio, WavAudio.Read(audio), Frame);
 
     /// <summary>The stretches to hear again: where there is enough sound in the long silences of the text.</summary>
     /// <param name="words">The words heard.</param>
@@ -126,7 +137,7 @@ public static class GapFill
     /// <param name="words">The words heard.</param>
     /// <param name="language">The film's language.</param>
     /// <param name="toEnglish">Translate into English while listening.</param>
-    /// <param name="work">A folder for the short slices.</param>
+    /// <param name="folder">A folder for the short slices.</param>
     /// <param name="ct">Cancellation.</param>
     /// <param name="log">Optional log of each decision.</param>
     /// <returns>All the words, and how many lines were found.</returns>
@@ -134,13 +145,23 @@ public static class GapFill
     /// mostly made of them.</param>
     /// <param name="memory">Optional: records where lines were found; when it already holds an earlier listen of the
     /// same film (the English one after the film's language), only those stretches are heard again.</param>
-    public static async Task<(List<Word> Words, int Found)> RunAsync(WhisperCppEngine engine, string audio, List<Word> words, string language, bool toEnglish, string work, CancellationToken ct, Action<string>? log = null, Vocabulary? vocabulary = null, GapMemory? memory = null)
+    /// <param name="work">Told how many windows are heard, and how many there are in all.</param>
+    public static async Task<(List<Word> Words, int Found)> RunAsync(WhisperCppEngine engine, string audio, List<Word> words, string language, bool toEnglish, string folder, CancellationToken ct, Action<string>? log = null, Vocabulary? vocabulary = null, GapMemory? memory = null, Action<double, double>? work = null)
     {
         var wav = WavAudio.Read(audio);
         var energy = WavAudio.Energy(audio, wav, Frame);
         var heardLines = new List<(int Gap, List<Word> Line)>();
-        var slices = memory is { Done: true } ? memory.Hits.ToList() : Gaps(words, energy, most: engine.Device.StartsWith("gpu", StringComparison.Ordinal) ? MostOnGpu : MostOnCpu);
-        var first = await HearAsync(engine, audio, wav, slices, language, toEnglish, work, ct).ConfigureAwait(false);
+        var slices = memory is { Done: true } ? memory.Hits.ToList() : Gaps(words, energy, most: Most(engine));
+        double total = slices.Count * JobClock.Gap, done = 0;
+        IProgress<double>? Part(double cost)
+        {
+            var before = done;
+            done += cost;
+            return work is null || cost <= 0 ? null : new Straight<double>(p => work(before + (cost * p), Math.Max(total, before + cost)));
+        }
+
+        work?.Invoke(0, total);
+        var first = await HearAsync(engine, audio, wav, slices, language, toEnglish, folder, Part(slices.Count), ct).ConfigureAwait(false);
         for (var i = 0; i < slices.Count; i++)
         {
             var kept = KeepLines(first[i], vocabulary, WorthAnotherListen);
@@ -167,7 +188,8 @@ public static class GapFill
         var close = groups.Select(g => (
             Start: Math.Max(g.Lines[0].Start - 1, sorted.LastOrDefault(w => w.Start <= g.Lines[0].Start)?.End + 0.1 ?? 0),
             End: Math.Min(g.Lines[^1].End + 1, sorted.FirstOrDefault(w => w.Start >= g.Lines[^1].End)?.Start - 0.1 ?? wav.Seconds))).ToList();
-        var second = await HearAsync(engine, audio, wav, close, language, toEnglish, work, ct).ConfigureAwait(false);
+        total = slices.Count + (close.Count * (1 + JobClock.Ask));
+        var second = await HearAsync(engine, audio, wav, close, language, toEnglish, folder, Part(close.Count), ct).ConfigureAwait(false);
         heardLines.Clear();
         for (var i = 0; i < groups.Count; i++)
         {
@@ -191,7 +213,7 @@ public static class GapFill
         // the film's, or if the audio isn't sure and nearly every word is a real one.
         if (heardLines.Count > 0)
         {
-            var said = await LanguagesAsync(engine, audio, wav, heardLines.Select(h => h.Line).ToList(), work, ct).ConfigureAwait(false);
+            var said = await LanguagesAsync(engine, audio, wav, heardLines.Select(h => h.Line).ToList(), folder, Part(heardLines.Count * JobClock.Ask), ct).ConfigureAwait(false);
             for (var i = heardLines.Count - 1; i >= 0; i--)
             {
                 var line = heardLines[i].Line;
@@ -231,7 +253,7 @@ public static class GapFill
     /// Listens to some stretches in one run, each in a window of its own: with several in one, a sentence Whisper
     /// invents over the first goes on over the others, and the real lines among them are lost.
     /// </summary>
-    private static async Task<List<List<Word>>> HearAsync(WhisperCppEngine engine, string audio, WavInfo wav, List<(double Start, double End)> stretches, string language, bool toEnglish, string work, CancellationToken ct)
+    private static async Task<List<List<Word>>> HearAsync(WhisperCppEngine engine, string audio, WavInfo wav, List<(double Start, double End)> stretches, string language, bool toEnglish, string work, IProgress<double>? progress, CancellationToken ct)
     {
         if (stretches.Count == 0)
         {
@@ -249,7 +271,7 @@ public static class GapFill
                 VoiceWindows.Write(audio, wav, windows[i], Path.Combine(folder, files[i]));
             }
 
-            var said = await engine.TranscribeManyAsync(folder, files, language, string.Empty, toEnglish, true, null, ct).ConfigureAwait(false);
+            var said = await engine.TranscribeManyAsync(folder, files, language, string.Empty, toEnglish, true, progress, ct).ConfigureAwait(false);
             return said.Select((t, i) => Hallucinations.Remove(Segmenter.Clean(VoiceWindows.Back(t.Words, windows[i])))).ToList();
         }
         finally
@@ -258,7 +280,7 @@ public static class GapFill
         }
     }
 
-    private static async Task<List<(string Code, double P)>> LanguagesAsync(WhisperCppEngine engine, string audio, WavInfo wav, List<List<Word>> lines, string work, CancellationToken ct)
+    private static async Task<List<(string Code, double P)>> LanguagesAsync(WhisperCppEngine engine, string audio, WavInfo wav, List<List<Word>> lines, string work, IProgress<double>? progress, CancellationToken ct)
     {
         var folder = Path.Combine(work, "silences-" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(folder);
@@ -270,7 +292,7 @@ public static class GapFill
                 WavAudio.WriteSlice(audio, wav, Math.Max(0, lines[i][0].Start - 0.3), Math.Min(wav.Seconds, lines[i][^1].End + 0.3), Path.Combine(folder, files[i]));
             }
 
-            return await engine.DetectManyAsync(folder, files, ct).ConfigureAwait(false);
+            return await engine.DetectManyAsync(folder, files, ct, progress).ConfigureAwait(false);
         }
         finally
         {

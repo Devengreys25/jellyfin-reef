@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Jellyfin.Plugin.Scribe.Text;
 
@@ -43,7 +44,7 @@ public sealed class SubtitleStyle
 }
 
 /// <summary>Writes subtitle files.</summary>
-public static class SubtitleWriter
+public static partial class SubtitleWriter
 {
     /// <summary>SubRip (.srt): plays on every device.</summary>
     /// <param name="cues">The subtitles.</param>
@@ -86,12 +87,35 @@ public static class SubtitleWriter
         sb.Append("[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n");
         foreach (var c in cues)
         {
-            var text = string.Join("\\N", c.Lines).Replace("{", "(", StringComparison.Ordinal).Replace("}", ")", StringComparison.Ordinal);
-            sb.Append("Dialogue: 0,").Append(AssTime(c.Start)).Append(',').Append(AssTime(c.End)).Append(",Default,,0,0,0,,").Append(text).Append('\n');
+            sb.Append("Dialogue: 0,").Append(AssTime(c.Start)).Append(',').Append(AssTime(c.End)).Append(",Default,,0,0,0,,").Append(AssText(c.Lines)).Append('\n');
         }
 
         return sb.ToString();
     }
+
+    // Subtitles made by others carry codes in their text: italics ("<i>") stay italics, a line at the top ("{\an8}") stays
+    // at the top, and the rest (colours, fonts) goes, since the look is the one chosen here. Never shown as text.
+    private static string AssText(IEnumerable<string> lines)
+    {
+        var text = string.Join("\\N", lines);
+        var place = Place().Match(text);
+        text = Codes().Replace(text, string.Empty).Replace('{', '(').Replace('}', ')');
+        text = Tags().Replace(text, m =>
+        {
+            var name = m.Groups["name"].Value.ToLowerInvariant();
+            return name is "i" or "b" or "u" ? "{\\" + name + (m.Groups["end"].Length > 0 ? "0" : "1") + "}" : string.Empty;
+        });
+        return (place.Success ? "{\\an" + place.Groups[1].Value + "}" : string.Empty) + text;
+    }
+
+    [GeneratedRegex(@"\{[^}]*\\an([1-9])[^}]*\}")]
+    private static partial Regex Place();
+
+    [GeneratedRegex(@"\{\\[^}]*\}")]
+    private static partial Regex Codes();
+
+    [GeneratedRegex(@"<(?<end>/?)(?<name>[a-zA-Z][a-zA-Z0-9.]*)(?:\s[^<>]*)?/?>")]
+    private static partial Regex Tags();
 
     /// <summary>Reads a SubRip file back (for translations of existing files).</summary>
     /// <param name="srt">The file text.</param>

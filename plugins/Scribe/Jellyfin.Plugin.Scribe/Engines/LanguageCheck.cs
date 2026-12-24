@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Jellyfin.Plugin.Scribe.Jobs;
 using Jellyfin.Plugin.Scribe.Text;
 
 namespace Jellyfin.Plugin.Scribe.Engines;
@@ -84,13 +85,14 @@ public static class LanguageCheck
     /// <param name="spoken">The film's language.</param>
     /// <param name="written">The language the words should be in (the spoken one, or English when translating).</param>
     /// <param name="mark">Take stretches in other languages out (to mark them); otherwise only recover the dragged ones.</param>
-    /// <param name="work">A folder for the short slices.</param>
+    /// <param name="slices">A folder for the short slices.</param>
     /// <param name="ct">Cancellation.</param>
     /// <param name="log">Optional log of each decision.</param>
     /// <param name="vocabulary">Optional words of the written language and names of the film, so real lines are never
     /// taken for made-up ones, and made-up ones are found.</param>
+    /// <param name="work">Told how many windows are heard, and how many there are in all.</param>
     /// <returns>What was found.</returns>
-    public static async Task<LanguageCheckResult> RunAsync(WhisperCppEngine engine, string audio, List<Word> words, string spoken, string written, bool mark, string work, CancellationToken ct, Action<string>? log = null, Vocabulary? vocabulary = null)
+    public static async Task<LanguageCheckResult> RunAsync(WhisperCppEngine engine, string audio, List<Word> words, string spoken, string written, bool mark, string slices, CancellationToken ct, Action<string>? log = null, Vocabulary? vocabulary = null, Action<double, double>? work = null)
     {
         var wav = WavAudio.Read(audio);
         var keep = words.OrderBy(w => w.Start).ToList();
@@ -103,17 +105,8 @@ public static class LanguageCheck
             vocabulary = vocabulary.With(names);
         }
 
-        // A long stretch can hold more than one thing (a scene in another language, then dialogue dragged along):
-        // ask about blocks of whole sentences, at most about 8 seconds each; longer where every sentence is clearly
-        // written in the same other language, since each question costs as much as half a minute of film.
-        var stretches = Suspicious(keep, written, vocabulary);
-        var questions = stretches
-            .SelectMany(s => Join(Blocks(keep.Where(w => Within(w, s.Start, s.End)).ToList(), 8), keep, written))
-            .Concat(Lonely(keep).Where(l => !stretches.Any(s => l.Start < s.End && l.End > s.Start)))
-            .OrderBy(b => b.Start)
-            .Select(b => new Question(b.Start, b.End, keep, written, vocabulary, wav.Seconds))
-            .ToList();
-        var most = engine.Device.StartsWith("gpu", StringComparison.Ordinal) ? MostOnGpu : MostOnCpu;
+        var questions = Questions(keep, written, vocabulary, wav.Seconds);
+        var most = Most(engine);
         if (questions.Count > most)
         {
             // Too many: the ones that read like no language of the film first, then the least sure.
@@ -127,7 +120,7 @@ public static class LanguageCheck
         }
 
         // All questions together: whisper.cpp loads its model once, not once for each.
-        var folder = Path.Combine(work, "check-" + Guid.NewGuid().ToString("N")[..8]);
+        var folder = Path.Combine(slices, "check-" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(folder);
         try
         {
@@ -137,12 +130,21 @@ public static class LanguageCheck
                 WavAudio.WriteSlice(audio, wav, Math.Max(0, questions[i].From - Pad), Math.Min(wav.Seconds, questions[i].HearTo + Pad), Path.Combine(folder, Name(i, false)));
             }
 
-            var detected = await engine.DetectManyAsync(folder, questions.Select((_, i) => Name(i, false)).ToList(), ct).ConfigureAwait(false);
+            double total = questions.Count * JobClock.Doubt, done = 0;
+            IProgress<double>? Part(double cost)
+            {
+                var before = done;
+                done += cost;
+                return work is null || cost <= 0 ? null : new Straight<double>(p => work(before + (cost * p), Math.Max(total, before + cost)));
+            }
+
+            work?.Invoke(0, total);
+            var detected = await engine.DetectManyAsync(folder, questions.Select((_, i) => Name(i, false)).ToList(), ct, Part(questions.Count * JobClock.Ask)).ConfigureAwait(false);
 
             // The words heard again in some of the stretches, with their times in the film.
             async Task<Dictionary<int, List<Word>>> Again(List<int> which, bool wide)
             {
-                var heard = which.Count == 0 ? new List<Transcript>() : await engine.TranscribeManyAsync(folder, which.Select(i => Name(i, wide)).ToList(), spoken, string.Empty, written != spoken, true, null, ct).ConfigureAwait(false);
+                var heard = which.Count == 0 ? new List<Transcript>() : await engine.TranscribeManyAsync(folder, which.Select(i => Name(i, wide)).ToList(), spoken, string.Empty, written != spoken, true, Part(which.Count), ct).ConfigureAwait(false);
                 return which.Select((i, n) => (i, Words: Segmenter.Clean(heard[n].Words.Select(w => w with { Start = w.Start + Math.Max(0, questions[i].From - (wide ? WidePad : Pad)), End = w.End + Math.Max(0, questions[i].From - (wide ? WidePad : Pad)) }).ToList())))
                     .ToDictionary(x => x.i, x => Fit(x.Words, questions[x.i], keep));
             }
@@ -150,7 +152,9 @@ public static class LanguageCheck
             // Written in the very language heard there: nothing to listen to. No answer: left as it is.
             var all = Enumerable.Range(0, questions.Count).ToList();
             bool Clear(int i) => detected[i].Code != spoken && detected[i].P >= 0.5 && questions[i].Language == detected[i].Code;
-            var first = await Again(all.Where(i => detected[i].Code.Length > 0 && !Clear(i)).ToList(), false).ConfigureAwait(false);
+            var listen = all.Where(i => detected[i].Code.Length > 0 && !Clear(i)).ToList();
+            total = done + (listen.Count * (JobClock.Doubt - JobClock.Ask));
+            var first = await Again(listen, false).ConfigureAwait(false);
 
             // Settled by the first time, or once more, cut differently.
             var open = first.Keys.Where(i => Settle(questions[i], detected[i].Code == spoken, detected[i].P, first[i], null, written, vocabulary) is null).ToList();
@@ -159,6 +163,7 @@ public static class LanguageCheck
                 WavAudio.WriteSlice(audio, wav, Math.Max(0, questions[i].From - WidePad), Math.Min(wav.Seconds, questions[i].HearTo + WidePad), Path.Combine(folder, Name(i, true)));
             }
 
+            total = done + open.Count;
             var second = await Again(open, true).ConfigureAwait(false);
             for (var i = 0; i < questions.Count; i++)
             {
@@ -210,6 +215,31 @@ public static class LanguageCheck
         }
 
         return new LanguageCheckResult(keep, foreign, recovered);
+    }
+
+    /// <summary>The most stretches checked in a film.</summary>
+    /// <param name="engine">whisper.cpp.</param>
+    /// <returns>How many.</returns>
+    public static int Most(WhisperCppEngine engine) => engine.Device.StartsWith("gpu", StringComparison.Ordinal) ? MostOnGpu : MostOnCpu;
+
+    /// <summary>The stretches to check.</summary>
+    /// <param name="keep">The words heard, in order.</param>
+    /// <param name="written">The language they should be in.</param>
+    /// <param name="vocabulary">Words of the language and names.</param>
+    /// <param name="seconds">Length of the film.</param>
+    /// <returns>The stretches.</returns>
+    public static List<Question> Questions(List<Word> keep, string written, Vocabulary? vocabulary, double seconds)
+    {
+        // A long stretch can hold more than one thing (a scene in another language, then dialogue dragged along):
+        // ask about blocks of whole sentences, at most about 8 seconds each; longer where every sentence is clearly
+        // written in the same other language, since each question costs as much as half a minute of film.
+        var stretches = Suspicious(keep, written, vocabulary);
+        return stretches
+            .SelectMany(s => Join(Blocks(keep.Where(w => Within(w, s.Start, s.End)).ToList(), 8), keep, written))
+            .Concat(Lonely(keep).Where(l => !stretches.Any(s => l.Start < s.End && l.End > s.Start)))
+            .OrderBy(b => b.Start)
+            .Select(b => new Question(b.Start, b.End, keep, written, vocabulary, seconds))
+            .ToList();
     }
 
     // How much of the film around a stretch goes in its slice, the first time and the second.

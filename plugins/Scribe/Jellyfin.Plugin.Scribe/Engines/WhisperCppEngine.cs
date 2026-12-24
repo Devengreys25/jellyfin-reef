@@ -169,8 +169,9 @@ public sealed class WhisperCppEngine : ISpeechEngine
     /// <param name="folder">Folder of the parts.</param>
     /// <param name="files">File names in it (16 kHz mono WAV).</param>
     /// <param name="ct">Cancellation.</param>
+    /// <param name="progress">How much is done, 0 to 1.</param>
     /// <returns>For each part its voices, the language and how sure Whisper is of it; null when this whisper.cpp can't say.</returns>
-    public async Task<List<(List<Stretch> Voices, string Code, double P)>?> VoicesAsync(string folder, IReadOnlyList<string> files, CancellationToken ct)
+    public async Task<List<(List<Stretch> Voices, string Code, double P)>?> VoicesAsync(string folder, IReadOnlyList<string> files, CancellationToken ct, IProgress<double>? progress = null)
     {
         if (string.IsNullOrEmpty(_vadModel) || !File.Exists(_vadModel))
         {
@@ -196,6 +197,7 @@ public sealed class WhisperCppEngine : ISpeechEngine
             if (text.Contains(Processing, StringComparison.Ordinal))
             {
                 current++;
+                progress?.Report((double)current / files.Count);
                 return;
             }
 
@@ -310,8 +312,9 @@ public sealed class WhisperCppEngine : ISpeechEngine
     /// <param name="folder">Their folder.</param>
     /// <param name="files">File names in it.</param>
     /// <param name="ct">Cancellation.</param>
+    /// <param name="progress">How much is done, 0 to 1.</param>
     /// <returns>Code and how sure Whisper is, for each file; empty code where it couldn't tell.</returns>
-    public async Task<List<(string Code, double P)>> DetectManyAsync(string folder, IReadOnlyList<string> files, CancellationToken ct)
+    public async Task<List<(string Code, double P)>> DetectManyAsync(string folder, IReadOnlyList<string> files, CancellationToken ct, IProgress<double>? progress = null)
     {
         var found = files.Select(_ => (Code: string.Empty, P: 0.0)).ToList();
         for (var at = 0; at < files.Count; at += MostFiles)
@@ -334,6 +337,7 @@ public sealed class WhisperCppEngine : ISpeechEngine
                 if (text.Contains(Processing, StringComparison.Ordinal))
                 {
                     current++;
+                    progress?.Report((double)(at + current) / files.Count);
                 }
                 else if (current >= 0 && current < count && text.Contains("auto-detected language", StringComparison.Ordinal))
                 {

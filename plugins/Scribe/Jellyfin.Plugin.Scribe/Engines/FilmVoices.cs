@@ -29,8 +29,9 @@ public sealed record FilmVoices(List<Stretch> Stretches, List<HeardLanguage> Lan
     /// <param name="work">A folder for the parts.</param>
     /// <param name="saved">Where to keep the answer, to go on later without asking again; null for nowhere.</param>
     /// <param name="ct">Cancellation.</param>
+    /// <param name="progress">How much is done, 0 to 1.</param>
     /// <returns>The voices; null when this whisper.cpp can't find them.</returns>
-    public static async Task<FilmVoices?> FindAsync(WhisperCppEngine engine, string audio, string work, string? saved, CancellationToken ct)
+    public static async Task<FilmVoices?> FindAsync(WhisperCppEngine engine, string audio, string work, string? saved, CancellationToken ct, IProgress<double>? progress = null)
     {
         if (saved is not null && File.Exists(saved) && JsonSerializer.Deserialize<FilmVoices>(await File.ReadAllTextAsync(saved, ct).ConfigureAwait(false)) is { } known)
         {
@@ -49,7 +50,7 @@ public sealed record FilmVoices(List<Stretch> Stretches, List<HeardLanguage> Lan
                 WavAudio.WriteSlice(audio, wav, parts[i].Start, parts[i].End, Path.Combine(folder, files[i]));
             }
 
-            var found = await engine.VoicesAsync(folder, files, ct).ConfigureAwait(false);
+            var found = await engine.VoicesAsync(folder, files, ct, progress).ConfigureAwait(false);
             if (found is null)
             {
                 return null;

@@ -3,7 +3,7 @@
 copy" (2.5 s early), asks Scribe for Italian with "Make with Scribe", and checks what happened on disk and through the
 API: the copy in the look is written and put back in time, the original is untouched, the dialog lists the files, and
 the bin deletes the copy. Usage: scribe-e2e.py <base url> <media folder>"""
-import json, os, re, sys, time, urllib.request
+import glob, json, os, re, sys, time, urllib.request
 
 from reef_test import INBOX, Inbox, Server
 
@@ -55,13 +55,17 @@ expect("copy put back in time by about +2.5 s", bool(m) and abs(float(m.group(1)
 styled = os.path.join(MEDIA, "film.it.styled.ass")
 original = os.path.join(MEDIA, "film.it.srt")
 expect("styled copy on disk", os.path.exists(styled))
-expect("original untouched", open(original, encoding="utf-8").read() == open(os.path.join(MEDIA, "..", "film.it.srt.orig"), encoding="utf-8").read())
+expect("original untouched", open(original, "rb").read() == open(os.path.join(MEDIA, "..", "film.it.srt.orig"), "rb").read())
 if os.path.exists(styled):
     ass = open(styled, encoding="utf-8").read()
     first = re.search(r"Dialogue: \d+,(\d+):(\d+):(\d+)\.(\d+),", ass)
     start = int(first.group(1)) * 3600 + int(first.group(2)) * 60 + int(first.group(3)) + int(first.group(4)) / 100 if first else -1
     expect("first line of the copy starts at 10.0 s (7.5 s in the original)", abs(start - 10.0) <= 0.2, f"{start:.2f}")
     expect("copy has the look", "Style:" in ass and "[V4+ Styles]" in ass)
+    said = [line.split(",", 9)[9] for line in ass.splitlines() if line.startswith("Dialogue:")]
+    expect("accents of an old file read right, italics and places kept, no code shown as text", said[:2] == ["{\\i1}Perch\u00e9 no?{\\i0}", "{\\an8}Cos\u00ec \u00e8 la vita."] and not any("<" in x or "\ufffd" in x for x in said), str(said[:3]))
+kept = glob.glob(os.path.join(MEDIA, "..", "cache", "scribe", "*", "*.wav"))
+expect("the film's audio, read to put the copy in time, isn't left on disk", not kept, str(kept))
 
 state = call("GET", f"/Scribe/Item/{iid}")
 files = state.get("Files") or []
@@ -86,6 +90,16 @@ css = urllib.request.urlopen(BASE + "/Scribe/Style.css", timeout=30).read().deco
 expect("look saved from the window", after.get("LookName") == "custom" and abs((after.get("Look") or {}).get("SizePercent", 0) - 6.1) < 0.01, str(after.get("Look")))
 expect("web player gets the saved look", "#FFE066" in css and "6.1vh" in css)
 
+# Someone allowed to ask, but not to see this library: for them the film isn't there.
+call("POST", "/Users/New", {"Name": "anna", "Password": "anna-e2e"})
+anna = Server(BASE, "anna").sign_in("anna", "anna-e2e")
+call("POST", scribe, call("GET", scribe) | {"AllowedUsers": [anna.user]})
+policy = call("GET", f"/Users/{anna.user}")["Policy"]
+sees = anna.raw("GET", f"/Scribe/Item/{iid}")[0]
+call("POST", f"/Users/{anna.user}/Policy", policy | {"EnableAllFolders": False, "EnabledFolders": []})
+hidden = [anna.raw("GET", f"/Scribe/Item/{iid}")[0], anna.raw("POST", "/Scribe/Queue", {"ItemId": iid, "Languages": ["it"]})[0]]
+expect("who may ask can ask only about titles they see", sees == 200 and hidden == [404, 404], f"{sees}, {hidden}")
+
 call("POST", f"/Scribe/Item/{iid}/Dismiss")
 expect("message closed", call("GET", f"/Scribe/Item/{iid}").get("Last") is None)
 
@@ -100,7 +114,32 @@ if os.path.exists(voices):
     vid = wait("the film with voices", lambda: next((i for i in call("GET", "/Items?Recursive=true&IncludeItemTypes=Movie&Fields=MediaStreams,Path")["Items"] if i.get("Path", "").endswith("voices.mkv") and len([s for s in i.get("MediaStreams") or [] if s["Type"] == "Audio"]) == 2), None), 300)["Id"]
     Inbox.got.clear()
     call("POST", "/Scribe/Queue", {"ItemId": vid, "Force": False, "Mode": "make", "Languages": ["it", "en"]})
-    made = wait("the subtitles of the film with voices", lambda: (lambda s: s["Last"] if s.get("Last") and not s.get("Working") and not s.get("Queued") else None)(call("GET", f"/Scribe/Item/{vid}")), 1500)
+    wait("the job to start", lambda: call("GET", f"/Scribe/Item/{vid}").get("Working"), 60)
+    # Asked again meanwhile: nothing for the languages it is making, a new request for another one; taking that one out
+    # of the queue doesn't touch the job.
+    same = call("POST", "/Scribe/Queue", {"ItemId": vid, "Mode": "make", "Languages": ["en"]})["Added"]
+    more = call("POST", "/Scribe/Queue", {"ItemId": vid, "Mode": "make", "Languages": ["fr"]})["Added"]
+    waiting = [q["Languages"] for q in call("GET", "/Scribe/Status")["Queue"]]
+    call("POST", "/Scribe/Queue/Remove", {"ItemId": vid})
+    left = call("GET", "/Scribe/Status")
+    expect("another language asked while it works goes in the queue", same == 0 and more == 1 and waiting == [["fr"]], f"{same} {more} {waiting}")
+    expect("and can be taken out without stopping the job", left["Queue"] == [] and bool(left["Current"]), json.dumps(left["Current"])[:200])
+    # The bar and the time left, asked every second until the end.
+    seen, end = [], time.time() + 1500
+    while time.time() < end:
+        now = call("GET", f"/Scribe/Item/{vid}")
+        if not now.get("Working"):
+            break
+        seen.append((now["Working"]["Stage"], now["Working"]["Detail"], now["Working"]["Fraction"], now["Working"]["Left"], now["Working"]["Timing"]))
+        time.sleep(1)
+    for k, x in enumerate(seen):
+        if k == 0 or x[0] != seen[k - 1][0] or k % 10 == 0:
+            print("   ", k, "s", *x)
+    timed = [x for x in seen if x[0] not in ("starting", "dossier")]
+    shares = [x[2] for x in seen]
+    expect("the bar only goes forward, through every step", shares == sorted(shares) and shares[-1] > 0.6 and len({round(x, 3) for x in shares}) > 8, f"{len(seen)} looks, last {shares[-1]:.2f}, " + ", ".join(dict.fromkeys(x[0] for x in seen)))
+    expect("the time left is told, or said to be worked out", all(x[3] is not None or x[4] for x in timed) and any(x[3] for x in timed), str([round(x[3]) for x in timed if x[3]][:40]))
+    made = wait("the subtitles of the film with voices", lambda: (lambda s: s["Last"] if s.get("Last") and not s.get("Working") and not s.get("Queued") else None)(call("GET", f"/Scribe/Item/{vid}")), 60)
     print("job:", json.dumps(made)[:900])
     news = Inbox.take()
     expect("and here with both languages", len(news) == 1 and "Italian" in news[0]["message"] and "English" in news[0]["message"], str(news))
@@ -126,7 +165,7 @@ if os.path.exists(voices):
     status, raw = server.raw("GET", f'/Scribe/History/{done["Id"]}/Report')
     report = raw.decode("utf-8", "replace")
     print(report[:3000])
-    expect("the job has a report", done.get("Report") is True and status == 200 and all(x in report for x in ("== Listening, it ==", "== Doubtful lines, it ==", "== Heard the first time, it", "names, from")), str(status))
+    expect("the job has a report", done.get("Report") is True and status == 200 and all(x in report for x in ("== Listening, it ==", "== Doubtful lines, it ==", "== Heard the first time, it", "names, from", "== Time ==", "listen: ")), str(status))
     expect("nobody signed out reads it", Server(BASE).raw("GET", f'/Scribe/History/{done["Id"]}/Report')[0] in (401, 403))
     call("POST", "/Scribe/History/Remove", {"Id": done["Id"]})
     expect("removing the job removes its report", server.raw("GET", f'/Scribe/History/{done["Id"]}/Report')[0] == 404 and not any(done["Id"] in f for _, _, fs in os.walk(os.path.join(MEDIA, "..", "config", "data", "scribe", "reports")) for f in fs))
