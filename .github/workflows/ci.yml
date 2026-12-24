@@ -25,6 +25,12 @@ jobs:
         run: |
           python3 scripts/check_page.py $(python3 -c "import json; print(' '.join(p['dir'] + '/' + x for p in json.load(open('plugins.json')) for x in p['pages']))")
 
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Series Radar matches episodes numbered in other ways
+        run: dotnet run --project tests/RadarNumbers -c Release
+
   build:
     runs-on: ubuntu-latest
     strategy:

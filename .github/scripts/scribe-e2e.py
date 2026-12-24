@@ -123,6 +123,22 @@ if os.path.exists(voices):
     call("POST", "/Scribe/History/Remove", {"Id": done["Id"]})
     expect("removing the job removes its report", server.raw("GET", f'/Scribe/History/{done["Id"]}/Report')[0] == 404 and not any(done["Id"] in f for _, _, fs in os.walk(os.path.join(MEDIA, "..", "config", "data", "scribe", "reports")) for f in fs))
 
+    # Health Check, installed next to it, finds the titles without subtitles in a language and hands them over
+    guid = next(p["guid"] for p in json.load(open("plugins.json", encoding="utf-8")) if p["slug"] == "healthcheck")
+    settings = f"/Plugins/{guid}/Configuration"
+    call("POST", settings, call("GET", settings) | {"WantedSubtitles": ["de"]})
+    call("POST", "/HealthCheck/Scan/quick")
+    lacking = wait("Health Check to list the titles without German", lambda: [i for i in call("GET", "/HealthCheck/Issues") if i["Kind"] == "no_subtitles" and i["ItemId"].replace("-", "") == vid.replace("-", "")], 90)
+    call("POST", "/HealthCheck/Fix", {"Ids": [lacking[0]["Id"]]})
+    job = wait("Health Check to ask Scribe", lambda: (lambda j: j if j and not j["Running"] and j["Kind"] == "fix" else None)(call("GET", "/HealthCheck/Job")), 60)
+    expect("Health Check hands the title to Scribe", job["Results"][0]["Code"] == "scribe_asked", json.dumps(job["Results"][0]))
+
+    def taken():
+        s = call("GET", "/Scribe/Status")
+        return [x for x in [s.get("Current")] + s["Queue"] + s["History"] if x and x["Languages"] == ["de"] and x["ItemId"].replace("-", "") == vid.replace("-", "")]
+
+    expect("and Scribe takes it, only for that language", bool(wait("Scribe to take it", taken, 60)), json.dumps(taken())[:300])
+
 # Names from the plot on Wikipedia, in the language of the audio: the page found by the IMDb id, not by the title (a
 # film called "film" could be anything), and read whole, since names come up in the plot and not in the first lines.
 dto = call("GET", f"/Users/{server.user}/Items/{iid}")
