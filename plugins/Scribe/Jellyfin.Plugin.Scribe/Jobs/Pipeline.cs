@@ -183,6 +183,8 @@ public sealed class Pipeline
         }
         finally
         {
+            _tracks = null;
+
             // Read only to put a downloaded subtitle in time: a film's audio is hundreds of megabytes.
             if (_audioMade is not null)
             {
@@ -193,6 +195,12 @@ public sealed class Pipeline
 
     // What there is to do in this job and how far it is.
     private JobClock _clock = new();
+
+    // The film's tracks when the job started.
+    private (Guid Item, List<MediaStream> Streams)? _tracks;
+
+    private List<MediaStream> Tracks(BaseItem item)
+        => _tracks is { } t && t.Item == item.Id ? t.Streams : (item.GetMediaStreams() ?? new List<MediaStream>()).ToList();
 
     // The audio this job wrote, until it is the listening's (which keeps it for a job stopped halfway).
     private string? _audioMade;
@@ -301,6 +309,9 @@ public sealed class Pipeline
         }
 
         _audioMade = null;
+
+        // The tracks as they are now: when a subtitle file is added (the draft) Jellyfin numbers them all again.
+        _tracks = (item.Id, (item.GetMediaStreams() ?? new List<MediaStream>()).ToList());
         var translatorSet = TranslatorFactory.Create(_http, c) is not null;
         var original = c.PreferOriginal && translatorSet && HasSeveralAudioLanguages(item) ? await _dossiers.OriginalLanguageAsync(item, ct).ConfigureAwait(false) : null;
         var audio = PickAudio(item, c, original, targets);
@@ -331,7 +342,7 @@ public sealed class Pipeline
             void PlanListen(string key, MediaStream? track)
             {
                 var whisper = c.Engine is not ("asr" or "openai");
-                _clock.Listen(key, length, !File.Exists(AudioPath(track, c, work)), whisper && c.FillGaps, whisper);
+                _clock.Listen(key, length, !File.Exists(AudioPath(item, track, c, work)), whisper && c.FillGaps, whisper);
                 _clock.Other("write" + key, 2);
             }
 
@@ -786,7 +797,7 @@ public sealed class Pipeline
     private async Task<string> AudioFileAsync(BaseItem item, MediaStream? audio, PluginConfiguration c, string work, IProgress<JobProgress> progress, string key, CancellationToken ct, bool withLines = false)
     {
         var focus = c.DialogueFocus ? AudioFocus.Filter(audio?.Channels) : null;
-        var full = AudioPath(audio, c, work);
+        var full = AudioPath(item, audio, c, work);
         if (!File.Exists(full))
         {
             progress.Report(new JobProgress("reading_audio", string.Empty, 0.02));
@@ -886,10 +897,10 @@ public sealed class Pipeline
 
     // Subtitles of the film made by others, in any language, whole (not only the parts in another language, nor a
     // commentary): text first, the pictures of a Blu-ray otherwise.
-    private static MediaStream? OthersTrack(BaseItem item)
+    private MediaStream? OthersTrack(BaseItem item)
     {
         var not = new[] { "forced", "forzat", "sign", "song", "canzon", "comment", "lyric" };
-        return (item.GetMediaStreams() ?? new List<MediaStream>())
+        return Tracks(item)
             .Where(s => s.Type == MediaStreamType.Subtitle && !s.IsForced && !ScribeFiles.IsOurs(s.Path) && (IsText(s) || (IsPictures(s) && !s.IsExternal)) && !not.Any(n => (s.Title ?? string.Empty).Contains(n, StringComparison.OrdinalIgnoreCase)))
             .OrderBy(s => IsText(s) ? 0 : 1)
             .ThenBy(s => s.IsExternal ? 1 : 0)
@@ -995,8 +1006,8 @@ public sealed class Pipeline
         }
     }
 
-    private static string AudioPath(MediaStream? audio, PluginConfiguration c, string work)
-        => Path.Combine(work, "audio-" + Hash((audio?.Index ?? -1) + "|" + (c.DialogueFocus ? AudioFocus.Filter(audio?.Channels) : null) + "|" + c.SkipIntros) + ".wav");
+    private string AudioPath(BaseItem item, MediaStream? audio, PluginConfiguration c, string work)
+        => Path.Combine(work, "audio-" + Hash(TypeMap(item, audio, MediaStreamType.Audio, "a") + "|" + (c.DialogueFocus ? AudioFocus.Filter(audio?.Channels) : null) + "|" + c.SkipIntros) + ".wav");
 
     /// <summary>
     /// How much there will be to hear again, from the part of the film heard so far, for the time left. Now and then,
@@ -1047,7 +1058,7 @@ public sealed class Pipeline
 
         // Everything heard is kept in a folder named after what was asked: other audio, engine, model or piece length starts afresh.
         var info = new FileInfo(item.Path!);
-        var what = string.Join('|', info.Length, info.LastWriteTimeUtc.Ticks, audio?.Index ?? -1, c.Engine, c.Model, c.EngineUrl, c.EngineModel, toEnglish, pieceSeconds, c.SkipIntros, c.DialogueFocus, c.Speed, "windows-1");
+        var what = string.Join('|', info.Length, info.LastWriteTimeUtc.Ticks, TypeMap(item, audio, MediaStreamType.Audio, "a"), c.Engine, c.Model, c.EngineUrl, c.EngineModel, toEnglish, pieceSeconds, c.SkipIntros, c.DialogueFocus, c.Speed, "windows-1");
         var dir = Path.Combine(work, (toEnglish ? "en-" : "src-") + Hash(what));
         Directory.CreateDirectory(dir);
 
@@ -1549,7 +1560,7 @@ public sealed class Pipeline
     /// <param name="original">Only others' subtitles (not Scribe's own or its copies), and their text as it is.</param>
     private async Task<List<Cue>?> ExistingAsync(BaseItem item, string lang, string work, CancellationToken ct, bool original = false)
     {
-        var candidates = (item.GetMediaStreams() ?? new List<MediaStream>())
+        var candidates = Tracks(item)
             .Where(s => s.Type == MediaStreamType.Subtitle && !s.IsForced && Languages.Find(s.Language)?.Code == lang && IsText(s) && !ScribeFiles.IsDraft(s.Path))
             .Where(s => !original || !IsScribes(s))
             .OrderBy(s => (s.Title ?? string.Empty).Contains("SDH", StringComparison.OrdinalIgnoreCase) ? 1 : 0)
@@ -1838,22 +1849,22 @@ public sealed class Pipeline
 
     /// <summary>An ffmpeg map for a track by its place among the tracks of its kind ("0:a:1"), which stays right when
     /// Jellyfin's stream numbers don't match ffmpeg's.</summary>
-    private static string TypeMap(BaseItem item, MediaStream? stream, MediaStreamType type, string letter)
+    private string TypeMap(BaseItem item, MediaStream? stream, MediaStreamType type, string letter)
     {
         if (stream is null)
         {
             return "0:" + letter + ":0";
         }
 
-        var same = (item.GetMediaStreams() ?? new List<MediaStream>()).Where(x => x.Type == type && !x.IsExternal).OrderBy(x => x.Index).ToList();
+        var same = Tracks(item).Where(x => x.Type == type && !x.IsExternal).OrderBy(x => x.Index).ToList();
         var place = same.FindIndex(x => x.Index == stream.Index);
         return "0:" + letter + ":" + Math.Max(0, place).ToString(CultureInfo.InvariantCulture);
     }
 
-    private static bool HasSeveralAudioLanguages(BaseItem item)
-        => (item.GetMediaStreams() ?? new List<MediaStream>()).Where(s => s.Type == MediaStreamType.Audio && !s.IsExternal).Select(s => Languages.Find(s.Language)?.Code).OfType<string>().Distinct().Count() > 1;
+    private bool HasSeveralAudioLanguages(BaseItem item)
+        => Tracks(item).Where(s => s.Type == MediaStreamType.Audio && !s.IsExternal).Select(s => Languages.Find(s.Language)?.Code).OfType<string>().Distinct().Count() > 1;
 
-    private static MediaStream? PickAudio(BaseItem item, PluginConfiguration c, string? original, IReadOnlyList<string> targets)
+    private MediaStream? PickAudio(BaseItem item, PluginConfiguration c, string? original, IReadOnlyList<string> targets)
     {
         // The original-language track first, when asked (and a translator will turn it into the chosen languages).
         foreach (var pref in (original is null ? Array.Empty<string>() : new[] { original }).Concat(c.AudioPreference ?? Array.Empty<string>()))
@@ -1875,7 +1886,7 @@ public sealed class Pipeline
     /// The audio track in a language, commentaries and descriptions for the blind left out. With dialogue only, one with a
     /// centre speaker before a stereo one of the same language: the voices are on their own there.
     /// </summary>
-    private static MediaStream? AudioIn(BaseItem item, string lang)
+    private MediaStream? AudioIn(BaseItem item, string lang)
     {
         var not = new[] { "comment", "descri", "non vedenti", "impaired" };
         return AudioTracks(item)
@@ -1885,8 +1896,8 @@ public sealed class Pipeline
             .FirstOrDefault();
     }
 
-    private static List<MediaStream> AudioTracks(BaseItem item)
-        => (item.GetMediaStreams() ?? new List<MediaStream>()).Where(s => s.Type == MediaStreamType.Audio && !s.IsExternal).ToList();
+    private List<MediaStream> AudioTracks(BaseItem item)
+        => Tracks(item).Where(s => s.Type == MediaStreamType.Audio && !s.IsExternal).ToList();
 
     private void Write(BaseItem item, string dir, string lang, List<Cue> cues, PluginConfiguration c, string title)
     {
