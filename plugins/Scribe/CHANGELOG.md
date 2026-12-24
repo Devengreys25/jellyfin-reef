@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.0.24
+
+- Rifare i sottotitoli non riparte più da zero: Scribe conserva quello che ha sentito (meno di un megabyte a film, per tre mesi) e rifà solo i controlli e il taglio. Serve quando esce una versione nuova o correggi un nome. Riascolta tutto se cambi il film, il modello o le impostazioni di ascolto, o se lo chiedi con «Riascolta tutto da capo» nella finestra del titolo.
+  Making the subtitles again no longer starts from nothing: Scribe keeps what it heard (less than a megabyte a film, for three months) and redoes only the checks and the cutting. It helps when a new version comes out or you put a name right. It listens to everything again if you change the film, the model or the listening settings, or if you ask with "Listen again from the start" in the title's window.
+- Un lavoro fermato mentre riascolta silenzi e battute dubbie riprende da lì: prima quella parte ricominciava.
+  A job stopped while it hears silences and doubtful lines again goes on from there: before, that part started over.
+- Bozza: finito il primo ascolto trovi già dei sottotitoli provvisori, con «bozza» nel nome e le sole battute sicure, per guardare il film mentre Scribe finisce. Poi li sostituisce. Si spegne nella scheda Sottotitoli.
+  Draft: after the first listen there are already subtitles for the time being, with "draft" in the name and only the lines it is sure of, to watch the film while Scribe finishes. Then it replaces them. Turn it off in the Subtitles tab.
+- Se il film ha già sottotitoli in un'altra lingua, anche quelli a immagini dei Blu-ray, Scribe guarda quando compaiono (mai cosa dicono) e riascolta per primi i momenti in cui loro hanno una battuta e lui no, anche brevi. Li usa solo se vanno a tempo con il film.
+  If the film already has subtitles in another language, the picture ones of Blu-rays too, Scribe looks at when they appear (never at what they say) and hears again first the moments where they have a line and it has none, even short ones. It uses them only if they are in time with the film.
+- Riascoltare una battuta breve richiede circa la metà del tempo con il modello large-v3-turbo, con le stesse parole: misurato sul film di prova.
+  Hearing a short line again takes about half the time with the large-v3-turbo model, with the same words: measured on the test film.
+- Se nella lingua che serve ci sono due tracce audio, una stereo e una 5.1 o 7.1, Scribe ascolta la seconda, dove i dialoghi stanno in un canale a parte. Le tracce per non vedenti sono escluse.
+  When the language needed has two audio tracks, one stereo and one 5.1 or 7.1, Scribe listens to the second, where the dialogue has a channel of its own. Tracks for the blind are left out.
+
 ## 1.0.23
 
 - Nuovo: Scribe ti scrive su Telegram, Discord o ntfy quando i sottotitoli sono pronti o quando non è riuscito a farli, e perché. Per una serie arriva un solo messaggio, dopo l'ultimo episodio. Si imposta nella scheda Richieste, anche copiando i canali da un altro plugin.

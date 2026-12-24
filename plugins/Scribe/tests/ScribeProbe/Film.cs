@@ -80,7 +80,7 @@ public static class Film
         var audio = Path.GetFullPath(a[2]);
         var engine = new WhisperCppEngine(Path.Combine(dir, "whisper-cli"), Path.Combine(dir, "turbo.bin"), Path.Combine(dir, "vad.bin"), Environment.ProcessorCount, "balanced", "cpu");
         var how = double.Parse(a[5].TrimStart('+'), System.Globalization.CultureInfo.InvariantCulture);
-        engine.Reads = a[5][0] == '+' ? s => (int)Math.Ceiling((s + how) * 50 / 64) * 64 : _ => (int)how;
+        engine.Reads = a[5][0] == '+' ? (s, _) => (int)Math.Ceiling((s + how) * 50 / 64) * 64 : (_, _) => (int)how;
         var wav = WavAudio.Read(audio);
         var work = Path.Combine(Path.GetTempPath(), "short-" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(work);

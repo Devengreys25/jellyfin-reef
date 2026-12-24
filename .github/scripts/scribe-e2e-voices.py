@@ -36,8 +36,17 @@ def track(files, step, out):
 
 track([jfk] * 3, 55, os.path.join(work, "en.wav"))
 track([f for f, _ in lines], 28, os.path.join(work, "it.wav"))
+# Spanish subtitles inside the film, in time with the Italian voices: Scribe looks only at when they come and go.
+ts = lambda x: f"{int(x // 3600):02}:{int(x % 3600 // 60):02}:{x % 60:06.3f}".replace(".", ",")
+srt, n = "", 0
+for k, (f, _) in enumerate(lines):
+    long = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f], check=True, capture_output=True, text=True).stdout)
+    for part in range(4):
+        n += 1
+        srt += f"{n}\n{ts(8 + 28 * k + long * part / 4)} --> {ts(8 + 28 * k + long * (part + 1) / 4 - 0.05)}\nAlguien habla {n}\n\n"
+open(os.path.join(work, "es.srt"), "w").write(srt)
 subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=size=320x180:rate=24:duration=180",
-                "-i", os.path.join(work, "en.wav"), "-i", os.path.join(work, "it.wav"), "-map", "0:v", "-map", "1:a", "-map", "2:a",
+                "-i", os.path.join(work, "en.wav"), "-i", os.path.join(work, "it.wav"), "-i", os.path.join(work, "es.srt"), "-map", "0:v", "-map", "1:a", "-map", "2:a", "-map", "3:s", "-c:s", "srt", "-metadata:s:s:0", "language=spa",
                 "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", "-metadata:s:a:0", "language=eng", "-metadata:s:a:1", "language=ita",
                 "-disposition:a:0", "default", "-disposition:a:1", "0", film], check=True)
 json.dump([{"start": 8 + 28 * k, "text": t} for k, (_, t) in enumerate(lines)], open(said, "w"), ensure_ascii=False)

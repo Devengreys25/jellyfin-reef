@@ -202,7 +202,8 @@ public sealed class JobClock
 
             if (total > 0)
             {
-                step.Units = step.Kind == Kind.Plain ? step.Units : total;
+                // With clips heard in an earlier job, how many are left shows in a moment: until then, as foreseen.
+                step.Units = step.Kind == Kind.Plain || (step.Spared && done <= 0) ? step.Units : total;
                 step.Total = total;
             }
 
@@ -211,6 +212,13 @@ public sealed class JobClock
             if (share <= step.Share)
             {
                 return;
+            }
+
+            // Many clips in no time were heard in an earlier job: they say nothing of the speed.
+            var gained = step.Units * (share - step.Share);
+            if (step.Kind == Kind.Again && gained >= 1 && (now - _moved).TotalSeconds < gained * (Window() ?? 20) * 0.03)
+            {
+                step.Resumed += gained;
             }
 
             step.Share = share;
@@ -233,18 +241,24 @@ public sealed class JobClock
     /// <param name="doubts">Doubtful lines in it.</param>
     /// <param name="mostGaps">Most silences heard again in a film.</param>
     /// <param name="mostDoubts">Most doubtful lines checked in a film.</param>
-    public void Forecast(string key, double heard, int gaps, int doubts, int mostGaps, int mostDoubts)
+    /// <param name="ready">Clips already heard again in an earlier job: they take no time.</param>
+    public void Forecast(string key, double heard, int gaps, int doubts, int mostGaps, int mostDoubts, int ready = 0)
     {
         lock (_lock)
         {
             var sure = heard / (heard + 0.01);
             _foreseen = true;
+
+            // A silence is a clip, now and then two; a doubtful line one for its language and about two to hear it.
+            var clips = (Math.Min(mostGaps, gaps / Math.Max(heard, 0.01)) * 1.1) + (Math.Min(mostDoubts, doubts / Math.Max(heard, 0.01)) * 2.9);
+            var spared = clips > 0 ? Math.Min(0.97, ready / clips) : 0;
             foreach (var (name, count, most, cost) in new[] { ("gaps", gaps, mostGaps, Gap), ("check", doubts, mostDoubts, Doubt) })
             {
                 if (heard > 0 && _steps.Find(s => s.Name == name + key) is { Over: false, Share: 0 } step)
                 {
                     step.Usual ??= step.Units;
-                    step.Units = (step.Usual.Value * (1 - sure)) + (Math.Min(most, count / heard) * cost * sure);
+                    step.Spared = spared > 0;
+                    step.Units = ((step.Usual.Value * (1 - sure)) + (Math.Min(most, count / heard) * cost * sure)) * (1 - spared);
                 }
             }
         }
@@ -338,13 +352,13 @@ public sealed class JobClock
 
             var per = first.Sum(s => s.Seconds) / windows;
             var more = _steps.Where(s => s.Kind == Kind.Again && s.Seconds > 0).ToList();
-            var units = more.Sum(s => s.Units);
+            var units = more.Sum(s => Math.Max(0, s.Units - s.Resumed));
             var read = _steps.Find(s => s.Name.StartsWith("read", StringComparison.Ordinal) && s.Seconds > 0);
             var now = new Pace
             {
                 Window = per,
                 Again = units >= 5 ? more.Sum(s => s.Seconds) / units / per : _before?.Again ?? UsualAgain,
-                Extra = units / first.Sum(s => s.Units),
+                Extra = more.Sum(s => s.Units) / first.Sum(s => s.Units),
                 Read = read is not null && seconds > 0 ? read.Seconds / seconds : _before?.Read ?? UsualRead,
             };
 
@@ -414,7 +428,7 @@ public sealed class JobClock
     {
         var usual = _before is { Again: > 0 } b ? b.Again : UsualAgain;
         var more = _steps.Where(s => s.Kind == Kind.Again && s.Share > 0 && s.Seconds > 0).ToList();
-        var units = more.Sum(s => s.Units * s.Share);
+        var units = more.Sum(s => Math.Max(0, (s.Units * s.Share) - s.Resumed));
         return units > 0 && Window() is { } per && per > 0 ? ((usual * 4) + (more.Sum(s => s.Seconds) / per)) / (4 + units) : usual;
     }
 
@@ -441,6 +455,9 @@ public sealed class JobClock
         public double Share { get; set; }
 
         public double Resumed { get; set; }
+
+        // Some of its clips were heard in an earlier job.
+        public bool Spared { get; set; }
 
         public double Seconds { get; set; }
 

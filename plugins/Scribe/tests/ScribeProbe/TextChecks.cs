@@ -34,6 +34,8 @@ public static class TextChecks
         Silences();
         Articles();
         Encodings();
+        Guides();
+        Clips();
         Console.WriteLine(_ok ? "TEXT OK" : "TEXT FAILED");
         return _ok;
     }
@@ -220,6 +222,67 @@ public static class TextChecks
         Expect("Unicode files, with their mark or without", new[] { System.Text.Encoding.UTF8, System.Text.Encoding.Unicode }.All(e => SubtitleEncoding.Read([.. e.GetPreamble(), .. e.GetBytes("Così è")], "it") == "Così è") && SubtitleEncoding.Read(System.Text.Encoding.UTF8.GetBytes("Привет"), "it") == "Привет");
         var styled = SubtitleWriter.Ass([new Cue { Start = 1, End = 2, Lines = ["<i>Vieni</i>", "{\\an8}<font color=\"red\">qui</font> {bene}"] }], new SubtitleStyle(), "x").Split('\n').Last(l => l.StartsWith("Dialogue:", StringComparison.Ordinal));
         Expect("codes of others' subtitles in a copy in the look", styled.EndsWith(",,{\\an8}{\\i1}Vieni{\\i0}\\Nqui (bene)", StringComparison.Ordinal), styled);
+    }
+
+    // Other subtitles of the film tell where somebody speaks, only if they are in time with it.
+    private static void Guides()
+    {
+        // A hundred lines of three seconds, one every eight or so; the words of the lines, but for the 10th, the 20th and the 21st.
+        double At(int i) => (i * 8) + (i % 10 == 0 || i == 21 ? 0 : i * 37 % 40 / 10.0);
+        var cues = Enumerable.Range(0, 100).Select(i => new Cue { Start = At(i), End = At(i) + 3, Lines = ["Something said"] }).ToList();
+        var words = Enumerable.Range(0, 100).Where(i => i is not (10 or 20 or 21)).SelectMany(i => Say(At(i) + 0.5, "a b c d e")).ToList();
+        var lines = SubtitleGuide.FromCues(cues.Append(new Cue { Start = 84, End = 86, Lines = ["[door closes]"] }).Append(new Cue { Start = 163.2, End = 164.8, Lines = ["\u266a la la la \u266a"] }).Append(new Cue { Start = 804, End = 806, Lines = ["(sighs)", "<i>[music]</i>"] }));
+        Expect("sounds and music aren't lines", lines.Count == 100, lines.Count.ToString());
+        var fits = SubtitleGuide.Fits(lines, words, out var share);
+        var late = SubtitleGuide.Fits(lines.Select(l => new Stretch(l.Start + 4.5, l.End + 4.5)).ToList(), words, out var off);
+        Expect("lines in time with the film are trusted, others aren't", fits && share > 0.98 && !late, $"{share:0%}, {off:0%}");
+        Expect("nor a handful of them (signs, another language)", !SubtitleGuide.Fits(lines.Take(12).ToList(), words, out _));
+        var missing = SubtitleGuide.Missing(lines, words);
+        Expect("lines with nothing written", missing.Count == 3 && missing[0] == new Stretch(79.5, 83.5) && missing[1].Start == 159.5 && missing[2].End == 171.5, string.Join(", ", missing));
+
+        // They are heard again first, however short the silence; the rest of the silences gets few places.
+        var energy = Enumerable.Repeat(0.05f, 8000).ToArray();
+        var gaps = GapFill.Gaps(words.Where(w => w.Start is < 400 or > 700).ToList(), energy, 0.1, 10, null, null, [new Stretch(79.5, 83.5), new Stretch(300.2, 302)]);
+        Expect("and they are heard again first", gaps.Contains((79.5, 83.5)) && gaps.Contains((300.2, 302)) && gaps.Count == 4, string.Join(", ", gaps));
+
+        // Pictures (Blu-ray): on at 10 s, off at 12.5, another at 20 straight after one at 18.
+        byte[] Part(double at, byte kind, byte[] what)
+        {
+            var t = (uint)(at * 90000);
+            return [(byte)'P', (byte)'G', (byte)(t >> 24), (byte)(t >> 16), (byte)(t >> 8), (byte)t, 0, 0, 0, 0, kind, (byte)(what.Length >> 8), (byte)what.Length, .. what];
+        }
+
+        byte[] Screen(double at, byte pictures) => [.. Part(at, 0x16, [7, 128, 4, 56, 16, 0, 1, 0x80, 0, 0, pictures, .. new byte[pictures * 8]]), .. Part(at, 0x17, new byte[10]), .. Part(at, 0x80, [])];
+        var sup = SubtitleGuide.FromSup([.. Screen(10, 1), .. Screen(12.5, 0), .. Screen(18, 2), .. Screen(20, 1), .. Screen(21, 0)]);
+        Expect("times of picture subtitles", sup.SequenceEqual([new Stretch(10, 12.5), new Stretch(18, 20), new Stretch(20, 21)]), string.Join(", ", sup));
+        Expect("a broken file has no lines", SubtitleGuide.FromSup([1, 2, 3]).Count == 0 && SubtitleGuide.FromSup("PG"u8).Count == 0);
+    }
+
+    // What was heard in a clip is told again without hearing it, only for the same clip heard the same way.
+    private static void Clips()
+    {
+        var folder = Directory.CreateTempSubdirectory("scribe-clips-").FullName;
+        var clip = Path.Combine(folder, "a.wav");
+        var path = Path.Combine(folder, "again.json");
+        File.WriteAllBytes(clip, [1, 2, 3, 4]);
+        var key = ClipMemory.Key(clip, "turbo|it");
+        var memory = new ClipMemory(path);
+        memory.Put(key, new Transcript("it", Say(1, "Il deserto, è vivo.", 0.8)));
+        memory.Put(ClipMemory.Key(clip, "which language"), "it", 0.93);
+        memory.Save();
+        var later = new ClipMemory(path);
+        var same = later.Heard(key);
+        Expect("a clip heard before", Text(same?.Words) == "Il deserto, è vivo." && same!.Words[0] is { Start: 1, P: 0.8 } && later.Language(ClipMemory.Key(clip, "which language")) is ("it", 0.93));
+        var other = ClipMemory.Key(clip, "large|it");
+        File.WriteAllBytes(clip, [1, 2, 3, 5]);
+        Expect("not with another model, nor another clip", later.Heard(other) is null && later.Heard(ClipMemory.Key(clip, "turbo|it")) is null && later.Language(key) is null);
+        later = new ClipMemory(path);
+        later.Heard(key);
+        later.Save(true);
+        var kept = new ClipMemory(path).Count;
+        File.WriteAllText(path, "{ broken");
+        Expect("what a job didn't need goes, a broken file is an empty one", kept == 1 && new ClipMemory(path).Count == 0, kept.ToString());
+        Directory.Delete(folder, true);
     }
 
     private static void Silences()

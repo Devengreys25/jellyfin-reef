@@ -125,11 +125,12 @@ if os.path.exists(voices):
     expect("another language asked while it works goes in the queue", same == 0 and more == 1 and waiting == [["fr"]], f"{same} {more} {waiting}")
     expect("and can be taken out without stopping the job", left["Queue"] == [] and bool(left["Current"]), json.dumps(left["Current"])[:200])
     # The bar and the time left, asked every second until the end.
-    seen, end = [], time.time() + 1500
+    seen, end, drafts = [], time.time() + 1500, set()
     while time.time() < end:
         now = call("GET", f"/Scribe/Item/{vid}")
         if not now.get("Working"):
             break
+        drafts |= {f["Name"] for f in now.get("Files") or [] if f["Kind"] == "draft"}
         seen.append((now["Working"]["Stage"], now["Working"]["Detail"], now["Working"]["Fraction"], now["Working"].get("Left"), now["Working"]["Timing"]))
         time.sleep(1)
     for k, x in enumerate(seen):
@@ -166,9 +167,29 @@ if os.path.exists(voices):
     report = raw.decode("utf-8", "replace")
     print(report[:3000])
     expect("the job has a report", done.get("Report") is True and status == 200 and all(x in report for x in ("== Listening, it ==", "== Doubtful lines, it ==", "== Heard the first time, it", "names, from", "== Time ==", "listen: ")), str(status))
+    # To watch with meanwhile: written after the first listen, gone when the finished ones are there.
+    expect("a draft was there until the finished subtitles", "draft written after the first listen" in report and not glob.glob(os.path.join(folder, "*.scribe-*")), f"seen in the window: {sorted(drafts)}")
+    expect("the times of the Spanish subtitles in the file are used, not their text", "the subtitles already in the file go with what is said" in report and "alguien" not in (text["it"] + text["en"]).lower(), next((x for x in report.splitlines() if "already in the file" in x), "nothing about them"))
     expect("nobody signed out reads it", Server(BASE).raw("GET", f'/Scribe/History/{done["Id"]}/Report')[0] in (401, 403))
     call("POST", "/Scribe/History/Remove", {"Id": done["Id"]})
     expect("removing the job removes its report", server.raw("GET", f'/Scribe/History/{done["Id"]}/Report')[0] == 404 and not any(done["Id"] in f for _, _, fs in os.walk(os.path.join(MEDIA, "..", "config", "data", "scribe", "reports")) for f in fs))
+
+    # Made again: what was heard is still there, a few hundred kilobytes and no audio, and nothing is listened to twice.
+    kept = [f for f in glob.glob(os.path.join(MEDIA, "..", "cache", "scribe", vid.replace("-", ""), "**"), recursive=True) if os.path.isfile(f)]
+    size = sum(os.path.getsize(f) for f in kept)
+    expect("what was heard is kept, not the audio", any(f.endswith("piece0.json") for f in kept) and any(f.endswith("again.json") for f in kept) and not any(f.endswith(".wav") for f in kept) and size < 1_000_000, f"{len(kept)} files, {size // 1024} KB")
+    before = call("GET", f"/Scribe/Item/{vid}").get("Heard")
+
+    def redo(**more):
+        at = (call("GET", "/Scribe/Status")["History"] or [{}])[0].get("At")
+        call("POST", "/Scribe/Queue", {"ItemId": vid, "Force": True, "Mode": "make", "Languages": ["it"]} | more)
+        return wait("it made again", lambda: (lambda s: s["History"][0] if not s.get("Current") and not s["Queue"] and s["History"] and s["History"][0]["At"] != at else None)(call("GET", "/Scribe/Status")), 900)
+
+    path = os.path.join(folder, "voices.it.scribe.srt")
+    quick = redo()
+    expect("made again without listening again, and it comes out the same", bool(before) and quick["Ok"] and quick["Resumed"] > 0.99 and quick["Seconds"] < done["Seconds"] / 2 and open(path, encoding="utf-8-sig").read() == text["it"], f'{done["Seconds"]:.0f} s, then {quick["Seconds"]:.0f} s, {quick["Resumed"]:.0%} heard before')
+    slow = redo(Fresh=True)
+    expect("asked to, it listens from the start", slow["Ok"] and slow["Resumed"] == 0 and slow["Seconds"] > quick["Seconds"], f'{slow["Seconds"]:.0f} s')
 
     # Health Check, installed next to it, finds the titles without subtitles in a language and hands them over
     guid = next(p["guid"] for p in json.load(open("plugins.json", encoding="utf-8")) if p["slug"] == "healthcheck")

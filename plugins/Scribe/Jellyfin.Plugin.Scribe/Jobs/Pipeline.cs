@@ -155,7 +155,7 @@ public sealed class Pipeline
     public static List<string> Missing(BaseItem item, PluginConfiguration c, IReadOnlyCollection<string>? wanted = null)
     {
         var have = (item.GetMediaStreams() ?? new List<MediaStream>())
-            .Where(s => s.Type == MediaStreamType.Subtitle && !s.IsForced)
+            .Where(s => s.Type == MediaStreamType.Subtitle && !s.IsForced && !ScribeFiles.IsDraft(s.Path))
             .Select(s => Languages.Find(s.Language)?.Code)
             .OfType<string>()
             .ToHashSet();
@@ -423,6 +423,11 @@ public sealed class Pipeline
                 {
                     _clock.After("write");
                     PlanOthers(audioLang);
+                }
+
+                if (c.Draft && targets.Contains(audioLang))
+                {
+                    await DraftAsync(item, outDir, audioLang, heard, c, rules, dossier.AllTerms, report, ct).ConfigureAwait(false);
                 }
 
                 // 2. Other languages marked, invented text out, names fixed, cut by the rules.
@@ -770,7 +775,7 @@ public sealed class Pipeline
     /// <param name="Resumed">How much was already heard before an earlier stop, 0 to 1.</param>
     /// <param name="Skipped">Seconds of intro and credits not listened to.</param>
     /// <param name="Engine">The engine that finished the work (the processor if the graphics card failed).</param>
-    private sealed record Heard(string Lang, List<Word> Words, double Seconds, double Resumed, double Skipped, ISpeechEngine Engine, string AudioPath, IReadOnlyList<Stretch>? Voices = null);
+    private sealed record Heard(string Lang, List<Word> Words, double Seconds, double Resumed, double Skipped, ISpeechEngine Engine, string AudioPath, string Folder, IReadOnlyList<Stretch>? Voices = null, IReadOnlyList<Stretch>? Lines = null);
 
     /// <summary>
     /// The audio of the whole film (16 kHz mono: about 115 MB an hour), read once and kept while the job lasts, so
@@ -778,7 +783,7 @@ public sealed class Pipeline
     /// the voices pulled out of a stereo one): far less music and noise under the words. If ffmpeg can't do that for
     /// this track, the whole mix.
     /// </summary>
-    private async Task<string> AudioFileAsync(BaseItem item, MediaStream? audio, PluginConfiguration c, string work, IProgress<JobProgress> progress, string key, CancellationToken ct)
+    private async Task<string> AudioFileAsync(BaseItem item, MediaStream? audio, PluginConfiguration c, string work, IProgress<JobProgress> progress, string key, CancellationToken ct, bool withLines = false)
     {
         var focus = c.DialogueFocus ? AudioFocus.Filter(audio?.Channels) : null;
         var full = AudioPath(audio, c, work);
@@ -814,11 +819,31 @@ public sealed class Pipeline
             // number: that one can differ from ffmpeg's (pictures, attachments, a file replaced since the last scan).
             var map = TypeMap(item, audio, MediaStreamType.Audio, "a");
             var tail = new[] { "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", "-f", "wav", full + ".part" };
+
+            // Other subtitles in the file say when somebody speaks: read with the audio, a big file is read only once.
+            var others = withLines && !File.Exists(Path.Combine(work, Lines)) ? OthersTrack(item) : null;
+            var raw = Path.Combine(work, "lines.raw");
+            string[] And() => others is null or { IsExternal: true } ? [] : ["-map", TypeMap(item, others, MediaStreamType.Subtitle, "s"), .. IsPictures(others) ? new[] { "-c:s", "copy", "-f", "sup" } : ["-f", "srt"], raw];
+            async Task Read(string[] args)
+            {
+                try
+                {
+                    await FfmpegAsync([.. args, .. And()], ct).ConfigureAwait(false);
+                }
+                catch (InvalidOperationException e) when (others is { IsExternal: false })
+                {
+                    // They are only a help: the audio alone.
+                    _logger.LogDebug("Scribe: subtitle track {Index} of {Name} can't be read with the audio: {Message}", others.Index, item.Name, e.Message);
+                    others = null;
+                    await FfmpegAsync(args, ct).ConfigureAwait(false);
+                }
+            }
+
             if (focus is not null)
             {
                 try
                 {
-                    await FfmpegAsync(new[] { "-i", item.Path!, "-map", map, "-vn", "-sn", "-dn", "-af", focus }.Concat(tail).ToArray(), ct).ConfigureAwait(false);
+                    await Read(new[] { "-i", item.Path!, "-map", map, "-vn", "-sn", "-dn", "-af", focus }.Concat(tail).ToArray()).ConfigureAwait(false);
                     if (AudioFocus.AlmostSilent(WavAudio.Energy(full + ".part", WavAudio.Read(full + ".part"))))
                     {
                         _logger.LogInformation("Scribe: almost nothing in the dialogue channel of {Name}; listening to the whole mix", item.Name);
@@ -836,7 +861,7 @@ public sealed class Pipeline
             {
                 try
                 {
-                    await FfmpegAsync(new[] { "-i", item.Path!, "-map", map, "-vn", "-sn", "-dn" }.Concat(tail).ToArray(), ct).ConfigureAwait(false);
+                    await Read(new[] { "-i", item.Path!, "-map", map, "-vn", "-sn", "-dn" }.Concat(tail).ToArray()).ConfigureAwait(false);
                 }
                 catch (InvalidOperationException e) when (map != "0:a:0")
                 {
@@ -847,11 +872,127 @@ public sealed class Pipeline
             }
 
             await watching.CancelAsync().ConfigureAwait(false);
+            if (others is not null)
+            {
+                await KeepLinesAsync(others, raw, work, ct).ConfigureAwait(false);
+            }
+
             File.Move(full + ".part", full, true);
             _audioMade = full;
         }
 
         return full;
+    }
+
+    // Subtitles of the film made by others, in any language, whole (not only the parts in another language, nor a
+    // commentary): text first, the pictures of a Blu-ray otherwise.
+    private static MediaStream? OthersTrack(BaseItem item)
+    {
+        var not = new[] { "forced", "forzat", "sign", "song", "canzon", "comment", "lyric" };
+        return (item.GetMediaStreams() ?? new List<MediaStream>())
+            .Where(s => s.Type == MediaStreamType.Subtitle && !s.IsForced && !ScribeFiles.IsOurs(s.Path) && (IsText(s) || (IsPictures(s) && !s.IsExternal)) && !not.Any(n => (s.Title ?? string.Empty).Contains(n, StringComparison.OrdinalIgnoreCase)))
+            .OrderBy(s => IsText(s) ? 0 : 1)
+            .ThenBy(s => s.IsExternal ? 1 : 0)
+            .FirstOrDefault();
+    }
+
+    private static bool IsText(MediaStream s) => TextCodecs.Contains((s.Codec ?? string.Empty).ToLowerInvariant());
+
+    private static bool IsPictures(MediaStream s) => (s.Codec ?? string.Empty).ToLowerInvariant() is "pgssub" or "hdmv_pgs_subtitle" or "pgs";
+
+    private static readonly string[] TextCodecs = ["subrip", "srt", "ass", "ssa", "webvtt", "vtt", "mov_text", "text"];
+
+    // Only when their lines come and go is kept: never what they say.
+    private async Task KeepLinesAsync(MediaStream track, string raw, string work, CancellationToken ct)
+    {
+        try
+        {
+            List<Stretch> lines;
+            if (track.IsExternal)
+            {
+                lines = SubtitleGuide.FromCues(await ReadAnyAsync(await File.ReadAllBytesAsync(track.Path!, ct).ConfigureAwait(false), Path.GetExtension(track.Path!).TrimStart('.'), Languages.Find(track.Language)?.Code ?? "en", work, ct).ConfigureAwait(false));
+            }
+            else
+            {
+                var data = await File.ReadAllBytesAsync(raw, ct).ConfigureAwait(false);
+                lines = IsPictures(track) ? SubtitleGuide.FromSup(data) : SubtitleGuide.FromCues(SubtitleWriter.ReadSrt(Encoding.UTF8.GetString(data)));
+                File.Delete(raw);
+            }
+
+            await File.WriteAllTextAsync(Path.Combine(work, Lines), JsonSerializer.Serialize(lines), ct).ConfigureAwait(false);
+            _logger.LogInformation("Scribe: subtitle track {Index} ({Lang}) has {Count} lines: their times tell where somebody speaks", track.Index, track.Language, lines.Count);
+        }
+        catch (Exception e) when (e is IOException or InvalidOperationException or UnauthorizedAccessException or FormatException)
+        {
+            _logger.LogDebug("Scribe: the times of subtitle track {Index} can't be read: {Message}", track.Index, e.Message);
+        }
+    }
+
+    private static List<Stretch>? SavedLines(string work)
+    {
+        try
+        {
+            var path = Path.Combine(work, Lines);
+            return File.Exists(path) && JsonSerializer.Deserialize<List<Stretch>>(File.ReadAllText(path)) is { Count: > 0 } lines ? lines : null;
+        }
+        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    // Names of what is kept of a film: the clips heard again, the times of other subtitles, and the mark of a film
+    // heard from start to end, with what it was heard with.
+    private const string Clips = "again.json";
+    private const string Lines = "lines.json";
+    private const string Whole = "whole.txt";
+
+    // What a listen depends on: the file and how it is heard.
+    private static string Stamp(BaseItem item, PluginConfiguration c)
+    {
+        var info = new FileInfo(item.Path!);
+        return string.Join('|', info.Length, info.LastWriteTimeUtc.Ticks, c.Engine, c.Model, c.EngineUrl, c.EngineModel, c.Speed, c.SkipIntros, c.DialogueFocus);
+    }
+
+    /// <summary>When a film was heard from start to end as it would be heard now, if what was heard is still there.</summary>
+    /// <param name="item">Film or episode.</param>
+    /// <param name="c">Settings.</param>
+    /// <returns>The moment (UTC), or null.</returns>
+    public DateTime? HeardBefore(BaseItem item, PluginConfiguration c)
+    {
+        try
+        {
+            var work = Path.Combine(_setup.Temp, item.Id.ToString("N"));
+            if (string.IsNullOrEmpty(item.Path) || !Directory.Exists(work) || !File.Exists(item.Path))
+            {
+                return null;
+            }
+
+            var stamp = Stamp(item, c);
+            return Directory.GetDirectories(work, "src-*").Select(d => Path.Combine(d, Whole)).Where(f => File.Exists(f) && File.ReadAllText(f) == stamp).Select(File.GetLastWriteTimeUtc).Cast<DateTime?>().Max();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Forgets what was heard of a film: the next job hears it from the start.</summary>
+    /// <param name="item">Film or episode.</param>
+    public void ForgetHeard(BaseItem item)
+    {
+        var work = Path.Combine(_setup.Temp, item.Id.ToString("N"));
+        try
+        {
+            if (Directory.Exists(work))
+            {
+                Directory.Delete(work, true);
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning("Scribe: what was heard of {Name} can't be deleted: {Message}", item.Name, e.Message);
+        }
     }
 
     private static string AudioPath(MediaStream? audio, PluginConfiguration c, string work)
@@ -861,7 +1002,7 @@ public sealed class Pipeline
     /// How much there will be to hear again, from the part of the film heard so far, for the time left. Now and then,
     /// beside the listening, and only a forecast: whatever goes wrong here changes nothing in the subtitles.
     /// </summary>
-    private void Foresee(JobClock clock, string key, string audio, WhisperCppEngine engine, List<Word> words, double heard, string written, IReadOnlyCollection<string> terms, bool gaps, GapMemory? memory, double seconds, IReadOnlyList<Stretch>? voices)
+    private void Foresee(JobClock clock, string key, string audio, WhisperCppEngine engine, List<Word> words, double heard, string written, IReadOnlyCollection<string> terms, bool gaps, GapMemory? memory, double seconds, IReadOnlyList<Stretch>? voices, IReadOnlyList<Stretch>? lines, string folder)
     {
         if (Interlocked.CompareExchange(ref _foreseeing, 1, 0) != 0)
         {
@@ -877,10 +1018,10 @@ public sealed class Pipeline
                 var names = known is null ? null : new Vocabulary(known, terms);
                 var silences = !gaps ? 0
                     : memory is { Done: true } ? (int)Math.Round(memory.Hits.Count * heard)
-                    : GapFill.Gaps(words, GapFill.Loudness(audio), most: int.MaxValue, voices: voices).Count;
+                    : GapFill.Gaps(words, GapFill.Loudness(audio), most: lines is null ? int.MaxValue : GapFill.Most(engine), voices: voices, told: Told(lines, words)).Count;
                 words = GlossaryFixer.Fix(words, terms, out _, names);
                 var doubts = LanguageCheck.Questions(words.OrderBy(w => w.Start).ToList(), written, TextLanguage.Knows(written) ? names : null, seconds).Count;
-                clock.Forecast(key, heard, silences, doubts, GapFill.Most(engine), LanguageCheck.Most(engine));
+                clock.Forecast(key, heard, silences, doubts, GapFill.Most(engine), LanguageCheck.Most(engine), new ClipMemory(Path.Combine(folder, Clips)).Count);
             }
             catch (Exception e)
             {
@@ -892,6 +1033,10 @@ public sealed class Pipeline
             }
         });
     }
+
+    // In a film half heard only the lines up to there can be missing.
+    private static List<Stretch>? Told(IReadOnlyList<Stretch>? lines, List<Word> words)
+        => lines is null || words.Count == 0 || lines.Where(l => l.End <= words.Max(w => w.End)).ToList() is not { } so || !SubtitleGuide.Fits(so, words, out _) ? null : SubtitleGuide.Missing(so, words);
 
     private int _foreseeing;
 
@@ -907,8 +1052,9 @@ public sealed class Pipeline
         Directory.CreateDirectory(dir);
 
         // 1. The audio of the whole film, once.
-        var full = await AudioFileAsync(item, audio, c, work, progress, key, ct).ConfigureAwait(false);
+        var full = await AudioFileAsync(item, audio, c, work, progress, key, ct, c.FillGaps && engine is WhisperCppEngine).ConfigureAwait(false);
         _audioMade = null;
+        var lines = c.FillGaps && engine is WhisperCppEngine ? SavedLines(work) : null;
 
         var wav = WavAudio.Read(full);
         if (wav.Seconds < 1)
@@ -946,7 +1092,7 @@ public sealed class Pipeline
 
             if (voices.Stretches.Count == 0)
             {
-                return new Heard(detected ?? string.Empty, new List<Word>(), wav.Seconds, 0, skipped, engine, full, voices.Stretches);
+                return new Heard(detected ?? string.Empty, new List<Word>(), wav.Seconds, 0, skipped, engine, full, dir, voices.Stretches);
             }
         }
 
@@ -987,7 +1133,7 @@ public sealed class Pipeline
             var ready = heard.TakeWhile(h => h is not null).ToList();
             if (engine is WhisperCppEngine whisper && ready.Count > 0 && !string.IsNullOrEmpty(detected))
             {
-                Foresee(_clock, key, full, whisper, ready.SelectMany(h => h!).ToList(), plan.Take(ready.Count).Sum(p => p.Weight) / total, written ?? detected, terms, c.FillGaps, memory, wav.Seconds, voices?.Stretches);
+                Foresee(_clock, key, full, whisper, ready.SelectMany(h => h!).ToList(), plan.Take(ready.Count).Sum(p => p.Weight) / total, written ?? detected, terms, c.FillGaps, memory, wav.Seconds, voices?.Stretches, lines, dir);
             }
         }
 
@@ -1122,7 +1268,8 @@ public sealed class Pipeline
         }
 
         var words = heard.SelectMany(h => h ?? new List<Word>()).ToList();
-        return new Heard(detected ?? string.Empty, Segmenter.Clean(words), wav.Seconds, resumed, skipped, engine, full, voices?.Stretches);
+        await File.WriteAllTextAsync(Path.Combine(dir, Whole), Stamp(item, c), ct).ConfigureAwait(false);
+        return new Heard(detected ?? string.Empty, Segmenter.Clean(words), wav.Seconds, resumed, skipped, engine, full, dir, voices?.Stretches, lines);
     }
 
     /// <summary>What is heard in one go: a piece of the film, or the windows of one run of whisper.cpp.</summary>
@@ -1173,6 +1320,8 @@ public sealed class Pipeline
         };
 
         var words = heard.Words;
+        var clips = new ClipMemory(Path.Combine(heard.Folder, Clips));
+        whisper.Memory = clips;
         var known = await _setup.WordsAsync(written, ct).ConfigureAwait(false);
         var names = known is null ? null : new Vocabulary(known, terms);
         var vocabulary = TextLanguage.Knows(written) ? names : null;
@@ -1183,7 +1332,7 @@ public sealed class Pipeline
             try
             {
                 report?.Part("Silences heard again, " + written);
-                var (filled, found) = await GapFill.RunAsync(whisper, full, words, spoken, written == "en" && spoken != "en", work, ct, report is null ? null : report.Add, vocabulary, memory, Work("gaps", "filling_gaps"), heard.Voices).ConfigureAwait(false);
+                var (filled, found) = await GapFill.RunAsync(whisper, full, words, spoken, written == "en" && spoken != "en", work, ct, report is null ? null : report.Add, vocabulary, memory, Work("gaps", "filling_gaps"), heard.Voices, heard.Lines).ConfigureAwait(false);
                 words = filled;
                 if (entry is not null)
                 {
@@ -1239,12 +1388,17 @@ public sealed class Pipeline
                 _logger.LogInformation("Scribe: {Foreign} stretches in another language, {Recovered} heard again", r.Foreign.Count, r.Recovered);
             }
 
+            clips.Save(true);
             return (r.Words, r.Foreign);
         }
         catch (Exception e) when (e is InvalidOperationException or IOException or System.ComponentModel.Win32Exception)
         {
             _logger.LogWarning("Scribe: language check skipped: {Message}", e.Message);
             return (words, new List<ForeignStretch>());
+        }
+        finally
+        {
+            whisper.Memory = null;
         }
     }
 
@@ -1285,6 +1439,53 @@ public sealed class Pipeline
         report.Heard("Heard the first time, " + written, heard.Words);
         report.Heard("Written, " + written, words);
         return WithLabels(Segmenter.Build(words, rules, written), foreign, written, rules);
+    }
+
+    /// <summary>
+    /// Subtitles to watch with while the silences and the doubtful lines are heard again, which in a hard film takes
+    /// hours: what was heard so far without the lines in doubt. "Draft" is in the name, and the finished ones take their place.
+    /// Only when there are none of Scribe's yet.
+    /// </summary>
+    private async Task DraftAsync(BaseItem item, string dir, string lang, Heard heard, PluginConfiguration c, SubtitleRules rules, IReadOnlyCollection<string> terms, JobReport report, CancellationToken ct)
+    {
+        if (heard.Engine is not WhisperCppEngine || ScribeFiles.Find(item).Any(f => f.Language == lang && f.Kind == "made"))
+        {
+            return;
+        }
+
+        try
+        {
+            var known = await _setup.WordsAsync(lang, ct).ConfigureAwait(false);
+            var names = known is null ? null : new Vocabulary(known, terms);
+            var words = GlossaryFixer.Fix(Hallucinations.Remove(heard.Words), terms, out _, names).OrderBy(w => w.Start).ToList();
+            var doubts = LanguageCheck.Questions(words, lang, TextLanguage.Knows(lang) ? names : null, heard.Seconds);
+            words = words.Where(w => !doubts.Any(q => w.Start < q.To && w.End > q.From)).ToList();
+            var cues = Segmenter.Build(Accents.Fix(words, lang, out _), rules, lang);
+            if (cues.Count == 0)
+            {
+                return;
+            }
+
+            if (c.DropFinalPeriod)
+            {
+                cues = FinalPeriod.Drop(cues);
+            }
+
+            foreach (var old in ScribeFiles.Find(item).Where(f => f.Language == lang && f.Kind == "draft"))
+            {
+                File.Delete(old.FullPath);
+            }
+
+            var path = Path.Combine(dir, Path.GetFileNameWithoutExtension(item.Path!) + "." + lang + ".scribe-" + (lang == "it" ? "bozza" : "draft") + ".srt");
+            await File.WriteAllTextAsync(path, SubtitleWriter.Srt(cues), new UTF8Encoding(false), ct).ConfigureAwait(false);
+            report.Add($"draft written after the first listen: {cues.Count} subtitles, without {doubts.Count} stretches in doubt");
+            _logger.LogInformation("Scribe: a draft of the subtitles of {Name} is ready ({Count})", item.Name, cues.Count);
+            Refresh(item);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning("Scribe: the draft for {Name} couldn't be written: {Message}", item.Name, e.Message);
+        }
     }
 
     private static List<Cue> WithLabels(List<Cue> cues, List<ForeignStretch> foreign, string subtitleLanguage, SubtitleRules rules)
@@ -1348,9 +1549,8 @@ public sealed class Pipeline
     /// <param name="original">Only others' subtitles (not Scribe's own or its copies), and their text as it is.</param>
     private async Task<List<Cue>?> ExistingAsync(BaseItem item, string lang, string work, CancellationToken ct, bool original = false)
     {
-        var text = new[] { "subrip", "srt", "ass", "ssa", "webvtt", "vtt", "mov_text", "text" };
         var candidates = (item.GetMediaStreams() ?? new List<MediaStream>())
-            .Where(s => s.Type == MediaStreamType.Subtitle && !s.IsForced && Languages.Find(s.Language)?.Code == lang && text.Contains((s.Codec ?? string.Empty).ToLowerInvariant()))
+            .Where(s => s.Type == MediaStreamType.Subtitle && !s.IsForced && Languages.Find(s.Language)?.Code == lang && IsText(s) && !ScribeFiles.IsDraft(s.Path))
             .Where(s => !original || !IsScribes(s))
             .OrderBy(s => (s.Title ?? string.Empty).Contains("SDH", StringComparison.OrdinalIgnoreCase) ? 1 : 0)
             .ThenBy(s => s.IsExternal ? 0 : 1)
@@ -1405,15 +1605,13 @@ public sealed class Pipeline
         return null;
     }
 
-    private static bool IsScribes(MediaStream s) => s.IsExternal && !string.IsNullOrEmpty(s.Path)
-        && (s.Path.Contains(".scribe.", StringComparison.OrdinalIgnoreCase) || s.Path.Contains(".echo.", StringComparison.OrdinalIgnoreCase) || s.Path.Contains(".styled.", StringComparison.OrdinalIgnoreCase));
+    private static bool IsScribes(MediaStream s) => s.IsExternal && ScribeFiles.IsOurs(s.Path);
 
     /// <summary>Whether a language has others' text subtitles and no copy in Scribe's look yet.</summary>
     private static bool NeedsStyledCopy(BaseItem item, string lang)
     {
         var streams = (item.GetMediaStreams() ?? new List<MediaStream>()).Where(s => s.Type == MediaStreamType.Subtitle && !s.IsForced && Languages.Find(s.Language)?.Code == lang).ToList();
-        var text = new[] { "subrip", "srt", "ass", "ssa", "webvtt", "vtt", "mov_text", "text" };
-        return streams.Any(s => !IsScribes(s) && text.Contains((s.Codec ?? string.Empty).ToLowerInvariant()))
+        return streams.Any(s => !IsScribes(s) && IsText(s))
             && !ScribeFiles.Find(item).Any(f => f.Language == lang && f.Kind == "styled");
     }
 
@@ -1557,14 +1755,33 @@ public sealed class Pipeline
         }
     }
 
-    /// <summary>After a job: keep what was heard if it stopped or failed (to go on later), delete everything otherwise.</summary>
+    /// <summary>
+    /// After a job: what was heard is kept, to go on later if it stopped, or to make the subtitles again without
+    /// hearing the whole film (a new version of Scribe, a name put right). It takes less than a megabyte; the film's audio,
+    /// hundreds, is kept only for a job to go on with.
+    /// </summary>
     private static void Tidy(string work, bool stopped)
     {
         try
         {
             if (!stopped)
             {
-                Directory.Delete(work, true);
+                foreach (var f in Directory.GetFiles(work).Where(f => Path.GetFileName(f) != Lines))
+                {
+                    File.Delete(f);
+                }
+
+                var heard = Directory.GetDirectories(work).ToLookup(d => File.Exists(Path.Combine(d, Whole)));
+                foreach (var d in heard[false])
+                {
+                    Directory.Delete(d, true);
+                }
+
+                if (!heard[true].Any())
+                {
+                    Directory.Delete(work, true);
+                }
+
                 return;
             }
 
@@ -1583,14 +1800,15 @@ public sealed class Pipeline
         }
     }
 
-    /// <summary>Removes the work of jobs stopped more than two weeks ago and never finished, and old audio.</summary>
+    /// <summary>Removes the work of jobs stopped more than two weeks ago and never finished, what was heard more than three months ago, and old audio.</summary>
     private void CleanOldWork()
     {
         try
         {
             foreach (var d in Directory.GetDirectories(_setup.Temp).Where(d => Path.GetFileName(d).Length == 32))
             {
-                if (Directory.GetLastWriteTimeUtc(d) < DateTime.UtcNow.AddDays(-14))
+                var whole = Directory.GetDirectories(d).Any(x => File.Exists(Path.Combine(x, Whole)));
+                if (Directory.GetLastWriteTimeUtc(d) < DateTime.UtcNow.AddDays(whole ? -90 : -14))
                 {
                     Directory.Delete(d, true);
                     continue;
@@ -1650,12 +1868,22 @@ public sealed class Pipeline
         // subtitles of a film with English and Italian audio are made from the Italian.
         var audio = AudioTracks(item);
         var usual = audio.FirstOrDefault(s => s.IsDefault) ?? audio.FirstOrDefault();
-        return Languages.Find(usual?.Language)?.Code is { } spoken && targets.Contains(spoken) ? usual : targets.Select(t => AudioIn(item, t)).FirstOrDefault(t => t is not null) ?? usual;
+        return Languages.Find(usual?.Language)?.Code is { } spoken && targets.Contains(spoken) ? AudioIn(item, spoken) ?? usual : targets.Select(t => AudioIn(item, t)).FirstOrDefault(t => t is not null) ?? usual;
     }
 
-    /// <summary>The audio track in a language, commentaries left out.</summary>
+    /// <summary>
+    /// The audio track in a language, commentaries and descriptions for the blind left out. With dialogue only, one with a
+    /// centre speaker before a stereo one of the same language: the voices are on their own there.
+    /// </summary>
     private static MediaStream? AudioIn(BaseItem item, string lang)
-        => AudioTracks(item).Where(s => Languages.Find(s.Language)?.Code == lang && !(s.Title ?? string.Empty).Contains("comment", StringComparison.OrdinalIgnoreCase)).OrderByDescending(s => s.IsDefault).FirstOrDefault();
+    {
+        var not = new[] { "comment", "descri", "non vedenti", "impaired" };
+        return AudioTracks(item)
+            .Where(s => Languages.Find(s.Language)?.Code == lang && !not.Any(n => (s.Title ?? string.Empty).Contains(n, StringComparison.OrdinalIgnoreCase)))
+            .OrderByDescending(s => (Plugin.Instance?.Configuration.DialogueFocus ?? true) && s.Channels is 6 or 8)
+            .ThenByDescending(s => s.IsDefault)
+            .FirstOrDefault();
+    }
 
     private static List<MediaStream> AudioTracks(BaseItem item)
         => (item.GetMediaStreams() ?? new List<MediaStream>()).Where(s => s.Type == MediaStreamType.Audio && !s.IsExternal).ToList();
@@ -1670,7 +1898,7 @@ public sealed class Pipeline
         // or with the language written another way ("ita", "Italian"). Otherwise Jellyfin lists two tracks.
         var making = c.Format switch { "ass" => new[] { ".ass" }, "both" => new[] { ".srt", ".ass" }, _ => new[] { ".srt" } };
         var keep = making.Select(ext => Path.GetFullPath(basePath + ext)).ToHashSet(StringComparer.Ordinal);
-        foreach (var old in ScribeFiles.Find(item).Where(f => f.Language == lang && f.Kind == "made" && !keep.Contains(Path.GetFullPath(f.FullPath))))
+        foreach (var old in ScribeFiles.Find(item).Where(f => f.Language == lang && (f.Kind is "made" or "draft") && !keep.Contains(Path.GetFullPath(f.FullPath))))
         {
             try
             {

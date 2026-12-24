@@ -25,7 +25,7 @@ public static class Hallucinations
         "legendas pela comunidade amara org", "obrigado por assistir",
         "ondertiteling door de amara org gemeenschap", "bedankt voor het kijken",
         "napisy stworzone przez spolecznosc amara org", "dziekuje za uwage",
-        "amara org",
+        "amara org", "mesmerism info",
     ];
 
     /// <summary>What Whisper says over silence and music, though people say it too.</summary>
@@ -47,7 +47,7 @@ public static class Hallucinations
     // Talk to an audience ("our viewers", "subscribe"): over music it comes from the videos Whisper learnt from.
     private static readonly string[] Audience =
     [
-        "spettatori", "iscrivetevi", "iscriviti", "prossimo video", "viewers", "subscribe", "next video", "spectateurs", "abonnez vous", "prochaine video",
+        "spettatori", "nostro corso gratuito", "iscrivetevi", "iscriviti", "prossimo video", "viewers", "subscribe", "next video", "spectateurs", "abonnez vous", "prochaine video",
         "zuschauer", "abonniert", "nachsten video", "espectadores", "suscribete", "suscribanse", "proximo video", "inscreva se", "kijkers", "widzowie", "widzom",
     ];
 

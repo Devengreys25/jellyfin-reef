@@ -63,14 +63,19 @@ public sealed class WhisperCppEngine : ISpeechEngine
 
     /// <summary>
     /// Gets or sets how much of its half minute Whisper reads for a short file heard on its own, in fiftieths of a
-    /// second (1500: all of it), given its length in seconds.
+    /// second (1500: all of it), given its length in seconds and the model. A line heard again is a few seconds of voice and
+    /// the rest is empty. Measured on 28 lines of a film (talk, battle, whispers, other languages) with turbo: 20 seconds
+    /// instead of 30 take half the time, with the same words. Less than that and it starts to say the same sentence twice.
     /// </summary>
-    public Func<double, int> Reads { get; set; } = _ => 1500;
+    public Func<double, string, int> Reads { get; set; } = (seconds, model) => seconds <= 12 && model.Contains("turbo", StringComparison.OrdinalIgnoreCase) ? 1024 : 1500;
+
+    /// <summary>Gets or sets what was heard in the clips of this film in earlier jobs, if anything is kept.</summary>
+    public ClipMemory? Memory { get; set; }
 
     /// <summary>The same engine with another number of threads.</summary>
     /// <param name="threads">Threads.</param>
     /// <returns>The engine.</returns>
-    public WhisperCppEngine WithThreads(int threads) => new(_binary, _model, _vadModel, Math.Max(1, threads), _speed, Device, _translateModel, _accurateModel) { Reads = Reads };
+    public WhisperCppEngine WithThreads(int threads) => new(_binary, _model, _vadModel, Math.Max(1, threads), _speed, Device, _translateModel, _accurateModel) { Reads = Reads, Memory = Memory };
 
     /// <summary>
     /// How hard Whisper tries again on a sentence it isn't sure of (music, noise). It can repeat a sentence up to five
@@ -255,8 +260,24 @@ public sealed class WhisperCppEngine : ISpeechEngine
         var finished = 0;
 
         // Files of about the same length go together: how much Whisper reads of each is one setting for the whole run.
-        var reads = files.Select(f => fresh ? Math.Clamp(Reads(WavAudio.Read(Path.Combine(folder, f)).Seconds), 128, 1500) : 1500).ToList();
-        foreach (var group in Enumerable.Range(0, files.Count).GroupBy(i => reads[i]).SelectMany(g => g.Chunk(MostFiles)))
+        var reads = files.Select(f => fresh ? Math.Clamp(Reads(WavAudio.Read(Path.Combine(folder, f)).Seconds, Path.GetFileName(ModelFor(toEnglish, fresh))), 128, 1500) : 1500).ToList();
+
+        // Clips already heard this same way in an earlier job (or before a stop) need no hearing.
+        var keys = fresh && Memory is not null
+            ? files.Select((f, i) => ClipMemory.Key(Path.Combine(folder, f), string.Join('|', How(ModelFor(toEnglish, fresh)), language, prompt, toEnglish, reads[i]))).ToList()
+            : null;
+        for (var i = 0; keys is not null && i < files.Count; i++)
+        {
+            result[i] = Memory!.Heard(keys[i])!;
+            finished += result[i] is null ? 0 : 1;
+        }
+
+        if (finished > 0)
+        {
+            progress?.Report((double)finished / files.Count);
+        }
+
+        foreach (var group in Enumerable.Range(0, files.Count).Where(i => result[i] is null).GroupBy(i => reads[i]).SelectMany(g => g.Chunk(MostFiles)))
         {
             var beam = (fresh ? 5 : _beam).ToString(CultureInfo.InvariantCulture);
             var args = new List<string> { "-m", Path.GetFullPath(ModelFor(toEnglish, fresh)), "-l", string.IsNullOrEmpty(language) ? "auto" : language, "-t", _threads.ToString(CultureInfo.InvariantCulture), "-ojf", "-ml", "1", "-sow", "-sns", "-np", "-bs", beam, "-bo", beam };
@@ -300,24 +321,62 @@ public sealed class WhisperCppEngine : ISpeechEngine
                 }
             }
 
-            var (code, log, _) = await RunAsync(args, null, null, ct, folder, Line).ConfigureAwait(false);
+            // What is written so far counts even if the job is stopped here.
+            void Take()
+            {
+                foreach (var i in group)
+                {
+                    var json = Path.Combine(folder, files[i] + ".json");
+                    if (!File.Exists(json))
+                    {
+                        continue;
+                    }
+
+                    result[i] = Parse(File.ReadAllText(json));
+                    File.Delete(json);
+                    if (keys is not null)
+                    {
+                        Memory!.Put(keys[i], result[i]);
+                    }
+                }
+
+                if (keys is not null)
+                {
+                    Memory!.Save();
+                }
+            }
+
+            int code;
+            string log;
+            try
+            {
+                (code, log, _) = await RunAsync(args, null, null, ct, folder, Line).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (keys is not null)
+            {
+                try
+                {
+                    Take();
+                }
+                catch (Exception e) when (e is IOException or JsonException or KeyNotFoundException or InvalidOperationException)
+                {
+                    // The last one was half written.
+                    Memory!.Save();
+                }
+
+                throw;
+            }
+
             if (code != 0)
             {
                 throw new InvalidOperationException("whisper.cpp failed (" + code + "): " + Last(log));
             }
 
+            Take();
             finished += group.Length;
             foreach (var i in group)
             {
-                var json = Path.Combine(folder, files[i] + ".json");
-                if (!File.Exists(json))
-                {
-                    result[i] = new Transcript(string.Empty, new List<Word>());
-                    continue;
-                }
-
-                result[i] = Parse(await File.ReadAllTextAsync(json, ct).ConfigureAwait(false));
-                File.Delete(json);
+                result[i] ??= new Transcript(string.Empty, new List<Word>());
             }
         }
 
@@ -333,9 +392,29 @@ public sealed class WhisperCppEngine : ISpeechEngine
     public async Task<List<(string Code, double P)>> DetectManyAsync(string folder, IReadOnlyList<string> files, CancellationToken ct, IProgress<double>? progress = null)
     {
         var found = files.Select(_ => (Code: string.Empty, P: 0.0)).ToList();
-        for (var at = 0; at < files.Count; at += MostFiles)
+        var keys = Memory is null ? null : files.Select(f => ClipMemory.Key(Path.Combine(folder, f), How(_model) + "|which language")).ToList();
+        var left = new List<int>();
+        for (var i = 0; i < files.Count; i++)
         {
-            var count = Math.Min(MostFiles, files.Count - at);
+            if (keys is not null && Memory!.Language(keys[i]) is { } told)
+            {
+                found[i] = told;
+            }
+            else
+            {
+                left.Add(i);
+            }
+        }
+
+        var known = files.Count - left.Count;
+        if (known > 0)
+        {
+            progress?.Report((double)known / files.Count);
+        }
+
+        for (var at = 0; at < left.Count; at += MostFiles)
+        {
+            var count = Math.Min(MostFiles, left.Count - at);
             var args = new List<string> { "-m", Path.GetFullPath(_model), "-dl", "-t", _threads.ToString(CultureInfo.InvariantCulture) };
             if (!_gpu)
             {
@@ -344,7 +423,7 @@ public sealed class WhisperCppEngine : ISpeechEngine
 
             for (var k = 0; k < count; k++)
             {
-                args.AddRange(["-f", files[at + k]]);
+                args.AddRange(["-f", files[left[at + k]]]);
             }
 
             var current = -1;
@@ -356,12 +435,28 @@ public sealed class WhisperCppEngine : ISpeechEngine
                 }
                 else if (current >= 0 && current < count && text.Contains("auto-detected language", StringComparison.Ordinal))
                 {
-                    found[at + current] = DetectedLanguage(text);
-                    progress?.Report((at + current + 1.0) / files.Count);
+                    var i = left[at + current];
+                    found[i] = DetectedLanguage(text);
+                    if (keys is not null)
+                    {
+                        Memory!.Put(keys[i], found[i].Code, found[i].P);
+                    }
+
+                    progress?.Report((known + at + current + 1.0) / files.Count);
                 }
             }
 
-            var (code, log, _) = await RunAsync(args, null, null, ct, folder, Line).ConfigureAwait(false);
+            int code;
+            string log;
+            try
+            {
+                (code, log, _) = await RunAsync(args, null, null, ct, folder, Line).ConfigureAwait(false);
+            }
+            finally
+            {
+                Memory?.Save();
+            }
+
             if (code != 0)
             {
                 throw new InvalidOperationException("whisper.cpp failed (" + code + "): " + Last(log));
@@ -370,6 +465,9 @@ public sealed class WhisperCppEngine : ISpeechEngine
 
         return found;
     }
+
+    // What decides what comes out of a clip, besides the clip: the engine, the model and how hard it looks.
+    private string How(string model) => string.Join('|', new FileInfo(_binary) is { Exists: true } b ? b.Length : 0, Path.GetFileName(model), _speed);
 
     // large-v3 (not turbo) makes fewer mistakes outside English: the accurate speed uses it for the whole film, and
     // every speed for second listens, when it is downloaded. Turbo was trained without translation: for English use a

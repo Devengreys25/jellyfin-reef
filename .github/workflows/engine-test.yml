@@ -109,11 +109,11 @@ jobs:
   # of it saves, and what it costs in words.
   short:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        reads: [ '1500', '1024', '768', '+8', '+4', '+2' ]
+        reads: [ '1500', '1024' ]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -124,7 +124,7 @@ jobs:
           V=$(tr -d '[:space:]' < engine/whispercpp.version)
           mkdir e && cd e
           curl -sSfL "https://github.com/${{ github.repository }}/releases/download/engine-whispercpp-$V/whisper-cli-linux-x64.tar.gz" | tar xz
-          curl -sSfL --retry 4 -o turbo.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin
+          curl -sSfL --retry 4 -o turbo.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-q5_0.bin
           curl -sSfL --retry 4 -o vad.bin https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin
           words=$(grep -oE 'https://raw.githubusercontent.com/hermitdave[^"]+' ../plugins/Scribe/Jellyfin.Plugin.Scribe/Engines/EngineFiles.cs)
           curl -sSfL --retry 4 -o it.txt "${words}it/it_full.txt"

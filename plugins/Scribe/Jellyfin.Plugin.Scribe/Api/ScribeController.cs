@@ -202,6 +202,9 @@ public class ScribeController : ControllerBase
         /// <summary>Gets or sets a value indicating whether the languages are made again even if present.</summary>
         public bool Force { get; set; }
 
+        /// <summary>Gets or sets a value indicating whether the film is heard from the start even if it was heard before.</summary>
+        public bool Fresh { get; set; }
+
         /// <summary>Gets or sets the languages wanted; empty for the default ones in the settings.</summary>
         public List<string>? Languages { get; set; }
 
@@ -223,7 +226,7 @@ public class ScribeController : ControllerBase
 
         var by = User.FindFirst(System.Security.Claims.ClaimTypes.Name)?.Value ?? string.Empty;
         var mode = body.Mode is "web" or "make" ? body.Mode : string.Empty;
-        return new { Added = _worker.Enqueue(item, body.Force, body.Languages, by, mode) };
+        return new { Added = _worker.Enqueue(item, body.Force, body.Languages, by, mode, body.Fresh) };
     }
 
     /// <summary>What a title has and what Scribe is doing for it, for the "Subtitles" button on its page.</summary>
@@ -255,7 +258,8 @@ public class ScribeController : ControllerBase
             Kind = item.GetBaseItemKind().ToString(),
             Button = c.ShowButton,
             Episodes = episodes ? ids.Count : 0,
-            Have = episodes ? new List<string>() : (item.GetMediaStreams() ?? new List<MediaStream>()).Where(s => s.Type == MediaStreamType.Subtitle && !s.IsForced).Select(s => Text.Languages.Find(s.Language)?.Code).OfType<string>().Distinct().ToList(),
+            Have = episodes ? new List<string>() : (item.GetMediaStreams() ?? new List<MediaStream>()).Where(s => s.Type == MediaStreamType.Subtitle && !s.IsForced && !ScribeFiles.IsDraft(s.Path)).Select(s => Text.Languages.Find(s.Language)?.Code).OfType<string>().Distinct().ToList(),
+            Heard = episodes ? null : _pipeline.HeardBefore(item, c)?.ToString("o", CultureInfo.InvariantCulture),
             Defaults = c.Targets ?? Array.Empty<string>(),
             Ready = c.Engine is "asr" or "openai" ? !string.IsNullOrWhiteSpace(c.EngineUrl) : _setup.State(c).Binary && _setup.State(c).Model,
             Translator = TranslatorFactory.Create(_http, c) is not null,
@@ -269,8 +273,7 @@ public class ScribeController : ControllerBase
             Files = episodes ? new List<object>() : ScribeFiles.Find(item).Select(f => (object)new { f.Name, f.Where, f.Language, f.Format, f.Kind, Modified = f.Modified.ToString("o", CultureInfo.InvariantCulture) }).ToList(),
 
             // Jellyfin still lists one of Scribe's tracks whose file is gone: its list needs reading again.
-            Stale = !episodes && (item.GetMediaStreams() ?? new List<MediaStream>()).Any(s => s.Type == MediaStreamType.Subtitle && s.IsExternal && !string.IsNullOrEmpty(s.Path)
-                && (s.Path.Contains(".scribe.", StringComparison.OrdinalIgnoreCase) || s.Path.Contains(".echo.", StringComparison.OrdinalIgnoreCase) || s.Path.Contains(".styled.", StringComparison.OrdinalIgnoreCase)) && !System.IO.File.Exists(s.Path)),
+            Stale = !episodes && (item.GetMediaStreams() ?? new List<MediaStream>()).Any(s => s.Type == MediaStreamType.Subtitle && s.IsExternal && ScribeFiles.IsOurs(s.Path) && !System.IO.File.Exists(s.Path)),
         };
     }
 

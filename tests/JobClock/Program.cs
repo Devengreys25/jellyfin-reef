@@ -20,6 +20,8 @@ Run(new Film("an easy film, after a hard one", 5400, 150, 18, Gaps: 5, Checks: 3
 Run(new Film("someone starts watching halfway", 7200, 200, 18, Gaps: 40, Checks: 40, SlowFrom: 100), pace, 0.3, 0.2);
 Run(new Film("on a graphics card", 7200, 200, 1.2, Gaps: 60, Checks: 60), null, 0.2, 0.05);
 Run(new Film("stopped and asked again", 7200, 200, 18, Gaps: 40, Checks: 40, Resumed: 140), pace, 0.12, 0.05);
+Run(new Film("made again: everything heard before, most clips too", 9900, 300, 20, Gaps: 60, Checks: 100, Resumed: 300, Known: 0.9), pace, 0.2, 0.05);
+Run(new Film("made again: everything heard before, no clip", 9900, 300, 20, Gaps: 60, Checks: 100, Resumed: 300), pace, 0.12, 0.05);
 Translations();
 Console.WriteLine(ok ? "CLOCK OK" : "CLOCK FAILED");
 return ok ? 0 : 1;
@@ -100,16 +102,18 @@ Pace? Run(Film f, Pace? before, double farthest, double climb)
     clock.At("voices", 0, parts);
     for (var i = 1; i <= parts; i++)
     {
-        Pass(f.Window * JobClock.Ask);
+        // Where the voices are is kept too.
+        Pass(f.Resumed == f.Windows ? 0.1 : f.Window * JobClock.Ask);
         clock.At("voices", i, parts);
     }
 
     // What is already heard says how much there is to hear again: asked after every run of twelve windows.
     int gaps = f.Gaps * f.Resumed / f.Windows, doubts = f.Checks * f.Resumed / f.Windows;
+    var ready = (int)(((f.Gaps * 1.1) + (f.Checks * 2.9)) * f.Known);
     clock.At("listen", f.Resumed, f.Windows, f.Resumed);
     if (f.Resumed > 0)
     {
-        clock.Forecast(string.Empty, (double)f.Resumed / f.Windows, gaps, doubts, 60, 100);
+        clock.Forecast(string.Empty, (double)f.Resumed / f.Windows, gaps, doubts, 60, 100, ready);
     }
 
     for (var i = f.Resumed + 1; i <= f.Windows; i++)
@@ -131,6 +135,14 @@ Pace? Run(Film f, Pace? before, double farthest, double climb)
         old = name == "gaps" ? 0.75 : 0.76;
         double total = count * most, did = 0;
         clock.At(name, 0, total);
+        if (f.Known > 0)
+        {
+            // Cutting the clips takes a moment, then those heard in an earlier job are done at once.
+            Pass(4);
+            did = Math.Floor(total * f.Known);
+            clock.At(name, did, total);
+        }
+
         while (did < total)
         {
             Pass(again * Vary() * (f.SlowFrom < f.Windows ? 1.7 : 1));
@@ -157,13 +169,19 @@ Pace? Run(Film f, Pace? before, double farthest, double climb)
         return up / end;
     }
 
+    if (f.Known > 0)
+    {
+        // The clips done at once say nothing of the speed of the others.
+        Expect(f.Name + ", nothing learned from it", clock.Learned(f.Seconds) is null && end < f.Windows * f.Window / 4, $"{end / 60:0} min");
+    }
+
     var before2 = seen.Where(s => s.At > end * 0.2 && !double.IsNaN(s.Old)).ToList();
     var share = seen.Select(s => s.Fraction).ToList();
     Expect(
         f.Name,
         worst <= farthest && Up(late.Select(s => s.Left!.Value)) <= climb && share.SequenceEqual(share.Order()) && shown[0].At < end * 0.25 && share[^1] > 0.95,
-        $"{end / 60:0} min, first shown at {shown[0].At / end:0%}, first wrong by {Off(shown[0].At, shown[0].Left!.Value):0%}; after a fifth wrong by at most {worst:0%} (before {before2.Max(s => Off(s.At, s.Old)):0%}), goes up by at most {Up(late.Select(s => s.Left!.Value)):0%} (before {Up(before2.Select(s => s.Old)):0%})");
+        $"{end / 60:0} min, first shown at {shown[0].At / end:0%}, first wrong by {Off(shown[0].At, shown[0].Left!.Value):0%}; after a fifth wrong by at most {worst:0%} (before {before2.Select(s => Off(s.At, s.Old)).DefaultIfEmpty().Max():0%}), goes up by at most {Up(late.Select(s => s.Left!.Value)):0%} (before {Up(before2.Select(s => s.Old)):0%})");
     return clock.Learned(f.Seconds);
 }
 
-internal sealed record Film(string Name, double Seconds, int Windows, double Window, int Gaps, int Checks, int SlowFrom = int.MaxValue, int Resumed = 0);
+internal sealed record Film(string Name, double Seconds, int Windows, double Window, int Gaps, int Checks, int SlowFrom = int.MaxValue, int Resumed = 0, double Known = 0);

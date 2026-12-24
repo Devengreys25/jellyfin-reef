@@ -25,6 +25,9 @@ public sealed class QueueEntry
     /// <summary>Gets or sets a value indicating whether the chosen languages are made again even if present.</summary>
     public bool Force { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether what was heard in an earlier job is forgotten first.</summary>
+    public bool Fresh { get; set; }
+
     /// <summary>Gets or sets the languages asked for; empty means the default ones in the settings.</summary>
     public List<string> Languages { get; set; } = new();
 
@@ -118,7 +121,8 @@ public sealed class ScribeWorker : BackgroundService
     /// <param name="by">Who asked.</param>
     /// <returns>How many titles were added.</returns>
     /// <param name="mode">"web", "make" or empty, as in <see cref="QueueEntry.Mode"/>.</param>
-    public int Enqueue(BaseItem item, bool force, IEnumerable<string>? languages, string by, string mode = "")
+    /// <param name="fresh">Hear the film from the start even if what was heard in an earlier job is there.</param>
+    public int Enqueue(BaseItem item, bool force, IEnumerable<string>? languages, string by, string mode = "", bool fresh = false)
     {
         var items = item is Series or Season
             ? _library.GetItemList(new InternalItemsQuery { AncestorIds = [item.Id], IncludeItemTypes = [BaseItemKind.Episode], Recursive = true, IsVirtualItem = false })
@@ -136,6 +140,7 @@ public sealed class ScribeWorker : BackgroundService
                 {
                     // Asked again: the new choice wins.
                     existing.Force |= force;
+                    existing.Fresh |= fresh;
                     existing.Languages = langs;
                     existing.Mode = mode;
                     continue;
@@ -147,7 +152,7 @@ public sealed class ScribeWorker : BackgroundService
                     continue;
                 }
 
-                _queue.Add(new QueueEntry { ItemId = it.Id, Name = Pipeline.Title(it), Force = force, Languages = langs, By = by, Mode = mode });
+                _queue.Add(new QueueEntry { ItemId = it.Id, Name = Pipeline.Title(it), Force = force, Fresh = fresh, Languages = langs, By = by, Mode = mode });
                 added++;
             }
 
@@ -222,6 +227,17 @@ public sealed class ScribeWorker : BackgroundService
             {
                 Remove(next.ItemId);
                 continue;
+            }
+
+            if (next.Fresh)
+            {
+                // Once: if Jellyfin restarts in the middle, what this job has heard by then counts.
+                _pipeline.ForgetHeard(item);
+                lock (_lock)
+                {
+                    next.Fresh = false;
+                    Persist();
+                }
             }
 
             Current = next;

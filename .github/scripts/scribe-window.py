@@ -19,7 +19,7 @@ window.ApiClient = { getUrl: p => '/' + p, ajax: q => fetch(q.url, { method: q.t
   return r;
 }) };
 </script><script src="/client.js"></script></body></html>""" % ID
-now = {"files": [], "answer": 204, "working": None}
+now = {"files": [], "answer": 204, "working": None, "heard": None, "asked": []}
 
 
 class Server(http.server.BaseHTTPRequestHandler):
@@ -43,12 +43,14 @@ class Server(http.server.BaseHTTPRequestHandler):
             self.send(200, json.dumps([{"Code": "it", "NameEn": "Italian", "NameIt": "Italiano"}]).encode(), "application/json")
         elif "/Item/" in self.path:
             self.send(200, json.dumps({"ItemId": ID, "Name": "Film", "Kind": "Movie", "Button": True, "Episodes": 0, "Have": ["it"], "Defaults": ["it"], "Ready": True, "Translator": False,
-                                       "Working": now["working"], "Queued": 0, "Ahead": 0, "Last": None, "CanStop": True, "Look": LOOK, "LookName": "netflix", "Files": now["files"], "Stale": False}).encode(), "application/json")
+                                       "Working": now["working"], "Heard": now["heard"], "Queued": 0, "Ahead": 0, "Last": None, "CanStop": True, "Look": LOOK, "LookName": "netflix", "Files": now["files"], "Stale": False}).encode(), "application/json")
         else:
             self.send(404)
 
     def do_POST(self):
-        self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        if self.path.endswith("/Queue"):
+            now["asked"].append(json.loads(body))
         if self.path.endswith("/Files/Delete") and now["answer"] != 500:
             now["files"] = []
         self.send(now["answer"], b'{"title":"no"}' if now["answer"] == 500 else b"", "application/problem+json" if now["answer"] == 500 else None)
@@ -101,6 +103,20 @@ with sync_playwright() as p:
         page.wait_for_timeout(700)
         text = page.locator(".state .small").first.inner_text()
         expect("time left, " + stage, text == "Al lavoro: " + said, text)
+    # A title already heard: made again from there, or from the start if asked. And the draft says what it is.
+    now.update(working=None, answer=204, heard="2026-12-24T21:00:00Z", files=[FILE | {"Name": "Film.it.scribe-bozza.srt", "Kind": "draft"}])
+    page = browser.new_context(locale="it-IT").new_page()
+    page.goto("http://127.0.0.1:8833/")
+    page.locator(".scribeBtn").click()
+    page.wait_for_timeout(700)
+    text = page.locator(".scribeDlg").inner_text()
+    expect("a draft and a title already heard", "Italiano (bozza)" in text and "puoi gi\u00e0 guardare il film" in text and "ha gi\u00e0 ascoltato questo titolo (24/12/2026)" in text)
+    page.locator("[data-a=redo]").click()
+    page.wait_for_timeout(400)
+    page.locator(".fresh").check()
+    page.locator("[data-a=redo]").click()
+    page.wait_for_timeout(400)
+    expect("again from there, or from the start", [a["Fresh"] for a in now["asked"]] == [False, True] and all(a["Force"] for a in now["asked"]), str(now["asked"]))
     browser.close()
 print("WINDOW FAILED: " + ", ".join(failures) if failures else "WINDOW OK")
 sys.exit(1 if failures else 0)
