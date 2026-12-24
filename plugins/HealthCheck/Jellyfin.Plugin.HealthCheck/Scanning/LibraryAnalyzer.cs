@@ -292,6 +292,32 @@ public class LibraryAnalyzer
         }
     }
 
+    /// <summary>
+    /// An episode's numbers. Jellyfin doesn't give any to the episodes added to a series whose metadata is locked: they are
+    /// read from the file name then, the way Jellyfin itself does, without changing its data.
+    /// </summary>
+    /// <param name="e">The episode.</param>
+    /// <returns>The same episode, or a stand-in with the numbers.</returns>
+    private Episode Numbered(Episode e)
+    {
+        if (e.IndexNumber is not null || e.IsVirtualItem || string.IsNullOrEmpty(e.Path))
+        {
+            return e;
+        }
+
+        var twin = new Episode { Id = e.Id, Path = e.Path, ParentId = e.ParentId, SeriesId = e.SeriesId, SeasonId = e.SeasonId, VideoType = e.VideoType, ParentIndexNumber = e.ParentIndexNumber };
+        try
+        {
+            _library.FillMissingEpisodeNumbersFromPath(twin, false);
+        }
+        catch (Exception ex) when (ex is NullReferenceException or ArgumentException or InvalidOperationException)
+        {
+            return e;
+        }
+
+        return twin;
+    }
+
     private IEnumerable<Issue> MissingEpisodes(List<MediaFile> episodes, Dictionary<Guid, Series> series)
     {
         if (series.Count == 0)
@@ -332,7 +358,7 @@ public class LibraryAnalyzer
             }
 
             var present = new HashSet<(int, int)>();
-            foreach (var e in episodes.Select(f => (Episode)f.Item).Where(e => e.SeriesId == sid && e.IndexNumber is not null))
+            foreach (var e in episodes.Select(f => (Episode)f.Item).Where(e => e.SeriesId == sid).Select(Numbered).Where(e => e.IndexNumber is not null))
             {
                 var season = e.ParentIndexNumber ?? 1;
                 for (var n = e.IndexNumber!.Value; n <= (e.IndexNumberEnd ?? e.IndexNumber.Value) && n < e.IndexNumber.Value + 50; n++)

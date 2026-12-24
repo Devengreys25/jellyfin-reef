@@ -269,6 +269,8 @@ words = "1\n00:00:01,000 --> 00:00:03,000\nPerch\u00e9 non pi\u00f9 gi\u00e0?\n\
 side = os.path.join(MEDIA, "movies", "The Red Lantern (2001)", "The Red Lantern (2001).it.srt")
 with open(side, "w", encoding="cp1252") as f:
     f.write(words)
+call("POST", "/Library/Refresh")
+wait("Jellyfin to see the subtitle", lambda: any(x.get("IsExternal") for f in admin.items("Movie", "MediaStreams") if f["Name"] == "The Red Lantern" for x in f["MediaStreams"]), 120)
 setting("Health Check", AutoFixKinds=["subtitle_encoding", "subtitle_garbled"])
 Inbox.got.clear()
 quick()
@@ -337,23 +339,7 @@ expect("without a channel it says so", call("POST", "/SeriesRadar/Notify/Test", 
 for n in (5, 6):
     shutil.copy(os.path.join(MEDIA, "shows", "Zqxw Straight Numbers (2012)", "Season 02", "Zqxw Straight Numbers S02E04.mkv"), os.path.join(MEDIA, "shows", "Zqxw Straight Numbers (2012)", "Season 02", f"Zqxw Straight Numbers S02E{n:02}.mkv"))
 call("POST", "/Library/Refresh")
-numbered = lambda: sorted((e["SeriesName"], e.get("ParentIndexNumber"), e.get("IndexNumber")) for e in admin.items("Episode") if e.get("IndexNumber") is not None)
-def added(count):
-    """Waits for Jellyfin to have that many episodes, each with its number; says what it has when it doesn't."""
-    def show(title):
-        print(title, [(e["Name"], e.get("SeriesName"), e.get("ParentIndexNumber"), e.get("IndexNumber"), e.get("DateLastRefreshed"), e.get("Path", "")[-40:]) for e in admin.items("Episode", "Path,DateLastRefreshed")], [(t["Name"], t["State"], t.get("CurrentProgressPercentage")) for t in call("GET", "/ScheduledTasks") if t["State"] != "Idle"], flush=True)
-    try:
-        wait("the added episodes", lambda: len(numbered()) == count, 60)
-    except SystemExit:
-        show("episodes, no numbers yet:")
-        for sid in {e["SeriesId"] for e in admin.items("Episode")}:
-            call("POST", f"/Items/{sid}/Refresh?metadataRefreshMode=Default&Recursive=true")
-        time.sleep(20)
-        show("after asking for the series again:")
-        wait("the added episodes", lambda: len(numbered()) == count, 60)
-
-
-added(9)
+wait("the added episodes", lambda: len(admin.items("Episode")) == 9, 180)
 item = call("GET", f"/Items/{odd['SeriesId']}?userId={admin.user}")
 item["ProviderIds"] = {"Tvdb": "78874"}
 call("POST", f"/Items/{odd['SeriesId']}", item)
@@ -380,7 +366,8 @@ def limit(who, **what):
     call("POST", f"/Users/{who.user}/Policy", policy | what)
 
 
-# Added episodes stop being missing without another update, and what changed on TVmaze is told once
+# Added episodes stop being missing without another update, and what changed on TVmaze is told once. These series have
+# their metadata locked (by their .nfo), and Jellyfin gives no number to the episodes added to them.
 expect("no news at the first updates", Inbox.take(2) == [])
 call("POST", f"/SeriesRadar/Series/{show['SeriesId']}/Follow", {"Follow": 1, "FromSeason": 1, "SeasonsOnly": False})
 one = lambda: call("GET", f"/SeriesRadar/Series/{show['SeriesId']}")
@@ -388,7 +375,7 @@ was, last = one(), call("GET", "/SeriesRadar/Summary")["LastRun"]
 season = os.path.join(MEDIA, "shows", "Breaking Bad (2008)", "Season 01")
 shutil.copy(os.path.join(season, "Breaking Bad S01E02.mkv"), os.path.join(season, "Breaking Bad S01E03.mkv"))
 call("POST", "/Library/Refresh")
-added(10)
+wait("the added episode in Jellyfin", lambda: len(admin.items("Episode")) == 10, 180)
 wait("the radar to see the new episode", lambda: one()["Owned"] == 4, 200)
 now = one()
 expect("an episode just added isn't missing any more, without an update", was["Missing"].startswith("S01: E03, E05") and now["Missing"].startswith("S01: E05") and now["MissingCount"] == was["MissingCount"] - 1 and call("GET", "/SeriesRadar/Summary")["LastRun"] == last, f'{was["Missing"][:20]} -> {now["Missing"][:20]}')

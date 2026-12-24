@@ -136,7 +136,7 @@ public class SeriesReader
             AncestorIds = new[] { id }
         }))
         {
-            if (item is Episode e && e.IndexNumber is int n && !string.IsNullOrEmpty(e.Path))
+            if (item is Episode found && Numbered(found) is { IndexNumber: int n } e && !string.IsNullOrEmpty(e.Path))
             {
                 var season = e.ParentIndexNumber ?? 1;
                 for (var k = n; k <= (e.IndexNumberEnd ?? n) && k < n + 50; k++)
@@ -147,6 +147,32 @@ public class SeriesReader
         }
 
         return have;
+    }
+
+    /// <summary>
+    /// An episode's numbers. Jellyfin doesn't give any to the episodes added to a series whose metadata is locked: they are
+    /// read from the file name then, the way Jellyfin itself does, without changing its data.
+    /// </summary>
+    /// <param name="e">The episode.</param>
+    /// <returns>The same episode, or a stand-in with the numbers.</returns>
+    private Episode Numbered(Episode e)
+    {
+        if (e.IndexNumber is not null || e.IsVirtualItem || string.IsNullOrEmpty(e.Path))
+        {
+            return e;
+        }
+
+        var twin = new Episode { Id = e.Id, Path = e.Path, ParentId = e.ParentId, SeriesId = e.SeriesId, SeasonId = e.SeasonId, VideoType = e.VideoType, ParentIndexNumber = e.ParentIndexNumber };
+        try
+        {
+            _library.FillMissingEpisodeNumbersFromPath(twin, false);
+        }
+        catch (Exception ex) when (ex is NullReferenceException or ArgumentException or InvalidOperationException)
+        {
+            return e;
+        }
+
+        return twin;
     }
 
     private static (string Name, Guid Id) ByLocation(List<(string Path, string Name, Guid Id)> locations, string path)

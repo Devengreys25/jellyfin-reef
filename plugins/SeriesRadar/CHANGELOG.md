@@ -6,6 +6,8 @@
   An episode you add to the library stops being missing within a minute, without waiting for the update; the same if you remove it. It holds for What's Next's email too.
 - Nuovo: notifiche su Telegram, Discord o ntfy. Dopo ogni aggiornamento, un solo messaggio: gli episodi usciti che non hai, le stagioni annunciate o con una data nuova, le serie concluse. Scegli tu quali, e c'è un messaggio di prova.
   New: notifications on Telegram, Discord or ntfy. After each update, a single message: episodes out that you don't have, seasons announced or with a new date, series that ended. You choose which, and there is a test message.
+- Gli episodi aggiunti a una serie con i metadati bloccati in Jellyfin restavano mancanti per sempre: Jellyfin non dà loro un numero. Ora viene letto dal nome del file.
+  Episodes added to a series whose metadata is locked in Jellyfin stayed missing for good: Jellyfin gives them no number. It is now read from the file name.
 - Le serie numerate di seguito, come tanti anime (la stagione 2 che parte dall'episodio 13, o una sola stagione lunga), vengono confrontate in base al posto degli episodi. Prima risultava mancante tutto quello dopo la prima stagione.
   Series numbered straight through, as many anime are (season 2 starting at episode 13, or a single long season), are compared by the place of their episodes. Before, everything past the first season looked missing.
 - Quando i numeri dei tuoi episodi non esistono su TVmaze, la serie è segnata «Numerazione diversa» e va tra quelle da verificare, invece di mostrare un elenco di mancanti sbagliato.
