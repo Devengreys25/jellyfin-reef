@@ -141,7 +141,8 @@ public static class TextChecks
         // A capital here and none there.
         string Case(string text, string lang = "it") => Text(Casing.Unify(Say(0, text), lang, v));
         Is("a word like the others loses its capital", Case("Ama la spezia. Ama la spezia. Ho visto la spezia. Dove è la Spezia? Spezia, ho visto i campi di Spezia."), "Ama la spezia. Ama la spezia. Ho visto la spezia. Dove è la spezia? Spezia, ho visto i campi di spezia.");
-        Is("a name of the film gets it", Case("Sono un fremen. Tu sei un Fremen."), "Sono un Fremen. Tu sei un Fremen.");
+        Is("a name of the film gets it", Case("Sono un fremen. Tu sei un Fremen. Ama i Fremen."), "Sono un Fremen. Tu sei un Fremen. Ama i Fremen.");
+        Is("not when it is mostly written without", Case("Ama i fremen. Tu sei un Fremen. Sono un fremen."), "Ama i fremen. Tu sei un Fremen. Sono un fremen.");
         Is("a name that is a word too keeps it", Case("Ho visto Spezia. Vieni, Spezia. La spezia è qui. Ama la spezia."), "Ho visto Spezia. Vieni, Spezia. La spezia è qui. Ama la spezia.");
     }
 

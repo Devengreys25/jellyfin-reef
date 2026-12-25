@@ -7,8 +7,8 @@ namespace Jellyfin.Plugin.Scribe.Text;
 
 /// <summary>
 /// Where somebody may be whispering. The voice detection listens for the tone of a voice, and a whisper has none: measured
-/// on the same sentence whispered, it hears hardly anything of it, however loud. What a whisper does have is breath, high
-/// and hoarse, that comes and goes as often as syllables do. Wind, hiss, a hum and slow drums don't; steps and fast drums
+/// on the same eleven seconds, it heard seven of them said aloud, at most three whispered and none whispered low. What a
+/// whisper does have is breath, high and hoarse, that comes and goes as often as syllables do. Wind, hiss, a hum and slow drums don't; steps and fast drums
 /// do, so this says where to listen, never what is said.
 /// </summary>
 public static class Whispers

@@ -2,8 +2,8 @@
 
 ## 1.0.26
 
-- Sussurri: la ricerca delle voci sente il timbro, e un sussurro non ne ha, quindi i sussurri venivano saltati, anche ai lati del suono. Ora Scribe li riconosce dal respiro e riascolta quei punti, per quanto bassi.
-  Whispers: the search for voices listens for the tone, and a whisper has none, so whispers were skipped, at the sides of the sound too. Now Scribe tells them by their breath and hears those moments again, however low they are.
+- Sussurri: la ricerca delle voci sente il timbro, e un sussurro non ne ha, quindi quelli bassi venivano saltati, anche ai lati del suono. Ora Scribe li riconosce dal respiro e riascolta quei punti.
+  Whispers: the search for voices listens for the tone, and a whisper has none, so low ones were skipped, at the sides of the sound too. Now Scribe tells them by their breath and hears those moments again.
 - Battute vere che andavano perse nei silenzi: quelle di due parole sentite uguali ogni volta, quelle dette lentamente con una lunga pausa in mezzo, quelle sentite bene una volta e un po' meno l'altra, due battute nello stesso silenzio.
   Real lines that got lost in the silences: those of two words heard the same every time, those said slowly with a long pause in the middle, those heard clearly once and a little less the other time, two lines in the same silence.
 - Meno righe «[in un'altra lingua]» sopra battute italiane: quando una sola parola è capita male, quando è un nome del film, quando due parole sono scritte attaccate («Daremai»), e quando la frase finisce prima che cominci l'altra lingua.
