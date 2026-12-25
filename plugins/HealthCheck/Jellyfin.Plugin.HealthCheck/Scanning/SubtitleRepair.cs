@@ -51,8 +51,9 @@ public static class SubtitleRepair
     /// <summary>Converts a non-UTF-8 subtitle to UTF-8, keeping a copy of the original.</summary>
     /// <param name="path">The subtitle.</param>
     /// <param name="encodingName">"auto" or an encoding name such as windows-1252.</param>
+    /// <param name="language">The language of the subtitle, two letters, when known: it says which alphabet it was written in.</param>
     /// <returns>The encoding used, or null when nothing was done.</returns>
-    public static string? ConvertToUtf8(string path, string encodingName)
+    public static string? ConvertToUtf8(string path, string encodingName, string? language = null)
     {
         var bytes = File.ReadAllBytes(path);
         if (IsUtf8(bytes))
@@ -60,7 +61,7 @@ public static class SubtitleRepair
             return null;
         }
 
-        var encoding = string.IsNullOrEmpty(encodingName) || encodingName == "auto" ? GuessEncoding(bytes) : Encoding.GetEncoding(encodingName);
+        var encoding = string.IsNullOrEmpty(encodingName) || encodingName == "auto" ? GuessEncoding(bytes, language) : Encoding.GetEncoding(encodingName);
         var text = encoding.GetString(bytes);
         Backup(path);
         File.WriteAllText(path, text, new UTF8Encoding(false));
@@ -138,11 +139,12 @@ public static class SubtitleRepair
     /// <summary>Makes a subtitle match its format: fixes the extension, a missing WEBVTT header or SRT times written with dots.</summary>
     /// <param name="path">The subtitle.</param>
     /// <param name="newPath">Its path afterwards (may be renamed).</param>
+    /// <param name="language">Its language, two letters, when known.</param>
     /// <returns>A short description of what was done, or null when it couldn't tell how.</returns>
-    public static string? FixFormat(string path, out string newPath)
+    public static string? FixFormat(string path, out string newPath, string? language = null)
     {
         newPath = path;
-        var text = ReadText(path);
+        var text = ReadText(path, language);
         var ext = Path.GetExtension(path).ToLowerInvariant();
         var trimmed = text.TrimStart('\uFEFF', ' ', '\r', '\n', '\t');
         var isVtt = trimmed.StartsWith("WEBVTT", StringComparison.Ordinal);
@@ -232,10 +234,11 @@ public static class SubtitleRepair
         return best.Key;
     }
 
-    /// <summary>Reads a subtitle as text (UTF-8, UTF-16 or Windows-1252).</summary>
+    /// <summary>Reads a subtitle as text (UTF-8, UTF-16 or one of the older alphabets).</summary>
     /// <param name="path">The file.</param>
+    /// <param name="language">Its language, two letters, when known.</param>
     /// <returns>The text.</returns>
-    public static string ReadText(string path)
+    public static string ReadText(string path, string? language = null)
     {
         var bytes = File.ReadAllBytes(path);
         if (bytes.Length >= 2 && ((bytes[0] == 0xFF && bytes[1] == 0xFE) || (bytes[0] == 0xFE && bytes[1] == 0xFF)))
@@ -244,7 +247,7 @@ public static class SubtitleRepair
         }
 
         var start = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF ? 3 : 0;
-        return IsUtf8(bytes) ? Encoding.UTF8.GetString(bytes, start, bytes.Length - start) : GuessEncoding(bytes).GetString(bytes);
+        return IsUtf8(bytes) ? Encoding.UTF8.GetString(bytes, start, bytes.Length - start) : GuessEncoding(bytes, language).GetString(bytes);
     }
 
     private static HashSet<string> Set(string words) => new(words.Split(' ', StringSplitOptions.RemoveEmptyEntries), StringComparer.Ordinal);
@@ -286,9 +289,48 @@ public static class SubtitleRepair
         }
     }
 
-    // Western text has a high byte here and there between ASCII letters; Cyrillic and Greek are runs of high bytes.
-    private static Encoding GuessEncoding(byte[] bytes)
+    // The alphabet Windows used for each language: old subtitles were nearly always written with it. For the languages
+    // of Western Europe, and those not known, the letters themselves tell.
+    private static int Page(string? language, byte[] bytes) => language switch
     {
+        // Serbian is written both ways: in Cyrillic nearly every letter is beyond the plain ones.
+        "sr" when bytes.Count(b => b >= 0xC0) < bytes.Count(b => b is >= (byte)'a' and <= (byte)'z') => 1250,
+        "pl" or "cs" or "sk" or "sl" or "hr" or "bs" or "sq" or "ro" or "hu" => 1250,
+        "sr" or "mk" or "bg" or "uk" or "ru" or "be" => 1251,
+        "el" => 1253,
+        "tr" or "az" => 1254,
+        "he" or "yi" => 1255,
+        "ar" or "fa" or "ur" => 1256,
+        "et" or "lv" or "lt" => 1257,
+        "vi" => 1258,
+        "th" => 874,
+        "ja" => 932,
+        "zh" => 936,
+        "ko" => 949,
+        _ => 0,
+    };
+
+    // Western text has a high byte here and there between ASCII letters; Cyrillic and Greek are runs of high bytes.
+    private static Encoding GuessEncoding(byte[] bytes, string? language)
+    {
+        if (Page(language, bytes) is > 0 and var page)
+        {
+            try
+            {
+                var strict = Encoding.GetEncoding(page, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
+                _ = strict.GetString(bytes);
+                return Encoding.GetEncoding(page);
+            }
+            catch (DecoderFallbackException)
+            {
+                // Not written with that one after all (a wrong label): go by the letters. Traditional Chinese has its own.
+                if (page == 936)
+                {
+                    return Encoding.GetEncoding(950);
+                }
+            }
+        }
+
         int high = 0, inRuns = 0, run = 0;
         foreach (var b in bytes)
         {

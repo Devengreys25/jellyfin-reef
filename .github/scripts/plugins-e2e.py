@@ -276,13 +276,36 @@ words = "1\n00:00:01,000 --> 00:00:03,000\nPerch\u00e9 non pi\u00f9 gi\u00e0?\n\
 side = os.path.join(MEDIA, "movies", "The Red Lantern (2001)", "The Red Lantern (2001).it.srt")
 with open(side, "w", encoding="cp1252") as f:
     f.write(words)
+# and two in alphabets of their own, which only their language tells: read as Western or Cyrillic they'd be nonsense
+alphabets = {"el": ("cp1253", "\u0394\u03b5\u03bd \u03be\u03ad\u03c1\u03c9 \u03c4\u03b9 \u03bd\u03b1 \u03ba\u03ac\u03bd\u03c9, \u03c0\u03ac\u03bc\u03b5 \u03b1\u03c0\u03cc \u03b5\u03b4\u03ce \u03b1\u03bc\u03ad\u03c3\u03c9\u03c2."), "pl": ("cp1250", "Mo\u017ce p\u00f3\u017aniej, jeste\u015bmy ju\u017c \u0142adnie zm\u0119czeni.")}
+foreign = {l: os.path.join(MEDIA, "movies", "Quiet Harbour (2004)", f"Quiet Harbour (2004).{l}.srt") for l in alphabets}
+for l, (page, said) in alphabets.items():
+    with open(foreign[l], "w", encoding=page) as f:
+        f.write(f"1\n00:00:01,000 --> 00:00:03,000\n{said}\n")
+# A film with a second version beside it, that can't be read: Jellyfin shows one film, but the files are two
+second = os.path.join(MEDIA, "movies", "A Winter Map (2015)", "A Winter Map (2015) - 4K.mkv")
+with open(second, "wb") as f:
+    f.write(os.urandom(300_000))
 call("POST", "/Library/Refresh")
-wait("Jellyfin to see the subtitle", lambda: any(x.get("IsExternal") for f in admin.items("Movie", "MediaStreams") if f["Name"] == "The Red Lantern" for x in f["MediaStreams"]), 120)
+outside_subs = lambda title: sum(bool(x.get("IsExternal")) for f in admin.items("Movie", "MediaStreams") if f["Name"] == title for x in f["MediaStreams"])
+wait("Jellyfin to see the subtitles", lambda: outside_subs("The Red Lantern") == 1 and outside_subs("Quiet Harbour") == 2, 120)
+versions = lambda: [m["Path"] for f in admin.items("Movie", "MediaSources,Path") if f["Name"] == "A Winter Map" for m in f["MediaSources"]]
+wait("Jellyfin to see the second version", lambda: len(versions()) == 2, 120)
 setting("Health Check", AutoFixKinds=["subtitle_encoding", "subtitle_garbled"])
 Inbox.got.clear()
 quick()
 news = Inbox.take(6)
 expect("a problem it fixes by itself is fixed", open(side, "rb").read().decode("utf-8-sig", "replace").replace("\r\n", "\n").strip() == words.strip() and not listed(Kind="subtitle_encoding"), repr(open(side, "rb").read())[:200])
+read = {l: open(foreign[l], "rb").read().decode("utf-8", "replace") for l in foreign}
+expect("each in the alphabet of its language", all(alphabets[l][1] in read[l] for l in read), str({l: t[-80:] for l, t in read.items()}))
+two = [i for i in call("GET", "/HealthCheck/Issues?ignored=true") if "A Winter Map" in i["Path"]]
+expect("the second version of a film is checked too, and isn't a duplicate", {i["Kind"] for i in two if i["Path"].endswith("4K.mkv")} == {"unreadable"} and not any(i["Kind"] == "duplicate" for i in two), str([(i["Kind"], i["Path"]) for i in two]))
+os.remove(second)
+for l in foreign:
+    for f in (foreign[l], foreign[l] + ".hc-backup"):
+        os.remove(f)
+call("POST", "/Library/Refresh")
+wait("the film to be one again", lambda: len(versions()) == 1 and outside_subs("Quiet Harbour") == 0, 120)
 expect("and nobody is told about it", not any("Red Lantern" in n["text"] for n in news), str(news)[:300])
 setting("Health Check", AutoFixKinds=[])
 
@@ -352,6 +375,7 @@ series = call("GET", "/SeriesRadar/Series")
 show = next((s for s in series if "Breaking Bad" in s["Name"]), {})
 print("series:", {k: show.get(k) for k in ("Name", "Match", "TvmazeId", "Status", "Owned", "Aired", "MissingCount", "Missing", "Ended", "Error")})
 expect("the series is recognised", show.get("TvmazeId") == 169, str(show.get("Match")))
+expect("one that isn't there isn't there", admin.raw("GET", "/SeriesRadar/Series/" + "0" * 32)[0] == 404)
 expect("it knows how many episodes are here", show.get("Owned") == 3, str(show.get("Owned")))
 expect("and how many are missing", show.get("Aired", 0) >= 60 and show.get("MissingCount") == show.get("Aired", 0) - 3, f'{show.get("MissingCount")} of {show.get("Aired")}')
 expect("and that it has ended", show.get("Ended") is True)
@@ -761,5 +785,80 @@ with sqlite3.connect(file, timeout=30) as db:
     rows = db.execute("SELECT name, match, gone FROM series ORDER BY name").fetchall()
 db.close()
 expect("the one unlinked by hand too", [(m, g) for _, m, g in rows] == [("auto", None), ("unlinked", None)], str(rows))
+
+# A second disk: the next season of the same series in another folder of the library. For Jellyfin it is one series, with
+# an item inside for each folder; for the plugins too.
+print("\n== a series on two disks")
+call("POST", f"/SeriesRadar/Series/{back['SeriesId']}/Follow", {"Follow": 1, "FromSeason": 1, "SeasonsOnly": False})
+disk, first = os.path.join(MEDIA, "shows-disk2", "Breaking Bad (2008)"), os.path.join(MEDIA, "shows", "Breaking Bad (2008)")
+os.makedirs(os.path.join(disk, "Season 02"))
+shutil.copy(os.path.join(first, "tvshow.nfo"), os.path.join(disk, "tvshow.nfo"))
+shutil.copy(os.path.join(first, "Season 01", "Breaking Bad S01E02.mkv"), os.path.join(disk, "Season 02", "Breaking Bad S02E01.mkv"))
+subprocess.run(["chmod", "-R", "a+rwX", os.path.dirname(disk)], check=True)
+call("POST", "/Library/VirtualFolders/Paths?refreshLibrary=true", {"Name": "Shows", "PathInfo": {"Path": "/media/shows-disk2"}})
+halves = wait("the season on the second disk", lambda: (lambda e: e if {x["ParentIndexNumber"] for x in e} == {1, 2} and len({x["SeriesId"] for x in e}) == 2 else None)([x for x in admin.items("Episode") if x["SeriesName"] == "Breaking Bad"]), 240)
+own = {x["SeriesId"] for x in halves}
+shown = [x["Id"] for x in admin.items("Series") if x["Name"] == "Breaking Bad"]
+expect("Jellyfin shows one series, with two items inside", len(shown) == 1 and shown[0] in own, f"{shown} of {own}")
+both = wait("the radar to put them together", lambda: (lambda l: l if len(l) == 1 and "S02: E02" in l[0]["Missing"] else None)([x for x in call("GET", "/SeriesRadar/Series") if x["Name"] == "Breaking Bad"]), 180)[0]
+expect("Series Radar has it once, the one Jellyfin shows, with the episodes of both disks", both["SeriesId"] == shown[0] and "S01: E05" in both["Missing"] and both["TvmazeId"] == 169 and both["FromSeason"] == 1, json.dumps(both)[:300])
+quick()
+gaps = [(i["Name"], i["Detail"]) for i in call("GET", "/HealthCheck/Issues?ignored=true") if i["Kind"] == "missing_episodes"]
+expect("and so does Health Check, with the same episodes missing", gaps == [("Breaking Bad", both["Missing"])], str(gaps)[:300])
+call("POST", f"/UserPlayedItems/{next(x['Id'] for x in halves if x['ParentIndexNumber'] == 2)}?userId={admin.user}")
+asked = call("POST", "/Scribe/Queue", {"ItemId": shown[0], "Mode": "web", "Languages": ["fi"]})["Added"]
+expect("Scribe takes the episodes of both", asked == len(halves), f"{asked} of {len(halves)}")
+
+# The same film in two libraries (HD and 4K): two titles for Jellyfin, one for who chooses what to watch. And a saga whose
+# films have nothing in common in their names.
+print("\n== a film in two libraries, a saga")
+setting(NEXT, PublicUrl=BASE, SkipKnownSagas=True, CustomOccasions=[], AvoidRepeatWeeks=0)
+suggested = lambda: set(re.findall(r"/WhatsNext/Feedback[^\"]*item=(\w+)", htmllib.unescape(admin.raw("GET", f"/WhatsNext/Preview/{admin.user}")[1].decode("utf-8"))))
+
+
+def ids_of(item, **ids):
+    dto = call("GET", f"/Users/{admin.user}/Items/{item}")
+    dto["ProviderIds"] = ids
+    call("POST", f"/Items/{item}", dto)
+    wait("the ids saved", lambda: call("GET", f"/Users/{admin.user}/Items/{item}").get("ProviderIds") == ids, 60)
+
+
+now = suggested()
+names = {i: t for t, i in films.items()}
+other, twice = [i for i in now if i in names][:2]
+print("suggested:", [names.get(i, i) for i in now], "- the saga:", names[other], "- in two libraries:", names[twice])
+ids_of(films["The Red Lantern"], TmdbCollection="900777")
+ids_of(other, TmdbCollection="900777")
+expect("a film of a saga already started isn't suggested, whatever it is called", other not in suggested() and twice in suggested(), names[other])
+folder = f"{names[twice]} ({next(f['ProductionYear'] for f in admin.items('Movie') if f['Id'] == twice)})"
+shutil.copytree(os.path.join(MEDIA, "movies", folder), os.path.join(MEDIA, "movies4k", folder))
+subprocess.run(["chmod", "-R", "a+rwX", os.path.join(MEDIA, "movies4k")], check=True)
+call("POST", "/Library/VirtualFolders?name=Films4K&collectionType=movies&refreshLibrary=true", {"LibraryOptions": {"EnableRealtimeMonitor": False, "PathInfos": [{"Path": "/media/movies4k"}]}})
+copies = lambda: [f["Id"] for f in admin.items("Movie") if f["Name"] == names[twice]]
+wait("the second copy", lambda: len(copies()) == 2, 240)
+copy = next(i for i in copies() if i != twice)
+for i in (twice, copy):
+    ids_of(i, Tmdb="900111")
+expect("in two libraries, suggested once", len(suggested() & {twice, copy}) == 1, str(suggested() & {twice, copy}))
+setting("Popcorn Match", SkipRefusedDays=0)
+code = new()
+cards = [c["Card"]["Title"] for c in call("GET", f"/PopcornMatch/Sessions/{code}/Deck", headers=host)]
+expect("and one card in Popcorn Match", cards.count(names[twice]) == 1 and len(cards) == len(set(cards)), str(sorted(cards)))
+call("POST", f"/PopcornMatch/Sessions/{code}/End", headers=host)
+call("POST", f"/UserPlayedItems/{copy}")
+expect("watched in one, not suggested from the other", not suggested() & {twice, copy})
+code = new()
+expect("nor dealt", names[twice] not in [c["Card"]["Title"] for c in call("GET", f"/PopcornMatch/Sessions/{code}/Deck", headers=host)])
+call("POST", f"/PopcornMatch/Sessions/{code}/End", headers=host)
+call("DELETE", f"/UserPlayedItems/{copy}")
+call("POST", "/Users/New", {"Name": "bea", "Password": "bea-e2e"})
+bea = Server(BASE, "bea").sign_in("bea", "bea-e2e")
+bea.call("POST", f"/UserPlayedItems/{copy}")
+code = new()
+before = [c["Card"]["Title"] for c in call("GET", f"/PopcornMatch/Sessions/{code}/Deck", headers=host)]
+bea.call("POST", f"/PopcornMatch/Sessions/{code}/Join", headers=friend)
+after = [c["Card"]["Title"] for c in call("GET", f"/PopcornMatch/Sessions/{code}/Deck", headers=host)]
+expect("and it leaves the deck when who joins has watched the other copy", names[twice] in before and names[twice] not in after, f"{len(before)} cards, then {len(after)}")
+call("POST", f"/PopcornMatch/Sessions/{code}/End", headers=host)
 
 Server.finish()

@@ -251,7 +251,7 @@ public class ScribeController : ControllerBase
         var queue = _worker.Queue();
         var episodes = item is Series or Season;
         var ids = episodes
-            ? _library.GetItemList(new InternalItemsQuery { AncestorIds = [item.Id], IncludeItemTypes = [BaseItemKind.Episode], Recursive = true, IsVirtualItem = false }).Select(e => e.Id).ToHashSet()
+            ? _library.GetItemList(new InternalItemsQuery { AncestorIds = Reef.Shared.WholeSeries.Ids(_library, item), IncludeItemTypes = [BaseItemKind.Episode], Recursive = true, IsVirtualItem = false }).Select(e => e.Id).ToHashSet()
             : new HashSet<Guid> { item.Id };
         var last = _store.History().FirstOrDefault(h => Guid.TryParse(h.ItemId, out var g) && ids.Contains(g));
         return new
@@ -301,7 +301,14 @@ public class ScribeController : ControllerBase
     [HttpGet("Item/{itemId}/Lines")]
     [ScribeRequest]
     public ActionResult<object> FileLines([FromRoute] string itemId, [FromQuery] string where, [FromQuery] string name)
-        => Title(itemId) is { } item && Made(item, where, name) is { } file ? LinesOf(file, 0) : NotFound();
+    {
+        if (Title(itemId) is not { } item || Made(item, where, name) is not { } file)
+        {
+            return NotFound();
+        }
+
+        return LinesOf(file, 0);
+    }
 
     /// <summary>Corrections to one of Scribe's files.</summary>
     public sealed class LinesBody
@@ -334,7 +341,12 @@ public class ScribeController : ControllerBase
 
         try
         {
-            return _pipeline.Correct(item, file, body.Lines, body.Fix, Config) is { } words ? LinesOf(file, words) : Conflict();
+            if (_pipeline.Correct(item, file, body.Lines, body.Fix, Config) is not { } words)
+            {
+                return Conflict();
+            }
+
+            return LinesOf(file, words);
         }
         catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException)
         {
@@ -440,7 +452,7 @@ public class ScribeController : ControllerBase
         }
 
         var ids = item is Series or Season
-            ? _library.GetItemList(new InternalItemsQuery { AncestorIds = [item.Id], IncludeItemTypes = [BaseItemKind.Episode], Recursive = true, IsVirtualItem = false }).Select(e => e.Id).ToHashSet()
+            ? _library.GetItemList(new InternalItemsQuery { AncestorIds = Reef.Shared.WholeSeries.Ids(_library, item), IncludeItemTypes = [BaseItemKind.Episode], Recursive = true, IsVirtualItem = false }).Select(e => e.Id).ToHashSet()
             : new HashSet<Guid> { item.Id };
         _store.HideLast(ids);
         return NoContent();

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Threading;
 
 namespace Jellyfin.Plugin.PopcornMatch.Services;
 
@@ -54,8 +55,35 @@ public static class TasteLog
         return _data;
     }
 
+    // Everybody swipes at once, and the file holds thousands of swipes: written when they pause, not at each one.
+    private static readonly Timer Later = new(_ => SaveNow(), null, Timeout.Infinite, Timeout.Infinite);
+    private static bool _waiting;
+
+    static TasteLog() => AppDomain.CurrentDomain.ProcessExit += (_, _) => SaveNow();
+
+    private static void SaveSoon()
+    {
+        if (!_waiting)
+        {
+            _waiting = true;
+            Later.Change(TimeSpan.FromSeconds(5), Timeout.InfiniteTimeSpan);
+        }
+    }
+
+    private static void SaveNow()
+    {
+        lock (Lock)
+        {
+            if (_waiting)
+            {
+                Save();
+            }
+        }
+    }
+
     private static void Save()
     {
+        _waiting = false;
         var path = FilePath();
         if (path is null)
         {
@@ -105,7 +133,7 @@ public static class TasteLog
                 }
             }
 
-            Save();
+            SaveSoon();
         }
     }
 

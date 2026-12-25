@@ -11,6 +11,7 @@ using MediaBrowser.Controller.Dto;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.TV;
 using Microsoft.Extensions.Logging;
+using Reef.Shared;
 
 namespace Jellyfin.Plugin.WhatsNext.Newsletter;
 
@@ -123,12 +124,14 @@ public partial class NewsletterService
             // Only the series this user watches, unless the setting says otherwise
             var played = _library.GetItemList(new InternalItemsQuery(user)
             {
-                AncestorIds = [id],
+                AncestorIds = WholeSeries.Ids(_library, series),
                 IncludeItemTypes = [BaseItemKind.Episode],
                 Recursive = true,
                 IsPlayed = true,
                 DtoOptions = new DtoOptions(false),
-            }).OfType<Episode>().Select(Numbered).Select(e => (e.ParentIndexNumber ?? 0, e.IndexNumber ?? 0)).ToHashSet();
+            }).OfType<Episode>().Select(Numbered)
+                // A file with two episodes ("S01E01-E02") is both.
+                .SelectMany(e => Enumerable.Range(e.IndexNumber ?? 0, Math.Clamp((e.IndexNumberEnd ?? e.IndexNumber ?? 0) - (e.IndexNumber ?? 0) + 1, 1, 50)).Select(n => (e.ParentIndexNumber ?? 0, n))).ToHashSet();
             var favourite = _userData.GetUserData(user, series)?.IsFavorite == true;
             if (cfg.RadarOnlyWatched && played.Count == 0 && !favourite)
             {

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.17
+
+- Se un film ha più versioni (1080p accanto a 4K) o più parti, vengono controllati tutti i file. Prima solo il primo: Jellyfin non elenca gli altri, e un 4K rovinato passava inosservato.
+  When a film has several versions (1080p next to 4K) or parts, every file is checked. Before, only the first: Jellyfin doesn't list the others, and a broken 4K went unnoticed.
+- Una serie con le stagioni su due dischi o cartelle è controllata come una sola: niente più episodi mancanti che sono sull'altro disco, e un episodio presente su tutti e due è segnalato come doppione.
+  A series with its seasons on two disks or folders is checked as one: no more missing episodes that are on the other disk, and an episode that is on both is reported as a duplicate.
+- Sottotitoli scritti con vecchi alfabeti: per convertirli Health Check guarda la loro lingua. Polacco, ceco, greco, turco, ebraico, arabo, giapponese e altri prima venivano letti con l'alfabeto sbagliato.
+  Subtitles written with older alphabets: to convert them Health Check looks at their language. Polish, Czech, Greek, Turkish, Hebrew, Arabic, Japanese and others used to be read with the wrong alphabet.
+
 ## 1.0.16
 
 - Notifiche anche su Telegram. Telegram, Discord e ntfy hanno ora i loro campi e possono funzionare insieme; il webhook resta per le automazioni, in JSON. Le impostazioni di prima vengono portate nei campi nuovi da sole.

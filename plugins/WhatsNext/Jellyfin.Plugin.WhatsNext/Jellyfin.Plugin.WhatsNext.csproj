@@ -30,6 +30,8 @@
   <!-- What it has in common with the other Reef plugins, compiled into each one. -->
   <ItemGroup>
     <Compile Include="..\..\Shared\DeletedUsers.cs" LinkBase="Shared" />
+    <Compile Include="..\..\Shared\WholeSeries.cs" LinkBase="Shared" />
+    <Compile Include="..\..\Shared\SameTitle.cs" LinkBase="Shared" />
   </ItemGroup>
 
   <ItemGroup>

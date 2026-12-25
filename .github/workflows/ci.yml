@@ -25,6 +25,8 @@ jobs:
         run: |
           python3 scripts/check_page.py $(python3 -c "import json; print(' '.join(p['dir'] + '/' + x for p in json.load(open('plugins.json')) for x in p['pages']))") \
             plugins/WhatsNext/Jellyfin.Plugin.WhatsNext/Web/config.js
+      - name: Answers of the plugins (a "not found" must be one)
+        run: python3 scripts/check_answers.py
 
       - uses: actions/setup-dotnet@v6
         with:

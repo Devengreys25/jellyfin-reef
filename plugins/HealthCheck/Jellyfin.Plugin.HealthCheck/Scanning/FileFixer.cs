@@ -419,10 +419,11 @@ public class FileFixer
         }
 
         step?.Invoke("subtitle");
+        var language = LanguageCodes.Normalize(item.GetMediaStreams().FirstOrDefault(s => s.IsExternal && s.Path == path)?.Language);
         switch (issue.Kind)
         {
             case IssueKind.SubtitleEncoding:
-                var used = SubtitleRepair.ConvertToUtf8(path, Config.SubtitleFallbackEncoding);
+                var used = SubtitleRepair.ConvertToUtf8(path, Config.SubtitleFallbackEncoding, language);
                 outcome.Code = "converted";
                 outcome.Detail = used;
                 break;
@@ -437,7 +438,7 @@ public class FileFixer
                 outcome.Detail = n.ToString(CultureInfo.InvariantCulture);
                 break;
             case IssueKind.SubtitleFormat:
-                var done = SubtitleRepair.FixFormat(path, out var newPath);
+                var done = SubtitleRepair.FixFormat(path, out var newPath, language);
                 if (done is null)
                 {
                     return NoFix(outcome, "format_unknown");

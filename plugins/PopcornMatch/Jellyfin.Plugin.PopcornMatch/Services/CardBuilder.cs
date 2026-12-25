@@ -9,6 +9,7 @@ using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Model.Entities;
 using Microsoft.Extensions.Logging;
+using Reef.Shared;
 
 namespace Jellyfin.Plugin.PopcornMatch.Services;
 
@@ -71,26 +72,37 @@ public class CardBuilder
             items = items.Where(i => i.RunTimeTicks is null || i.RunTimeTicks <= maxTicks);
         }
 
+        // The same film in two libraries (HD and 4K) is one card: used, refused or watched in one, it is in the other too.
         if (exclude is not null && exclude.Count > 0)
         {
-            items = items.Where(i => !exclude.Contains(i.Id));
+            var used = Keys(exclude);
+            items = items.Where(i => !used.Contains(SameTitle.Key(i)));
+        }
+
+        if (request.UnwatchedOnly)
+        {
+            var watched = WatchedKeys(user, request);
+            items = items.Where(i => !watched.Contains(SameTitle.Key(i)));
         }
 
         foreach (var other in others ?? Array.Empty<User>())
         {
             var good = Visible(other, request, request.UnwatchedOnly);
-            items = items.Where(i => good.Contains(i.Id));
+            var watched = request.UnwatchedOnly ? WatchedKeys(other, request) : new HashSet<string>();
+            items = items.Where(i => good.Contains(i.Id) && !watched.Contains(SameTitle.Key(i)));
         }
 
         var list = items.ToList();
         Shuffle(list);
+        list = list.DistinctBy(SameTitle.Key).ToList();
         if (refused is { Count: > 0 })
         {
-            var fresh = list.Where(i => !refused.Contains(i.Id)).ToList();
+            var no = Keys(refused);
+            var fresh = list.Where(i => !no.Contains(SameTitle.Key(i))).ToList();
             var few = Math.Min(SmallDeck, deckSize);
             if (fresh.Count < few)
             {
-                fresh.AddRange(list.Where(i => refused.Contains(i.Id)).Take(few - fresh.Count));
+                fresh.AddRange(list.Where(i => no.Contains(SameTitle.Key(i))).Take(few - fresh.Count));
             }
 
             list = fresh;
@@ -119,7 +131,8 @@ public class CardBuilder
     {
         var all = Visible(user, request, false);
         var unwatched = Visible(user, request, true);
-        return titles.Where(id => all.Contains(id) && !unwatched.Contains(id)).ToHashSet();
+        var watched = WatchedKeys(user, request);
+        return titles.Where(id => (all.Contains(id) && !unwatched.Contains(id)) || (_libraryManager.GetItemById(id) is { } item && watched.Contains(SameTitle.Key(item)))).ToHashSet();
     }
 
     /// <summary>The matches of past evenings, with what a user can still see of them in Jellyfin.</summary>
@@ -135,6 +148,17 @@ public class CardBuilder
         Titles = e.Matches.Select(id => _libraryManager.GetItemById<BaseItem>(id, user)).OfType<BaseItem>()
             .Select(i => new EveningTitleDto { Id = i.Id, Title = i.Name ?? string.Empty, Year = i.ProductionYear, Watched = i.IsPlayed(user, null!) }).ToList(),
     }).Where(e => e.Titles.Count > 0).ToList();
+
+    private HashSet<string> Keys(IEnumerable<Guid> ids) => ids.Select(id => _libraryManager.GetItemById(id)).OfType<BaseItem>().Select(SameTitle.Key).ToHashSet(StringComparer.Ordinal);
+
+    private HashSet<string> WatchedKeys(User user, CreateSessionRequest request) => _libraryManager.GetItemList(new InternalItemsQuery(user)
+    {
+        IncludeItemTypes = new[] { string.Equals(request.ItemType, "Series", StringComparison.OrdinalIgnoreCase) ? BaseItemKind.Series : BaseItemKind.Movie },
+        Recursive = true,
+        IsVirtualItem = false,
+        IsPlayed = true,
+        DtoOptions = new MediaBrowser.Controller.Dto.DtoOptions(false) { Fields = new[] { MediaBrowser.Model.Querying.ItemFields.ProviderIds }, EnableImages = false, EnableUserData = false }
+    }).Select(SameTitle.Key).ToHashSet(StringComparer.Ordinal);
 
     private HashSet<Guid> Visible(User user, CreateSessionRequest request, bool unwatched)
     {

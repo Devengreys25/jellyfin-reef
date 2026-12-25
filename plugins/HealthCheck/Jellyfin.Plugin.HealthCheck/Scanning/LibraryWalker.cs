@@ -28,6 +28,12 @@ public class LibraryWalker
         _library = library;
     }
 
+    /// <summary>Whether a file belongs to another title: a second version of a film, or its second part. It has no
+    /// poster, plot or number of its own, and it isn't a duplicate.</summary>
+    /// <param name="item">The item.</param>
+    /// <returns>True when it does.</returns>
+    public static bool OfAnother(BaseItem item) => item.OwnerId != Guid.Empty || (item is Video { PrimaryVersionId: Guid first } && first != Guid.Empty);
+
     /// <summary>All video files of the libraries that aren't excluded.</summary>
     /// <param name="excluded">Excluded library ids ("N" format).</param>
     /// <returns>The files.</returns>
@@ -38,7 +44,11 @@ public class LibraryWalker
         {
             IncludeItemTypes = new[] { BaseItemKind.Movie, BaseItemKind.Episode, BaseItemKind.MusicVideo, BaseItemKind.Video },
             IsVirtualItem = false,
-            Recursive = true
+            Recursive = true,
+
+            // The other versions of a film (1080p next to 4K) and its other parts (cd1, cd2) are files too: Jellyfin
+            // shows only the first and leaves the others out of its lists unless asked.
+            IncludeOwnedItems = true
         });
 
         var locations = Locations();

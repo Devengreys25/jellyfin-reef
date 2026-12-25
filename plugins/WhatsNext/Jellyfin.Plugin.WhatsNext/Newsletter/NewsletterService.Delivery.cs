@@ -21,6 +21,7 @@ using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.TV;
 using MediaBrowser.Model.Playlists;
 using Microsoft.Extensions.Logging;
+using Reef.Shared;
 
 namespace Jellyfin.Plugin.WhatsNext.Newsletter;
 
@@ -152,9 +153,11 @@ public partial class NewsletterService
             {
                 if (p.Item is Series series)
                 {
+                    // Not a special: they are season 0, and would come before the first episode.
                     var first = _library.GetItemList(new InternalItemsQuery(user)
                     {
-                        AncestorIds = [series.Id],
+                        ParentIndexNumberNotEquals = 0,
+                        AncestorIds = WholeSeries.Ids(_library, series),
                         IncludeItemTypes = [BaseItemKind.Episode],
                         Recursive = true,
                         IsVirtualItem = false,

@@ -13,6 +13,7 @@ using MediaBrowser.Controller.Entities.TV;
 using MediaBrowser.Model.Entities;
 using MediaBrowser.Model.Querying;
 using Microsoft.Extensions.Logging;
+using Reef.Shared;
 
 namespace Jellyfin.Plugin.WhatsNext.Newsletter;
 
@@ -94,6 +95,7 @@ public partial class NewsletterService
             .Where(i => i is Movie or Series && !inPicks.Contains(i.Id))
             .Where(i => !said.TryGetValue(i.Id, out var x) || x.What != Feedback.No)
             .Where(i => SagaKey(i) is not { } k || !sagasInPicks.Contains(k))
+            .DistinctBy(SameTitle.Key)
             .DistinctBy(i => cfg.OnePerSaga ? SagaKey(i) ?? i.Id.ToString("N") : i.Id.ToString("N"))
             .Select(i => (Item: i, Seen: said.ContainsKey(i.Id) || IsSeenOrStarted(user, i), Recent: recent.Contains(i.Id), Order: rnd.Next()))
             .OrderBy(x => x.Recent)
@@ -170,7 +172,7 @@ public partial class NewsletterService
             IsVirtualItem = false,
             AncestorIds = libs,
             Limit = 300,
-            DtoOptions = new DtoOptions(false),
+            DtoOptions = WithIds,
         };
         filter(query);
         return query;
@@ -225,14 +227,14 @@ public partial class NewsletterService
                 new DtoOptions(false));
             foreach (var ep in nextUp.Items.OfType<Episode>())
             {
-                if (ep.SeriesId.Equals(Guid.Empty) || _library.GetItemById(ep.SeriesId) is not Series series)
+                if (ep.SeriesId.Equals(Guid.Empty) || _library.GetItemById(ep.SeriesId) is not Series part || WholeSeries.Shown(_library, part) is not Series series)
                 {
                     continue;
                 }
 
                 var lastEpisode = _library.GetItemList(new InternalItemsQuery(user)
                 {
-                    AncestorIds = [series.Id],
+                    AncestorIds = WholeSeries.Ids(_library, series),
                     IncludeItemTypes = [BaseItemKind.Episode],
                     Recursive = true,
                     IsPlayed = true,
@@ -336,6 +338,7 @@ public partial class NewsletterService
         long ticks = 0;
         var genres = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         var series = new Dictionary<Guid, (string Name, int Episodes)>();
+        var shown = new Dictionary<Guid, BaseItem?>();
         foreach (var item in items)
         {
             var ud = data.TryGetValue(item.Id, out var d) ? d : _userData.GetUserData(user, item);
@@ -363,7 +366,7 @@ public partial class NewsletterService
             else if (item is Episode ep)
             {
                 episodes++;
-                var s = ep.Series;
+                var s = ep.SeriesId.Equals(Guid.Empty) ? null : SeriesOf(ep, shown);
                 if (s is not null)
                 {
                     itemGenres = s.Genres ?? [];
@@ -423,7 +426,7 @@ public partial class NewsletterService
                 MinPremiereDate = DateTime.SpecifyKind(from, DateTimeKind.Utc),
                 MaxPremiereDate = DateTime.SpecifyKind(to.AddTicks(-1), DateTimeKind.Utc),
                 Limit = 50,
-                DtoOptions = new DtoOptions(false),
+                DtoOptions = WithIds,
             });
             foreach (var film in films)
             {
@@ -435,7 +438,7 @@ public partial class NewsletterService
         }
 
         content.Anniversaries = found
-            .DistinctBy(f => f.Item.Id)
+            .DistinctBy(f => SameTitle.Key(f.Item))
             .Where(f => !cfg.OnePerSaga || SagaKey(f.Item) is not { } k || !shownSagas.Contains(k))
             .DistinctBy(f => cfg.OnePerSaga ? SagaKey(f.Item) ?? f.Item.Id.ToString("N") : f.Item.Id.ToString("N"))
             .OrderByDescending(f => f.Item.CommunityRating ?? 0)

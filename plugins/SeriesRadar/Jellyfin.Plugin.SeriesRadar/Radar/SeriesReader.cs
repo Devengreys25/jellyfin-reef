@@ -7,6 +7,7 @@ using Jellyfin.Plugin.SeriesRadar.Data;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.TV;
 using MediaBrowser.Controller.Library;
+using Reef.Shared;
 
 namespace Jellyfin.Plugin.SeriesRadar.Radar;
 
@@ -51,7 +52,7 @@ public class SeriesReader
         var skip = new HashSet<string>(excluded.Select(x => x.Replace("-", string.Empty, StringComparison.Ordinal).ToLowerInvariant()), StringComparer.Ordinal);
         var locations = Locations();
         var list = new List<SeriesRecord>();
-        foreach (var item in _library.GetItemList(new InternalItemsQuery { IncludeItemTypes = new[] { BaseItemKind.Series }, Recursive = true }))
+        foreach (var item in _library.GetItemList(new InternalItemsQuery { IncludeItemTypes = new[] { BaseItemKind.Series }, Recursive = true }).GroupBy(WholeSeries.Key).Select(WholeSeries.First))
         {
             if (item is not Series s || string.IsNullOrEmpty(s.Path))
             {
@@ -83,6 +84,11 @@ public class SeriesReader
 
         return list;
     }
+
+    /// <summary>The id a series goes by here: Jellyfin has one for every folder it is in, and shows the first.</summary>
+    /// <param name="seriesId">The id of the series in one of its folders.</param>
+    /// <returns>The id.</returns>
+    public string Shown(string seriesId) => Guid.TryParse(seriesId, out var id) && _library.GetItemById(id) is Series s ? WholeSeries.Shown(_library, s).Id.ToString("N") : seriesId;
 
     /// <summary>The plot Jellyfin has for a series.</summary>
     /// <param name="seriesId">Series id.</param>
@@ -128,12 +134,15 @@ public class SeriesReader
             return have;
         }
 
+        // In every folder the series is in: its seasons can be on several disks.
+        var folders = _library.GetItemById(id) is { } series ? WholeSeries.Ids(_library, series) : [id];
+
         foreach (var item in _library.GetItemList(new InternalItemsQuery
         {
             IncludeItemTypes = new[] { BaseItemKind.Episode },
             IsVirtualItem = false,
             Recursive = true,
-            AncestorIds = new[] { id }
+            AncestorIds = folders
         }))
         {
             if (item is Episode found && Numbered(found) is { IndexNumber: int n } e && !string.IsNullOrEmpty(e.Path))

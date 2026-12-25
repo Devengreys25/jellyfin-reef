@@ -12,6 +12,7 @@ using MediaBrowser.Controller.Entities.Movies;
 using MediaBrowser.Controller.Entities.TV;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Model.Entities;
+using Reef.Shared;
 
 namespace Jellyfin.Plugin.HealthCheck.Scanning;
 
@@ -93,6 +94,7 @@ public class LibraryAnalyzer
     /// <returns>Path to its problems.</returns>
     public Dictionary<string, List<Issue>> Analyze(IReadOnlyList<MediaFile> files, PluginConfiguration config)
     {
+        files = files.Where(f => !LibraryWalker.OfAnother(f.Item)).ToList();
         var result = new Dictionary<string, List<Issue>>(StringComparer.Ordinal);
         void Add(Issue i)
         {
@@ -117,7 +119,7 @@ public class LibraryAnalyzer
 
         if (config.CheckDuplicates)
         {
-            foreach (var i in Duplicates(files))
+            foreach (var i in Duplicates(files, series))
             {
                 Add(i);
             }
@@ -250,21 +252,15 @@ public class LibraryAnalyzer
         return n.Length == 0 ? null : "name:" + n + ":" + (m.ProductionYear?.ToString(CultureInfo.InvariantCulture) ?? "?");
     }
 
-    private static IEnumerable<Issue> Duplicates(IReadOnlyList<MediaFile> files)
+    private static IEnumerable<Issue> Duplicates(IReadOnlyList<MediaFile> files, Dictionary<Guid, Series> series)
     {
         var groups = new Dictionary<string, List<MediaFile>>(StringComparer.Ordinal);
         foreach (var f in files)
         {
-            // Versions Jellyfin already groups (Film - 1080p.mkv, Film - 4K.mkv) are on purpose: leave them.
-            if (f.Item is Video v && v.PrimaryVersionId is Guid pv && pv != Guid.Empty)
-            {
-                continue;
-            }
-
             string? key = f.Item switch
             {
                 Movie m => MovieKey(m),
-                Episode e when e.SeriesId != Guid.Empty && e.IndexNumber is int n => "ep:" + e.SeriesId.ToString("N") + ":" + (e.ParentIndexNumber ?? 1).ToString(CultureInfo.InvariantCulture) + ":" + n.ToString(CultureInfo.InvariantCulture),
+                Episode e when e.SeriesId != Guid.Empty && e.IndexNumber is int n => "ep:" + (series.TryGetValue(e.SeriesId, out var s) ? WholeSeries.Key(s) : e.SeriesId.ToString("N")) + ":" + (e.ParentIndexNumber ?? 1).ToString(CultureInfo.InvariantCulture) + ":" + n.ToString(CultureInfo.InvariantCulture),
                 _ => null
             };
             if (key is null)
@@ -345,9 +341,12 @@ public class LibraryAnalyzer
         // Series Radar knows what has aired from TVmaze: one list for both plugins, and what is ignored there is ignored
         // here. The gaps in the numbers only for the series it doesn't have.
         var radar = _others.Radar();
-        foreach (var (sid, s) in series)
+        // A series can have its seasons in several folders (two disks): it is looked at as a whole.
+        foreach (var whole in series.GroupBy(x => WholeSeries.Key(x.Value)))
         {
-            if (radar.TryGetValue(sid, out var aired) && (aired.Ignored || aired.Known))
+            var ids = whole.Select(x => x.Key).ToHashSet();
+            var s = WholeSeries.First(whole.Select(x => x.Value));
+            if (ids.Select(id => radar.GetValueOrDefault(id)).FirstOrDefault(r => r is not null) is { } aired && (aired.Ignored || aired.Known))
             {
                 if (!aired.Ignored && aired.Missing.Length > 0 && _walker.ForItem(s) is { } there)
                 {
@@ -358,7 +357,7 @@ public class LibraryAnalyzer
             }
 
             var present = new HashSet<(int, int)>();
-            foreach (var e in episodes.Select(f => (Episode)f.Item).Where(e => e.SeriesId == sid).Select(Numbered).Where(e => e.IndexNumber is not null))
+            foreach (var e in episodes.Select(f => (Episode)f.Item).Where(e => ids.Contains(e.SeriesId)).Select(Numbered).Where(e => e.IndexNumber is not null))
             {
                 var season = e.ParentIndexNumber ?? 1;
                 for (var n = e.IndexNumber!.Value; n <= (e.IndexNumberEnd ?? e.IndexNumber.Value) && n < e.IndexNumber.Value + 50; n++)
@@ -383,13 +382,7 @@ public class LibraryAnalyzer
                 }
             }
 
-            if (known.TryGetValue(sid, out var list))
-            {
-                foreach (var k in list.Where(k => !present.Contains(k)))
-                {
-                    missing.Add(k);
-                }
-            }
+            missing.UnionWith(ids.SelectMany(id => known.GetValueOrDefault(id) ?? []).Where(k => !present.Contains(k)));
 
             if (missing.Count == 0)
             {

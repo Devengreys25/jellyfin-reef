@@ -25,7 +25,9 @@ using MediaBrowser.Controller.Playlists;
 using MediaBrowser.Controller.TV;
 using MediaBrowser.Model.Drawing;
 using MediaBrowser.Model.Entities;
+using MediaBrowser.Model.Querying;
 using Microsoft.Extensions.Logging;
+using Reef.Shared;
 
 namespace Jellyfin.Plugin.WhatsNext.Newsletter;
 
@@ -189,6 +191,7 @@ public partial class NewsletterService
         var said = Feedback.Of(user.Id);
         exclude.UnionWith(said.Keys);
         var libs = SelectedLibraries(cfg);
+        exclude.UnionWith(OtherCopies(user, libs, exclude));
         List<Pick> picks;
         if (cfg.Engine == RecommendationEngine.Smart)
         {
@@ -273,6 +276,7 @@ public partial class NewsletterService
 
         var movies = new List<WatchedTitle>();
         var series = new Dictionary<Guid, WatchedTitle>();
+        var shown = new Dictionary<Guid, BaseItem?>();
         foreach (var item in items)
         {
             var ud = data.TryGetValue(item.Id, out var d) ? d : _userData.GetUserData(user, item);
@@ -287,16 +291,15 @@ public partial class NewsletterService
             }
             else if (item is Episode ep && !ep.SeriesId.Equals(Guid.Empty))
             {
-                if (!series.TryGetValue(ep.SeriesId, out var s))
+                if (SeriesOf(ep, shown) is not { } seriesItem)
                 {
-                    var seriesItem = _library.GetItemById(ep.SeriesId);
-                    if (seriesItem is null)
-                    {
-                        continue;
-                    }
+                    continue;
+                }
 
+                if (!series.TryGetValue(seriesItem.Id, out var s))
+                {
                     s = new WatchedTitle { Item = seriesItem, Last = last };
-                    series[ep.SeriesId] = s;
+                    series[seriesItem.Id] = s;
                 }
 
                 s.Episodes++;
@@ -308,6 +311,45 @@ public partial class NewsletterService
         }
 
         return movies.Concat(series.Values).OrderByDescending(x => x.Last).ToList();
+    }
+
+    // Without asking, Jellyfin leaves out the ids of TMDB and the others, and with them which saga a film belongs to.
+    private static DtoOptions WithIds => new(false) { Fields = [ItemFields.ProviderIds] };
+
+    /// <summary>
+    /// A film or series that is in two libraries (HD and 4K) is two titles for Jellyfin. Suggested lately, refused or
+    /// watched in one, it isn't suggested from the other either; and never twice in the same email.
+    /// </summary>
+    private HashSet<Guid> OtherCopies(User user, Guid[] libs, IReadOnlySet<Guid> known)
+    {
+        var others = new HashSet<Guid>();
+        foreach (var copies in _library.GetItemList(new InternalItemsQuery(user)
+        {
+            IncludeItemTypes = [BaseItemKind.Movie, BaseItemKind.Series],
+            Recursive = true,
+            IsVirtualItem = false,
+            DtoOptions = WithIds,
+        }).GroupBy(SameTitle.Key).Where(g => g.Skip(1).Any()))
+        {
+            var keep = copies.Any(c => known.Contains(c.Id) || IsSeenOrStarted(user, c)) ? null
+                : libs.Length == 0 ? copies.First()
+                : copies.FirstOrDefault(c => _library.GetCollectionFolders(c).Any(f => libs.Contains(f.Id)));
+            others.UnionWith(copies.Where(c => c.Id != keep?.Id).Select(c => c.Id));
+        }
+
+        return others;
+    }
+
+    /// <summary>The series of an episode, as Jellyfin shows it: one, whatever folder or disk the season is in.</summary>
+    private BaseItem? SeriesOf(Episode ep, Dictionary<Guid, BaseItem?> found)
+    {
+        if (!found.TryGetValue(ep.SeriesId, out var series))
+        {
+            series = _library.GetItemById(ep.SeriesId) is { } s ? WholeSeries.Shown(_library, s) : null;
+            found[ep.SeriesId] = series;
+        }
+
+        return series;
     }
 
     private Dictionary<Guid, UserItemData> SafeUserDataBatch(IReadOnlyList<BaseItem> items, User user)
@@ -411,7 +453,7 @@ public partial class NewsletterService
             try
             {
                 var similar = await _similar.GetSimilarItemsAsync(
-                    it, [], user, new DtoOptions(false), 12, _library.GetLibraryOptions(it), ct).ConfigureAwait(false);
+                    it, [], user, WithIds, 12, _library.GetLibraryOptions(it), ct).ConfigureAwait(false);
                 for (var rank = 0; rank < similar.Count; rank++)
                 {
                     Add(similar[rank], Math.Max(1.2, 3.0 - (rank * 0.15)), string.Format(CultureInfo.InvariantCulture, t.ReasonSimilar, it.Name));
@@ -440,7 +482,7 @@ public partial class NewsletterService
                     PersonTypes = [isDirector ? nameof(PersonKind.Director) : nameof(PersonKind.Actor)],
                     AncestorIds = libs,
                     Limit = 30,
-                    DtoOptions = new DtoOptions(false),
+                    DtoOptions = WithIds,
                 });
                 var reason = string.Format(CultureInfo.InvariantCulture, isDirector ? t.ReasonDirector : t.ReasonActor, it.Name, person.Name);
                 foreach (var o in others)
@@ -465,9 +507,10 @@ public partial class NewsletterService
     {
         if (item is Series)
         {
+            var folders = WholeSeries.Ids(_library, item);
             int Episodes(bool resumable) => _library.GetCount(new InternalItemsQuery(user)
             {
-                AncestorIds = [item.Id],
+                AncestorIds = folders,
                 IncludeItemTypes = [BaseItemKind.Episode],
                 Recursive = true,
                 IsPlayed = resumable ? null : true,
@@ -665,7 +708,7 @@ public partial class NewsletterService
             AncestorIds = libs,
             OrderBy = [(ItemSortBy.CommunityRating, SortOrder.Descending)],
             Limit = 40,
-            DtoOptions = new DtoOptions(false),
+            DtoOptions = WithIds,
         }).Where(i => !exclude.Contains(i.Id) && !IsSeenOrStarted(user, i)).ToList();
         if (skipSagas)
         {

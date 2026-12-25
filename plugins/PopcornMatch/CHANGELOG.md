@@ -2,6 +2,13 @@
 
 Tutte le modifiche rilevanti / All notable changes.
 
+## 1.0.20
+
+- Un film presente in due librerie (HD e 4K) è una carta sola nel mazzo. Se qualcuno ha già visto una delle due copie, non esce nemmeno l'altra.
+  A film that is in two libraries (HD and 4K) is a single card in the deck. If someone has watched one of the two copies, the other doesn't come up either.
+- I voti vengono salvati su disco quando vi fermate un momento, non a ogni gesto: più leggero per chi ha Jellyfin su una scheda SD.
+  Votes are saved to disk when you pause for a moment, not at every swipe: lighter for those with Jellyfin on an SD card.
+
 ## 1.0.19
 
 - Quando un utente viene eliminato da Jellyfin, vengono cancellati anche i suoi swipe e le sue serate passate. Gli altri che c'erano tengono le loro.

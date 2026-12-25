@@ -321,7 +321,7 @@ public class RadarService
 
         Sync();
         int asked = 0, again = 0;
-        foreach (var id in ids)
+        foreach (var id in ids.Select(_reader.Shown).Distinct(StringComparer.Ordinal))
         {
             if (_store.Get(id) is not { Follow: not 0 } s)
             {

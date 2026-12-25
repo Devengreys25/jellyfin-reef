@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.12
+
+- Una serie con le stagioni su due dischi o cartelle compare una volta sola, come in Jellyfin, con gli episodi di tutte e due le parti. Prima erano due serie, ognuna con gli episodi dell'altra tra i mancanti. Le scelte fatte restano.
+  A series with its seasons on two disks or folders appears once, as in Jellyfin, with the episodes of both parts. Before, it was two series, each with the other's episodes among the missing ones. The choices you made stay.
+
 ## 1.0.11
 
 - «Copia i canali da un altro plugin»: prende Telegram, Discord e ntfy da Health Check, What's Next o Scribe, senza riscriverli.

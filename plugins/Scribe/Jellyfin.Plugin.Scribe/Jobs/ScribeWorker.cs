@@ -125,7 +125,7 @@ public sealed class ScribeWorker : BackgroundService
     public int Enqueue(BaseItem item, bool force, IEnumerable<string>? languages, string by, string mode = "", bool fresh = false)
     {
         var items = item is Series or Season
-            ? _library.GetItemList(new InternalItemsQuery { AncestorIds = [item.Id], IncludeItemTypes = [BaseItemKind.Episode], Recursive = true, IsVirtualItem = false })
+            ? _library.GetItemList(new InternalItemsQuery { AncestorIds = Reef.Shared.WholeSeries.Ids(_library, item), IncludeItemTypes = [BaseItemKind.Episode], Recursive = true, IsVirtualItem = false })
                 .OfType<Episode>().OrderBy(e => e.ParentIndexNumber).ThenBy(e => e.IndexNumber).Cast<BaseItem>().ToList()
             : new List<BaseItem> { item };
         var langs = (languages ?? Array.Empty<string>()).Where(l => Text.Languages.Find(l) is not null).Select(l => Text.Languages.Find(l)!.Code).Distinct().ToList();

@@ -59,7 +59,12 @@ public class SeriesRadarController : ControllerBase
     public ActionResult<object> One([FromRoute] string id)
     {
         var s = _store.Get(id);
-        return s is null ? NotFound() : View(s, true);
+        if (s is null)
+        {
+            return NotFound();
+        }
+
+        return View(s, true);
     }
 
     /// <summary>Episodes and seasons of the followed series in a time window: recent ones (with whether you have them) and coming ones.</summary>

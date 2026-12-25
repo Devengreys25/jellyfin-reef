@@ -16,6 +16,7 @@ using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.TV;
 using MediaBrowser.Controller.Library;
 using Microsoft.Extensions.Logging;
+using Reef.Shared;
 
 namespace Jellyfin.Plugin.Scribe.Dossier;
 
@@ -111,7 +112,7 @@ public sealed class DossierBuilder
     /// <summary>The film or series a title's glossary belongs to.</summary>
     /// <param name="item">Film or episode.</param>
     /// <returns>The owner.</returns>
-    public static BaseItem Owner(BaseItem item) => item is Episode ep && ep.Series is { } s ? s : item;
+    public static BaseItem Owner(BaseItem item) => WholeSeries.Shown(BaseItem.LibraryManager, item is Episode ep && ep.Series is { } s ? s : item);
 
     /// <summary>Reads a saved glossary.</summary>
     /// <param name="key">Film or series id.</param>

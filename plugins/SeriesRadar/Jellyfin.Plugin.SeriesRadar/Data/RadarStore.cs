@@ -189,8 +189,10 @@ CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);";
             var missing = before.Where(s => !keep.Contains(s.SeriesId) && !aside.Contains(s.LibraryId)).ToList();
             foreach (var s in present)
             {
-                var was = known.Contains(s.SeriesId) ? new List<SeriesRecord>()
-                    : missing.Where(m => string.Equals(m.Name, s.Name, StringComparison.OrdinalIgnoreCase) && (m.Year is null || s.Year is null || m.Year == s.Year)).ToList();
+                // Here already, but the choices were made on another folder of the same series, which now goes with this one.
+                var here = known.Contains(s.SeriesId);
+                var was = here && before.First(b => b.SeriesId == s.SeriesId).Chosen ? new List<SeriesRecord>()
+                    : missing.Where(m => (!here || (m.Chosen && m.Gone is null && m.LibraryId == s.LibraryId)) && string.Equals(m.Name, s.Name, StringComparison.OrdinalIgnoreCase) && (m.Year is null || s.Year is null || m.Year == s.Year)).ToList();
                 if (was.Count > 1)
                 {
                     was = was.Where(m => m.Gone is null).ToList();
@@ -199,6 +201,15 @@ CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);";
                 if (was.Count == 1)
                 {
                     missing.Remove(was[0]);
+                    if (here)
+                    {
+                        using var place = db.CreateCommand();
+                        place.Transaction = tx;
+                        place.CommandText = "DELETE FROM series WHERE series_id = $id";
+                        place.Parameters.AddWithValue("$id", s.SeriesId);
+                        place.ExecuteNonQuery();
+                    }
+
                     using var move = db.CreateCommand();
                     move.Transaction = tx;
                     move.CommandText = "UPDATE series SET series_id = $id WHERE series_id = $old";

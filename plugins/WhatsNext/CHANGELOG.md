@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.6.5.0
+
+- Sagas whose titles differ (Casino Royale and Skyfall) are recognised: "At most one film per saga" and "Don't recommend sequels or other films of a saga already started" worked only when the titles were alike.
+  Le saghe con titoli diversi (Casino Royale e Skyfall) vengono riconosciute: «Al massimo un film per saga» e «Non consigliare seguiti o altri film di una saga già iniziata» funzionavano solo quando i titoli si somigliavano.
+- A film or series that is in two libraries (HD and 4K) is suggested only once, and never when you have already watched the other copy.
+  Un film o una serie presente in due librerie (HD e 4K) viene consigliato una volta sola, e mai se ne hai già visto l'altra copia.
+- Series with their seasons on two disks or folders are counted as one, in the tastes, in the numbers and among those to continue.
+  Le serie con le stagioni su due dischi o cartelle sono contate come una sola, nei gusti, nei numeri e tra quelle da continuare.
+- A file with two episodes that you have watched no longer brings the second one back among those just out.
+  Un file con due episodi che hai già visto non fa più ricomparire il secondo tra quelli appena usciti.
+- In the playlist a series starts from its first episode, not from a special.
+  Nella playlist una serie parte dal primo episodio, non da uno speciale.
+
 ## 2.6.4.0
 
 - When the email arrives but Telegram, Discord or ntfy doesn't (or the other way round), the missing one is tried again every hour, with the same titles. The channels that worked don't get it twice.

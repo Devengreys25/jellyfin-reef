@@ -144,7 +144,7 @@ public partial class NewsletterService
             Recursive = true,
             IsVirtualItem = false,
             AncestorIds = libs,
-            DtoOptions = new DtoOptions(false),
+            DtoOptions = WithIds,
         }).Where(i => !seen.Contains(i.Id) && !exclude.Contains(i.Id)).ToList();
         var poolData = SafeUserDataBatch(pool, user);
         pool = pool.Where(i => i is Series || !(poolData.TryGetValue(i.Id, out var d) && (d.Played || d.PlaybackPositionTicks > 0))).ToList();
@@ -345,6 +345,7 @@ public partial class NewsletterService
 
         var result = new Dictionary<Guid, TasteItem>();
         var episodes = new Dictionary<Guid, int>();
+        var shown = new Dictionary<Guid, BaseItem?>();
         foreach (var item in items)
         {
             var ud = data.TryGetValue(item.Id, out var d) ? d : _userData.GetUserData(user, item);
@@ -375,15 +376,15 @@ public partial class NewsletterService
             }
             else if (item is Episode ep && !ep.SeriesId.Equals(Guid.Empty) && (ud.Played || ud.PlayCount > 0))
             {
-                episodes[ep.SeriesId] = episodes.GetValueOrDefault(ep.SeriesId) + 1;
-                if (!result.TryGetValue(ep.SeriesId, out var s))
+                if (SeriesOf(ep, shown) is not { } series)
                 {
-                    if (_library.GetItemById(ep.SeriesId) is not { } series)
-                    {
-                        continue;
-                    }
+                    continue;
+                }
 
-                    result[ep.SeriesId] = new TasteItem { Item = series, Last = last };
+                episodes[series.Id] = episodes.GetValueOrDefault(series.Id) + 1;
+                if (!result.TryGetValue(series.Id, out var s))
+                {
+                    result[series.Id] = new TasteItem { Item = series, Last = last };
                 }
                 else if (last > s.Last)
                 {
@@ -558,6 +559,7 @@ public partial class NewsletterService
             return;
         }
 
+        var shown = new Dictionary<Guid, BaseItem?>();
         foreach (var other in _users.GetUsers().Where(u => !u.Id.Equals(user.Id)))
         {
             try
@@ -572,7 +574,7 @@ public partial class NewsletterService
                     DtoOptions = new DtoOptions(false),
                 }))
                 {
-                    theirs.Add(i is Episode e && !e.SeriesId.Equals(Guid.Empty) ? e.SeriesId : i.Id);
+                    theirs.Add(i is Episode e && !e.SeriesId.Equals(Guid.Empty) && SeriesOf(e, shown) is { } s ? s.Id : i.Id);
                 }
 
                 if (theirs.Count < 5)
