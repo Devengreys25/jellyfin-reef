@@ -38,6 +38,8 @@ Scribe takes care of the subtitles of films and episodes, in this order, when yo
   (Speaches, LocalAI, Groq, OpenAI).
 - **Any device.** SRT files play everywhere. The look (Netflix, Cinema, Large, High contrast or your own) is applied in the
   web player, desktop apps and Jellyfin Media Player; ASS files carry it to apps that support it.
+- **Put right by you, once.** A wrong line can be corrected from the title's window, hearing that moment of the film; a name
+  corrected once is right everywhere, also the next time. The finished subtitles can be downloaded from there.
 - **Only when you ask.** Nothing runs on a schedule. Ask from Scribe's page, or with the **Subtitles** button on a film or
   episode page, choosing the languages each time; you choose which users may ask. Every job shows how long it took,
   who asked and how many names were fixed, with a **report** to download: what was heard, and why each doubtful line was

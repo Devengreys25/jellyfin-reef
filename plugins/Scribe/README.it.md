@@ -38,6 +38,9 @@ Scribe si occupa dei sottotitoli di film ed episodi, in quest'ordine, quando gli
   OpenAI (Speaches, LocalAI, Groq, OpenAI).
 - **Qualunque dispositivo.** I file SRT funzionano ovunque. Lo stile (Netflix, Cinema, Grande, Alto contrasto o il tuo)
   si applica nel lettore web, nelle app desktop e in Jellyfin Media Player; i file ASS lo portano alle app che lo supportano.
+- **Le correzioni le fai una volta sola.** Una battuta sbagliata si corregge dalla finestra del titolo, ascoltando quel punto
+  del film; un nome corretto una volta è giusto dappertutto, anche le prossime volte. Da lì si scaricano anche i sottotitoli
+  finiti.
 - **Solo quando lo chiedi.** Niente parte da solo. Chiedi dalla pagina di Scribe, o con il pulsante **Sottotitoli** nella
   pagina di un film o episodio, scegliendo ogni volta le lingue; decidi tu quali utenti possono chiedere. Ogni lavoro
   mostra quanto ci ha messo, chi l'ha chiesto e quanti nomi ha corretto.

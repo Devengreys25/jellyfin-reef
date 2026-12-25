@@ -256,9 +256,11 @@ footer a{color:#e6efed}
     </tbody>
   </table></div>
   <p class="note l-en">Times with <em>large-v3-turbo</em> on a recent machine; they depend a lot on the hardware. Scribe reads the audio once, finds the voices, skips silence and most music, skips the intro and credits Jellyfin knows about, and keeps every piece it has heard: a job stopped, or cut short by a restart of Jellyfin, goes on from there.</p>
+  <p class="note l-en">A graphics card inside the processor isn't always faster than the processor itself: Scribe measures both at the start of a job, about once a month, and uses the faster one. The times are in the <strong>Engine</strong> state.</p>
   <p class="note l-en">Loud scenes and invented languages take longer, because Scribe listens to them again. While it works the page tells how much is left; it works that out in the first minutes, and gets better with every film your server does.</p>
   <p class="note l-en">After the first listen there is already a <strong>draft</strong> with the lines it is sure of, to watch the film meanwhile; the finished subtitles take its place. Making the subtitles of a film again takes much less: Scribe keeps what it heard for three months, unless you tick <strong>Listen again from the start</strong>.</p>
   <p class="note l-it">Tempi con <em>large-v3-turbo</em> su un computer recente; dipendono molto dall'hardware. Scribe legge l'audio una volta sola, trova le voci, salta i silenzi e quasi tutta la musica, salta sigle e titoli di coda che Jellyfin conosce, e tiene ogni pezzo già ascoltato: un lavoro fermato, o interrotto da un riavvio di Jellyfin, riprende da lì.</p>
+  <p class="note l-it">Una scheda video integrata non è sempre più veloce del processore che la contiene: Scribe li misura all'inizio di un lavoro, circa una volta al mese, e usa il più veloce. I tempi sono nello stato del <strong>Motore</strong>.</p>
   <p class="note l-it">Le scene rumorose e le lingue inventate richiedono più tempo, perché Scribe le riascolta. Mentre lavora la pagina dice quanto manca; lo calcola nei primi minuti, e lo calcola meglio a ogni film fatto dal tuo server.</p>
   <p class="note l-it">Dopo il primo ascolto trovi già una <strong>bozza</strong> con le battute sicure, per guardare il film intanto; i sottotitoli finiti la sostituiscono. Rifare i sottotitoli di un film richiede molto meno: Scribe conserva per tre mesi quello che ha sentito, a meno che non spunti <strong>Riascolta tutto da capo</strong>.</p>
 </div></section>
@@ -299,8 +301,8 @@ footer a{color:#e6efed}
 <section class="band" id="names"><div class="wrap">
   <h2 class="l-en">Names spelled right</h2>
   <h2 class="l-it">Nomi scritti giusti</h2>
-  <p class="l-en">Before listening, Scribe reads the cast roles in Jellyfin, the episode on TVmaze and the whole plot on Wikipedia <em>in the language of the audio</em>, so a dubbed film gets the dubbed names. It gives Whisper the names as a hint and then corrects close misspellings, by spelling and by sound. Ordinary words of the language are never turned into names, and when a word is as close to one name as to another it stays as heard. Open <strong>Glossary</strong> on any title to see the sources, switch off a wrong name or add one.</p>
-  <p class="l-it">Prima di ascoltare, Scribe legge i ruoli del cast in Jellyfin, l'episodio su TVmaze e tutta la trama su Wikipedia <em>nella lingua dell'audio</em>, così un film doppiato ha i nomi del doppiaggio. Passa i nomi a Whisper come suggerimento e poi corregge quelli scritti quasi giusti, per grafia e per suono. Una parola comune della lingua non diventa mai un nome, e se una parola somiglia tanto a un nome quanto a un altro resta come è stata sentita. Apri <strong>Glossario</strong> su un titolo per vedere le fonti, spegnere un nome sbagliato o aggiungerne uno.</p>
+  <p class="l-en">Before listening, Scribe reads the cast roles in Jellyfin, the episode on TVmaze and the whole plot on Wikipedia <em>in the language of the audio</em>, so a dubbed film gets the dubbed names. For a sequel it also reads the plots of up to three films before it. It gives Whisper the names as a hint and then corrects close misspellings, by spelling and by sound. Ordinary words of the language are never turned into names, and when a word is as close to one name as to another it stays as heard. Open <strong>Glossary</strong> on any title to see the sources, switch off a wrong name or add one.</p>
+  <p class="l-it">Prima di ascoltare, Scribe legge i ruoli del cast in Jellyfin, l'episodio su TVmaze e tutta la trama su Wikipedia <em>nella lingua dell'audio</em>, così un film doppiato ha i nomi del doppiaggio. Per un seguito legge anche la trama dei film precedenti, fino a tre. Passa i nomi a Whisper come suggerimento e poi corregge quelli scritti quasi giusti, per grafia e per suono. Una parola comune della lingua non diventa mai un nome, e se una parola somiglia tanto a un nome quanto a un altro resta come è stata sentita. Apri <strong>Glossario</strong> su un titolo per vedere le fonti, spegnere un nome sbagliato o aggiungerne uno.</p>
   <div class="duo">
     <figure><div class="frame"><img class="l-en" src="img/gloss-en.jpg" alt="The glossary of a title: sources, the names found, one switched off, and a box to add names."><img class="l-it" src="img/gloss-it.jpg" alt="Il glossario di un titolo: fonti, nomi trovati, uno spento, e un campo per aggiungere nomi."></div>
       <figcaption class="l-en">Names found by itself, with sources. TMDB is used only if you add a free key.</figcaption><figcaption class="l-it">Nomi trovati da solo, con le fonti. TMDB si usa solo se aggiungi una chiave gratuita.</figcaption></figure>
@@ -309,6 +311,16 @@ footer a{color:#e6efed}
       <p class="l-en">Whisper hears <code>Dennerys</code>, <code>Grande inverno</code>. With the glossary Scribe writes <code>Daenerys</code>, <code>Grande Inverno</code>, and never breaks the line between the two words of a name.</p>
       <p class="l-it">Whisper sente <code>Dennerys</code>, <code>Grande inverno</code>. Con il glossario Scribe scrive <code>Daenerys</code>, <code>Grande Inverno</code>, e non va mai a capo tra le due parole di un nome.</p>
     </div>
+  </div>
+  <div class="duo">
+    <div>
+      <h3 class="l-en">Correct a line yourself</h3><h3 class="l-it">Correggi tu una battuta</h3>
+      <p class="l-en">In the <strong>Subtitles</strong> window of a title, the pencil beside one of Scribe's files opens its lines. Look for a word or a time, hear that bit of the film, change the text and save. Leave a line empty to take it out.</p>
+      <p class="l-it">Nella finestra <strong>Sottotitoli</strong> di un titolo, la matita accanto a un file di Scribe apre le sue battute. Cerca una parola o un minuto, ascolta quel pezzo di film, cambia il testo e salva. Una battuta lasciata vuota viene tolta.</p>
+      <p class="l-en">When you put a name right, Scribe offers to write it right everywhere in the file, and remembers it for that film or series: the next episodes get it right too. The corrections stay even if you make the subtitles again; the names corrected this way are listed in the <strong>Glossary</strong>, where you can remove them.</p>
+      <p class="l-it">Quando correggi un nome, Scribe propone di scriverlo giusto in tutto il file e se lo ricorda per quel film o quella serie: anche i prossimi episodi lo avranno giusto. Le correzioni restano anche se rifai i sottotitoli; i nomi corretti così sono nel <strong>Glossario</strong>, dove li puoi togliere.</p>
+    </div>
+    <figure><div class="frame"><img class="l-en" src="img/lines-en.jpg" alt="The lines of a file: a search box, the lines with their times, one open with its text, the box to put a name right everywhere, the Listen buttons and Save."><img class="l-it" src="img/lines-it.jpg" alt="Le battute di un file: un campo di ricerca, le battute con il loro minuto, una aperta con il testo, la casella per scrivere giusto un nome dappertutto, i pulsanti Ascolta e Salva."></div></figure>
   </div>
 </div></section>
 
@@ -435,10 +447,10 @@ footer a{color:#e6efed}
       <h3 class="l-en">Who can ask</h3><h3 class="l-it">Chi può chiedere</h3>
       <p class="l-en">Administrators always. In <strong>Requests</strong> you can let other users ask from the title page too; only administrators can stop a job or change settings.</p>
       <p class="l-it">Gli amministratori sempre. In <strong>Richieste</strong> puoi far chiedere anche altri utenti dalla pagina del titolo; fermare un lavoro e cambiare le impostazioni resta agli amministratori.</p>
-      <h3 class="l-en">Stops and restarts</h3><h3 class="l-it">Stop e riavvii</h3>
       <h3 class="l-en">Told when it's done</h3><h3 class="l-it">Avvisa quando ha finito</h3>
       <p class="l-en">A film can take hours. In <strong>Requests → Notifications</strong>, fill in Telegram, Discord or ntfy and Scribe writes to you when the subtitles are ready, or when it couldn't make them, and why. For a series, a single message after the last episode.</p>
       <p class="l-it">Un film può richiedere ore. In <strong>Richieste → Notifiche</strong> compila Telegram, Discord o ntfy: Scribe ti scrive quando i sottotitoli sono pronti, o quando non è riuscito a farli, e perché. Per una serie, un solo messaggio dopo l'ultimo episodio.</p>
+      <h3 class="l-en">Stops and restarts</h3><h3 class="l-it">Stop e riavvii</h3>
       <p class="l-en">Requests are saved: if Jellyfin restarts, Scribe goes on with them from the piece where it was. After <strong>Stop</strong>, asking again for the same title also goes on from there.</p>
       <p class="l-it">Le richieste vengono salvate: se Jellyfin si riavvia, Scribe le riprende dal pezzo dove era. Dopo <strong>Ferma</strong>, chiedere di nuovo lo stesso titolo riprende anche lui da lì.</p>
     </div>
