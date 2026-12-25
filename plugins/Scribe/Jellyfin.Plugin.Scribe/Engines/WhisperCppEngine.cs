@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.Plugin.Scribe.Text;
@@ -49,7 +50,7 @@ public sealed class WhisperCppEngine : ISpeechEngine
         _binary = binary;
         _model = model;
         _vadModel = vadModel;
-        _threads = threads > 0 ? threads : Math.Max(1, Environment.ProcessorCount / 2);
+        _threads = ThreadsFor(threads);
         _speed = speed ?? "balanced";
         _beam = Beam(speed);
         _translateModel = translateModel;
@@ -57,6 +58,24 @@ public sealed class WhisperCppEngine : ISpeechEngine
         Device = device;
         _gpu = device.StartsWith("gpu", StringComparison.Ordinal);
     }
+
+    /// <summary>How long whisper.cpp says it took to read half a minute, from its log.</summary>
+    /// <param name="log">What it wrote at the end.</param>
+    /// <returns>Seconds, or null when it doesn't say.</returns>
+    public static double? Encoding(string log)
+        => Regex.Match(log, @"encode time =\s*([\d.]+) ms /\s*(\d+) runs") is { Success: true } m && double.TryParse(m.Groups[1].Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var ms) && int.TryParse(m.Groups[2].Value, out var runs) && runs > 0 && ms > 0
+            ? ms / 1000 / runs : null;
+
+    /// <summary>Whether the processor is clearly faster than the graphics card: a little isn't enough, the card leaves it free for the rest.</summary>
+    /// <param name="processor">Seconds it takes.</param>
+    /// <param name="card">Seconds the card takes.</param>
+    /// <returns>True to use the processor.</returns>
+    public static bool ProcessorWins(double processor, double card) => processor < card * 0.8;
+
+    /// <summary>The processor threads used for a setting.</summary>
+    /// <param name="threads">The setting (0: half of the processors).</param>
+    /// <returns>Threads.</returns>
+    public static int ThreadsFor(int threads) => threads > 0 ? threads : Math.Max(1, Environment.ProcessorCount / 2);
 
     /// <summary>Gets the processor threads it uses.</summary>
     public int Threads => _threads;

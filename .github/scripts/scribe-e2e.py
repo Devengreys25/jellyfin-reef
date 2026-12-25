@@ -193,7 +193,33 @@ if os.path.exists(voices):
     path = os.path.join(folder, "voices.it.scribe.srt")
     quick = redo()
     expect("made again without listening again, and it comes out the same", bool(before) and quick["Ok"] and quick["Resumed"] > 0.99 and quick["Seconds"] < done["Seconds"] / 2 and open(path, encoding="utf-8-sig").read() == text["it"], f'{done["Seconds"]:.0f} s, then {quick["Seconds"]:.0f} s, {quick["Resumed"]:.0%} heard before')
+
+    # A line corrected by hand, and a word put right everywhere: in the file at once, and still there made again, even
+    # listening from the start.
+    where = {"where": "media", "name": os.path.basename(path)}
+    lines = call("GET", f"/Scribe/Item/{vid}/Lines?" + urllib.parse.urlencode(where))
+    counted = {}
+    for l in lines["Lines"][1:]:
+        for w in set(re.findall(r"[^\W\d_]{5,}", l["Text"])):
+            counted[w] = counted.get(w, 0) + 1
+    word = max(counted, key=lambda w: (counted[w], len(w)))
+    first = lines["Lines"][0]
+    change = {"Where": "media", "Name": where["name"], "Lines": [{"Start": first["Start"], "Was": first["Text"], "Now": first["Text"] + ", detto a mano"}], "Fix": {"From": word, "To": "Zanzibar"}}
+    status, sound = server.raw("GET", f'/Scribe/Item/{vid}/Sound?lang=it&from={first["Start"]}&to={first["End"]}')
+    expect("the lines are given as written, with their sound", lines["Language"] == "it" and len(lines["Lines"]) == len(starts) and status == 200 and len(sound) > 4000 and (sound[:3] == b"ID3" or sound[0] == 0xFF), f'{len(lines["Lines"])} lines, {status}, {len(sound)} bytes')
+    refused = [anna.raw("GET", f"/Scribe/Item/{vid}/Lines?" + urllib.parse.urlencode(where))[0], anna.raw("POST", f"/Scribe/Item/{vid}/Lines", change)[0], anna.raw("GET", f"/Scribe/Item/{vid}/Sound?lang=it&from=1&to=2")[0],
+               server.raw("GET", f"/Scribe/Item/{iid}/Lines?where=media&name=film.it.srt")[0], server.raw("POST", f"/Scribe/Item/{vid}/Lines", change | {"Lines": [change["Lines"][0] | {"Was": "mai detto"}]})[0]]
+    expect("not of titles not seen, nor of others' files, nor over a file changed meanwhile", refused == [404, 404, 404, 404, 409], str(refused))
+    now = call("POST", f"/Scribe/Item/{vid}/Lines", change)
+    text_now = open(path, encoding="utf-8").read()
+    right = lambda t: "detto a mano" in t.replace("\n", " ") and not re.search(rf"\b{word}\b", t) and t.count("Zanzibar") == counted[word]
+    expect("a line corrected, and a word everywhere", now["Words"] >= 1 and right(text_now) and len(re.findall("-->", text_now)) == len(starts), f'"{word}" {counted[word]} times: {now["Words"]} put right')
+    named = call("GET", f"/Scribe/Glossary/{vid}")
+    expect("the word is remembered with the names", {"From": word, "To": "Zanzibar"} in named["Fixes"] and "Zanzibar" in named["Added"], json.dumps(named["Fixes"]))
     slow = redo(Fresh=True)
+    text_now = open(path, encoding="utf-8").read()
+    print(text_now)
+    expect("made again from the start, the corrections are still there", "detto a mano" in text_now.replace("\n", " ") and "Zanzibar" in text_now and not re.search(rf"\b{word}\b", text_now))
     expect("asked to, it listens from the start", slow["Ok"] and slow["Resumed"] == 0 and slow["Seconds"] > quick["Seconds"], f'{slow["Seconds"]:.0f} s')
 
     # Health Check, installed next to it, finds the titles without subtitles in a language and hands them over
@@ -231,5 +257,15 @@ expect("and once found they are kept for a month, for their language", age.days 
 found = glossary.get("Found") or []
 print("names:", glossary.get("Sources"), found)
 expect("names read from the plot on Wikipedia", any("Wikipedia" in x for x in glossary.get("Sources") or []) and all(n in found for n in ("Morpheus", "Trinity", "Zion")) and len(found) >= 10, ", ".join(found)[:300])
+
+# A sequel: who was in the films before is named again, often without being in the new plot.
+dto = call("GET", f"/Users/{server.user}/Items/{iid}")
+dto["ProviderIds"] = {"Imdb": "tt0242653"}
+call("POST", f"/Items/{iid}", dto)
+wait("the sequel's IMDb id saved", lambda: (call("GET", f"/Users/{server.user}/Items/{iid}").get("ProviderIds") or {}).get("Imdb") == "tt0242653", 60)
+sequel = call("POST", f"/Scribe/Glossary/{iid}/Refresh")
+found = sequel.get("Found") or []
+print("names of the sequel:", sequel.get("Sources"), found)
+expect("a sequel knows the names of the films before, after its own", any("films before" in x or "film precedenti" in x for x in sequel["Sources"]) and "Cypher" in found and "Trinity" in found and found.index("Trinity") < found.index("Cypher") and len(found) <= 140, f"{len(found)} names")
 
 Server.finish()

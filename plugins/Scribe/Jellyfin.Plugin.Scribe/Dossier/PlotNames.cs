@@ -43,16 +43,45 @@ public static class PlotNames
     // An entry of a list of characters starts with the name: "Gurney Halleck, interpretato da", "Paul Atreides (".
     private static readonly Regex Entry = new(@"^[\s•*\-–]*(?<name>\p{Lu}[\p{L}'’\-]{2,}(?:[ \u00A0]+(?:\p{Lu}[\p{L}'’\-]+|\p{Ll}{1,3}-\p{Lu}\p{L}+|di|de|von|van|of|del|della)){0,4})\s*(?:\(\p{Lu}|,?\s*(?:è\s+)?" + Plays + ")", RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.Multiline);
 
+    /// <summary>A short text that steers the speech engine towards the right spelling of names. There is room for about forty:
+    /// a name already in a longer one ("Paul" after "Paul Atreides") leaves its place to another.</summary>
+    /// <param name="title">The title.</param>
+    /// <param name="names">The names, the most useful first.</param>
+    /// <returns>The text.</returns>
+    public static string Prompt(string title, IEnumerable<string> names)
+    {
+        const int Room = 600;
+        var told = new List<string>();
+        var room = Room - title.Length - 3;
+        foreach (var name in names)
+        {
+            if (room < name.Length + 2 || told.Exists(t => (" " + t + " ").Contains(" " + name + " ", StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            told.Add(name);
+            room -= name.Length + 2;
+            if (told.Count == 45)
+            {
+                break;
+            }
+        }
+
+        return title + "." + (told.Count > 0 ? " " + string.Join(", ", told) + "." : string.Empty);
+    }
+
     /// <summary>The names in an article about a title: those of its plot and characters, or, if it has no such part,
     /// those the whole article uses more than once.</summary>
     /// <param name="article">The article as plain text, with "== Heading ==" lines.</param>
+    /// <param name="least">How many times the plot must use a name that isn't in a list of characters.</param>
     /// <returns>The names, most used first.</returns>
-    public static List<string> FromArticle(string article)
+    public static List<string> FromArticle(string article, int least = 1)
     {
         var listed = Entry.Matches(Story(article)).Select(m => m.Groups["name"].Value.Replace('’', '\'')).Where(n => !CommonCapitalised.Contains(n));
         article = PlayedBy.Replace(Brackets.Replace(article, " "), " ");
         var story = Story(article);
-        return listed.Concat(story.Length >= 400 ? Find(story, 1) : Find(article, 2)).Distinct(StringComparer.Ordinal).ToList();
+        return listed.Concat(story.Length >= 400 ? Find(story, least) : Find(article, least + 1)).Distinct(StringComparer.Ordinal).ToList();
     }
 
     // What a cast list in English calls people: titles and jobs that a film in another language says in its own words.

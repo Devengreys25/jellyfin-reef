@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using Jellyfin.Plugin.Scribe.Dossier;
 using Jellyfin.Plugin.Scribe.Engines;
+using Jellyfin.Plugin.Scribe.Jobs;
 using Jellyfin.Plugin.Scribe.Text;
 
 /// <summary>What Scribe does with the text alone, no engine needed: "ScribeProbe text".</summary>
@@ -39,6 +40,8 @@ public static class TextChecks
         Encodings();
         Guides();
         Clips();
+        ByHand();
+        Machine();
         Console.WriteLine(_ok ? "TEXT OK" : "TEXT FAILED");
         return _ok;
     }
@@ -440,6 +443,77 @@ public static class TextChecks
         Expect("a long loud scene is heard again too", gaps.Count == 60 && gaps.Count(g => g.Start > 2000) >= 2 && gaps.Count(g => g.Start < 2000) >= 40, $"{gaps.Count(g => g.Start > 2000)} of {gaps.Count}");
     }
 
+    private static void ByHand()
+    {
+        var rules = new SubtitleRules();
+        Cue At(double t, string text) => new() { Start = t, End = t + 2, Lines = [.. text.Split('\n')] };
+        string Said(IEnumerable<Cue> cues) => string.Join(" | ", cues.Select(LineEdits.Said));
+        LineEdit To(double t, string was, string now) => new() { Start = t, Was = was, Now = now };
+
+        List<Cue> made = [At(10, "Sparte solo quando spara"), At(20, "Vieni qui"), At(30, "Kavadon è vicina\ne nessuno lo sa"), At(40, "Che cos'è? Bevele!"), At(41.5, "Sì"), At(43, "Sì")];
+        List<LineEdit> edits = [To(10, "Sparte solo quando spara", "Spara solo quando ti sparo"), To(20, "Vieni qua", "Vai via"), To(40, "Che cos'è? Bevele!", ""), To(43, "Sì", "No"), To(300, "Una riga che non c'è più", "Un'altra")];
+        var put = LineEdits.Apply(made, edits, out var done);
+        Expect("lines put right by hand are put back", done == 4 && Said(put) == "Spara solo quando ti sparo | Vai via | Kavadon è vicina\ne nessuno lo sa | Sì | No", $"{done}: {Said(put)}");
+        var later = LineEdits.Apply([At(11, "Sparte solo quando spara?"), At(10.2, "Tutt'altra frase in questo punto"), At(40.1, "Bevila")], edits, out done);
+        Expect("even heard a little otherwise, but only the same line", done == 1 && Said(later) == "Spara solo quando ti sparo | Tutt'altra frase in questo punto | Bevila", Said(later));
+        LineEdits.Apply([At(10, "Spara solo quando ti sparo"), At(20, "Vai via!")], edits, out done);
+        Expect("a line heard right this time stays as it is", done == 0);
+
+        var kept = new List<LineEdit>();
+        LineEdits.Keep(kept, To(5, "Uno", "Due"));
+        LineEdits.Keep(kept, To(5, "Due", "Tre"));
+        LineEdits.Keep(kept, To(9, "Qui", "Qua"));
+        LineEdits.Keep(kept, To(9, "Qua", "Qui"));
+        Expect("a correction corrected is one, and undone is none", kept is [{ Was: "Uno", Now: "Tre" }]);
+
+        List<WordFix> fixes = [new() { From = "Kavadon", To = "Kaladan" }, new() { From = "Setti Cituffi", To = "Sietch Tuek" }];
+        var fixedUp = LineEdits.Fix([At(1, "Su Kavadon, l'altra Kavadon"), At(2, "I Kavadoniani di kavadon"), At(3, "Era a Setti\nCituffi"), At(4, "- Kavadon?\n- Sì, Kavadon")], fixes, rules, "it", out var words);
+        Expect("a name put right wherever it is, whole", words == 5 && Said(fixedUp) == "Su Kaladan, l'altra Kaladan | I Kavadoniani di kavadon | Era a Sietch Tuek | - Kaladan?\n- Sì, Kaladan", $"{words}: {Said(fixedUp)}");
+        var longer = LineEdits.Fix([At(1, "Portatemi subito da Leto adesso")], [new() { From = "Leto", To = "Sua Grazia il Duca Leto Atreides" }], rules, "it", out _);
+        Expect("and cut again when a line gets too long", longer[0].Lines.Count == 2 && longer[0].Lines.All(l => l.Length <= rules.MaxCharsPerLine) && longer[0].Text == "Portatemi subito da Sua Grazia il Duca Leto Atreides adesso", Said(longer));
+        Expect("what can't be put right everywhere", !LineEdits.Sound(new WordFix { From = "a", To = "b" }) && !LineEdits.Sound(new WordFix { From = "Leto", To = "Leto " }) && !LineEdits.Sound(new WordFix { From = "Leto", To = "Le\nto" }) && LineEdits.Sound(new WordFix { From = "Letto", To = "Leto" }));
+        string Typed(string text) => string.Join('\n', LineEdits.Lines(text, rules, "it"));
+        Expect("what is typed can't break the file", Typed("  Ciao \r\n\r\n a  tutti ") == "Ciao\na tutti" && Typed("00:01 --> 00:02") == "00:01 \u2192 00:02" && Typed("\n \n") == string.Empty && Typed("uno\ndue\ntre\nquattro") == "uno\ndue\ntre quattro" && LineEdits.Lines(new string('a', 900), rules, "it").Sum(l => l.Length) == 250);
+
+        // What is written can be read back, in both formats.
+        List<Cue> both = [new() { Start = 3.25, End = 5.5, Lines = ["Prima riga,", "seconda, riga"] }, new() { Start = 3725.4, End = 3727, Lines = ["Da sola"] }];
+        var ass = SubtitleWriter.ReadAss(SubtitleWriter.Ass(both, new SubtitleStyle(), "Prova"));
+        var srt = SubtitleWriter.ReadSrt(SubtitleWriter.Srt(both));
+        bool Same(List<Cue> x) => x.Count == 2 && x.Zip(both).All(p => LineEdits.Said(p.First) == LineEdits.Said(p.Second) && Math.Abs(p.First.Start - p.Second.Start) < 0.011 && Math.Abs(p.First.End - p.Second.End) < 0.011);
+        Expect("a file of Scribe's read back", Same(ass) && Same(srt), Said(ass));
+    }
+
+    // Writing, room on the disk, and which of the two engines is faster.
+    private static void Machine()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "scribe-disk-" + Guid.NewGuid().ToString("N")[..8]);
+        Directory.CreateDirectory(folder);
+        var file = Path.Combine(folder, "Film.it.scribe.srt");
+        Disk.Save(file, "uno");
+        Disk.Save(file, "così");
+        var whole = File.ReadAllBytes(file).SequenceEqual(System.Text.Encoding.UTF8.GetBytes("così")) && Directory.GetFiles(folder).Length == 1;
+
+        // A folder in the place of the new file: it can't be written, like on a full disk.
+        Directory.CreateDirectory(file + ".part");
+        var failed = false;
+        try
+        {
+            Disk.Save(file, "tre");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            failed = true;
+        }
+
+        Expect("a file that can't be written leaves the older one as it was", whole && failed && File.ReadAllText(file) == "così");
+        Expect("room on the disk", Disk.HasRoom(folder, 1000, out var free) && free > 0 && !Disk.HasRoom(folder, long.MaxValue / 2, out _) && Disk.NoRoom(300_000_000, 104_857_600) == "no_space:487:100", Disk.NoRoom(300_000_000, 104_857_600));
+        Directory.Delete(folder, true);
+
+        const string Log = "whisper_print_timings:      mel time =     8.30 ms\nwhisper_print_timings:   encode time =  1780.63 ms /     2 runs (   890.31 ms per run)\nwhisper_print_timings:   decode time =     0.00 ms /     1 runs";
+        Expect("the speed whisper.cpp tells", WhisperCppEngine.Encoding(Log) is > 0.89 and < 0.891 && WhisperCppEngine.Encoding("nothing") is null && WhisperCppEngine.Encoding(Log.Replace("1780.63", "0.00", StringComparison.Ordinal)) is null);
+        Expect("the processor only when clearly faster", WhisperCppEngine.ProcessorWins(10, 20) && !WhisperCppEngine.ProcessorWins(17, 20) && !WhisperCppEngine.ProcessorWins(30, 20));
+    }
+
     private static void Articles()
     {
         const string Article = "Il film è diretto da Mario Rossi e prodotto da Studio Verde.\n\n== Trama ==\nLa Reverenda Madre incontra Paul su Arrakis, dove i Fremen lo credono il Lisan al-Gaib. Il popolo dell'Impero teme Muad’Dib e il Kwisatz Haderach. "
@@ -453,6 +527,10 @@ public static class TextChecks
         var played = PlotNames.FromArticle(Cast);
         Expect("nor who plays and dubs the characters", new[] { "Atreides", "Fremen", "Sietch Tabr", "Gurney Halleck", "Lady Jessica", "Feyd-Rautha" }.All(n => played.Any(p => p.Contains(n, StringComparison.Ordinal))) && !played.Any(n => new[] { "Chalamet", "Coleman", "Ionica", "Bardem", "Pedicini", "Brolin", "Ferguson" }.Any(n.Contains)), "missing: " + string.Join(", ", new[] { "Atreides", "Fremen", "Sietch Tabr", "Gurney Halleck", "Lady Jessica", "Feyd-Rautha" }.Where(n => !played.Any(p => p.Contains(n, StringComparison.Ordinal)))) + "; " + string.Join(", ", played));
         Expect("a cast list in English, for a film in another language", PlotNames.Spoken(["Young Fremen Patrol", "Princess Irulan", "Watermaster", "Bene Gesserit Sister", "Guard #2", "Paul Atreides"], "it").SequenceEqual(["Fremen", "Irulan", "Bene Gesserit", "Paul Atreides"]) && PlotNames.Spoken(["Princess Irulan"], "en").Single() == "Princess Irulan");
+        var sequel = PlotNames.FromArticle("== Trama ==\n" + string.Concat(Enumerable.Repeat("Il giovane Paul arriva ad Arrakeen con il padre Leto e il fedele Duncan. ", 6)) + "Alla fine Paul incontra Jamis.", 2);
+        Expect("of a film before, only what it names more than once", sequel.Contains("Arrakeen") && sequel.Contains("Duncan") && !sequel.Contains("Jamis"), string.Join(", ", sequel));
+        var prompt = PlotNames.Prompt("Dune", ["Paul Atreides", "Paul", "Chani", "atreides", "Sietch Tabr", "Tabr", .. Enumerable.Range(1, 200).Select(i => "Nome" + i)]);
+        Expect("the names told to the engine, each once and none cut", prompt.StartsWith("Dune. Paul Atreides, Chani, Sietch Tabr, Nome1, ", StringComparison.Ordinal) && prompt.Length <= 600 && prompt.EndsWith("Nome42.", StringComparison.Ordinal) && PlotNames.Prompt("Dune", []) == "Dune.", prompt[^40..]);
         Expect("not from how the film was made", !names.Any(n => n.Contains("Chalamet", StringComparison.Ordinal) || n.Contains("Budapest", StringComparison.Ordinal)), string.Join(", ", names));
     }
 }

@@ -19,7 +19,7 @@ window.ApiClient = { getUrl: p => '/' + p, ajax: q => fetch(q.url, { method: q.t
   return r;
 }) };
 </script><script src="/client.js"></script></body></html>""" % ID
-now = {"files": [], "answer": 204, "working": None, "heard": None, "asked": []}
+now = {"files": [], "answer": 204, "working": None, "heard": None, "asked": [], "lines": [], "corrected": None}
 
 
 class Server(http.server.BaseHTTPRequestHandler):
@@ -44,6 +44,11 @@ class Server(http.server.BaseHTTPRequestHandler):
         elif "/File?" in self.path:
             now["wanted"] = self.path.split("?")[1]
             self.send(200, "1\n00:00:01,000 --> 00:00:02,000\nCos\u00ec \u00e8\n".encode(), "text/plain") if now["answer"] == 204 else self.send(404)
+        elif "/Lines?" in self.path:
+            self.send(200, json.dumps({"Language": "it", "Words": 0, "Lines": now["lines"]}).encode(), "application/json")
+        elif "/Sound?" in self.path:
+            now["heard at"] = self.path.split("?")[1]
+            self.send(200, b"RIFF", "audio/mpeg")
         elif "/Item/" in self.path:
             self.send(200, json.dumps({"ItemId": ID, "Name": "Film", "Kind": "Movie", "Button": True, "Episodes": 0, "Have": ["it"], "Defaults": ["it"], "Ready": True, "Translator": False,
                                        "Working": now["working"], "Heard": now["heard"], "Queued": 0, "Ahead": 0, "Last": None, "CanStop": True, "Look": LOOK, "LookName": "netflix", "Files": now["files"], "Stale": False}).encode(), "application/json")
@@ -54,6 +59,16 @@ class Server(http.server.BaseHTTPRequestHandler):
         body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
         if self.path.endswith("/Queue"):
             now["asked"].append(json.loads(body))
+        if self.path.endswith("/Lines"):
+            now["corrected"] = ask = json.loads(body)
+            if now["answer"] == 204:
+                for l in now["lines"]:
+                    if l["Start"] == ask["Lines"][0]["Start"]:
+                        l["Text"] = ask["Lines"][0]["Now"]
+                    elif ask["Fix"]:
+                        l["Text"] = l["Text"].replace(ask["Fix"]["From"], ask["Fix"]["To"])
+                self.send(200, json.dumps({"Language": "it", "Words": 2 if ask["Fix"] else 0, "Lines": now["lines"]}).encode(), "application/json")
+                return
         if self.path.endswith("/Files/Delete") and now["answer"] != 500:
             now["files"] = []
         self.send(now["answer"], b'{"title":"no"}' if now["answer"] == 500 else b"", "application/problem+json" if now["answer"] == 500 else None)
@@ -130,6 +145,66 @@ with sync_playwright() as p:
     page.locator("[data-a=redo]").click()
     page.wait_for_timeout(400)
     expect("again from there, or from the start", [a["Fresh"] for a in now["asked"]] == [False, True] and all(a["Force"] for a in now["asked"]), str(now["asked"]))
+
+    # The lines of a file: found by word or by minute, heard, corrected; a name everywhere at once, if asked.
+    now.update(heard=None, files=[FILE], corrected=None, lines=[{"Start": 60.0 * i + 0.5, "End": 60.0 * i + 2.5, "Text": f"Battuta numero {i}"} for i in range(90)])
+    now["lines"][24]["Text"] = "Kavadon \u00e8 vicina\ne nessuno lo sa"
+    now["lines"][30]["Text"] = "Andiamo su Kavadon!"
+    now["lines"][31]["Text"] = "Kavadoniani, tutti qui"
+    now["lines"][70]["Text"] = "Kavadon <b>brucia</b>"
+    page = browser.new_context(locale="it-IT", viewport={"width": 390, "height": 760}).new_page()
+    said, errors = [], []
+    page.on("dialog", lambda d: (said.append(d.message), d.accept()))
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto("http://127.0.0.1:8833/")
+    page.locator(".scribeBtn").click()
+    page.locator("[data-a=lines]").click()
+    page.wait_for_timeout(500)
+    expect("every line is there, as written", page.locator(".ln").count() == 90 and page.locator(".ln b").count() == 0 and "1:10:00" in page.locator(".ln").nth(70).inner_text())
+    page.locator(".find").fill("kavadon")
+    found = page.locator(".ln").count()
+    page.locator(".find").fill("24:01")
+    page.wait_for_timeout(200)
+    at = page.locator(".ln.at")
+    expect("looked for by word and by minute", found == 4 and at.count() == 1 and "Kavadon" in at.inner_text() and at.bounding_box()["y"] < 700 and page.locator(".ln").count() == 90, f"{found} found, {at.count()} at")
+    at.click()
+    page.locator("[data-b=wide]").click()
+    page.wait_for_timeout(300)
+    expect("the film heard there", now["heard at"] == "lang=it&from=1436.50&to=1446.50" and page.locator(".player audio").count() == 1, now["heard at"])
+    page.locator(".open textarea").fill("Kavadon \u00e8 vicina\ne nessuno lo dice")
+    hidden = page.locator(".all").is_hidden()
+    page.locator(".open textarea").fill("Kaladan \u00e8 vicina\ne nessuno lo sa")
+    offer = page.locator(".all").inner_text()
+    expect("a name changed can be put right everywhere", hidden and "\u00abKaladan\u00bb al posto di \u00abKavadon\u00bb" in offer and "altre 2" in offer, offer)
+    page.screenshot(path="/tmp/lines.png")
+    page.locator(".all input").check()
+    now["answer"] = 500
+    page.locator("[data-b=save]").click()
+    page.wait_for_timeout(300)
+    told, kept = page.locator(".told").inner_text(), page.locator(".open textarea").input_value()
+    now["answer"] = 409
+    page.locator("[data-b=save]").click()
+    page.wait_for_timeout(300)
+    again = page.locator(".told").inner_text()
+    expect("not saved: it says why, and what was typed stays", "non riesce a scrivere" in told and kept.startswith("Kaladan") and "cambiati nel frattempo" in again and not page.locator(".open").count(), told + " / " + again)
+    now["answer"] = 204
+    page.locator(".ln").nth(24).click()
+    page.locator(".open textarea").fill("Kaladan \u00e8 vicina\ne nessuno lo sa")
+    page.locator(".all input").check()
+    page.locator("[data-b=save]").click()
+    page.wait_for_timeout(300)
+    sent = now["corrected"]
+    expect("saved, there and everywhere", sent == {"Where": "media", "Name": FILE["Name"], "Lines": [{"Start": 1440.5, "Was": "Kavadon \u00e8 vicina\ne nessuno lo sa", "Now": "Kaladan \u00e8 vicina\ne nessuno lo sa"}], "Fix": {"From": "Kavadon", "To": "Kaladan"}}
+           and page.locator(".told").inner_text() == "Salvato. Corrette anche altre 2." and "Kaladan brucia" not in page.locator(".ln").nth(70).inner_text() and "Kaladan" in page.locator(".ln").nth(70).inner_text(), json.dumps(sent))
+    page.locator(".ln").nth(2).click()
+    page.locator(".open textarea").fill("Bella battuta numero 2")
+    never = page.locator(".all").is_hidden()
+    page.keyboard.press("Control+Enter")
+    page.wait_for_timeout(300)
+    expect("one line only, from the keyboard", never and now["corrected"]["Fix"] is None and "Bella battuta" in page.locator(".ln").nth(2).inner_text())
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(200)
+    expect("closed, with the title's window still there", page.locator(".find").count() == 0 and page.locator("[data-a=close]").count() == 1 and not errors and not said, str(errors + said))
     browser.close()
 print("WINDOW FAILED: " + ", ".join(failures) if failures else "WINDOW OK")
 sys.exit(1 if failures else 0)

@@ -231,6 +231,12 @@ public sealed class JobClock
         }
     }
 
+    /// <summary>How many of the silences are heard at the sides too, more or less: nothing is understood in most of them.</summary>
+    /// <param name="silences">Silences heard again.</param>
+    /// <param name="most">The most heard at the sides.</param>
+    /// <returns>How many.</returns>
+    public static double Beside(double silences, int most) => Math.Min(most, silences * 0.4);
+
     /// <summary>
     /// How much there will be to hear again, from what is heard so far: a film with a battle or an invented language has
     /// far more than one where everybody just talks, and this says it long before the first listen is over.
@@ -242,23 +248,28 @@ public sealed class JobClock
     /// <param name="mostGaps">Most silences heard again in a film.</param>
     /// <param name="mostDoubts">Most doubtful lines checked in a film.</param>
     /// <param name="ready">Clips already heard again in an earlier job: they take no time.</param>
-    public void Forecast(string key, double heard, int gaps, int doubts, int mostGaps, int mostDoubts, int ready = 0)
+    /// <param name="mostBeside">Most silences heard at the sides of the sound too; 0 when there are no sides.</param>
+    public void Forecast(string key, double heard, int gaps, int doubts, int mostGaps, int mostDoubts, int ready = 0, int mostBeside = 0)
     {
         lock (_lock)
         {
             var sure = heard / (heard + 0.01);
             _foreseen = true;
 
+            // Some of the silences are looked for at the sides of the sound too.
+            var silences = Math.Min(mostGaps, gaps / Math.Max(heard, 0.01));
+            var beside = Beside(silences, mostBeside);
+
             // A silence is a clip, now and then two; a doubtful line one for its language and about two to hear it.
-            var clips = (Math.Min(mostGaps, gaps / Math.Max(heard, 0.01)) * 1.1) + (Math.Min(mostDoubts, doubts / Math.Max(heard, 0.01)) * 2.9);
+            var clips = ((silences + beside) * 1.1) + (Math.Min(mostDoubts, doubts / Math.Max(heard, 0.01)) * 2.9);
             var spared = clips > 0 ? Math.Min(0.97, ready / clips) : 0;
-            foreach (var (name, count, most, cost) in new[] { ("gaps", gaps, mostGaps, Gap), ("check", doubts, mostDoubts, Doubt) })
+            foreach (var (name, count, cost) in new[] { ("gaps", silences + beside, Gap), ("check", Math.Min(mostDoubts, doubts / Math.Max(heard, 0.01)), Doubt) })
             {
                 if (heard > 0 && _steps.Find(s => s.Name == name + key) is { Over: false, Share: 0 } step)
                 {
                     step.Usual ??= step.Units;
                     step.Spared = spared > 0;
-                    step.Units = ((step.Usual.Value * (1 - sure)) + (Math.Min(most, count / heard) * cost * sure)) * (1 - spared);
+                    step.Units = ((step.Usual.Value * (1 - sure)) + (count * cost * sure)) * (1 - spared);
                 }
             }
         }

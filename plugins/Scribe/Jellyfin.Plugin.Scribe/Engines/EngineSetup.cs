@@ -99,6 +99,15 @@ public sealed class EngineSetup
     /// <summary>Gets why the graphics card can't be used, from the last check.</summary>
     public string? GpuNote { get; private set; }
 
+    /// <summary>Gets the seconds the graphics card inside the processor takes for half a minute of film, when it was measured.</summary>
+    public double? GpuSeconds { get; private set; }
+
+    /// <summary>Gets the seconds the processor takes for half a minute of film, when it was measured.</summary>
+    public double? CpuSeconds { get; private set; }
+
+    /// <summary>Gets a value indicating whether the graphics card found is left alone because the processor is faster.</summary>
+    public bool ProcessorFaster => !string.IsNullOrEmpty(GpuName) && _probeDevice == "cpu";
+
     /// <summary>Gets the Vulkan build for this system, if there is one.</summary>
     public static string? VulkanPlatform => Platform is "linux-x64" or "windows-x64" ? Platform + "-vulkan" : null;
 
@@ -248,7 +257,7 @@ public sealed class EngineSetup
             return "cpu";
         }
 
-        var key = File.GetLastWriteTimeUtc(VulkanBinary).Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture) + "|" + modelPath;
+        var key = File.GetLastWriteTimeUtc(VulkanBinary).Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture) + "|" + modelPath + "|" + c.Threads.ToString(System.Globalization.CultureInfo.InvariantCulture);
         if (_probeKey == key && _probeDevice is not null)
         {
             return _probeDevice;
@@ -265,7 +274,7 @@ public sealed class EngineSetup
             var (name, note) = await ProbeAsync(modelPath, ct).ConfigureAwait(false);
             GpuName = name ?? string.Empty;
             GpuNote = note;
-            _probeDevice = string.IsNullOrEmpty(name) ? "cpu" : "gpu:" + name;
+            _probeDevice = string.IsNullOrEmpty(name) || await ProcessorWinsAsync(name, modelPath, WhisperCppEngine.ThreadsFor(c.Threads), ct).ConfigureAwait(false) ? "cpu" : "gpu:" + name;
             _probeKey = key;
             _logger.LogInformation("Scribe: speech engine runs on {Device}{Note}", _probeDevice, note is null ? string.Empty : " (" + note + ")");
             return _probeDevice;
@@ -308,19 +317,95 @@ public sealed class EngineSetup
 
     private async Task<(string? Name, string? Note)> ProbeAsync(string modelPath, CancellationToken ct)
     {
+        var (exit, log, why) = await TryAsync(VulkanBinary, modelPath, 1, [], TimeSpan.FromMinutes(3), ct).ConfigureAwait(false);
+        if (exit is null)
+        {
+            return (null, why ?? "the graphics card did not answer in time");
+        }
+
+        if (exit != 0)
+        {
+            // Typically: no Vulkan driver (libvulkan / vulkan-1.dll) on this system.
+            return (null, "Vulkan not available (" + exit + "): " + string.Join(' ', log.Split('\n').TakeLast(2)).Trim());
+        }
+
+        var name = GpuFromLog(log);
+        return (name, name is null ? "no graphics card found" : null);
+    }
+
+    /// <summary>
+    /// A graphics card inside the processor isn't always the faster of the two: half a minute of film is read by each,
+    /// once for all, with the threads a job would use. The processor is chosen only when it is clearly faster.
+    /// </summary>
+    private async Task<bool> ProcessorWinsAsync(string gpu, string modelPath, int threads, CancellationToken ct)
+    {
+        GpuSeconds = CpuSeconds = null;
+        if (!Advisor.Integrated(gpu) || !File.Exists(BundledBinary))
+        {
+            return false;
+        }
+
+        // Kept on disk: it is the same after a restart, until the engine, the model or the threads change.
+        var saved = Path.Combine(Root, "speeds.json");
+        var key = string.Join('|', gpu, Path.GetFileName(modelPath), threads, new FileInfo(VulkanBinary).Length, new FileInfo(BundledBinary).Length);
+        try
+        {
+            if (File.Exists(saved) && System.Text.Json.JsonSerializer.Deserialize<Speeds>(await File.ReadAllTextAsync(saved, ct).ConfigureAwait(false)) is { } known && known.Key == key)
+            {
+                (GpuSeconds, CpuSeconds) = (known.Gpu, known.Cpu);
+                return WhisperCppEngine.ProcessorWins(known.Cpu, known.Gpu);
+            }
+        }
+        catch (Exception e) when (e is IOException or System.Text.Json.JsonException or UnauthorizedAccessException)
+        {
+            // Measured again.
+        }
+
+        // The card prepares its programs the first time: two half minutes, and their average. The processor is stopped as
+        // soon as it is clear that it is slower.
+        var t = threads.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var (one, card, _) = await TryAsync(VulkanBinary, modelPath, 2, ["-t", t], TimeSpan.FromMinutes(6), ct).ConfigureAwait(false);
+        if (one != 0 || WhisperCppEngine.Encoding(card) is not { } onCard)
+        {
+            return false;
+        }
+
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var (two, chip, _) = await TryAsync(BundledBinary, modelPath, 1, ["-t", t, "-ng"], TimeSpan.FromSeconds((onCard * 1.5) + 30), ct).ConfigureAwait(false);
+        var onChip = two == 0 && WhisperCppEngine.Encoding(chip) is { } found ? found : watch.Elapsed.TotalSeconds;
+        (GpuSeconds, CpuSeconds) = (onCard, onChip);
+        _logger.LogInformation("Scribe: half a minute of film takes {Gpu:0.0} s on {Name} and {Cpu:0.0} s on the processor", onCard, gpu, onChip);
+        try
+        {
+            await File.WriteAllTextAsync(saved, System.Text.Json.JsonSerializer.Serialize(new Speeds(key, onCard, onChip)), ct).ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogDebug("Scribe: the speeds couldn't be saved: {Message}", e.Message);
+        }
+
+        return WhisperCppEngine.ProcessorWins(onChip, onCard);
+    }
+
+    private sealed record Speeds(string Key, double Gpu, double Cpu);
+
+    // Runs an engine on some seconds of nothing (it reads half a minute all the same) and gives back its log; no exit code
+    // when it didn't start or didn't finish in time.
+    private async Task<(int? Exit, string Log, string? Why)> TryAsync(string binary, string modelPath, int times, string[] more, TimeSpan most, CancellationToken ct)
+    {
         var dir = Path.Combine(Temp, "probe");
         Directory.CreateDirectory(dir);
         var wav = Path.Combine(dir, "probe.wav");
         WavAudio.WriteTest(wav, 2, 0);
-        var psi = new ProcessStartInfo(VulkanBinary)
+        var psi = new ProcessStartInfo(binary)
         {
             RedirectStandardError = true,
             RedirectStandardOutput = true,
             UseShellExecute = false,
             CreateNoWindow = true,
-            WorkingDirectory = Path.GetDirectoryName(VulkanBinary) ?? string.Empty,
+            WorkingDirectory = Path.GetDirectoryName(binary) ?? string.Empty,
         };
-        foreach (var a in new[] { "-m", modelPath, "-f", wav, "-l", "en", "-t", "2", "-bs", "1", "-bo", "1", "-oj", "-of", Path.Combine(dir, "probe") })
+        foreach (var a in new[] { "-m", modelPath }.Concat(Enumerable.Range(0, times).SelectMany(_ => new[] { "-f", wav })).Concat(["-l", "en", "-bs", "1", "-bo", "1"]).Concat(more.Contains("-t") ? more : [.. more, "-t", "2"]))
         {
             psi.ArgumentList.Add(a);
         }
@@ -347,12 +432,12 @@ public sealed class EngineSetup
             p.BeginErrorReadLine();
             p.BeginOutputReadLine();
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            cts.CancelAfter(TimeSpan.FromMinutes(3));
+            cts.CancelAfter(most);
             try
             {
                 await p.WaitForExitAsync(cts.Token).ConfigureAwait(false);
             }
-            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+            catch (OperationCanceledException)
             {
                 try
                 {
@@ -362,27 +447,18 @@ public sealed class EngineSetup
                 {
                 }
 
-                return (null, "the graphics card did not answer in time");
+                ct.ThrowIfCancellationRequested();
+                return (null, string.Empty, null);
             }
 
-            string text;
             lock (log)
             {
-                text = string.Join('\n', log);
+                return (p.ExitCode, string.Join('\n', log), null);
             }
-
-            if (p.ExitCode != 0)
-            {
-                // Typically: no Vulkan driver (libvulkan / vulkan-1.dll) on this system.
-                return (null, "Vulkan not available (" + p.ExitCode + "): " + string.Join(' ', log.TakeLast(2)).Trim());
-            }
-
-            var name = GpuFromLog(text);
-            return (name, name is null ? "no graphics card found" : null);
         }
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException or IOException)
         {
-            return (null, e.Message);
+            return (null, string.Empty, e.Message);
         }
         finally
         {
@@ -520,6 +596,11 @@ public sealed class EngineSetup
         using var res = await client.GetAsync(folder + name, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
         res.EnsureSuccessStatusCode();
         var total = res.Content.Headers.ContentLength ?? 0;
+        if (!Jobs.Disk.HasRoom(Path.GetDirectoryName(target)!, total, out var free))
+        {
+            throw new IOException(Jobs.Disk.NoRoom(total, free));
+        }
+
         await using var src = await res.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
         await EngineFiles.SaveAsync(src, target, sha256, done => Progress = total > 0 ? (double)done / total : 0, ct).ConfigureAwait(false);
         _logger.LogInformation("Scribe: {What} downloaded, fingerprint checked", what);

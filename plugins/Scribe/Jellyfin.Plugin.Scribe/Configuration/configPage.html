@@ -535,6 +535,7 @@
         <div class="ec-chips" id="ecGlFound"></div>
         <div class="ec-small" style="margin-top:10px" data-ec="glAddedHelp"></div>
         <textarea id="ecGlAdded"></textarea>
+        <div id="ecGlFixesBox" hidden><div class="ec-small" data-ec="glFixesHelp" style="margin-top:10px"></div><div class="ec-chips" id="ecGlFixes"></div></div>
         <div class="ec-row" style="margin-top:12px">
             <button type="button" class="ec-btn main" id="ecGlSave" data-ec="save"></button>
             <button type="button" class="ec-btn" id="ecGlRefresh" data-ec="glRefresh"></button>
@@ -580,7 +581,7 @@
                     discord: 'Discord: indirizzo del webhook', discordHelp: 'Nel canale: Modifica canale \u2192 Integrazioni \u2192 Webhook \u2192 Copia URL.', ntfyTopic: 'ntfy: argomento', ntfyTopicHelp: 'Lo stesso nome a cui ti iscrivi nell\u2019app ntfy. Scegline uno difficile da indovinare.', ntfyServer: 'ntfy: server', ntfyToken: 'ntfy: token (se serve)',
                     newsTest: 'Manda un messaggio di prova', newsTesting: 'Invio\u2026', newsTestOk: '\u2713 Inviato: controlla che sia arrivato.', newsTestKo: '\u2717 Non inviato: {d}', newsTestNone: 'Compila prima un canale.',
                     copyFrom: 'Copia i canali da un altro plugin', copyPick: 'Da quale?', copyNone: 'Nessun altro plugin di Reef ha dei canali impostati.', copyDone: 'Copiati da {p}. Premi \u00abSalva\u00bb per conservarli.',
-                    m_nothing_missing: 'non mancava niente', m_no_translator: 'nessun traduttore impostato', m_stopped: 'fermato (chiedi di nuovo per continuare da dove era)', m_cancelled: 'interrotto', m_audio_is: 'l\u2019audio \u00e8 in {l}, non tra le lingue scelte',
+                    m_no_space: 'spazio insufficiente sul disco: servono {n} MB, liberi {f} MB', m_nothing_missing: 'non mancava niente', m_no_translator: 'nessun traduttore impostato', m_stopped: 'fermato (chiedi di nuovo per continuare da dove era)', m_cancelled: 'interrotto', m_audio_is: 'l\u2019audio \u00e8 in {l}, non tra le lingue scelte',
                     engineWarn: 'Il motore non \u00e8 pronto: vai in \u00abMotore\u00bb.',
                     engineTitle: 'Motore di trascrizione', engineWhich: 'Cosa usa Scribe per ascoltare',
                     engBundled: 'whisper.cpp scaricato da Scribe (consigliato, nessuna installazione)', engLocal: 'whisper.cpp gi\u00e0 installato sul server', engAsr: 'Whisper ASR Webservice (Docker, CPU o scheda video)', engOpenai: 'Server compatibile OpenAI (Speaches, LocalAI, Groq, OpenAI)',
@@ -592,7 +593,7 @@
                     threads: 'Processori da usare (0 = la met\u00e0)', threadsHelp: 'Pi\u00f9 processori = pi\u00f9 veloce, ma Jellyfin ne ha meno per lo streaming.',
                     speed: 'Velocit\u00e0', spFast: 'Veloce (circa il doppio, qualche errore in pi\u00f9)', spBalanced: 'Equilibrata (consigliata)', spAccurate: 'Precisa (la pi\u00f9 lenta)', speedHelp: 'Quante ipotesi Whisper confronta per ogni frase. Vale per whisper.cpp. Con \u00abPrecisa\u00bb Scribe scarica anche large-v3 (circa 1 GB): circa il doppio del tempo, ma meno errori nelle lingue diverse dall\u2019inglese; poi lo usa a ogni velocit\u00e0 per riascoltare i punti incerti.',
                     gpu: 'Scheda video', gpuAuto: 'Automatica: usala se c\u2019\u00e8', gpuOff: 'Spenta: solo processore', gpuHelp: 'Con una scheda video NVIDIA, AMD o Intel (Vulkan) un film richiede minuti invece di ore. In Docker serve lo stesso accesso alla scheda della transcodifica.',
-                    gpuNone: 'scheda video: non trovata, uso il processore', gpuUses: 'scheda video: {n}', gpuUnchecked: 'scheda video: la controllo alla prova o al primo lavoro', gpuNoBuild: 'scheda video: non disponibile per questo sistema',
+                    gpuSlower: 'scheda video: {n} pi\u00f9 lenta del processore ({g} s contro {c} s per mezzo minuto di film), uso il processore', gpuFaster: 'scheda video: {n} ({g} s per mezzo minuto di film, il processore {c} s)', gpuNone: 'scheda video: non trovata, uso il processore', gpuUses: 'scheda video: {n}', gpuUnchecked: 'scheda video: la controllo alla prova o al primo lavoro', gpuNoBuild: 'scheda video: non disponibile per questo sistema',
                     onGpu: 'su scheda video {n}', onCpu: 'con il processore', onServer: 'con il server', fromSubs: 'tradotti dai sottotitoli esistenti', resumed: 'ripreso dal {p}%', heardBefore: 'primo ascolto gi\u00e0 fatto',
                     reuse: 'Traduci i sottotitoli che ci sono gi\u00e0 nella lingua parlata', reuseHelp: 'Se il film ha gi\u00e0 sottotitoli nella lingua dell\u2019audio, Scribe traduce quelli invece di ascoltare: secondi invece di ore. Serve un traduttore. \u00abRifai tutte le lingue\u00bb ascolta sempre.',
                     testDevice: '{d} \u00b7 ascolto {s} s',
@@ -628,7 +629,7 @@
                     whereTitle: 'Dove si vede', styleWeb: 'Applica lo stile nel lettore web', styleWebHelp: 'Browser, app desktop e Jellyfin Media Player. Serve il plugin <a href="https://github.com/IAmParadox27/jellyfin-plugin-file-transformation" target="_blank" rel="noopener">File Transformation</a>; i sottotitoli funzionano comunque ovunque.',
                     devicesHelp: 'Sulle app per <b>TV e telefono</b> lo stile si sceglie nelle impostazioni dei sottotitoli dell\u2019app. I sottotitoli doppi (due lingue insieme) si attivano nel lettore con \u00abSottotitoli secondari\u00bb.',
                     pageLang: 'Lingua di questa pagina', langAuto: 'Automatica', save: 'Salva', saved: 'Salvato.', close: 'Chiudi',
-                    glFoundHelp: 'Trovati da Scribe (tocca per togliere o rimettere):', glAddedHelp: 'Aggiunti da te, uno per riga (nomi, soprannomi, luoghi, parole inventate):', glRefresh: 'Cerca di nuovo', glSources: 'Fonti: {s} \u00b7 aggiornato {d}', glNone: 'Ancora nessun glossario: si crea al primo lavoro, o premi \u00abCerca di nuovo\u00bb.',
+                    glFoundHelp: 'Trovati da Scribe (tocca per togliere o rimettere):', glAddedHelp: 'Aggiunti da te, uno per riga (nomi, soprannomi, luoghi, parole inventate):', glFixesHelp: 'Corretti da te nelle battute, e scritti giusti anche le prossime volte (tocca per togliere):', glRefresh: 'Cerca di nuovo', glSources: 'Fonti: {s} \u00b7 aggiornato {d}', glNone: 'Ancora nessun glossario: si crea al primo lavoro, o premi \u00abCerca di nuovo\u00bb.',
                     credit: 'Scribe usa <a href="https://github.com/ggml-org/whisper.cpp" target="_blank" rel="noopener">whisper.cpp</a> e i modelli Whisper di OpenAI (MIT), e cerca dati su <a href="https://www.tvmaze.com" target="_blank" rel="noopener">TVmaze</a> e Wikipedia (CC BY-SA).'
                 },
                 en: {
@@ -662,7 +663,7 @@
                     discord: 'Discord: webhook address', discordHelp: 'In the channel: Edit channel \u2192 Integrations \u2192 Webhooks \u2192 Copy URL.', ntfyTopic: 'ntfy: topic', ntfyTopicHelp: 'The same name you subscribe to in the ntfy app. Pick one that is hard to guess.', ntfyServer: 'ntfy: server', ntfyToken: 'ntfy: token (if needed)',
                     newsTest: 'Send a test message', newsTesting: 'Sending\u2026', newsTestOk: '\u2713 Sent: check that it arrived.', newsTestKo: '\u2717 Not sent: {d}', newsTestNone: 'Fill in a channel first.',
                     copyFrom: 'Copy the channels from another plugin', copyPick: 'From which one?', copyNone: 'No other Reef plugin has channels set up.', copyDone: 'Copied from {p}. Press "Save" to keep them.',
-                    m_nothing_missing: 'nothing was missing', m_no_translator: 'no translator set', m_stopped: 'stopped (ask again to go on from where it was)', m_cancelled: 'interrupted', m_audio_is: 'the audio is in {l}, not among the chosen languages',
+                    m_no_space: 'not enough room on the disk: {n} MB needed, {f} MB free', m_nothing_missing: 'nothing was missing', m_no_translator: 'no translator set', m_stopped: 'stopped (ask again to go on from where it was)', m_cancelled: 'interrupted', m_audio_is: 'the audio is in {l}, not among the chosen languages',
                     engineWarn: 'The engine is not ready: go to "Engine".',
                     engineTitle: 'Speech engine', engineWhich: 'What Scribe uses to listen',
                     engBundled: 'whisper.cpp downloaded by Scribe (recommended, nothing to install)', engLocal: 'whisper.cpp already installed on the server', engAsr: 'Whisper ASR Webservice (Docker, CPU or graphics card)', engOpenai: 'OpenAI-compatible server (Speaches, LocalAI, Groq, OpenAI)',
@@ -674,7 +675,7 @@
                     threads: 'Processor threads (0 = half)', threadsHelp: 'More threads = faster, but fewer left to Jellyfin for streaming.',
                     speed: 'Speed', spFast: 'Fast (about twice as fast, a few more mistakes)', spBalanced: 'Balanced (recommended)', spAccurate: 'Accurate (slowest)', speedHelp: 'How many guesses Whisper compares for each sentence. For whisper.cpp. With "Accurate" Scribe also downloads large-v3 (about 1 GB): about twice the time, but fewer mistakes outside English; then it uses it at every speed to hear unsure spots again.',
                     gpu: 'Graphics card', gpuAuto: 'Automatic: use it if there is one', gpuOff: 'Off: processor only', gpuHelp: 'With an NVIDIA, AMD or Intel graphics card (Vulkan) a film takes minutes instead of hours. In Docker it needs the same access to the card as transcoding.',
-                    gpuNone: 'graphics card: none found, using the processor', gpuUses: 'graphics card: {n}', gpuUnchecked: 'graphics card: checked at the test or the first job', gpuNoBuild: 'graphics card: not available for this system',
+                    gpuSlower: 'graphics card: {n} is slower than the processor ({g} s against {c} s for half a minute of film), using the processor', gpuFaster: 'graphics card: {n} ({g} s for half a minute of film, the processor {c} s)', gpuNone: 'graphics card: none found, using the processor', gpuUses: 'graphics card: {n}', gpuUnchecked: 'graphics card: checked at the test or the first job', gpuNoBuild: 'graphics card: not available for this system',
                     onGpu: 'on graphics card {n}', onCpu: 'on the processor', onServer: 'on the server', fromSubs: 'translated from existing subtitles', resumed: 'resumed from {p}%', heardBefore: 'first listen already done',
                     reuse: 'Translate subtitles already there in the spoken language', reuseHelp: 'If the film already has subtitles in the language of the audio, Scribe translates them instead of listening: seconds instead of hours. Needs a translator. "Redo every language" always listens.',
                     testDevice: '{d} \u00b7 listening {s} s',
@@ -710,7 +711,7 @@
                     whereTitle: 'Where it shows', styleWeb: 'Apply the look in the web player', styleWebHelp: 'Browser, desktop apps and Jellyfin Media Player. Needs the <a href="https://github.com/IAmParadox27/jellyfin-plugin-file-transformation" target="_blank" rel="noopener">File Transformation</a> plugin; subtitles work everywhere anyway.',
                     devicesHelp: 'On <b>TV and phone apps</b> the look is chosen in the app\u2019s subtitle settings. Dual subtitles (two languages at once) are switched on in the player with "Secondary subtitles".',
                     pageLang: 'Language of this page', langAuto: 'Automatic', save: 'Save', saved: 'Saved.', close: 'Close',
-                    glFoundHelp: 'Found by Scribe (tap to remove or put back):', glAddedHelp: 'Added by you, one per line (names, nicknames, places, invented words):', glRefresh: 'Search again', glSources: 'Sources: {s} \u00b7 updated {d}', glNone: 'No glossary yet: it is made at the first job, or press "Search again".',
+                    glFoundHelp: 'Found by Scribe (tap to remove or put back):', glAddedHelp: 'Added by you, one per line (names, nicknames, places, invented words):', glFixesHelp: 'Put right by you in the lines, and written right next time too (tap to remove):', glRefresh: 'Search again', glSources: 'Sources: {s} \u00b7 updated {d}', glNone: 'No glossary yet: it is made at the first job, or press "Search again".',
                     credit: 'Scribe uses <a href="https://github.com/ggml-org/whisper.cpp" target="_blank" rel="noopener">whisper.cpp</a> and OpenAI\u2019s Whisper models (MIT), and looks up data on <a href="https://www.tvmaze.com" target="_blank" rel="noopener">TVmaze</a> and Wikipedia (CC BY-SA).'
                 }
             };
@@ -806,6 +807,7 @@
                     return s;
                 }, function () { /* ignore */ });
             }
+            function noRoom(m) { var n = m.split(':'); return t('m_no_space', { n: n[1], f: n[2] }); }
             // The files on disk are those of a title's last job: an older one has nothing of its own to download.
             var latest = {};
             function isLatest(h) { return latest[h.ItemId] === undefined || latest[h.ItemId] === h.At; }
@@ -820,6 +822,7 @@
             }
             function historyRow(h) {
                 var msg = (h.Message || '').split('; ').filter(Boolean).map(function (m) {
+                    if (m.indexOf('no_space:') === 0) return noRoom(m);
                     if (m.indexOf('audio_is:') === 0) return t('m_audio_is', { l: langName(m.slice(9)) });
                     var parts = m.split(': ');
                     if (parts.length === 2 && T.en['m_' + parts[1]]) return langName(parts[0]) + ': ' + t('m_' + parts[1]);
@@ -842,6 +845,7 @@
             function gpuText(e) {
                 if (!e.GpuBuild) return t('gpuNoBuild');
                 if (e.GpuName === null || e.GpuName === undefined) return t('gpuUnchecked');
+                if (e.GpuName && e.GpuSeconds && e.CpuSeconds) return t(e.ProcessorFaster ? 'gpuSlower' : 'gpuFaster', { n: e.GpuName, g: Math.round(e.GpuSeconds), c: Math.round(e.CpuSeconds) });
                 return e.GpuName ? t('gpuUses', { n: e.GpuName }) : t('gpuNone');
             }
             // The time left as the server tells it: the longer it is, the rounder.
@@ -862,7 +866,7 @@
                 box.innerHTML = (e.Engine === 'bundled' && !e.Platform ? '<div class="ec-ko">' + esc(t('platformNo')) + '</div>' : '') +
                     esc(t('fileBin', { v: e.Version })) + ': ' + mark(e.Binary) + ' \u00b7 ' + esc(t('fileModel')) + ': ' + mark(e.Model) + ' \u00b7 ' + esc(t('fileVad')) + ': ' + mark(e.Vad) +
                     (e.Engine === 'bundled' && page.querySelector('#ecGpu').value !== 'off' ? '<div>' + esc(gpuText(e)) + (e.GpuNote && e.GpuName === '' ? ' <span class="ec-small">(' + esc(e.GpuNote) + ')</span>' : '') + '</div>' : '') +
-                    (e.DownloadError ? '<div class="ec-ko">' + esc(e.DownloadError) + '</div>' : '');
+                    (e.DownloadError ? '<div class="ec-ko">' + esc(e.DownloadError.indexOf('no_space:') === 0 ? noRoom(e.DownloadError) : e.DownloadError) + '</div>' : '');
                 var bar = page.querySelector('#ecDlBar');
                 bar.style.display = e.Downloading ? '' : 'none';
                 bar.querySelector('i').style.width = Math.round((e.DownloadProgress || 0) * 100) + '%';
@@ -971,6 +975,8 @@
                 page.querySelector('#ecGlSources').textContent = g.Sources && g.Sources.length ? t('glSources', { s: g.Sources.join(', '), d: when(g.Updated) }) : t('glNone');
                 page.querySelector('#ecGlFound').innerHTML = (g.Found || []).map(function (f) { return '<span data-term="' + esc(f) + '"' + (removed[f.toLowerCase()] ? ' class="off"' : '') + '>' + esc(f) + '</span>'; }).join('');
                 page.querySelector('#ecGlAdded').value = (g.Added || []).join('\n');
+                page.querySelector('#ecGlFixesBox').hidden = !(g.Fixes || []).length;
+                page.querySelector('#ecGlFixes').innerHTML = (g.Fixes || []).map(function (x, i) { return '<span data-fix="' + i + '">' + esc(x.From) + ' \u2192 ' + esc(x.To) + '</span>'; }).join('');
             }
             page.querySelector('#ecGlFound').addEventListener('click', function (e) {
                 var s = e.target.closest('[data-term]');
@@ -979,10 +985,14 @@
                 removed[k] = !removed[k];
                 s.classList.toggle('off', !!removed[k]);
             });
+            page.querySelector('#ecGlFixes').addEventListener('click', function (e) {
+                var s = e.target.closest('[data-fix]');
+                if (s) s.classList.toggle('off');
+            });
             page.querySelector('#ecGlSave').addEventListener('click', function () {
                 var rem = (glossary.Found || []).filter(function (f) { return removed[f.toLowerCase()]; });
                 var add = page.querySelector('#ecGlAdded').value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
-                api('Glossary/' + glossaryItem, 'POST', { Added: add, Removed: rem }).then(function (g) { showGlossary(g); Dashboard.alert(t('saved')); });
+                api('Glossary/' + glossaryItem, 'POST', { Added: add, Removed: rem, Fixes: (glossary.Fixes || []).filter(function (x, i) { var s = page.querySelector('[data-fix="' + i + '"]'); return !s || !s.classList.contains('off'); }) }).then(function (g) { showGlossary(g); Dashboard.alert(t('saved')); });
             });
             page.querySelector('#ecGlRefresh').addEventListener('click', function () {
                 var b = this; b.disabled = true;

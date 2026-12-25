@@ -19,6 +19,10 @@ TARGET_ABI = "12.0.0.0"
 OWNER = "Devengreys25"
 
 
+# Versions of each plugin the catalog lists.
+KEPT = 5
+
+
 def plugins():
     with open(os.path.join(ROOT, "plugins.json"), encoding="utf-8") as f:
         return json.load(f)
@@ -127,7 +131,8 @@ def cmd_manifest(slug, version, zip_path, tag, repo):
         "timestamp": now(),
     })
     versions.sort(key=lambda v: [int(x) for x in v["version"].split(".")], reverse=True)
-    entry["versions"] = versions
+    # The latest are enough to go back to; the older ones stay in the releases page.
+    entry["versions"] = versions[:KEPT]
     order = [x["guid"] for x in plugins()]
     manifest.sort(key=lambda e: order.index(e["guid"]) if e["guid"] in order else 99)
     with open(os.path.join(ROOT, "manifest.json"), "w", encoding="utf-8") as f:

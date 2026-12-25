@@ -164,6 +164,9 @@ public class ScribeController : ControllerBase
                 GpuInstalled = System.IO.File.Exists(_setup.VulkanBinary),
                 GpuName = _setup.GpuName,
                 GpuNote = _setup.GpuNote,
+                _setup.ProcessorFaster,
+                _setup.GpuSeconds,
+                _setup.CpuSeconds,
                 Cores = Environment.ProcessorCount,
             },
             Translator = TranslatorFactory.Create(_http, c) is not null,
@@ -289,6 +292,87 @@ public class ScribeController : ControllerBase
         => Title(itemId) is { } item && ScribeFiles.Find(item).Find(f => f.Name == name && f.Where == where) is { } file && System.IO.File.Exists(file.FullPath)
             ? PhysicalFile(file.FullPath, "text/plain; charset=utf-8", file.Name)
             : NotFound();
+
+    /// <summary>The lines of one of Scribe's files, to put right by hand.</summary>
+    /// <param name="itemId">Film or episode.</param>
+    /// <param name="where">"media" or "metadata".</param>
+    /// <param name="name">The file name.</param>
+    /// <returns>The lines, or not found.</returns>
+    [HttpGet("Item/{itemId}/Lines")]
+    [ScribeRequest]
+    public ActionResult<object> FileLines([FromRoute] string itemId, [FromQuery] string where, [FromQuery] string name)
+        => Title(itemId) is { } item && Made(item, where, name) is { } file ? LinesOf(file, 0) : NotFound();
+
+    /// <summary>Corrections to one of Scribe's files.</summary>
+    public sealed class LinesBody
+    {
+        /// <summary>Gets or sets "media" or "metadata".</summary>
+        public string Where { get; set; } = string.Empty;
+
+        /// <summary>Gets or sets the file name.</summary>
+        public string Name { get; set; } = string.Empty;
+
+        /// <summary>Gets or sets the lines changed.</summary>
+        public List<LineEdit> Lines { get; set; } = new();
+
+        /// <summary>Gets or sets a word to put right everywhere, and in the next episodes; null for none.</summary>
+        public WordFix? Fix { get; set; }
+    }
+
+    /// <summary>Changes lines of one of Scribe's files.</summary>
+    /// <param name="itemId">Film or episode.</param>
+    /// <param name="body">What to change.</param>
+    /// <returns>The lines as they are now; conflict when the file changed meanwhile.</returns>
+    [HttpPost("Item/{itemId}/Lines")]
+    [ScribeRequest]
+    public ActionResult<object> CorrectLines([FromRoute] string itemId, [FromBody] LinesBody body)
+    {
+        if (Title(itemId) is not { } item || Made(item, body.Where, body.Name) is not { } file)
+        {
+            return NotFound();
+        }
+
+        try
+        {
+            return _pipeline.Correct(item, file, body.Lines, body.Fix, Config) is { } words ? LinesOf(file, words) : Conflict();
+        }
+        catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException)
+        {
+            return Problem(e.Message);
+        }
+    }
+
+    /// <summary>A few seconds of a title's sound.</summary>
+    /// <param name="itemId">Film or episode.</param>
+    /// <param name="lang">The language of the subtitles.</param>
+    /// <param name="from">Start, in seconds.</param>
+    /// <param name="to">End, in seconds.</param>
+    /// <returns>An mp3.</returns>
+    [HttpGet("Item/{itemId}/Sound")]
+    [ScribeRequest]
+    public async Task<ActionResult> Sound([FromRoute] string itemId, [FromQuery] string? lang, [FromQuery] double from, [FromQuery] double to)
+    {
+        if (Title(itemId) is not { } item || string.IsNullOrEmpty(item.Path) || !System.IO.File.Exists(item.Path) || !double.IsFinite(from) || !double.IsFinite(to) || to <= from)
+        {
+            return NotFound();
+        }
+
+        try
+        {
+            return File(await _pipeline.SoundAsync(item, lang ?? string.Empty, from, to, Config, HttpContext.RequestAborted).ConfigureAwait(false), "audio/mpeg");
+        }
+        catch (Exception e) when (e is InvalidOperationException or System.IO.IOException or System.ComponentModel.Win32Exception)
+        {
+            return Problem(e.Message);
+        }
+    }
+
+    // Drafts and copies of others' subtitles are not for correcting: the first is replaced, the second is not Scribe's text.
+    private static ScribeFile? Made(BaseItem item, string? where, string? name)
+        => ScribeFiles.Find(item).Find(f => f.Name == name && f.Where == where && f.Kind == "made" && System.IO.File.Exists(f.FullPath));
+
+    private static object LinesOf(ScribeFile file, int words)
+        => new { file.Language, Words = words, Lines = Pipeline.Cues(file).Select(x => new { x.Start, x.End, Text = LineEdits.Said(x) }).ToList() };
 
     /// <summary>Deletes one of Scribe's subtitle files for a title.</summary>
     /// <param name="itemId">Film or episode.</param>
@@ -614,6 +698,9 @@ public class ScribeController : ControllerBase
 
         /// <summary>Gets or sets the found terms you remove.</summary>
         public List<string> Removed { get; set; } = new();
+
+        /// <summary>Gets or sets the words put right by hand to keep; null to leave them as they are.</summary>
+        public List<WordFix>? Fixes { get; set; }
     }
 
     /// <summary>Saves your changes to a glossary.</summary>
@@ -632,6 +719,11 @@ public class ScribeController : ControllerBase
         var g = _dossiers.Load(owner.Id.ToString("N")) ?? new Glossary { Key = owner.Id.ToString("N"), Title = owner.Name ?? string.Empty };
         g.Added = body.Added.Select(x => x.Trim()).Where(x => x.Length > 1).Distinct(StringComparer.OrdinalIgnoreCase).Take(300).ToList();
         g.Removed = body.Removed.Select(x => x.Trim()).Where(x => x.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (body.Fixes is not null)
+        {
+            g.Fixes = body.Fixes.Where(LineEdits.Sound).ToList();
+        }
+
         _dossiers.Save(g);
         return g;
     }

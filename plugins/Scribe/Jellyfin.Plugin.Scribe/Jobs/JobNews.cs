@@ -234,6 +234,11 @@ public sealed class JobNews
             return it ? "l'audio è in " + (l?.NameIt.ToLowerInvariant() ?? m[9..]) + ", non tra le lingue scelte" : "the audio is in " + (l?.NameEn ?? m[9..]) + ", not among the chosen languages";
         }
 
+        if (m.StartsWith("no_space:", StringComparison.Ordinal) && m.Split(':') is { Length: 3 } room)
+        {
+            return it ? $"spazio insufficiente sul disco: servono {room[1]} MB, liberi {room[2]} MB" : $"not enough room on the disk: {room[1]} MB needed, {room[2]} MB free";
+        }
+
         switch (m)
         {
             case "nothing_missing":

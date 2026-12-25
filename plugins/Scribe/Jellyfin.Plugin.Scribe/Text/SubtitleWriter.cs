@@ -144,6 +144,25 @@ public static partial class SubtitleWriter
         return cues;
     }
 
+    /// <summary>Reads back an .ass file written by Scribe: times and text, not the look.</summary>
+    /// <param name="ass">The file text.</param>
+    /// <returns>The subtitles.</returns>
+    public static List<Cue> ReadAss(string ass)
+    {
+        var cues = new List<Cue>();
+        foreach (var line in ass.Split('\n'))
+        {
+            var parts = line.TrimEnd('\r').Split(',', 10);
+            if (parts.Length == 10 && parts[0].StartsWith("Dialogue:", StringComparison.Ordinal)
+                && TimeSpan.TryParse(parts[1].Trim(), CultureInfo.InvariantCulture, out var a) && TimeSpan.TryParse(parts[2].Trim(), CultureInfo.InvariantCulture, out var b))
+            {
+                cues.Add(new Cue { Start = a.TotalSeconds, End = b.TotalSeconds, Lines = [.. Codes().Replace(parts[9], string.Empty).Split("\\N")] });
+            }
+        }
+
+        return cues;
+    }
+
     private static bool TryTime(string s, out double seconds)
     {
         seconds = 0;

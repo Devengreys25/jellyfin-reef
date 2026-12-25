@@ -20,6 +20,7 @@ Run(new Film("an easy film, after a hard one", 5400, 150, 18, Gaps: 5, Checks: 3
 Run(new Film("someone starts watching halfway", 7200, 200, 18, Gaps: 40, Checks: 40, SlowFrom: 100), pace, 0.3, 0.2);
 Run(new Film("on a graphics card", 7200, 200, 1.2, Gaps: 60, Checks: 60), null, 0.2, 0.05);
 Run(new Film("stopped and asked again", 7200, 200, 18, Gaps: 40, Checks: 40, Resumed: 140), pace, 0.12, 0.05);
+Run(new Film("the silences heard at the sides too", 9900, 300, 20, Gaps: 60, Checks: 100, Sides: 12), pace, 0.12, 0.05);
 Run(new Film("made again: everything heard before, most clips too", 9900, 300, 20, Gaps: 60, Checks: 100, Resumed: 300, Known: 0.9), pace, 0.2, 0.05);
 Run(new Film("made again: everything heard before, no clip", 9900, 300, 20, Gaps: 60, Checks: 100, Resumed: 300), pace, 0.12, 0.05);
 Translations();
@@ -113,7 +114,7 @@ Pace? Run(Film f, Pace? before, double farthest, double climb)
     clock.At("listen", f.Resumed, f.Windows, f.Resumed);
     if (f.Resumed > 0)
     {
-        clock.Forecast(string.Empty, (double)f.Resumed / f.Windows, gaps, doubts, 60, 100, ready);
+        clock.Forecast(string.Empty, (double)f.Resumed / f.Windows, gaps, doubts, 60, 100, ready, f.Sides);
     }
 
     for (var i = f.Resumed + 1; i <= f.Windows; i++)
@@ -125,7 +126,7 @@ Pace? Run(Film f, Pace? before, double farthest, double climb)
         doubts += luck.NextDouble() < (double)f.Checks / f.Windows ? 1 : 0;
         if ((i - f.Resumed) % 12 == 0)
         {
-            clock.Forecast(string.Empty, (double)i / f.Windows, gaps, doubts, 60, 100);
+            clock.Forecast(string.Empty, (double)i / f.Windows, gaps, doubts, 60, 100, 0, f.Sides);
         }
     }
 
@@ -133,7 +134,7 @@ Pace? Run(Film f, Pace? before, double farthest, double climb)
     {
         // Known at first: how many stretches; how many need another listen only later.
         old = name == "gaps" ? 0.75 : 0.76;
-        double total = count * most, did = 0;
+        double total = (count * most) + (name == "gaps" ? f.Sides * JobClock.Gap : 0), did = 0;
         clock.At(name, 0, total);
         if (f.Known > 0)
         {
@@ -184,4 +185,4 @@ Pace? Run(Film f, Pace? before, double farthest, double climb)
     return clock.Learned(f.Seconds);
 }
 
-internal sealed record Film(string Name, double Seconds, int Windows, double Window, int Gaps, int Checks, int SlowFrom = int.MaxValue, int Resumed = 0, double Known = 0);
+internal sealed record Film(string Name, double Seconds, int Windows, double Window, int Gaps, int Checks, int SlowFrom = int.MaxValue, int Resumed = 0, double Known = 0, int Sides = 0);

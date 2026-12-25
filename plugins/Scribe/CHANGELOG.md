@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.0.25
+
+- Correggere le battute: la matita accanto a un file, nella finestra del titolo, apre l'elenco delle battute. Le trovi per parola o per minuto, ascolti quel pezzo di film, correggi e salvi. Le correzioni tornano al loro posto anche se rifai i sottotitoli.
+  Correcting the lines: the pencil beside a file, in the title's window, opens the list of its lines. Find one by word or by time, hear that bit of the film, correct it and save. The corrections are put back even if you make the subtitles again.
+- Un nome corretto si può scrivere giusto dappertutto in un colpo solo, e Scribe se lo ricorda per i prossimi episodi. L'elenco è nel Glossario, dove lo puoi togliere.
+  A name you correct can be put right everywhere at once, and Scribe remembers it for the next episodes. The list is in the Glossary, where you can remove it.
+- Il seguito di un film conosce anche i nomi dei film precedenti (fino a tre), che spesso si sentono senza essere nella trama nuova. Nel suggerimento dato al motore ci stanno più nomi, e i tuoi vengono per primi.
+  The sequel of a film knows the names of the films before it too (up to three), often said without being in the new plot. More names fit in the hint given to the engine, and yours come first.
+- Scheda video integrata nel processore: Scribe misura una volta sola chi dei due è più veloce e usa quello. I tempi sono nella scheda Stato.
+  Graphics card inside the processor: Scribe measures once which of the two is faster and uses that one. The times are in the Status tab.
+- I sottotitoli nuovi vengono scritti per intero prima di togliere quelli vecchi: se il disco è pieno o la cartella non si può scrivere, restano quelli di prima.
+  New subtitles are written whole before the older ones go: if the disk is full or the folder can't be written, the ones you had stay.
+- Se non c'è spazio per l'audio del film, un modello o il motore, Scribe lo dice subito, con quanto ne serve e quanto ce n'è.
+  If there isn't room for the film's audio, a model or the engine, Scribe says so at once, with how much it takes and how much there is.
+- Il tempo che manca conta anche i silenzi riascoltati ai lati del suono.
+  The time left counts the silences heard again at the sides of the sound too.
+
 ## 1.0.24
 
 - Un tasto per scaricare i sottotitoli creati: accanto a ogni file nella finestra del titolo, e «Scarica» in «Ultimi lavori».

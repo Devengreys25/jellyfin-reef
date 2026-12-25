@@ -19,5 +19,6 @@
     <Compile Include="../../Jellyfin.Plugin.Scribe/Engines/EngineFiles.cs" />
     <Compile Include="../../Jellyfin.Plugin.Scribe/Dossier/PlotNames.cs" />
     <Compile Include="../../Jellyfin.Plugin.Scribe/Jobs/JobClock.cs" />
+    <Compile Include="../../Jellyfin.Plugin.Scribe/Jobs/Disk.cs" />
   </ItemGroup>
 </Project>

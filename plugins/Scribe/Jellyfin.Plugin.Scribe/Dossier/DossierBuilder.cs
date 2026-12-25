@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 using Jellyfin.Data.Enums;
 using Jellyfin.Plugin.Scribe.Configuration;
 using Jellyfin.Plugin.Scribe.Engines;
+using Jellyfin.Plugin.Scribe.Text;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.TV;
 using MediaBrowser.Controller.Library;
@@ -42,6 +43,9 @@ public sealed class Glossary
     /// <summary>Gets or sets the terms you removed.</summary>
     public List<string> Removed { get; set; } = new();
 
+    /// <summary>Gets or sets the words and names you put right by hand, to write right from now on.</summary>
+    public List<WordFix> Fixes { get; set; } = new();
+
     /// <summary>Gets or sets when it was searched.</summary>
     public DateTime Updated { get; set; }
 
@@ -67,19 +71,7 @@ public sealed record Dossier(Glossary Glossary, List<string> EpisodeTerms, strin
 
     /// <summary>A short text that steers the speech engine towards the right spelling of names.</summary>
     /// <returns>The prompt.</returns>
-    public string Prompt()
-    {
-        var sb = new StringBuilder();
-        sb.Append(Glossary.Title).Append('.');
-        var names = AllTerms.Take(40).ToList();
-        if (names.Count > 0)
-        {
-            sb.Append(' ').Append(string.Join(", ", names)).Append('.');
-        }
-
-        var s = sb.ToString();
-        return s.Length > 600 ? s[..600] : s;
-    }
+    public string Prompt() => PlotNames.Prompt(Glossary.Title, Glossary.Added.Concat(AllTerms).Distinct(StringComparer.OrdinalIgnoreCase));
 }
 
 /// <summary>Builds the dossier: Jellyfin's metadata, then TVmaze, Wikipedia (in the language of the audio) and TMDB.</summary>
@@ -88,7 +80,10 @@ public sealed class DossierBuilder
     private static readonly Regex Html = new("<[^>]+>", RegexOptions.Compiled);
 
     // How names are looked for: a glossary found by an older way is looked for again.
-    private const int CurrentWay = 3;
+    private const int CurrentWay = 4;
+
+    // A film that goes on with a story: the names of this many films before it.
+    private const int FilmsBefore = 3;
 
     private readonly ILibraryManager _library;
     private readonly IHttpClientFactory _http;
@@ -164,6 +159,7 @@ public sealed class DossierBuilder
         {
             var found = new List<string>();
             var sources = new List<string> { "Jellyfin" };
+            var before = new List<string>();
             _unanswered = false;
             found.AddRange(PlotNames.Spoken(Characters(owner), language));
             g.Plot = Clip(owner.Overview ?? string.Empty, 600);
@@ -186,6 +182,16 @@ public sealed class DossierBuilder
                 {
                     found.AddRange(wiki);
                     sources.Add("Wikipedia (" + language + ")");
+                }
+
+                if (owner is not Series)
+                {
+                    // Who and what was named in the films before is named again, often without being in the new plot.
+                    before = await Safe(() => BeforeAsync(owner, language, ct), "Wikipedia, films before").ConfigureAwait(false);
+                    if (before.Count > 0)
+                    {
+                        sources.Add("Wikipedia (" + language + ", " + (language == "it" ? "film precedenti" : "films before") + ")");
+                    }
                 }
             }
 
@@ -211,7 +217,8 @@ public sealed class DossierBuilder
             // The people who made it have their names in the article too, but nobody says them.
             var people = _library.GetPeople(owner).Select(p => p.Name).Where(n => !string.IsNullOrWhiteSpace(n)).ToHashSet(StringComparer.OrdinalIgnoreCase);
             var roles = _library.GetPeople(owner).Select(p => p.Role ?? string.Empty).ToList();
-            g.Found = Tidy(found).Where(t => !t.Contains(' ', StringComparison.Ordinal) || roles.Any(r => r.Contains(t, StringComparison.OrdinalIgnoreCase)) || !people.Any(n => n.Contains(t, StringComparison.OrdinalIgnoreCase))).Take(120).ToList();
+            g.Found = Tidy(found).Where(t => !t.Contains(' ', StringComparison.Ordinal) || roles.Any(r => r.Contains(t, StringComparison.OrdinalIgnoreCase)) || !people.Any(n => n.Contains(t, StringComparison.OrdinalIgnoreCase)))
+                .Concat(Tidy(before)).Distinct(StringComparer.OrdinalIgnoreCase).Take(140).ToList();
             g.Sources = sources;
             g.Updated = whole ? DateTime.UtcNow : DateTime.UtcNow.AddDays(-30).AddHours(1); // looked for again soon
             g.Way = CurrentWay;
@@ -364,15 +371,53 @@ public sealed class DossierBuilder
             title = hits[0].GetProperty("title").GetString() ?? string.Empty;
         }
 
-        // The whole article: asked for a number of characters, Wikipedia gives at most 1200, not even the plot.
-        using var page = await GetJsonAsync(site + "prop=extracts&explaintext=1&redirects=1&titles=" + Uri.EscapeDataString(title), ct).ConfigureAwait(false);
+        return PlotNames.FromArticle(await ArticleAsync(lang, title, ct).ConfigureAwait(false)).Take(80).ToList();
+    }
+
+    // The whole article: asked for a number of characters, Wikipedia gives at most 1200, not even the plot.
+    private async Task<string> ArticleAsync(string lang, string title, CancellationToken ct)
+    {
+        using var page = await GetJsonAsync("https://" + lang + ".wikipedia.org/w/api.php?action=query&format=json&prop=extracts&explaintext=1&redirects=1&titles=" + Uri.EscapeDataString(title), ct).ConfigureAwait(false);
         var text = string.Empty;
         foreach (var p in page.RootElement.GetProperty("query").GetProperty("pages").EnumerateObject())
         {
             text = p.Value.TryGetProperty("extract", out var ex) ? ex.GetString() ?? string.Empty : string.Empty;
         }
 
-        return PlotNames.FromArticle(Clip(text, 200_000)).Take(80).ToList();
+        return Clip(text, 200_000);
+    }
+
+    /// <summary>Names from the films this one follows (Wikidata's "follows"), the nearest first: characters, and what their plots name more than once.</summary>
+    private async Task<List<string>> BeforeAsync(BaseItem owner, string language, CancellationToken ct)
+    {
+        var lang = string.IsNullOrEmpty(language) ? "en" : language;
+        var names = new List<string>();
+        var seen = await EntitiesAsync(owner, ct).ConfigureAwait(false);
+        var film = seen.FirstOrDefault();
+        for (var i = 0; i < FilmsBefore && film is not null; i++)
+        {
+            film = (await ClaimsAsync(film, "P155", ct, "P179").ConfigureAwait(false)).FirstOrDefault(f => !seen.Contains(f));
+            if (film is null)
+            {
+                break;
+            }
+
+            seen.Add(film);
+            if (await PageOfAsync(film, lang, ct).ConfigureAwait(false) is { Length: > 0 } title)
+            {
+                names.AddRange(PlotNames.FromArticle(await ArticleAsync(lang, title, ct).ConfigureAwait(false), 2).Take(40));
+            }
+        }
+
+        return names;
+    }
+
+    private async Task<string?> PageOfAsync(string id, string lang, CancellationToken ct)
+    {
+        using var doc = await GetJsonAsync("https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&props=sitelinks&sitefilter=" + lang + "wiki&ids=" + id, ct).ConfigureAwait(false);
+        return doc.RootElement.TryGetProperty("entities", out var all) && all.TryGetProperty(id, out var e)
+            && e.TryGetProperty("sitelinks", out var links) && links.ValueKind == JsonValueKind.Object && links.TryGetProperty(lang + "wiki", out var link)
+            ? link.GetProperty("title").GetString() : null;
     }
 
     private async Task<string?> PageTitleAsync(BaseItem owner, string lang, CancellationToken ct)
@@ -381,11 +426,9 @@ public sealed class DossierBuilder
         {
             foreach (var id in await EntitiesAsync(owner, ct).ConfigureAwait(false))
             {
-                using var doc = await GetJsonAsync("https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&props=sitelinks&sitefilter=" + lang + "wiki&ids=" + id, ct).ConfigureAwait(false);
-                if (doc.RootElement.TryGetProperty("entities", out var all) && all.TryGetProperty(id, out var e)
-                    && e.TryGetProperty("sitelinks", out var links) && links.ValueKind == JsonValueKind.Object && links.TryGetProperty(lang + "wiki", out var link))
+                if (await PageOfAsync(id, lang, ct).ConfigureAwait(false) is { Length: > 0 } page)
                 {
-                    return link.GetProperty("title").GetString();
+                    return page;
                 }
             }
         }
@@ -488,7 +531,7 @@ public sealed class DossierBuilder
         return null;
     }
 
-    private async Task<List<string>> ClaimsAsync(string? entity, string property, CancellationToken ct)
+    private async Task<List<string>> ClaimsAsync(string? entity, string property, CancellationToken ct, string? within = null)
     {
         var list = new List<string>();
         if (string.IsNullOrEmpty(entity) || !Regex.IsMatch(entity, "^Q[0-9]+$"))
@@ -497,22 +540,43 @@ public sealed class DossierBuilder
         }
 
         using var doc = await GetJsonAsync("https://www.wikidata.org/wiki/Special:EntityData/" + entity + ".json", ct).ConfigureAwait(false);
-        if (!doc.RootElement.GetProperty("entities").TryGetProperty(entity, out var e) || !e.TryGetProperty("claims", out var claims) || !claims.TryGetProperty(property, out var values))
+        if (!doc.RootElement.GetProperty("entities").TryGetProperty(entity, out var e) || !e.TryGetProperty("claims", out var claims))
         {
             return list;
         }
 
-        foreach (var v in values.EnumerateArray())
+        void Add(JsonElement snak)
         {
-            if (!v.TryGetProperty("mainsnak", out var snak) || !snak.TryGetProperty("datavalue", out var dv) || !dv.TryGetProperty("value", out var value))
-            {
-                continue;
-            }
-
-            var text = value.ValueKind == JsonValueKind.String ? value.GetString() : value.ValueKind == JsonValueKind.Object && value.TryGetProperty("id", out var id) ? id.GetString() : null;
-            if (!string.IsNullOrEmpty(text))
+            if (snak.TryGetProperty("datavalue", out var dv) && dv.TryGetProperty("value", out var value)
+                && (value.ValueKind == JsonValueKind.String ? value.GetString() : value.ValueKind == JsonValueKind.Object && value.TryGetProperty("id", out var id) ? id.GetString() : null) is { Length: > 0 } text)
             {
                 list.Add(text);
+            }
+        }
+
+        if (claims.TryGetProperty(property, out var values))
+        {
+            foreach (var v in values.EnumerateArray())
+            {
+                if (v.TryGetProperty("mainsnak", out var snak))
+                {
+                    Add(snak);
+                }
+            }
+        }
+
+        // Said beside another fact: "part of the Dune films, follows Dune".
+        if (within is not null && claims.TryGetProperty(within, out var facts))
+        {
+            foreach (var fact in facts.EnumerateArray())
+            {
+                if (fact.TryGetProperty("qualifiers", out var q) && q.TryGetProperty(property, out var beside))
+                {
+                    foreach (var snak in beside.EnumerateArray())
+                    {
+                        Add(snak);
+                    }
+                }
             }
         }
 

@@ -64,6 +64,11 @@ public static class GapFill
     /// <returns>How many.</returns>
     public static int Most(WhisperCppEngine engine) => engine.Device.StartsWith("gpu", StringComparison.Ordinal) ? MostOnGpu : MostOnCpu;
 
+    /// <summary>The most stretches heard at the sides of the sound.</summary>
+    /// <param name="engine">whisper.cpp.</param>
+    /// <returns>How many.</returns>
+    public static int MostBeside(WhisperCppEngine engine) => Math.Max(1, Most(engine) / OnceMore);
+
     /// <summary>How loud a film is, moment by moment, as <see cref="Gaps"/> wants it.</summary>
     /// <param name="audio">The film's audio (16 kHz mono WAV).</param>
     /// <returns>One value for each frame.</returns>
@@ -244,7 +249,7 @@ public static class GapFill
 
         var nothing = new List<(double Start, double End)>();
         var slices = known ? memory!.Hits.Select(h => (h.Start, h.End)).ToList() : Gaps(words, energy, most: Most(engine), voices: voices, log: log, told: told, nothing: nothing);
-        double total = slices.Count * JobClock.Gap, done = 0;
+        double total = (slices.Count + (sides is not null && !known ? JobClock.Beside(slices.Count, MostBeside(engine)) : 0)) * JobClock.Gap, done = 0;
         IProgress<double>? Part(double cost)
         {
             var before = done;
@@ -281,7 +286,7 @@ public static class GapFill
         if (sides is not null && !known)
         {
             var open = nothing.Concat(slices.Where((_, i) => heardLines.All(h => h.Gap != i))).OrderBy(g => g.Start).ToList();
-            var beside = await BesideAsync(engine, sides, open, sorted, Math.Max(1, Most(engine) / OnceMore), folder, ct).ConfigureAwait(false);
+            var beside = await BesideAsync(engine, sides, open, sorted, MostBeside(engine), folder, ct).ConfigureAwait(false);
             total = Math.Max(total, done + (beside.Count * JobClock.Gap));
             var aside = await HearAsync(engine, audio, sides, beside, _ => GapWay.Sides, language, toEnglish, folder, Part(beside.Count), ct).ConfigureAwait(false);
             for (var k = 0; k < beside.Count; k++)

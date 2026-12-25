@@ -56,6 +56,11 @@ public sealed class Pipeline
     private readonly IHttpClientFactory _http;
     private readonly EngineSetup _setup;
     private readonly DossierBuilder _dossiers;
+    private readonly Corrections _corrections;
+    private readonly object _correcting = new();
+
+    // A listen or two at a time: each is an ffmpeg on the film.
+    private readonly SemaphoreSlim _sound = new(2, 2);
     private readonly IProviderManager _providers;
     private readonly IFileSystem _fileSystem;
     private readonly ILogger<Pipeline> _logger;
@@ -89,6 +94,7 @@ public sealed class Pipeline
         _http = http;
         _setup = setup;
         _dossiers = dossiers;
+        _corrections = new Corrections(setup);
         _providers = providers;
         _fileSystem = fileSystem;
         _logger = logger;
@@ -399,7 +405,7 @@ public sealed class Pipeline
                 entry.Skipped = english.Skipped;
                 entry.AudioSeconds = english.Seconds;
                 var spokenLang = english.Lang.Length > 0 ? english.Lang : audioLang ?? string.Empty;
-                var cues = await CuesAsync(english, spokenLang, "en", c, rules, dossier, work, entry, report, progress, string.Empty, null, ct).ConfigureAwait(false);
+                var cues = Corrected(item, "en", await CuesAsync(english, spokenLang, "en", c, rules, dossier, work, entry, report, progress, string.Empty, null, ct).ConfigureAwait(false), dossier, rules, report);
                 if (cues.Count == 0)
                 {
                     throw new InvalidOperationException("No speech found in the audio.");
@@ -439,11 +445,11 @@ public sealed class Pipeline
 
                 if (c.Draft && targets.Contains(audioLang))
                 {
-                    await DraftAsync(item, outDir, audioLang, heard, c, rules, dossier.AllTerms, report, ct).ConfigureAwait(false);
+                    await DraftAsync(item, outDir, audioLang, heard, c, rules, dossier.AllTerms, dossier.Glossary.Fixes, report, ct).ConfigureAwait(false);
                 }
 
                 // 2. Other languages marked, invented text out, names fixed, cut by the rules.
-                source = await CuesAsync(heard, audioLang, audioLang, c, rules, dossier, work, entry, report, progress, string.Empty, gapMemory, ct).ConfigureAwait(false);
+                source = Corrected(item, audioLang, await CuesAsync(heard, audioLang, audioLang, c, rules, dossier, work, entry, report, progress, string.Empty, gapMemory, ct).ConfigureAwait(false), dossier, rules, report);
                 if (source.Count == 0)
                 {
                     throw new InvalidOperationException("No speech found in the audio.");
@@ -548,6 +554,7 @@ public sealed class Pipeline
             {
                 if (results.TryGetValue(to, out var cues) && cues is { Count: > 0 })
                 {
+                    cues = Corrected(item, to, cues, dossier, rules, report);
                     Write(item, outDir, to, cues, c, dossier.Glossary.Title);
                     entry.Languages.Add(to);
                     entry.Cues = Math.Max(entry.Cues, cues.Count);
@@ -838,6 +845,19 @@ public sealed class Pipeline
             var helps = c.FillGaps && c.Engine is not ("asr" or "openai");
             var sides = helps ? AudioFocus.Sides(audio?.Channels) : null;
             var others = helps ? OthersTrack(item) : null;
+
+            // Better to say at once that the disk is too full than to stop halfway through a big file.
+            var bytes = (long)(length * 32000);
+            if (sides is not null && !Disk.HasRoom(work, bytes * 2, out _))
+            {
+                sides = null;
+            }
+
+            if (!Disk.HasRoom(work, bytes, out var free))
+            {
+                throw new InvalidOperationException(Disk.NoRoom(bytes, free));
+            }
+
             var raw = Path.Combine(work, "lines.raw");
             File.Delete(Path.Combine(work, Lines));
             string[] Aside() => sides is null ? [] : ["-map", map, "-vn", "-sn", "-dn", "-af", sides, "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", "-f", "wav", SidesPath(full) + ".part"];
@@ -1052,7 +1072,7 @@ public sealed class Pipeline
                     : GapFill.Gaps(words, GapFill.Loudness(audio), most: lines is null ? int.MaxValue : GapFill.Most(engine), voices: voices, told: Told(lines, words)).Count;
                 words = GlossaryFixer.Fix(words, terms, out _, names);
                 var doubts = LanguageCheck.Questions(words.OrderBy(w => w.Start).ToList(), written, TextLanguage.Knows(written) ? names : null, seconds).Count;
-                clock.Forecast(key, heard, silences, doubts, GapFill.Most(engine), LanguageCheck.Most(engine), new ClipMemory(Path.Combine(folder, Clips)).Count);
+                clock.Forecast(key, heard, silences, doubts, GapFill.Most(engine), LanguageCheck.Most(engine), new ClipMemory(Path.Combine(folder, Clips)).Count, File.Exists(SidesPath(audio)) && memory is not { Done: true } ? GapFill.MostBeside(engine) : 0);
             }
             catch (Exception e)
             {
@@ -1462,12 +1482,133 @@ public sealed class Pipeline
         return WithLabels(Segmenter.Build(words, rules, written), foreign, written, rules);
     }
 
+    /// <summary>What was put right by hand before: names and words wherever they are, and single lines if they are the same.</summary>
+    private List<Cue> Corrected(BaseItem item, string lang, List<Cue> cues, Dossier.Dossier dossier, SubtitleRules rules, JobReport report)
+    {
+        var fixes = dossier.Glossary.Fixes;
+        var edits = _corrections.Of(item.Id, lang);
+        if (fixes.Count == 0 && edits.Count == 0)
+        {
+            return cues;
+        }
+
+        cues = LineEdits.Apply(LineEdits.Fix(cues, fixes, rules, lang, out var words), edits, out var lines);
+        report.Add($"put right by hand before, {lang}: {words} words, {lines} of {edits.Count} lines");
+        return cues;
+    }
+
+    /// <summary>What one of Scribe's files says.</summary>
+    /// <param name="file">The file.</param>
+    /// <returns>The subtitles.</returns>
+    public static List<Cue> Cues(ScribeFile file) => file.Format == "ass" ? SubtitleWriter.ReadAss(File.ReadAllText(file.FullPath)) : SubtitleWriter.ReadSrt(File.ReadAllText(file.FullPath));
+
+    /// <summary>
+    /// Changes lines of a file Scribe made, as asked from its window. What is changed is kept: made again, the subtitles
+    /// get the same corrections, and a word put right everywhere is written right in the next episodes too.
+    /// </summary>
+    /// <param name="item">Film or episode.</param>
+    /// <param name="file">The file.</param>
+    /// <param name="edits">The lines changed: when they start, what they said, what they say.</param>
+    /// <param name="fix">A word to put right everywhere, or null.</param>
+    /// <param name="c">Settings.</param>
+    /// <returns>How many words were put right elsewhere; null when a line isn't there any more (the file was made again meanwhile).</returns>
+    public int? Correct(BaseItem item, ScribeFile file, IReadOnlyCollection<LineEdit> edits, WordFix? fix, PluginConfiguration c)
+    {
+        lock (_correcting)
+        {
+            var rules = Rules(c);
+            var cues = Cues(file);
+            var done = new List<LineEdit>();
+            foreach (var e in edits)
+            {
+                var i = cues.FindIndex(x => Math.Abs(x.Start - e.Start) < 0.02 && LineEdits.Said(x) == e.Was);
+                if (i < 0)
+                {
+                    return null;
+                }
+
+                var lines = LineEdits.Lines(e.Now, rules, file.Language);
+                done.Add(new LineEdit { Start = cues[i].Start, Was = e.Was, Now = string.Join('\n', lines) });
+                if (lines.Count == 0)
+                {
+                    cues.RemoveAt(i);
+                }
+                else
+                {
+                    cues[i] = new Cue { Start = cues[i].Start, End = cues[i].End, Lines = lines };
+                }
+            }
+
+            var words = 0;
+            var owner = Dossier.DossierBuilder.Owner(item);
+            var glossary = _dossiers.Load(owner.Id.ToString("N")) ?? new Dossier.Glossary { Key = owner.Id.ToString("N"), Title = owner.Name ?? string.Empty };
+            if (fix is not null && LineEdits.Sound(fix))
+            {
+                fix = new WordFix { From = fix.From.Trim(), To = fix.To.Trim() };
+                cues = LineEdits.Fix(cues, [fix], rules, file.Language, out words);
+            }
+
+            // The same subtitles in the other format too, when there are both.
+            var twin = Path.ChangeExtension(file.FullPath, file.Format == "ass" ? ".srt" : ".ass");
+            foreach (var path in new[] { file.FullPath, twin }.Where(File.Exists))
+            {
+                Disk.Save(path, path.EndsWith(".ass", StringComparison.OrdinalIgnoreCase) ? SubtitleWriter.Ass(cues, StylePresets.Resolve(c), glossary.Title) : SubtitleWriter.Srt(cues));
+            }
+
+            _corrections.Add(item.Id, file.Language, done);
+            if (fix is not null && LineEdits.Sound(fix))
+            {
+                // Only the latest word on each; and a name is worth telling the engine about.
+                glossary.Fixes.RemoveAll(f => f.From == fix.From || (f.From == fix.To && f.To == fix.From));
+                glossary.Fixes.Add(fix);
+                if (char.IsUpper(fix.To[0]) && !glossary.Terms().Contains(fix.To, StringComparer.OrdinalIgnoreCase))
+                {
+                    glossary.Removed.RemoveAll(r => r.Equals(fix.To, StringComparison.OrdinalIgnoreCase));
+                    glossary.Added.Add(fix.To);
+                }
+
+                _dossiers.Save(glossary);
+            }
+
+            _logger.LogInformation("Scribe: {Lines} lines and {Words} words of {Name} put right by hand", done.Count, words, item.Name);
+            return words;
+        }
+    }
+
+    /// <summary>A few seconds of a film's sound, to hear what a line says.</summary>
+    /// <param name="item">Film or episode.</param>
+    /// <param name="lang">The language of the subtitles: its audio track when there is one.</param>
+    /// <param name="from">Start, in seconds.</param>
+    /// <param name="to">End, in seconds.</param>
+    /// <param name="c">Settings.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>An mp3.</returns>
+    public async Task<byte[]> SoundAsync(BaseItem item, string lang, double from, double to, PluginConfiguration c, CancellationToken ct)
+    {
+        from = Math.Max(0, from);
+        var seconds = Math.Clamp(to - from, 0.5, 20);
+        var file = Path.Combine(_setup.Temp, "sound-" + Guid.NewGuid().ToString("N") + ".mp3");
+        await _sound.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            string N(double v) => v.ToString("0.###", CultureInfo.InvariantCulture);
+            var track = TypeMap(item, AudioIn(item, lang) ?? PickAudio(item, c, null, [lang]), MediaStreamType.Audio, "a");
+            await FfmpegAsync(["-ss", N(from), "-t", N(seconds), "-i", item.Path!, "-map", track, "-vn", "-sn", "-dn", "-ac", "2", "-ar", "44100", "-c:a", "libmp3lame", "-b:a", "128k", "-f", "mp3", file], ct).ConfigureAwait(false);
+            return await File.ReadAllBytesAsync(file, ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            _sound.Release();
+            File.Delete(file);
+        }
+    }
+
     /// <summary>
     /// Subtitles to watch with while the silences and the doubtful lines are heard again, which in a hard film takes
     /// hours: what was heard so far without the lines in doubt. "Draft" is in the name, and the finished ones take their place.
     /// Only when there are none of Scribe's yet.
     /// </summary>
-    private async Task DraftAsync(BaseItem item, string dir, string lang, Heard heard, PluginConfiguration c, SubtitleRules rules, IReadOnlyCollection<string> terms, JobReport report, CancellationToken ct)
+    private async Task DraftAsync(BaseItem item, string dir, string lang, Heard heard, PluginConfiguration c, SubtitleRules rules, IReadOnlyCollection<string> terms, IReadOnlyCollection<WordFix> fixes, JobReport report, CancellationToken ct)
     {
         if (heard.Engine is not WhisperCppEngine || ScribeFiles.Find(item).Any(f => f.Language == lang && f.Kind == "made"))
         {
@@ -1481,7 +1622,7 @@ public sealed class Pipeline
             var words = WordRepair.Before(Hallucinations.Remove(heard.Words), [], lang, terms, known, out _, out _);
             var doubts = LanguageCheck.Questions(words, lang, TextLanguage.Knows(lang) ? names : null, heard.Seconds);
             words = words.Where(w => !doubts.Any(q => w.Start < q.To && w.End > q.From)).ToList();
-            var cues = Segmenter.Build(WordRepair.After(words, lang, terms, known, out _, out _), rules, lang);
+            var cues = LineEdits.Fix(Segmenter.Build(WordRepair.After(words, lang, terms, known, out _, out _), rules, lang), fixes, rules, lang, out _);
             if (cues.Count == 0)
             {
                 return;
@@ -1498,7 +1639,7 @@ public sealed class Pipeline
             }
 
             var path = Path.Combine(dir, Path.GetFileNameWithoutExtension(item.Path!) + "." + lang + ".scribe-" + (lang == "it" ? "bozza" : "draft") + ".srt");
-            await File.WriteAllTextAsync(path, SubtitleWriter.Srt(cues), new UTF8Encoding(false), ct).ConfigureAwait(false);
+            Disk.Save(path, SubtitleWriter.Srt(cues));
             report.Add($"draft written after the first listen: {cues.Count} subtitles, without {doubts.Count} stretches in doubt");
             _logger.LogInformation("Scribe: a draft of the subtitles of {Name} is ready ({Count})", item.Name, cues.Count);
             Refresh(item);
@@ -1713,7 +1854,7 @@ public sealed class Pipeline
         }
 
         var path = Path.Combine(dir, name + "." + lang + ".styled.ass");
-        File.WriteAllText(path, SubtitleWriter.Ass(cues, StylePresets.Resolve(c), Title(item)), new UTF8Encoding(false));
+        Disk.Save(path, SubtitleWriter.Ass(cues, StylePresets.Resolve(c), Title(item)));
         _logger.LogInformation("Scribe: wrote a copy in the chosen look of the {Lang} subtitles of {Name}", lang, item.Name);
     }
 
@@ -1919,6 +2060,22 @@ public sealed class Pipeline
         // or with the language written another way ("ita", "Italian"). Otherwise Jellyfin lists two tracks.
         var making = c.Format switch { "ass" => new[] { ".ass" }, "both" => new[] { ".srt", ".ass" }, _ => new[] { ".srt" } };
         var keep = making.Select(ext => Path.GetFullPath(basePath + ext)).ToHashSet(StringComparer.Ordinal);
+        if (c.DropFinalPeriod)
+        {
+            cues = FinalPeriod.Drop(cues);
+        }
+
+        // The new ones first: if they can't be written, the older ones are still there.
+        if (c.Format is not "ass")
+        {
+            Disk.Save(basePath + ".srt", SubtitleWriter.Srt(cues));
+        }
+
+        if (c.Format is "ass" or "both")
+        {
+            Disk.Save(basePath + ".ass", SubtitleWriter.Ass(cues, StylePresets.Resolve(c), title));
+        }
+
         foreach (var old in ScribeFiles.Find(item).Where(f => f.Language == lang && (f.Kind is "made" or "draft") && !keep.Contains(Path.GetFullPath(f.FullPath))))
         {
             try
@@ -1930,21 +2087,6 @@ public sealed class Pipeline
             {
                 _logger.LogWarning("Scribe: could not remove the older {File}: {Message}", old.FullPath, e.Message);
             }
-        }
-
-        if (c.DropFinalPeriod)
-        {
-            cues = FinalPeriod.Drop(cues);
-        }
-
-        if (c.Format is "srt" or "both")
-        {
-            File.WriteAllText(basePath + ".srt", SubtitleWriter.Srt(cues), new UTF8Encoding(false));
-        }
-
-        if (c.Format is "ass" or "both")
-        {
-            File.WriteAllText(basePath + ".ass", SubtitleWriter.Ass(cues, StylePresets.Resolve(c), title), new UTF8Encoding(false));
         }
 
         _logger.LogInformation("Scribe: wrote {Count} subtitles in {Lang} for {Name}", cues.Count, lang, item.Name);

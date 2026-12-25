@@ -53,17 +53,19 @@
     button: 'Sottotitoli', title: 'Sottotitoli con Scribe', has: 'Ci sono gi\u00e0: {l}', hasNone: 'Non ci sono ancora sottotitoli.', episodes: '{n} episodi: Scribe li fa uno dopo l\u2019altro.',
     fresh: 'Riascolta tutto da capo', freshHelp: 'Scribe ha gi\u00e0 ascoltato questo titolo ({d}): se lo rifai, riparte da l\u00ec e ci mette molto meno. Spunta questa casella se vuoi che lo riascolti dall\u2019inizio.', draftKind: 'bozza', draftHelp: 'La bozza contiene le battute sicure del primo ascolto: puoi gi\u00e0 guardare il film. Quando Scribe finisce la sostituisce.',
     pick: 'Lingue', more: 'Aggiungi una lingua\u2026', web: 'Cerca su internet', lookIs: 'Stile dei sottotitoli: {n}', lookEdit: 'Modifica lo stile', lookPreset: 'Stile', lookSize: 'Grandezza', lookHeight: 'Altezza', lookColor: 'Colore', lookBold: 'Grassetto', lookBox: 'Riquadro scuro', lookSave: 'Salva lo stile', lookSaved: 'Salvato: vale per tutti, dalla prossima riproduzione.', lookFail: 'Non salvato.', sample1: 'Cos\u00ec appariranno', sample2: 'i sottotitoli sullo schermo.', looks: { netflix: 'Netflix', cinema: 'Cinema', large: 'Grande', contrast: 'Contrasto', custom: 'personalizzato' }, go: 'Crea con Scribe', redo: 'Rifai anche quelle presenti', notFound: 'Non trovati su internet: {l}. Puoi crearli con \u00abCrea con Scribe\u00bb.', lastSame: 'Queste lingue c\u2019erano gi\u00e0: niente di nuovo. Per crearle di nuovo premi \u00abRifai anche quelle presenti\u00bb.', close: 'Chiudi', dismiss: 'Togli il messaggio', files: 'File di Scribe:', fromNet: '(scaricati da internet: {l})', styledMsg: '(copia con lo stile per le TV: {l})', syncedMsg: '(rimessi a tempo: {l})', styledKind: 'copia con lo stile', inMedia: 'cartella del film', inMeta: 'cartella di Jellyfin', get: 'Scarica questo file', getFail: 'Non riesco a scaricarlo: il file non c\u2019\u00e8 pi\u00f9 o non si pu\u00f2 leggere.', del: 'Elimina questo file', delAsk: 'Eliminare {n}? Il file viene cancellato dal disco.', delFail: 'Non riesco a eliminarlo: controlla i permessi della cartella.', twoFiles: 'Ci sono due file uguali per la stessa lingua: di solito basta tenere il pi\u00f9 recente.', stale: 'Jellyfin mostra ancora un sottotitolo di Scribe il cui file non c\u2019\u00e8 pi\u00f9.', reread: 'Aggiorna la lista', rereadDone: 'Fatto, ricarica la pagina tra poco', none: 'Scegli almeno una lingua.',
+    ed: 'Correggi le battute', edHelp: 'Tocca una battuta per ascoltarla e correggerla. Quello che correggi resta anche se rifai i sottotitoli.', edFind: 'Cerca una parola, o un minuto come 24:46', edPlay: 'Ascolta', edWide: 'Ascolta anche prima e dopo', edSave: 'Salva', edUndo: 'Annulla', edGone: 'Lascia vuoto per togliere la battuta.', edAll: 'Scrivi \u00ab{b}\u00bb al posto di \u00ab{a}\u00bb dappertutto{n}, e anche le prossime volte', edMore: ' (altre {n} in questo file)', edMoreOne: ' (un\u2019altra in questo file)', edDone: 'Salvato.', edDoneAll: 'Salvato. Corrette anche altre {n}.', edDoneAllOne: 'Salvato. Corretta anche un\u2019altra.', edFail: 'Non salvato: {m}', edPerm: 'Jellyfin non riesce a scrivere il file.', edChanged: 'I sottotitoli sono cambiati nel frattempo: li ho riletti, riprova.', edNoSound: 'L\u2019audio di questo punto non si riesce a leggere.', edNone: 'Nessuna battuta trovata.', edLoad: 'Leggo i sottotitoli\u2026',
     notReady: 'Scribe non \u00e8 ancora pronto: un amministratore deve installare il motore nelle impostazioni di Scribe.', noTr: 'Senza traduttore Scribe crea solo la lingua parlata nel film (e l\u2019inglese).',
     left: 'mancano circa {t}', leftNone: 'calcolo quanto manca\u2026', leftLast: 'manca meno di un minuto', queued: 'In coda: {n} titoli prima di questo.', queuedNow: 'In coda, parte subito.', queuedEp: '{n} episodi in coda.', working: 'Al lavoro: {s} \u00b7 {p}%', stop: 'Ferma',
-    lastOk: 'Ultimo lavoro: fatto ({l}).', lastKo: 'Ultimo lavoro non riuscito: {m}', sent: 'Richiesta inviata.',
+    lastOk: 'Ultimo lavoro: fatto ({l}).', lastKo: 'Ultimo lavoro non riuscito: {m}', noRoom: 'spazio insufficiente sul disco: servono {n} MB, liberi {f} MB', sent: 'Richiesta inviata.',
     st: { syncing: 'controllo i tempi', styling: 'applico lo stile', downloading: 'cerco sottotitoli su internet', finding_voices: 'cerco dove si parla ({d})', filling_gaps: 'riascolto i silenzi ({d})', starting: 'preparo', dossier: 'cerco trama e nomi', reading_subtitles: 'leggo i sottotitoli esistenti', reading_audio: 'leggo l\u2019audio ({d})', checking_languages: 'riascolto le battute dubbie ({d})', listening: 'ascolto ({d})', english: 'inglese ({d})', writing: 'scrivo', translating: 'traduco', done: 'fatto' }
   } : {
     button: 'Subtitles', title: 'Subtitles with Scribe', has: 'Already there: {l}', hasNone: 'No subtitles yet.', episodes: '{n} episodes: Scribe does them one after another.',
     fresh: 'Listen again from the start', freshHelp: 'Scribe has already listened to this title ({d}): if you redo it, it goes on from there and takes much less. Tick this box if you want it to listen from the start.', draftKind: 'draft', draftHelp: 'The draft has the lines the first listen is sure of: you can already watch the film. When Scribe is done, the finished subtitles take its place.',
     pick: 'Languages', more: 'Add a language\u2026', web: 'Look online', lookIs: 'Subtitle look: {n}', lookEdit: 'Change the look', lookPreset: 'Look', lookSize: 'Size', lookHeight: 'Height', lookColor: 'Colour', lookBold: 'Bold', lookBox: 'Dark box', lookSave: 'Save the look', lookSaved: 'Saved: for everyone, from the next playback.', lookFail: 'Not saved.', sample1: 'This is how subtitles', sample2: 'will look on screen.', looks: { netflix: 'Netflix', cinema: 'Cinema', large: 'Large', contrast: 'Contrast', custom: 'custom' }, go: 'Make with Scribe', redo: 'Redo those present too', notFound: 'Not found online: {l}. You can make them with "Make with Scribe".', lastSame: 'These languages were already there: nothing new. To make them again press "Redo those present too".', close: 'Close', dismiss: 'Remove the message', files: 'Scribe\u2019s files:', fromNet: '(downloaded: {l})', styledMsg: '(copy in the look for TVs: {l})', syncedMsg: '(put back in time: {l})', styledKind: 'copy in the look', inMedia: 'film folder', inMeta: 'Jellyfin folder', get: 'Download this file', getFail: 'Could not download it: the file is gone or can\u2019t be read.', del: 'Delete this file', delAsk: 'Delete {n}? The file is removed from disk.', delFail: 'Could not delete it: check the folder permissions.', twoFiles: 'There are two alike files for the same language: keeping the newest is usually enough.', stale: 'Jellyfin still lists a Scribe subtitle whose file is gone.', reread: 'Refresh the list', rereadDone: 'Done, reload the page shortly', none: 'Choose at least one language.',
+    ed: 'Correct the lines', edHelp: 'Tap a line to hear it and correct it. What you correct stays even if you make the subtitles again.', edFind: 'Look for a word, or a time like 24:46', edPlay: 'Listen', edWide: 'Listen before and after too', edSave: 'Save', edUndo: 'Cancel', edGone: 'Leave it empty to take the line out.', edAll: 'Write "{b}" instead of "{a}" everywhere{n}, and next time too', edMore: ' ({n} more in this file)', edMoreOne: ' (one more in this file)', edDone: 'Saved.', edDoneAll: 'Saved. {n} more corrected.', edDoneAllOne: 'Saved. One more corrected.', edFail: 'Not saved: {m}', edPerm: 'Jellyfin can\u2019t write the file.', edChanged: 'The subtitles have changed meanwhile: they were read again, try once more.', edNoSound: 'The sound at this point can\u2019t be read.', edNone: 'No line found.', edLoad: 'Reading the subtitles\u2026',
     notReady: 'Scribe isn\u2019t ready yet: an administrator has to install the engine in Scribe\u2019s settings.', noTr: 'Without a translator Scribe makes only the language spoken in the film (and English).',
     left: 'about {t} left', leftNone: 'working out the time left\u2026', leftLast: 'less than a minute left', queued: 'Queued: {n} titles before this one.', queuedNow: 'Queued, starting now.', queuedEp: '{n} episodes queued.', working: 'Working: {s} \u00b7 {p}%', stop: 'Stop',
-    lastOk: 'Last job: done ({l}).', lastKo: 'Last job failed: {m}', sent: 'Request sent.',
+    lastOk: 'Last job: done ({l}).', lastKo: 'Last job failed: {m}', noRoom: 'not enough room on the disk: {n} MB needed, {f} MB free', sent: 'Request sent.',
     st: { syncing: 'checking the timing', styling: 'applying the look', downloading: 'looking for subtitles online', finding_voices: 'finding where people speak ({d})', filling_gaps: 'listening again to silences ({d})', starting: 'getting ready', dossier: 'looking up plot and names', reading_subtitles: 'reading existing subtitles', reading_audio: 'reading the audio ({d})', checking_languages: 'listening again to doubtful lines ({d})', listening: 'listening ({d})', english: 'English ({d})', writing: 'writing', translating: 'translating', done: 'done' }
   };
   function dur(sec) {
@@ -130,6 +132,11 @@
     '.scribeDlg .files{margin-top:12px}.scribeDlg .file{display:flex;align-items:center;gap:8px;padding:4px 0;border-top:1px solid #333}' +
     '.scribeDlg .file span{flex:1;font-size:.9em}.scribeDlg button.bin{padding:4px 8px;min-width:0;background:transparent;color:#ff9a9d}' +
     '.scribeDlg button.bin.get{color:#eee}.scribeDlg button.bin .material-icons{font-size:20px;vertical-align:middle}' +
+    '.scribeDlg .box.wide{width:min(680px,94vw);display:flex;flex-direction:column}.scribeDlg .box.wide .list{flex:1;min-height:120px;overflow:auto;margin-top:10px;border-top:1px solid #333}' +
+    '.scribeDlg input[type=text],.scribeDlg textarea{width:100%;box-sizing:border-box;background:#2c2c2c;color:#eee;border:1px solid #444;border-radius:6px;padding:8px 10px;font:inherit}.scribeDlg textarea{resize:vertical;min-height:4.2em}' +
+    '.scribeDlg button.ln{display:flex;gap:12px;width:100%;text-align:left;background:transparent;border-radius:0;border-bottom:1px solid #2c2c2c;padding:7px 4px}.scribeDlg button.ln:hover,.scribeDlg button.ln.at{background:#2c2c2c}.scribeDlg .ln .when{flex:none;width:58px;opacity:.65;font-size:13px}' +
+    '.scribeDlg [hidden]{display:none !important}' +
+    '.scribeDlg .open{padding:10px 4px 12px;background:#262626;border-bottom:1px solid #2c2c2c}.scribeDlg .open audio{height:36px;max-width:100%}.scribeDlg .open label{display:block;margin-top:8px;font-size:13px;cursor:pointer}' +
     '.scribeDlg .msg{position:relative;padding-right:34px;overflow-wrap:anywhere}' +
     '.scribeDlg button.x{position:absolute;top:-4px;right:0;width:28px;height:28px;padding:0;border-radius:50%;background:#333;color:#eee;font-size:18px;line-height:28px;opacity:1}';
   document.head.appendChild(css);
@@ -237,7 +244,7 @@
           if (st.Last.Ok && st.Last.Message === 'nothing_missing') html += '<div class="small msg">' + x + esc(T.lastSame) + '</div>';
           else if (st.Last.Message === 'not_found_online' && (st.Last.NotFound || []).length && !(st.Last.Languages || []).length) html += '<div class="small msg">' + x + esc(f(T.notFound, { l: st.Last.NotFound.map(langName).join(', ') })) + '</div>';
           else html += st.Last.Ok ? '<div class="small ok msg">' + x + esc(f(T.lastOk, { l: (st.Last.Languages || []).map(langName).join(', ') }) + ((st.Last.Downloaded || []).length ? ' ' + f(T.fromNet, { l: st.Last.Downloaded.map(function (d) { return langName(d.split(':')[0]); }).join(', ') }) : '') + ((st.Last.Styled || []).length ? ' ' + f(T.styledMsg, { l: st.Last.Styled.map(langName).join(', ') }) : '') + ((st.Last.Synced || []).length ? ' ' + f(T.syncedMsg, { l: st.Last.Synced.map(function (d) { return langName(d.split(':')[0]) + d.slice(d.indexOf(':') + 1).replace(' (fps)', ''); }).join(', ') }) : '') + ((st.Last.NotFound || []).length ? ' ' + f(T.notFound, { l: st.Last.NotFound.map(langName).join(', ') }) : '')) + '</div>'
-            : '<div class="small ko msg">' + x + esc(f(T.lastKo, { m: st.Last.Message || '' })) + '</div>';
+            : '<div class="small ko msg">' + x + esc(f(T.lastKo, { m: (st.Last.Message || '').indexOf('no_space:') === 0 ? f(T.noRoom, { n: st.Last.Message.split(':')[1], f: st.Last.Message.split(':')[2] }) : st.Last.Message || '' })) + '</div>';
         }
         var files = st.Files || [];
         if (files.length) {
@@ -245,6 +252,7 @@
             var when = new Date(fl.Modified);
             var info = [langName(fl.Language) + (fl.Kind === 'styled' ? ' (' + T.styledKind + ')' : fl.Kind === 'draft' ? ' (' + T.draftKind + ')' : ''), fl.Format.toUpperCase(), fl.Where === 'media' ? T.inMedia : T.inMeta, when.toLocaleDateString() + ' ' + when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })].join(' \u00b7 ');
             return '<div class="file" title="' + esc(fl.Name) + '"><span>' + esc(info) + '</span>' +
+              (fl.Kind === 'made' ? '<button type="button" class="bin get" data-a="lines" data-where="' + esc(fl.Where) + '" data-name="' + esc(fl.Name) + '" title="' + esc(T.ed) + '" aria-label="' + esc(T.ed) + '"><span class="material-icons edit" aria-hidden="true"></span></button>' : '') +
               '<button type="button" class="bin get" data-a="download" data-where="' + esc(fl.Where) + '" data-name="' + esc(fl.Name) + '" title="' + esc(T.get) + '" aria-label="' + esc(T.get) + '"><span class="material-icons file_download" aria-hidden="true"></span></button>' +
               '<button type="button" class="bin" data-a="delete" data-where="' + esc(fl.Where) + '" data-name="' + esc(fl.Name) + '" title="' + esc(T.del) + '" aria-label="' + esc(T.del) + '"><span class="material-icons delete" aria-hidden="true"></span></button></div>';
           }).join('') + (files.some(function (a, i) { return files.some(function (b, j) { return j > i && a.Language === b.Language && a.Kind === b.Kind; }); }) ? '<div class="small">' + esc(T.twoFiles) + '</div>' : '') + (files.some(function (x) { return x.Kind === 'draft'; }) ? '<div class="small">' + esc(T.draftHelp) + '</div>' : '') + '</div>';
@@ -265,6 +273,7 @@
         var a = b.getAttribute('data-a');
         if (a === 'close') { close(); return; }
         if (a === 'dismiss') { b.closest('.msg').remove(); api('Item/' + id + '/Dismiss', 'POST').then(null, function () { /* ignore */ }); return; }
+        if (a === 'lines') { openLines(id, b.getAttribute('data-where'), b.getAttribute('data-name')); return; }
         if (a === 'download') {
           b.disabled = true;
           download(id, b.getAttribute('data-where'), b.getAttribute('data-name')).then(function () { b.disabled = false; }, function () { b.disabled = false; alert(T.getFail); });
@@ -309,6 +318,155 @@
       dlg.querySelector('.body').textContent = '\u2014';
       setTimeout(close, 1200);
     });
+  }
+
+  function clock(t) {
+    t = Math.max(0, Math.floor(t));
+    var two = function (n) { return (n < 10 ? '0' : '') + n; };
+    return (t >= 3600 ? Math.floor(t / 3600) + ':' + two(Math.floor(t / 60) % 60) : Math.floor(t / 60)) + ':' + two(t % 60);
+  }
+  function letter(ch) { return !!ch && (ch.toLowerCase() !== ch.toUpperCase() || /[0-9]/.test(ch)); }
+  // How many times a word is in a text, whole and with the same capitals.
+  function times(text, word) {
+    var n = 0, i = -1;
+    text = text.replace(/\s+/g, ' ');
+    while ((i = text.indexOf(word, i + 1)) >= 0) if (!letter(text[i - 1]) && !letter(text[i + word.length])) n++;
+    return n;
+  }
+  // The word or name changed in a line, when that is all that changed: "Kavadon arriva" to "Kaladan arriva".
+  function changed(was, now) {
+    var a = was.split(/\s+/).filter(Boolean), b = now.split(/\s+/).filter(Boolean), start = 0;
+    while (a.length && b.length && a[0] === b[0]) { a.shift(); b.shift(); start++; }
+    while (a.length && b.length && a[a.length - 1] === b[b.length - 1]) { a.pop(); b.pop(); }
+    if (!a.length || !b.length || a.length > 3 || b.length > 3) return null;
+    var bare = function (w) { w = w.join(' '); while (w && !letter(w[0])) w = w.slice(1); while (w && !letter(w[w.length - 1])) w = w.slice(0, -1); return w; };
+    var from = bare(a), to = bare(b);
+    // Only names: a capital that isn't just the start of a sentence.
+    var big = to.split(' ').map(function (w) { return w[0] !== w[0].toLowerCase(); });
+    var capital = start > 0 ? big.indexOf(true) >= 0 : big.indexOf(false) < 0;
+    return from.length > 1 && to && from !== to && capital ? { From: from, To: to } : null;
+  }
+
+  // The lines of one of Scribe's files: hear one, correct it, save it.
+  function openLines(id, where, name) {
+    var dlg = document.createElement('div');
+    dlg.className = 'scribeDlg';
+    dlg.innerHTML = '<div class="box wide" role="dialog" aria-modal="true"><h3>' + esc(T.ed) + '</h3><div class="small">' + esc(T.edHelp) + '</div>' +
+      '<div style="margin-top:8px"><input type="text" class="find" placeholder="' + esc(T.edFind) + '" aria-label="' + esc(T.edFind) + '"></div>' +
+      '<div class="list"><div class="small" style="padding:10px 4px">' + esc(T.edLoad) + '</div></div>' +
+      '<div class="row"><span class="small told" role="status"></span><span style="flex:1"></span><button type="button" data-b="close">' + esc(T.close) + '</button></div></div>';
+    document.body.appendChild(dlg);
+    var list = dlg.querySelector('.list'), find = dlg.querySelector('.find'), told = dlg.querySelector('.told');
+    var lines = [], language = '', open = -1, sound = null;
+    var where2 = '?where=' + encodeURIComponent(where) + '&name=' + encodeURIComponent(name);
+    function hush() { if (sound) { URL.revokeObjectURL(sound); sound = null; } }
+    function close() { hush(); dlg.remove(); }
+    function say(text, bad) { told.textContent = text; told.className = 'small told ' + (bad ? 'ko' : 'ok'); }
+    function row(l, i) {
+      if (i !== open) return '<button type="button" class="ln" data-i="' + i + '"><span class="when">' + clock(l.Start) + '</span><span>' + esc(l.Text).replace(/\n/g, '<br>') + '</span></button>';
+      return '<div class="open" data-i="' + i + '"><div class="small">' + clock(l.Start) + ' \u2013 ' + clock(l.End) + '</div><textarea rows="2" maxlength="250" lang="' + esc(language) + '">' + esc(l.Text) + '</textarea>' +
+        '<div class="small">' + esc(T.edGone) + '</div><label class="all" hidden><input type="checkbox"> <span></span></label>' +
+        '<div class="row"><button type="button" data-b="play">' + esc(T.edPlay) + '</button><button type="button" data-b="wide">' + esc(T.edWide) + '</button><span class="player"></span><span style="flex:1"></span>' +
+        '<button type="button" data-b="undo">' + esc(T.edUndo) + '</button><button type="button" class="main" data-b="save">' + esc(T.edSave) + '</button></div></div>';
+    }
+    function moment(q) {
+      var m = /^(?:(\d{1,2}):)?(\d{1,3}):(\d{2})$/.exec(q);
+      return m ? (+(m[1] || 0)) * 3600 + (+m[2]) * 60 + (+m[3]) : null;
+    }
+    function draw(at) {
+      var q = find.value.trim(), t = moment(q), low = q.toLowerCase();
+      var shown = lines.map(function (l, i) { return { l: l, i: i }; }).filter(function (x) { return !q || t !== null || x.i === open || x.l.Text.replace(/\n/g, ' ').toLowerCase().indexOf(low) >= 0; });
+      list.innerHTML = shown.length ? shown.map(function (x) { return row(x.l, x.i); }).join('') : '<div class="small" style="padding:10px 4px">' + esc(T.edNone) + '</div>';
+      if (t !== null && at === undefined) {
+        var first = lines.filter(function (l) { return l.End >= t; })[0];
+        at = first ? lines.indexOf(first) : lines.length - 1;
+      }
+      var el = at === undefined ? null : list.querySelector('[data-i="' + at + '"]');
+      if (el) {
+        list.scrollTop = el.offsetTop - list.offsetTop - list.clientHeight / 3;
+        if (at !== open) el.classList.add('at');
+      }
+    }
+    function load() {
+      return api('Item/' + id + '/Lines' + where2).then(function (r) { lines = r.Lines || []; language = r.Language || ''; });
+    }
+    function word() {
+      var box = list.querySelector('.open');
+      return box ? changed(lines[open].Text, box.querySelector('textarea').value) : null;
+    }
+    // A name changed: it can be put right everywhere at once.
+    function offer() {
+      var box = list.querySelector('.open'), all = box.querySelector('.all'), w = word();
+      all.hidden = !w;
+      if (!w) { all.querySelector('input').checked = false; return; }
+      var n = lines.reduce(function (sum, l, i) { return sum + (i === open ? 0 : times(l.Text, w.From)); }, 0);
+      all.querySelector('span').textContent = f(T.edAll, { a: w.From, b: w.To, n: n === 0 ? '' : n === 1 ? T.edMoreOne : f(T.edMore, { n: n }) });
+    }
+    function play(l, more) {
+      var c = client(), player = list.querySelector('.open .player');
+      if (!c || !player) return;
+      player.innerHTML = '<audio controls></audio>';
+      var audio = player.firstChild, mine = open;
+      c.ajax({ url: c.getUrl('Scribe/Item/' + id + '/Sound?lang=' + encodeURIComponent(language) + '&from=' + Math.max(0, l.Start - more).toFixed(2) + '&to=' + (l.End + more).toFixed(2)), type: 'GET' }).then(function (r) { return r.blob(); }).then(function (b) {
+        if (open !== mine || !document.body.contains(audio)) return;
+        hush();
+        sound = URL.createObjectURL(b);
+        audio.src = sound;
+        var p = audio.play();
+        if (p && p.catch) p.catch(function () { /* the browser wants its own button pressed: it is there */ });
+      }).then(null, function () { player.innerHTML = ''; say(T.edNoSound, true); });
+    }
+    function save(b) {
+      var box = list.querySelector('.open'), l = lines[open], now = box.querySelector('textarea').value;
+      var w = box.querySelector('.all input').checked ? word() : null;
+      if (now.trim() === l.Text.trim()) { open = -1; draw(); return; }
+      b.disabled = true;
+      var at = open;
+      api('Item/' + id + '/Lines', 'POST', { Where: where, Name: name, Lines: [{ Start: l.Start, Was: l.Text, Now: now }], Fix: w }).then(function (r) {
+        var top = list.scrollTop;
+        lines = r.Lines || [];
+        open = -1;
+        hush();
+        draw();
+        list.scrollTop = top;
+        var el = list.querySelector('[data-i="' + Math.min(at, lines.length - 1) + '"]');
+        if (el) el.focus();
+        say(r.Words > 1 ? f(T.edDoneAll, { n: r.Words }) : r.Words === 1 ? T.edDoneAllOne : T.edDone);
+      }, function (e) {
+        b.disabled = false;
+        if (e && e.status === 409) { load().then(function () { open = -1; draw(); say(T.edChanged, true); }); return; }
+        say(f(T.edFail, { m: e && e.status === 500 ? T.edPerm : (e && (e.status || e.message)) || '' }), true);
+      });
+    }
+    dlg.addEventListener('click', function (e) {
+      if (e.target === dlg) { if (open < 0) close(); return; }
+      var b = e.target.closest('[data-b]'), a = b && b.getAttribute('data-b');
+      if (a === 'close') { close(); return; }
+      if (a === 'undo') { hush(); open = -1; var top = list.scrollTop; draw(); list.scrollTop = top; return; }
+      if (a === 'play' || a === 'wide') { play(lines[open], a === 'wide' ? 4 : 0.4); return; }
+      if (a === 'save') { save(b); return; }
+      var ln = e.target.closest('.ln');
+      if (!ln) return;
+      var scroll = list.scrollTop;
+      hush();
+      open = +ln.getAttribute('data-i');
+      say('');
+      draw(open);
+      list.scrollTop = scroll;
+      var box = list.querySelector('.open');
+      if (box.offsetTop - list.offsetTop < list.scrollTop || box.offsetTop - list.offsetTop + box.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = box.offsetTop - list.offsetTop - 20;
+      box.querySelector('textarea').focus({ preventScroll: true });
+    });
+    dlg.addEventListener('input', function (e) {
+      if (e.target === find) { open = -1; hush(); draw(); list.scrollTop = moment(find.value.trim()) === null ? 0 : list.scrollTop; } else if (e.target.tagName === 'TEXTAREA') offer();
+    });
+    // Jellyfin has its own keys: what is typed here is only for here.
+    dlg.addEventListener('keydown', function (e) {
+      e.stopPropagation();
+      if (e.key === 'Escape') { if (open >= 0) { hush(); open = -1; draw(); } else close(); }
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && open >= 0) { var b = list.querySelector('[data-b="save"]'); if (b && !b.disabled) save(b); }
+    });
+    load().then(function () { draw(); find.focus(); }, function () { list.innerHTML = ''; say(T.getFail, true); });
   }
 
   // Which item the visible details page shows (#/details?id=…).
