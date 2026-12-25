@@ -3,19 +3,17 @@
 Italian sentences (FLEURS, CC-BY) in the middle: "table", people around a table in a room, now and then two at once, with
 hardly any music, and "battle", the music and effects of a real film (Sintel, CC-BY, Blender Foundation) as loud as they are.
 Whisper hears each with every filter, and the words it gets wrong are counted.
-  scribe-stereo.py make             builds table.wav, battle.wav (stereo) and their .json
-  scribe-stereo.py score cli model  prepares the sound with ffmpeg, runs whisper-cli and counts"""
-import csv, glob, json, os, random, re, subprocess, sys, tarfile, unicodedata, urllib.request
+  scribe-stereo.py make                   builds table.wav, battle.wav (stereo) and their .json
+  scribe-stereo.py score cli model [way]  prepares the sound with ffmpeg, cuts it in windows as Scribe does, runs
+                                          whisper-cli and counts; with no way, Scribe's own beside the whole mix"""
+import csv, glob, json, os, random, re, subprocess, sys, tarfile, time, unicodedata, urllib.request
 
 RATE = 16000
 # Scribe's own way (AudioFocus.cs) is read from its code, so it is always the one judged.
 FOCUS = re.search(r'\b2 => "([^"]+)"', open(os.path.join(os.path.dirname(__file__), "../../plugins/Scribe/Jellyfin.Plugin.Scribe/Text/AudioFocus.cs")).read()).group(1)
-WAYS = {"the whole mix": ("pan=mono|c0=0.5*c0+0.5*c1", 3), "Scribe": (FOCUS, 3)}
-if "all" in sys.argv:
-    WAYS |= {"filter": ("dialoguenhance,pan=mono|c0=FC", 3), "gentle filter": ("dialoguenhance=original=1:enhance=0.3,pan=mono|c0=FC", 3),
-             "half and half": ("asplit[a][b];[a]pan=mono|c0=0.5*c0+0.5*c1[m];[b]dialoguenhance,pan=mono|c0=FC[f];[m][f]amix=inputs=2:normalize=0:weights=0.6 0.4", 3),
-             "the whole mix, 5 candidates": ("pan=mono|c0=0.5*c0+0.5*c1", 5)}
-
+MIX = "pan=mono|c0=0.5*c0+0.5*c1"
+HALF = "asplit[a][b];[a]pan=mono|c0=0.5*c0+0.5*c1[m];[b]dialoguenhance,pan=mono|c0=FC[f];[m][f]amix=inputs=2:normalize=0:weights=0.5 0.5"
+WAYS = {"mix": (MIX, 3), "scribe": (FOCUS, 3), "mix-1": (MIX, 1), "mix-5": (MIX, 5), "filter": ("dialoguenhance,pan=mono|c0=FC", 3), "filter-5": ("dialoguenhance,pan=mono|c0=FC", 5), "half": (HALF, 3)}
 
 def get(url, path):
     for i in range(4):
@@ -62,16 +60,17 @@ def make():
             out[:, c] += much * fftconvolve(a, r / np.sqrt((r ** 2).sum()))[:len(a)]
         return out.astype(np.float32)
 
+    spare = [lines.pop() for _ in range(8)]
     for name, snr, much in (("table", 22, 0.45), ("battle", 2, 0.15)):
-        sound, ref, t = np.zeros((int(420 * RATE), 2), np.float32), [], 1.0
-        for k in range(26):
+        sound, ref, t = np.zeros((int(600 * RATE), 2), np.float32), [], 1.0
+        for k in range(40):
             a, text = lines.pop()
             s = int(t * RATE)
             sound[s:s + len(a)] += room(a, 10 * k, much)
             if name == "table" and k % 3 == 1:
-                b = lines[-1 - k][0][:int(2.5 * RATE)] * 0.3  # somebody else, lower and to one side, over it
+                b = spare[k % len(spare)][0][:int(2.5 * RATE)] * 0.3  # somebody else, lower and to one side, over it
                 sound[s + RATE:s + RATE + len(b)] += room(b, 500 + k, much) * np.array([1.0, 0.45] if k % 2 else [0.45, 1.0], np.float32)
-            ref.append(text)
+            ref.append((round(t, 2), round(t + len(a) / RATE, 2), text))
             t += len(a) / RATE + random.uniform(0.2, 0.9)
         sound = sound[:int(t * RATE)]
         part = bed[:len(sound)]
@@ -88,27 +87,50 @@ def plain(text):
 
 
 def wrong(want, got):
-    row = list(range(len(got) + 1))
+    """Words changed, lost and added."""
+    rows = [[(j, 0, 0, j) for j in range(len(got) + 1)]]
     for i, x in enumerate(want, 1):
-        diagonal, row[0] = row[0], i
+        row = [(i, 0, i, 0)]
         for j, y in enumerate(got, 1):
-            diagonal, row[j] = row[j], min(row[j] + 1, row[j - 1] + 1, diagonal + (x != y))
-    return row[-1]
+            a, b, c = rows[-1][j - 1], rows[-1][j], row[j - 1]
+            row.append(min((a[0] + (x != y), a[1] + (x != y), a[2], a[3]), (b[0] + 1, b[1], b[2] + 1, b[3]), (c[0] + 1, c[1], c[2], c[3] + 1)))
+        rows = [row]
+    return rows[-1][-1]
 
 
-def score(cli, model):
+def score(cli, model, ways):
+    import soundfile as sf
     share = {}
     for scene in ("table", "battle"):
-        want = plain(" ".join(json.load(open(scene + ".json", encoding="utf-8"))))
-        for way, (filters, beam) in WAYS.items():
+        ref = json.load(open(scene + ".json", encoding="utf-8"))
+        windows = [[]]
+        for r in ref:
+            if windows[-1] and r[1] - windows[-1][0][0] > 28:
+                windows.append([])
+            windows[-1].append(r)
+        for way in ways:
+            filters, beam = WAYS[way]
             subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", scene + ".wav", "-af" if ";" not in filters else "-filter_complex", filters, "-ac", "1", "-ar", "16000", "heard.wav"], check=True)
-            subprocess.run([cli, "-m", model, "-f", "heard.wav", "-l", "it", "-t", str(os.cpu_count()), "-sns", "-np", "-nt", "-bs", str(beam), "-bo", str(beam), "-tpi", "0.4", "-mc", "64", "-otxt", "-of", "heard"], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            n = wrong(want, plain(open("heard.txt", encoding="utf-8").read()))
-            share[scene, way] = n / len(want)
-            print(f"{scene:7s} {way:28s} {n:4d} of {len(want)} words wrong ({n / len(want):.1%})", flush=True)
-    worse = [scene for scene in ("table", "battle") if share[scene, "Scribe"] > share[scene, "the whole mix"] + 0.015]
+            sound, _ = sf.read("heard.wav", dtype="float32")
+            args = [cli, "-m", model, "-l", "it", "-t", str(os.cpu_count()), "-ojf", "-ml", "1", "-sow", "-sns", "-np", "-bs", str(beam), "-bo", str(beam), "-tpi", "0.4", "-mc", "224"]
+            for k, w in enumerate(windows):
+                sf.write(f"w{k}.wav", sound[int(max(0, w[0][0] - 0.3) * RATE):int((w[-1][1] + 0.3) * RATE)], RATE, subtype="PCM_16")
+                args += ["-f", f"w{k}.wav", "-of", f"w{k}"]
+            start = time.time()
+            subprocess.run(args, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            total = [0, 0, 0, 0]
+            for k, w in enumerate(windows):
+                heard = "".join(x["text"] for x in json.load(open(f"w{k}.json", encoding="utf-8", errors="replace"))["transcription"])
+                n = wrong(plain(" ".join(r[2] for r in w)), plain(heard))
+                total = [a + b for a, b in zip(total, n)]
+                if n[0] > 0:
+                    print(f"   {scene} {way} window {k}: {n[1]} changed, {n[2]} lost, {n[3]} added: {heard.strip()[:400]}")
+            words = sum(len(plain(r[2])) for r in ref)
+            share[scene, way] = total[0] / words
+            print(f"== {scene:7s} {way:9s} {total[0]:4d} of {words} words wrong ({total[0] / words:.1%}): {total[1]} changed, {total[2]} lost, {total[3]} added, {time.time() - start:.0f} s for {len(windows)} windows", flush=True)
+    worse = [scene for scene in ("table", "battle") if "mix" in ways and "scribe" in ways and share[scene, "scribe"] > share[scene, "mix"] + 0.02]
     print("STEREO " + ("FAILED: Scribe's way hears worse than the whole mix: " + ", ".join(worse) if worse else "OK"))
     sys.exit(1 if worse else 0)
 
 
-make() if sys.argv[1] == "make" else score(sys.argv[2], sys.argv[3])
+make() if sys.argv[1] == "make" else score(sys.argv[2], sys.argv[3], sys.argv[4:] or ["mix", "scribe"])

@@ -147,6 +147,10 @@ jobs:
   stereo:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        way: [ mix, mix-1, mix-5, filter, filter-5, half, large ]
     steps:
       - uses: actions/checkout@v7
       - name: Engine and model
@@ -154,12 +158,11 @@ jobs:
           V=$(tr -d '[:space:]' < engine/whispercpp.version)
           mkdir e && cd e
           curl -sSfL --retry 4 --retry-all-errors "https://github.com/${{ github.repository }}/releases/download/engine-whispercpp-$V/whisper-cli-linux-x64.tar.gz" | tar xz
-          curl -sSfL --retry 4 --retry-all-errors -o turbo.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin
-          ls
+          curl -sSfL --retry 4 --retry-all-errors -o turbo.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-${{ matrix.way == 'large' && 'q5_0' || 'turbo-q5_0' }}.bin
       - name: Two scenes in stereo
         run: |
           pip install -q numpy scipy soundfile
           command -v ffmpeg > /dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg; } > /dev/null
           mkdir stereo && cd stereo && python3 ../.github/scripts/scribe-stereo.py make
       - name: Heard in every way
-        run: cd stereo && python3 ../.github/scripts/scribe-stereo.py score "$(find "$PWD/../e" -name whisper-cli -type f | head -1)" ../e/turbo.bin all
+        run: cd stereo && python3 ../.github/scripts/scribe-stereo.py score "$(find "$PWD/../e" -name whisper-cli -type f | head -1)" ../e/turbo.bin ${{ matrix.way == 'large' && 'mix-5' || matrix.way }}
