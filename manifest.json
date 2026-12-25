@@ -156,6 +156,14 @@
     "guid": "3df06303-fa29-46ac-a264-afa704ce2d3e",
     "versions": [
       {
+        "version": "1.0.21.0",
+        "changelog": "- Se Jellyfin non risponde mentre la pagina delle impostazioni si apre, «Salva» non scrive più i campi vuoti sopra le impostazioni che avevi: ti chiede di ricaricare la pagina. Se il salvataggio non riesce, ora lo dice.\nWhen Jellyfin doesn't answer while the settings page opens, \"Save\" no longer writes the empty fields over the settings you had: it asks you to reload the page. When saving doesn't work, it now says so.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-reef/releases/download/popcorn-match-v1.0.21/popcorn-match_1.0.21.0.zip",
+        "checksum": "661b43a4451d3e45c6ec094b048be06d",
+        "timestamp": "2026-12-25T17:30:29Z"
+      },
+      {
         "version": "1.0.20.0",
         "changelog": "- Un film presente in due librerie (HD e 4K) è una carta sola nel mazzo. Se qualcuno ha già visto una delle due copie, non esce nemmeno l'altra.\nA film that is in two libraries (HD and 4K) is a single card in the deck. If someone has watched one of the two copies, the other doesn't come up either.\n- I voti vengono salvati su disco quando vi fermate un momento, non a ogni gesto: più leggero per chi ha Jellyfin su una scheda SD.\nVotes are saved to disk when you pause for a moment, not at every swipe: lighter for those with Jellyfin on an SD card.",
         "targetAbi": "12.0.0.0",
@@ -186,14 +194,6 @@
         "sourceUrl": "https://github.com/Devengreys25/jellyfin-reef/releases/download/popcorn-match-v1.0.17/popcorn-match_1.0.17.0.zip",
         "checksum": "5f569902a82a22b6684fa1f101a458c7",
         "timestamp": "2026-12-23T23:58:43Z"
-      },
-      {
-        "version": "1.0.16.0",
-        "changelog": "- Le icone dell'interfaccia di Jellyfin non si vedono più come caratteri strani («î€·»): la pagina modificata dichiara di essere UTF-8 come prima cosa, così il browser non sbaglia codifica.\nJellyfin's interface icons no longer show as odd characters (\"î€·\"): the changed page declares UTF-8 first thing, so the browser doesn't guess the wrong encoding.",
-        "targetAbi": "12.0.0.0",
-        "sourceUrl": "https://github.com/Devengreys25/jellyfin-reef/releases/download/popcorn-match-v1.0.16/popcorn-match_1.0.16.0.zip",
-        "checksum": "3ae5addc4eab4ae87123f5dbd2be2660",
-        "timestamp": "2026-12-22T12:50:23Z"
       }
     ],
     "name": "Popcorn Match",
