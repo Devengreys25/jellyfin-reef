@@ -48,6 +48,12 @@ Reef supporta **Jellyfin 12.x** e l'**ultima versione** di ogni plugin: aggiorna
 
 Reef è un progetto personale: di solito le risposte arrivano entro una settimana.
 
+## Come è fatto
+
+Reef è nato per risolvere problemi su un server di casa, ed è regalato alla community. È fatto **con l'aiuto dell'AI**,
+codice e guide compresi. Una versione esce solo dopo che le sue prove automatiche, su un Jellyfin vero, sono andate bene.
+I plugin non hanno bisogno di nessun servizio AI su internet: Scribe, per esempio, può ascoltare l'audio sul tuo server.
+
 ## Per sviluppatori
 
 - `plugins/<Nome>/`: ogni plugin, con il suo README, CHANGELOG e progetto.
