@@ -49,6 +49,8 @@ class Server(http.server.BaseHTTPRequestHandler):
         elif "/Sound?" in self.path:
             now["heard at"] = self.path.split("?")[1]
             self.send(200, b"RIFF", "audio/mpeg")
+        elif "/Item/" in self.path and now["answer"] == 503:
+            self.send(503)
         elif "/Item/" in self.path:
             self.send(200, json.dumps({"ItemId": ID, "Name": "Film", "Kind": "Movie", "Button": True, "Episodes": 0, "Have": ["it"], "Defaults": ["it"], "Ready": True, "Translator": False,
                                        "Working": now["working"], "Heard": now["heard"], "Queued": now["queued"], "Ahead": 0, "Last": None, "CanStop": True, "Look": LOOK, "LookName": "netflix", "Files": now["files"], "Stale": False}).encode(), "application/json")
@@ -131,6 +133,26 @@ with sync_playwright() as p:
         page.wait_for_timeout(700)
         text = page.locator(".state .small").first.inner_text()
         expect("time left, " + stage, text == "Al lavoro: " + said, text)
+    # A Jellyfin that doesn't answer: the request that isn't made and the window that can't open both say so.
+    now.update(working=None, answer=500)
+    page = browser.new_context(locale="it-IT").new_page()
+    said = []
+    page.on("dialog", lambda d: (said.append(d.message), d.accept()))
+    page.goto("http://127.0.0.1:8833/")
+    page.locator(".scribeBtn").click()
+    page.locator("[data-a=make], [data-a=redo]").first.click()
+    page.wait_for_timeout(500)
+    expect("a request that isn't made", len(said) == 1 and said[0].startswith("Non riuscito"), str(said))
+    now.update(answer=204)
+    page.goto("http://127.0.0.1:8833/")
+    page.locator(".scribeBtn").wait_for()
+    now.update(answer=503)
+    page.locator(".scribeBtn").click()
+    page.wait_for_timeout(500)
+    text = page.locator(".scribeDlg .body").inner_text()
+    page.locator(".scribeDlg .body button").click()
+    expect("a window that can't open", text.startswith("Non riuscito") and page.locator(".scribeDlg").count() == 0, text)
+    now.update(answer=204, asked=[])
     # While Scribe works the draft is told about, not listed: the files are the finished ones, if there are any.
     DRAFT = FILE | {"Name": "Film.it.scribe-bozza.srt", "Kind": "draft"}
     working = {"Name": "Film", "Stage": "checking_languages", "Detail": "1%", "Fraction": 0.67, "Left": 4800.0, "Timing": False, "Started": "2026-01-01T10:00:00Z"}

@@ -22,6 +22,8 @@
   The report says why each silence was heard again, and what there is at the sides of the sound.
 - Se Jellyfin non risponde mentre la pagina delle impostazioni si apre, «Salva» non scrive più i campi vuoti sopra le impostazioni che avevi: ti chiede di ricaricare la pagina. Se il salvataggio non riesce, ora lo dice.
   When Jellyfin doesn't answer while the settings page opens, "Save" no longer writes the empty fields over the settings you had: it asks you to reload the page. When saving doesn't work, it now says so.
+- La finestra del titolo dice quando una richiesta non parte o quando non riesce ad aprirsi. Prima il pulsante tornava com'era e basta.
+  The title's window says when a request isn't made or when it can't open. Before, the button just went back to how it was.
 
 ## 1.0.25
 
