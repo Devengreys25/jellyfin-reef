@@ -105,6 +105,14 @@
     "guid": "b4ae6f9e-d438-4dd3-8150-4de92132b06d",
     "versions": [
       {
+        "version": "2.6.6.0",
+        "changelog": "- When settings can't be saved, the page now says so. Before, it seemed to have worked.\nSe le impostazioni non si salvano, la pagina ora lo dice. Prima sembrava che fosse andato tutto bene.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-reef/releases/download/whatsnext-v2.6.6.0/whats-next_2.6.6.0.zip",
+        "checksum": "5968c310ee87349a1dcfb16a29dff7e8",
+        "timestamp": "2026-12-25T17:31:00Z"
+      },
+      {
         "version": "2.6.5.0",
         "changelog": "- Sagas whose titles differ (Casino Royale and Skyfall) are recognised: \"At most one film per saga\" and \"Don't recommend sequels or other films of a saga already started\" worked only when the titles were alike.\nLe saghe con titoli diversi (Casino Royale e Skyfall) vengono riconosciute: «Al massimo un film per saga» e «Non consigliare seguiti o altri film di una saga già iniziata» funzionavano solo quando i titoli si somigliavano.\n- A film or series that is in two libraries (HD and 4K) is suggested only once, and never when you have already watched the other copy.\nUn film o una serie presente in due librerie (HD e 4K) viene consigliato una volta sola, e mai se ne hai già visto l'altra copia.\n- Series with their seasons on two disks or folders are counted as one, in the tastes, in the numbers and among those to continue.\nLe serie con le stagioni su due dischi o cartelle sono contate come una sola, nei gusti, nei numeri e tra quelle da continuare.\n- A file with two episodes that you have watched no longer brings the second one back among those just out.\nUn file con due episodi che hai già visto non fa più ricomparire il secondo tra quelli appena usciti.\n- In the playlist a series starts from its first episode, not from a special.\nNella playlist una serie parte dal primo episodio, non da uno speciale.",
         "targetAbi": "12.0.0.0",
@@ -135,14 +143,6 @@
         "sourceUrl": "https://github.com/Devengreys25/jellyfin-reef/releases/download/whatsnext-v2.6.2.0/whats-next_2.6.2.0.zip",
         "checksum": "dd2f8379ebe6dd41e56206c9beeaeed6",
         "timestamp": "2026-12-23T23:59:08Z"
-      },
-      {
-        "version": "2.6.1.0",
-        "changelog": "- With **Popcorn Match** installed, the smart picks use your swipes: a like counts as a title you enjoyed, a no as\none you don't want, and a title you liked but haven't watched yet can come back as a pick (\"You liked it in Popcorn\nMatch\"). It can be turned off in *Content*.\n- What's Next now lives in the [Reef](https://github.com/Devengreys25/jellyfin-reef) repository,\nwith the other plugins: one address in Jellyfin for all of them.",
-        "targetAbi": "12.0.0.0",
-        "sourceUrl": "https://github.com/Devengreys25/jellyfin-reef/releases/download/whatsnext-v2.6.1.0/whats-next_2.6.1.0.zip",
-        "checksum": "8a8d00bc331f61c9a133b0f5da56b9d1",
-        "timestamp": "2026-12-22T12:43:37Z"
       }
     ],
     "name": "What's Next",
