@@ -826,7 +826,8 @@ expect("Scribe takes the episodes of both", asked == len(halves), f"{asked} of {
 # The same film in two libraries (HD and 4K): two titles for Jellyfin, one for who chooses what to watch. And a saga whose
 # films have nothing in common in their names.
 print("\n== a film in two libraries, a saga")
-setting(NEXT, PublicUrl=BASE, SkipKnownSagas=True, CustomOccasions=[], AvoidRepeatWeeks=0)
+# Room for every title: with fewer places than films, chance would decide which ones are left out.
+setting(NEXT, PublicUrl=BASE, SkipKnownSagas=True, CustomOccasions=[], AvoidRepeatWeeks=0, Recommendations=20)
 suggested = lambda: set(re.findall(r"/WhatsNext/Feedback[^\"]*item=(\w+)", htmllib.unescape(admin.raw("GET", f"/WhatsNext/Preview/{admin.user}")[1].decode("utf-8"))))
 
 
