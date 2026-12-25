@@ -54,6 +54,14 @@
     "guid": "b92bdf52-86ab-4bb3-9098-7d99cfebb808",
     "versions": [
       {
+        "version": "1.0.12.0",
+        "changelog": "- Una serie con le stagioni su due dischi o cartelle compare una volta sola, come in Jellyfin, con gli episodi di tutte e due le parti. Prima erano due serie, ognuna con gli episodi dell'altra tra i mancanti. Le scelte fatte restano.\nA series with its seasons on two disks or folders appears once, as in Jellyfin, with the episodes of both parts. Before, it was two series, each with the other's episodes among the missing ones. The choices you made stay.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-reef/releases/download/seriesradar-v1.0.12/seriesradar_1.0.12.0.zip",
+        "checksum": "a655c7ee37292f91cfa9749be769cd3f",
+        "timestamp": "2026-12-25T13:35:10Z"
+      },
+      {
         "version": "1.0.11.0",
         "changelog": "- «Copia i canali da un altro plugin»: prende Telegram, Discord e ntfy da Health Check, What's Next o Scribe, senza riscriverli.\n\"Copy the channels from another plugin\": takes Telegram, Discord and ntfy from Health Check, What's Next or Scribe, without typing them again.\n- Con più canali di notifica, se uno non funziona gli altri non ricevono più le stesse novità a ogni aggiornamento. Quello che non funziona le riceve quando torna a posto.\nWith several notification channels, when one doesn't work the others no longer get the same news at every update. The one that doesn't work gets them when it is back.\n- Le serie numerate di seguito passano a What's Next anche i numeri che vedi in Jellyfin.\nSeries numbered straight through now give What's Next the numbers you see in Jellyfin too.\n- Togliere una libreria e aggiungerla di nuovo non fa più perdere quello che avevi scelto per le sue serie: seguite o ignorate, da quale stagione, il collegamento a TVmaze fatto a mano. Resta per tre mesi. Con la 1.0.10 andava perso in meno di un minuto.\nRemoving a library and adding it again no longer loses what you chose for its series: followed or ignored, from which season, a TVmaze link made by hand. It is kept for three months. With 1.0.10 it was lost in less than a minute.\n- Calendario del telefono: ogni profilo abilitato ha il suo indirizzo, che mostra solo le serie che vede in Jellyfin e smette di funzionare quando lo disabiliti. Chi si era già iscritto con l'indirizzo comune continua a vederle tutte finché un amministratore non preme «Nuovo indirizzo».\nPhone calendar: each enabled profile has its own address, which shows only the series they see in Jellyfin and stops working when you disable them. Those already subscribed with the shared address go on seeing them all until an administrator presses \"New address\".\n- «Dalla stagione» elenca anche le stagioni numerate per anno, come fanno certi programmi.\n\"From season\" also lists seasons numbered by year, as some shows do.",
         "targetAbi": "12.0.0.0",
@@ -84,14 +92,6 @@
         "sourceUrl": "https://github.com/Devengreys25/jellyfin-reef/releases/download/seriesradar-v1.0.8/seriesradar_1.0.8.0.zip",
         "checksum": "a9959f13454e1f20ea28e7b72d64db0c",
         "timestamp": "2026-12-22T12:50:28Z"
-      },
-      {
-        "version": "1.0.7.0",
-        "changelog": "- Series Radar ora sta nel repository [Reef](https://github.com/Devengreys25/jellyfin-reef), con gli altri plugin: un solo indirizzo in Jellyfin per tutti.\nSeries Radar now lives in the [Reef](https://github.com/Devengreys25/jellyfin-reef) repository, with the other plugins: one address in Jellyfin for all of them.",
-        "targetAbi": "12.0.0.0",
-        "sourceUrl": "https://github.com/Devengreys25/jellyfin-reef/releases/download/seriesradar-v1.0.7/seriesradar_1.0.7.0.zip",
-        "checksum": "8224b76f19b8b5cd55856215c8357899",
-        "timestamp": "2026-12-22T12:43:37Z"
       }
     ],
     "name": "Series Radar",
