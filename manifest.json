@@ -3,6 +3,14 @@
     "guid": "de0d1472-fc09-4d48-b424-332b0ed67fe9",
     "versions": [
       {
+        "version": "1.0.18.0",
+        "changelog": "- Se Jellyfin non risponde mentre la pagina delle impostazioni si apre, «Salva» non scrive più i campi vuoti sopra le impostazioni che avevi: ti chiede di ricaricare la pagina.\nWhen Jellyfin doesn't answer while the settings page opens, \"Save\" no longer writes the empty fields over the settings you had: it asks you to reload the page.\n- Un file rovinato o criptato che per caso somiglia a un vecchio video viene segnalato come illeggibile. Prima, circa due su cento passavano per film da convertire. «Correggi» non lo riscrive mai.\nA broken or encrypted file that happens to look like an old video is reported as unreadable. Before, about two in a hundred passed for films to convert. \"Fix\" never rewrites it.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-reef/releases/download/healthcheck-v1.0.18/healthcheck_1.0.18.0.zip",
+        "checksum": "3d6ab927b42a2410401ebc6d0c818746",
+        "timestamp": "2026-12-25T17:30:19Z"
+      },
+      {
         "version": "1.0.17.0",
         "changelog": "- Se un film ha più versioni (1080p accanto a 4K) o più parti, vengono controllati tutti i file. Prima solo il primo: Jellyfin non elenca gli altri, e un 4K rovinato passava inosservato.\nWhen a film has several versions (1080p next to 4K) or parts, every file is checked. Before, only the first: Jellyfin doesn't list the others, and a broken 4K went unnoticed.\n- Una serie con le stagioni su due dischi o cartelle è controllata come una sola: niente più episodi mancanti che sono sull'altro disco, e un episodio presente su tutti e due è segnalato come doppione.\nA series with its seasons on two disks or folders is checked as one: no more missing episodes that are on the other disk, and an episode that is on both is reported as a duplicate.\n- Sottotitoli scritti con vecchi alfabeti: per convertirli Health Check guarda la loro lingua. Polacco, ceco, greco, turco, ebraico, arabo, giapponese e altri prima venivano letti con l'alfabeto sbagliato.\nSubtitles written with older alphabets: to convert them Health Check looks at their language. Polish, Czech, Greek, Turkish, Hebrew, Arabic, Japanese and others used to be read with the wrong alphabet.\n- I sottotitoli in greco accanto al film vengono riconosciuti: Jellyfin scrive quella lingua in modo diverso dalle altre, e il film risultava senza.\nGreek subtitles beside the film are recognised: Jellyfin writes that language differently from the others, and the film seemed to have none.",
         "targetAbi": "12.0.0.0",
@@ -33,14 +41,6 @@
         "sourceUrl": "https://github.com/Devengreys25/jellyfin-reef/releases/download/healthcheck-v1.0.14/healthcheck_1.0.14.0.zip",
         "checksum": "90ef8f88ac700b78145099d84acf4ecc",
         "timestamp": "2026-12-23T23:58:35Z"
-      },
-      {
-        "version": "1.0.13.0",
-        "changelog": "- Le icone dell'interfaccia di Jellyfin non si vedono più come caratteri strani («î€·»): la pagina modificata dichiara di essere UTF-8 come prima cosa, così il browser non sbaglia codifica.\nJellyfin's interface icons no longer show as odd characters (\"î€·\"): the changed page declares UTF-8 first thing, so the browser doesn't guess the wrong encoding.",
-        "targetAbi": "12.0.0.0",
-        "sourceUrl": "https://github.com/Devengreys25/jellyfin-reef/releases/download/healthcheck-v1.0.13/healthcheck_1.0.13.0.zip",
-        "checksum": "cdad1ab9bcc3beb431437ce7b4ca3bff",
-        "timestamp": "2026-12-22T12:50:20Z"
       }
     ],
     "name": "Health Check",
