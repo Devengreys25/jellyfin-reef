@@ -54,6 +54,14 @@
     "guid": "b92bdf52-86ab-4bb3-9098-7d99cfebb808",
     "versions": [
       {
+        "version": "1.0.13.0",
+        "changelog": "- La pagina dice quando qualcosa non riesce: impostazioni non salvate, serie o calendario non letti, un aggiornamento che non parte. Prima restava ferma senza spiegare niente.\nThe page says when something doesn't work: settings not saved, series or calendar not read, an update that doesn't start. Before, it just stood there.\n- Se Jellyfin non risponde mentre la pagina delle impostazioni si apre, «Salva» non scrive più i campi vuoti sopra le impostazioni che avevi: ti chiede di ricaricare la pagina.\nWhen Jellyfin doesn't answer while the settings page opens, \"Save\" no longer writes the empty fields over the settings you had: it asks you to reload the page.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-reef/releases/download/seriesradar-v1.0.13/seriesradar_1.0.13.0.zip",
+        "checksum": "9d860ae31fc68a7dfeb5c22e008935a5",
+        "timestamp": "2026-12-25T17:30:52Z"
+      },
+      {
         "version": "1.0.12.0",
         "changelog": "- Una serie con le stagioni su due dischi o cartelle compare una volta sola, come in Jellyfin, con gli episodi di tutte e due le parti. Prima erano due serie, ognuna con gli episodi dell'altra tra i mancanti. Le scelte fatte restano.\nA series with its seasons on two disks or folders appears once, as in Jellyfin, with the episodes of both parts. Before, it was two series, each with the other's episodes among the missing ones. The choices you made stay.",
         "targetAbi": "12.0.0.0",
@@ -84,14 +92,6 @@
         "sourceUrl": "https://github.com/Devengreys25/jellyfin-reef/releases/download/seriesradar-v1.0.9/seriesradar_1.0.9.0.zip",
         "checksum": "0c27262a6d67c57e583fced45f9d32b0",
         "timestamp": "2026-12-23T23:59:01Z"
-      },
-      {
-        "version": "1.0.8.0",
-        "changelog": "- Le icone dell'interfaccia di Jellyfin non si vedono più come caratteri strani («î€·»): la pagina modificata dichiara di essere UTF-8 come prima cosa, così il browser non sbaglia codifica.\nJellyfin's interface icons no longer show as odd characters (\"î€·\"): the changed page declares UTF-8 first thing, so the browser doesn't guess the wrong encoding.",
-        "targetAbi": "12.0.0.0",
-        "sourceUrl": "https://github.com/Devengreys25/jellyfin-reef/releases/download/seriesradar-v1.0.8/seriesradar_1.0.8.0.zip",
-        "checksum": "a9959f13454e1f20ea28e7b72d64db0c",
-        "timestamp": "2026-12-22T12:50:28Z"
       }
     ],
     "name": "Series Radar",
