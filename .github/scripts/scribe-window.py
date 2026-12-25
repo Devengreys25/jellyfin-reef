@@ -19,7 +19,7 @@ window.ApiClient = { getUrl: p => '/' + p, ajax: q => fetch(q.url, { method: q.t
   return r;
 }) };
 </script><script src="/client.js"></script></body></html>""" % ID
-now = {"files": [], "answer": 204, "working": None, "heard": None, "asked": [], "lines": [], "corrected": None}
+now = {"files": [], "queued": 0, "answer": 204, "working": None, "heard": None, "asked": [], "lines": [], "corrected": None}
 
 
 class Server(http.server.BaseHTTPRequestHandler):
@@ -51,7 +51,7 @@ class Server(http.server.BaseHTTPRequestHandler):
             self.send(200, b"RIFF", "audio/mpeg")
         elif "/Item/" in self.path:
             self.send(200, json.dumps({"ItemId": ID, "Name": "Film", "Kind": "Movie", "Button": True, "Episodes": 0, "Have": ["it"], "Defaults": ["it"], "Ready": True, "Translator": False,
-                                       "Working": now["working"], "Heard": now["heard"], "Queued": 0, "Ahead": 0, "Last": None, "CanStop": True, "Look": LOOK, "LookName": "netflix", "Files": now["files"], "Stale": False}).encode(), "application/json")
+                                       "Working": now["working"], "Heard": now["heard"], "Queued": now["queued"], "Ahead": 0, "Last": None, "CanStop": True, "Look": LOOK, "LookName": "netflix", "Files": now["files"], "Stale": False}).encode(), "application/json")
         else:
             self.send(404)
 
@@ -131,14 +131,29 @@ with sync_playwright() as p:
         page.wait_for_timeout(700)
         text = page.locator(".state .small").first.inner_text()
         expect("time left, " + stage, text == "Al lavoro: " + said, text)
-    # A title already heard: made again from there, or from the start if asked. And the draft says what it is.
-    now.update(working=None, answer=204, heard="2026-12-24T21:00:00Z", files=[FILE | {"Name": "Film.it.scribe-bozza.srt", "Kind": "draft"}])
+    # While Scribe works the draft is told about, not listed: the files are the finished ones, if there are any.
+    DRAFT = FILE | {"Name": "Film.it.scribe-bozza.srt", "Kind": "draft"}
+    working = {"Name": "Film", "Stage": "checking_languages", "Detail": "1%", "Fraction": 0.67, "Left": 4800.0, "Timing": False, "Started": "2026-01-01T10:00:00Z"}
+    for files, queued, listed in (([DRAFT], 0, 0), ([DRAFT, FILE], 0, 1), ([DRAFT], 1, 0)):
+        now.update(working=None if queued else working, queued=queued, files=files)
+        page = browser.new_context(locale="it-IT", viewport={"width": 390, "height": 844}).new_page()
+        page.goto("http://127.0.0.1:8833/")
+        page.locator(".scribeBtn").click()
+        page.wait_for_timeout(700)
+        state = page.locator(".state").inner_text()
+        expect(f"with a draft and {listed} finished, {'waiting' if queued else 'working'}: only the finished", page.locator(".file").count() == listed and page.locator("[data-a=download]").count() == listed
+               and ("File di Scribe" in state) == bool(listed) and "(bozza)" not in state and "puoi gi\u00e0 guardare il film" in state, state)
+        page.locator(".scribeDlg .box").screenshot(path=f"/tmp/draft-{listed}-{queued}.png")
+    now["queued"] = 0
+    # A title already heard: made again from there, or from the start if asked. A draft left by a job that was stopped can
+    # only be deleted.
+    now.update(working=None, answer=204, heard="2026-12-24T21:00:00Z", files=[DRAFT])
     page = browser.new_context(locale="it-IT").new_page()
     page.goto("http://127.0.0.1:8833/")
     page.locator(".scribeBtn").click()
     page.wait_for_timeout(700)
     text = page.locator(".scribeDlg").inner_text()
-    expect("a draft and a title already heard", "Italiano (bozza)" in text and "puoi gi\u00e0 guardare il film" in text and "ha gi\u00e0 ascoltato questo titolo (24/12/2026)" in text)
+    expect("a draft left behind and a title already heard", "Italiano (bozza)" in text and page.locator("[data-a=download]").count() == 0 and page.locator("[data-a=delete]").count() == 1 and "puoi gi\u00e0 guardare il film" not in text and "ha gi\u00e0 ascoltato questo titolo (24/12/2026)" in text)
     page.locator("[data-a=redo]").click()
     page.wait_for_timeout(400)
     page.locator(".fresh").check()

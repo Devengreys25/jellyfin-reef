@@ -20,6 +20,8 @@
   Greek subtitles: Scribe recognises its own files. Jellyfin writes that language differently from the others, and the title always seemed to have none.
 - Una serie con le stagioni su due dischi o cartelle: chiedendo la serie intera, Scribe fa gli episodi di tutte e due le parti.
   A series with its seasons on two disks or folders: ask for the whole series and Scribe does the episodes of both parts.
+- Nella finestra del titolo, tra i file di Scribe ci sono solo i sottotitoli finiti. La bozza serve a guardare il film intanto: la trovi tra i sottotitoli del film, non più tra i file da scaricare.
+  In the title's window, Scribe's files are only the finished subtitles. The draft is for watching meanwhile: it is among the film's subtitles, no longer among the files to download.
 
 ## 1.0.24
 
