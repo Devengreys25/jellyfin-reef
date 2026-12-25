@@ -182,8 +182,16 @@ public static partial class GlossaryFixer
         // A capitalised word may be a name; an ordinary word must be almost identical to change, with a
         // capital too when it is alone: "Barone" is a word of the language, not a misheard "Baron".
         var ordinary = vocabulary is not null && n == 1 && vocabulary.Strange(span[0].Text) == 0;
+
+        // A word of every day with no capital is that word, whoever is in the film: "sale e pepe" with a Peppe in it, "mora,
+        // rossa, bionda" with a Rosa.
+        if (ordinary && !capital)
+        {
+            return null;
+        }
         var needed = comma ? 0.88 : !capital || ordinary ? 0.92 : vocabulary is not null && span.All(x => vocabulary.Strange(x.Text) > 0) ? 0.7 : 0.8;
-        if (best.Score < needed || (best.Score < 0.8 && !Plausible(best.Key, key)))
+        // A name of four or five letters has little to hold on to: the same consonants at least ("Pepo" is "Peppe", "Usur" is "Usul", "Rola" is not "Rosa").
+        if (best.Score < needed || (best.Score < 0.8 && (!Plausible(best.Key, key) || (n == 1 && best.Key.Length <= 5 && Consonants(best.Key).Replace('l', 'r') != Consonants(key).Replace('l', 'r')))))
         {
             return null;
         }
@@ -240,6 +248,7 @@ public static partial class GlossaryFixer
             .Select(g => (g.Key, Count: g.Count(), Text: g.GroupBy(t => t).OrderByDescending(t => t.Count()).First().Key))
             .ToList();
         var change = new Dictionary<string, string>(StringComparer.Ordinal);
+        var twins = new HashSet<string>(StringComparer.Ordinal);
         foreach (var s in spellings)
         {
             var best = spellings.Where(o => o.Key != s.Key && o.Count >= Math.Max(2, s.Count * 2))
@@ -251,6 +260,18 @@ public static partial class GlossaryFixer
             {
                 change[s.Key] = best.Text;
                 log?.Invoke($"{s.Text} -> {best.Text} (written so {best.Count} times)");
+            }
+        }
+
+        // A name nobody in the film has, a sound away from one said all the time ("Beppe" where everybody says "Peppe").
+        var often = words.Select(w => Core(w.Text)).Where(t => t.Length >= 4 && char.IsUpper(t[0]) && t.All(char.IsLetter)).GroupBy(t => t).ToDictionary(g => g.Key, g => g.Count());
+        foreach (var (name, count) in often.Where(o => !vocabulary.IsName(o.Key) && !vocabulary.Everyday([o.Key])))
+        {
+            var twin = often.Where(o => o.Value >= 8 && o.Value >= count * 4 && vocabulary.IsName(o.Key) && Voiced(o.Key, name)).Select(o => o.Key).FirstOrDefault();
+            if (twin is not null && change.TryAdd(Hallucinations.Key(name), twin))
+            {
+                twins.Add(name);
+                log?.Invoke($"{name} -> {twin} (said {often[twin]} times)");
             }
         }
 
@@ -271,7 +292,7 @@ public static partial class GlossaryFixer
                 continue;
             }
 
-            if (change.Count > 0 && Unknown(core) && change.TryGetValue(Hallucinations.Key(core), out var right))
+            if (change.Count > 0 && (Unknown(core) || twins.Contains(core)) && change.TryGetValue(Hallucinations.Key(core), out var right))
             {
                 result.Add(w with { Text = w.Text.Replace(core, right, StringComparison.Ordinal) });
                 fixes++;
@@ -330,6 +351,41 @@ public static partial class GlossaryFixer
         static char First(char c) => "aeiou".Contains(c, StringComparison.Ordinal) ? 'a' : c is 'g' or 'k' or 'q' or 'j' ? 'c' : c is 'b' ? 'p' : c is 'd' ? 't' : c is 'v' ? 'f' : c is 'z' ? 's' : c;
         return First(a[0]) == First(b[0]) || (Math.Min(a.Length, b.Length) >= 5 && Similarity(a, b) >= 0.83);
     }
+
+    /// <summary>Whether two words differ only in sounds easily taken for one another, the voice aside: "Beppe" and "Peppe",
+    /// "dentarle" and "tentarle".</summary>
+    /// <param name="a">One.</param>
+    /// <param name="b">The other.</param>
+    /// <returns>True if so.</returns>
+    public static bool Voiced(string a, string b)
+    {
+        if (a.Length != b.Length)
+        {
+            return false;
+        }
+
+        var apart = 0;
+        for (var i = 0; i < a.Length; i++)
+        {
+            var x = char.ToLowerInvariant(a[i]);
+            var y = char.ToLowerInvariant(b[i]);
+            if (x != y)
+            {
+                apart++;
+                if (Twin(x) != y)
+                {
+                    return false;
+                }
+            }
+        }
+
+        return apart == 1;
+    }
+
+    /// <summary>The consonant said with the same mouth, with or without voice.</summary>
+    /// <param name="c">A small letter.</param>
+    /// <returns>Its twin, or the letter itself.</returns>
+    public static char Twin(char c) => "dtbpgcvfzs".IndexOf(c, StringComparison.Ordinal) is var i and >= 0 ? "tdpbcgfvsz"[i] : c;
 
     private static int Parts(string text) => text.Split([' ', '-'], StringSplitOptions.RemoveEmptyEntries).Length;
 

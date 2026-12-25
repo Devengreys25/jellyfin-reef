@@ -108,6 +108,14 @@ public sealed class Vocabulary
     /// <returns>True if so.</returns>
     public bool HasContent(IEnumerable<string> words) => Each(words).Any(w => Bare(w) is { Length: >= 4 } b && (_names.Contains(b) || Strange(b) == 0));
 
+    private static readonly HashSet<string> LittleEnglish = new(StringComparer.Ordinal) { "the", "you", "your", "and", "of", "to", "my", "on", "it", "go", "is", "by", "up", "we", "yes", "yeah", "not", "for", "god", "baby", "what", "this", "that" };
+
+    /// <summary>Whether a word is one of the little ones of English, in the subtitles of a language that hasn't it: there it is
+    /// a hundred times rarer than in one that has ("on" in French, "is" in Dutch).</summary>
+    /// <param name="word">The word, with or without punctuation.</param>
+    /// <returns>True if so.</returns>
+    public bool English(string word) => Bare(word) is var w && LittleEnglish.Contains(w) && !_names.Contains(w) && _known.GetValueOrDefault(w) < Total * 4e-4;
+
     /// <summary>Whether a word is in no dialogue of the language, name of the film or not.</summary>
     /// <param name="word">The word, with or without punctuation.</param>
     /// <returns>True if so.</returns>

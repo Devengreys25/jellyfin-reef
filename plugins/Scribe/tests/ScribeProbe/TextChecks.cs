@@ -41,6 +41,7 @@ public static class TextChecks
         Guides();
         Clips();
         SecondThoughts();
+        Talk();
         Breath();
         ByHand();
         Machine();
@@ -161,6 +162,94 @@ public static class TextChecks
         Is("a name of the film gets it", Case("Sono un fremen. Tu sei un Fremen. Ama i Fremen."), "Sono un Fremen. Tu sei un Fremen. Ama i Fremen.");
         Is("not when it is mostly written without", Case("Ama i fremen. Tu sei un Fremen. Sono un fremen."), "Ama i fremen. Tu sei un Fremen. Sono un fremen.");
         Is("a name that is a word too keeps it", Case("Ho visto Spezia. Vieni, Spezia. La spezia è qui. Ama la spezia."), "Ho visto Spezia. Vieni, Spezia. La spezia è qui. Ama la spezia.");
+    }
+
+    // What a film that is all talk taught: people around a table, fast, one over the other, with the accent of their town.
+    private static void Talk()
+    {
+        var words = new Dictionary<string, int>(Italian)
+        {
+            ["filler"] = 238_000_000, ["abbiamo"] = 200_000, ["avete"] = 60_000, ["litigato"] = 4835, ["ritirato"] = 2193, ["figurati"] = 5000, ["io"] = 900_000, ["neanche"] = 90_000, ["pin"] = 900, ["pepe"] = 1744, ["sale"] = 9000, ["rossa"] = 9100, ["mora"] = 1500, ["bionda"] = 9000,
+            ["dimenticato"] = 24_007, ["telefono"] = 90_000, ["dentale"] = 456, ["tentare"] = 9000, ["tentarle"] = 16, ["deludere"] = 1866, ["tutte"] = 90_000, ["dispiace"] = 200_000, ["mi"] = 1_500_000, ["voglio"] = 300_000, ["se"] = 900_000, ["chiama"] = 90_000, ["quella"] = 200_000, ["col"] = 60_000, ["cane"] = 60_000,
+            ["allergico"] = 1500, ["agli"] = 90_000, ["occhi"] = 90_000, ["rispondo"] = 5000, ["anche"] = 400_000, ["leggere"] = 40_000, ["dosi"] = 900, ["sulla"] = 200_000, ["confezione"] = 1500, ["deve"] = 200_000, ["vado"] = 100_000, ["da"] = 900_000, ["dormo"] = 9000, ["sono"] = 1_500_000, ["chicca"] = 176, ["stai"] = 200_000,
+            ["scherzando"] = 9000, ["lato"] = 30_000, ["oscuro"] = 5000, ["canzone"] = 20_000, ["dark"] = 900, ["side"] = 700, ["moon"] = 800, ["come"] = 1_200_000, ["on"] = 6051, ["oh"] = 400_000, ["ma"] = 900_000, ["era"] = 400_000, ["una"] = 900_000, ["battuta"] = 9000, ["ridere"] = 9000, ["due"] = 300_000, ["birre"] = 5000,
+            ["prendi"] = 40_000, ["tu"] = 900_000, ["perché"] = 700_000, ["cena"] = 40_000, ["amici"] = 90_000, ["con"] = 900_000, ["gli"] = 700_000, ["stasera"] = 60_000, ["simone"] = 1926, ["dice"] = 100_000, ["sfascerebbero"] = 4,
+        };
+        var v = new Vocabulary(words, ["Peppe", "Rosa", "Bianca"]);
+
+        // One hearing beside the other.
+        string Voted(string had, string one, string two, double p = 0.8) => Text(Hearings.Vote(Say(0, had, p), Say(0, one, p), two.Length == 0 ? null : Say(0, two, p + 0.05), v, out _));
+        void So(string what, string got, string right) => Expect(what, got == right, got);
+        So("a word that doesn't exist, from the time that has one", Voted("Avete ritigato?", "l'avete ritirato", "avete litigato."), "Avete litigato?");
+        So("only that word", Voted("Figuredi, io non ho neanche il pin.", "Figurati io non ho neanche il", ""), "Figurati, io non ho neanche il pin.");
+        So("two against one", Voted("Ho voglia di fare una cenna stasera.", "Ho voglia di fare una cena stasera.", "Ho voglia di fare una cena stasera."), "Ho voglia di fare una cena stasera.");
+        So("not one against one", Voted("Dove andare con gli amici?", "Dove andate con gli amici?", ""), "Dove andare con gli amici?");
+        So("nor for something else", Voted("Vieni zagheta qui.", "Vieni stasera qui.", ""), "Vieni zagheta qui.");
+        Expect("the same three times is what they say", Hearings.Vote(Say(0, "Due sisone così", 0.8), Say(0, "due sisone così", 0.8), Say(0, "due sisone così", 0.8), v, out _)[1].P >= SpellFix.UnsureBelow);
+        Expect("a line that lost its end", Hearings.Cut(Say(0, "non ho neanche il pin."), Say(0, "non ho neanche il"), "it") && !Hearings.Cut(Say(0, "non ho neanche il pin."), Say(0, "non ho neanche il pin"), "it"));
+
+        // A moment heard badly in a film all in one language is no other language.
+        string Decided(string line, double sure, string code, double p, string one, string two, out int marks)
+        {
+            List<Word> film = [.. Say(10, "Non lo sa nessuno."), .. Say(12.2, line, sure), .. Say(17, "Vieni qui.")];
+            var asked = LanguageCheck.Questions(film, "it", v, 500);
+            if (asked.Count != 1)
+            {
+                marks = -1;
+                return asked.Count + " asked";
+            }
+
+            var r = LanguageCheck.Decide(film, asked, [], [(code, p)], new() { [0] = one.Length == 0 ? [] : Say(12.2, one, 0.6) }, new() { [0] = two.Length == 0 ? [] : Say(12.2, two, 0.5) }, "it", "it", true, null, v);
+            marks = r.Foreign.Count;
+            return Text(r.Words);
+        }
+
+        var alone = Decided("Ma non era una battuola?", 0.7, "id", 0.47, "crapeto che io lui", "la rapatia", out var none);
+        Expect("all right but for a word: it stays, unmarked", none == 0 && alone.Contains("battuola", StringComparison.Ordinal), alone);
+        alone = Decided("La pagli lardesse.", 0.5, "it", 0.3, "Pagli Landerso", "pallilate", out none);
+        Expect("nothing of it right: it goes, unmarked", none == 0 && alone == "Non lo sa nessuno. Vieni qui.", alone);
+        alone = Decided("The Dark Side of the Moon.", 0.75, "en", 0.78, "", "", out none);
+        Expect("the title of a song is written as it is", none == 0 && alone.Contains("Moon", StringComparison.Ordinal), alone);
+
+        // Names and the words like them.
+        string Named(string t) => Text(GlossaryFixer.Fix(Say(0, t), ["Peppe", "Rosa", "Bianca"], out _, v));
+        So("pepper is no Peppe", Named("Un sale e pepe"), "Un sale e pepe");
+        So("red hair is no Rosa", Named("Mora, rossa, bionda?"), "Mora, rossa, bionda?");
+        So("a short name with other consonants", Named("Vieni Rola"), "Vieni Rola");
+        So("and with the same", Named("Dove andare, Pepo?"), "Dove andare, Peppe?");
+        var often = Enumerable.Range(0, 9).SelectMany(i => Say(i * 10, "Vieni qui, Peppe.")).Concat(Say(100, "Vieni qui, Beppe.")).ToList();
+        So("a sound away from a name said all the time", Text(GlossaryFixer.Unify(often, v, out _).TakeLast(3)), "Vieni qui, Peppe.");
+        So("a name by the words beside it", Text(Casing.Unify([.. Say(0, "Ma vado da chicca."), .. Say(5, "Stasera dormo da chicca."), .. Say(10, "Ma sono di chicca.")], "it", v)), "Ma vado da Chicca. Stasera dormo da Chicca. Ma sono di Chicca.");
+
+        // Letters.
+        string Spelt(string t, double p = 0.8) => Text(SpellFix.Fix(Say(0, t, p), words, [], out _));
+        So("two letters in a long word", Spelt("Ho dimensiato il telefono"), "Ho dimenticato il telefono");
+        So("not when hardly heard", Spelt("Ho dimensiato il telefono", 0.5), "Ho dimensiato il telefono");
+        So("a consonant for its twin", Spelt("Ma voglio dentarle tutte"), "Ma voglio tentarle tutte");
+        So("the dialect stays", Spelt("Mi dispiace deluderve"), "Mi dispiace deluderve");
+        So("the i that goes", Text(Accents.Fix(Say(0, "Si sfascierebbero, lascierò, mangierà, scierò, barbiere, arciere"), "it", out _)), "Si sfascerebbero, lascerò, mangerà, scierò, barbiere, arciere");
+
+        // Round and round, then the same sentence again.
+        So("the first try goes with the loop", Text(WordTiming.RemoveLoops(Say(0, "Anche io. Se chiama quella col cane allergico agli agli agli agli agli ag Anche io, se chiama quella col cane allergico agli occhi, rispondo."))), "Anche io. Anche io, se chiama quella col cane allergico agli occhi, rispondo.");
+        So("a word repeated by somebody stays once", Text(WordTiming.RemoveLoops(Say(0, "Ma vieni qui no no no no perché non voglio."))), "Ma vieni qui no perché non voglio.");
+        Expect("words written over the logos, a minute and a half early", WordPlacement.Fix([.. Say(2.4, "Deve leggere le dosi"), .. Say(93, "sulla confezione."), .. Say(98, "Vieni qui.")], [], out _)[0].Start > 90);
+        Expect("little English over a sigh", GapFill.KeepLines(Say(0, "Oh, come on."), v).Count == 0 && GapFill.KeepLines(Say(0, "Oh, come sono."), v).Count == 1);
+
+        // Fast talk: nobody reads two lines in less than a second.
+        List<Word> fast = [];
+        var t = 10.0;
+        foreach (var (line, seconds) in new[] { ("Ma perché non vieni a cena con gli amici stasera?", 1.6), ("Perché non mi dispiace deludere tutti quanti.", 0.5), ("Ma dove andare?", 0.6), ("Non lo so, tu prendi due birre e vieni qui da me.", 1.4), ("No.", 0.3), ("Figurati se io vado da quella stasera con il cane!", 1.0) })
+        {
+            var said = line.Split(' ');
+            fast.AddRange(said.Select((w, i) => new Word(t + (i * seconds / said.Length), t + ((i + 1) * seconds / said.Length) - 0.01, w, 0.9)));
+            t += seconds + 0.05;
+        }
+
+        var cues = Segmenter.Build(fast, new SubtitleRules(), "it");
+        var worst = cues.Max(c => c.Text.Length / (c.End - c.Start));
+        Expect("the time is shared", worst < 36 && cues.Zip(cues.Skip(1)).All(c => c.Second.Start >= c.First.End) && cues.All(c => c.Lines.Count <= 2), $"{worst:0} characters a second at most: " + string.Join(" | ", cues.Select(c => $"{c.Start:0.0}-{c.End:0.0} {string.Join(" / ", c.Lines)}")));
+        var calm = Segmenter.Build([.. Say(10, "Non lo sa nessuno."), .. Say(15, "Vieni qui.")], new SubtitleRules(), "it");
+        Expect("with time for all nothing moves", calm.Count == 2 && calm[0].Start == 10 && calm[1].Start == 15);
     }
 
     // A whisper has no tone for the voice detection to hear; it is told by its breath.

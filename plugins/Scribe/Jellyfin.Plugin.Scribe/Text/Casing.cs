@@ -77,6 +77,19 @@ public static class Casing
             }
         }
 
+        if (lang == "it")
+        {
+            // "Vado da chicca", "sono di chicca": a word few use, never with an article, only after "da" and "di": somebody's name.
+            foreach (var g in places.GroupBy(p => p.Core).Where(g => g.Count() >= OftenEnough && g.All(p => !p.Capital && p.From == 0) && !vocabulary.IsName(g.Key) && !vocabulary.Everyday([g.Key])))
+            {
+                var before = g.Select(p => list[p.At - 1].Text.ToLowerInvariant()).ToList();
+                if (g.Key.Length >= 4 && (g.Key[^1] is 'a' or 'o' or 'e') && before.All(b => b is "da" or "di" or "a" or "con") && before.Count(b => b == "da") >= 2)
+                {
+                    Change([.. g], true);
+                }
+            }
+        }
+
         return list;
 
         void Change(List<(int At, int From, string Core, bool Capital, bool After)> where, bool capital)

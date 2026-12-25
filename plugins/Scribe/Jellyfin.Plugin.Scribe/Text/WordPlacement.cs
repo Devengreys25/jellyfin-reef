@@ -73,6 +73,11 @@ public static class WordPlacement
     private const double Broken = 3.5;
     private const double Longest = 60;
 
+    // At the very start of the film Whisper can write the first words over the logos, a minute or two before.
+    private const double LongestAtStart = 300;
+    private const double OverLogos = 20;
+    private const double FirstSeconds = 8;
+
     /// <summary>
     /// Puts together a sentence Whisper split between two moments of the film ("Era di mio" … "padre, hai il
     /// sigillo", "l'80% dell'ultimo" … "raccolto,"): the shorter half goes beside the longer one. Only when the first
@@ -85,7 +90,7 @@ public static class WordPlacement
         for (var i = 1; i < list.Count; i++)
         {
             var gap = list[i].Start - list[i - 1].End;
-            if (gap < Broken || gap > Longest || !char.IsLetter(list[i - 1].Text[^1]) || !(list[i].Text.FirstOrDefault(char.IsLetter) is var c && char.IsLower(c)))
+            if (gap < Broken || gap > (i <= 8 ? LongestAtStart : Longest) || !char.IsLetter(list[i - 1].Text[^1]) || !(list[i].Text.FirstOrDefault(char.IsLetter) is var c && char.IsLower(c)))
             {
                 continue;
             }
@@ -107,7 +112,12 @@ public static class WordPlacement
             var head = i - first;
             var headVoice = voice is null ? 0.3 : Share(voice, list[first].Start, list[i - 1].End);
             var tailVoice = voice is null ? 0.3 : Share(voice, list[i].Start, list[last].End);
-            var headLost = headVoice < 0.2 && tailVoice >= 0.5;
+            var headLost = (headVoice < 0.2 && tailVoice >= 0.5) || (first == 0 && list[0].Start < FirstSeconds && gap > OverLogos);
+            if (gap > Longest && !(headLost && first == 0))
+            {
+                continue;
+            }
+
             var tailLost = tailVoice < 0.2 && headVoice >= 0.5;
             if (!headLost && tail <= 2 && tail < head && (Mark(list[last].Text) || last + 1 == list.Count))
             {

@@ -13,13 +13,22 @@ namespace Jellyfin.Plugin.Scribe.Text;
 /// The words come from a list of how often each word appears in film and TV subtitles (OpenSubtitles), so the
 /// everyday language of dialogue is all there. Names and the glossary are never touched.
 /// </summary>
-public static class SpellFix
+public static partial class SpellFix
 {
+    [System.Text.RegularExpressions.GeneratedRegex("^(?<verb>.{2,}[aei]r)(me|te|se|ve|ce|mme|tte|cce|lle|je|jje)$")]
+    private static partial System.Text.RegularExpressions.Regex Dialect();
+
+    [System.Text.RegularExpressions.GeneratedRegex("^(?<verb>.{2,}[aei]r)(?<who>lo|la|li|le|mi|ti|si|vi|ci|ne|gli|melo|mela|meli|mele|telo|tela|teli|tele|selo|sela|celo|cela|velo|vela|glielo|gliela|glieli|gliele|gliene)$")]
+    private static partial System.Text.RegularExpressions.Regex Clitic();
+
     /// <summary>A word seen fewer times than this in the list counts as unknown.</summary>
     public const int Known = 5;
 
     /// <summary>Whisper's confidence below which a word may be fixed.</summary>
     public const double UnsureBelow = 0.9;
+
+    // Hardly heard, a word may be anything: two letters are too many to guess.
+    private const double HeardFrom = 0.65;
 
     private const string Letters = "abcdefghijklmnopqrstuvwxyzàáâäãåèéêëìíîïòóôöõùúûüñçßæøœ";
 
@@ -56,7 +65,8 @@ public static class SpellFix
         for (var i = 0; i < list.Count; i++)
         {
             var w = list[i];
-            if (w.P >= UnsureBelow)
+            var sure = w.P >= UnsureBelow;
+            if (sure && w.Text.Length < 10)
             {
                 continue;
             }
@@ -98,6 +108,19 @@ public static class SpellFix
                 continue;
             }
 
+            if (w.P >= HeardFrom && core.All(char.IsLower) && !text[end..].StartsWith("...", StringComparison.Ordinal) && !text[end..].StartsWith('…') && !counts.ContainsKey(core) && !protectedWords.Contains(core) && Best(core, counts) is null && Long(core, counts) is { } longer)
+            {
+                list[i] = w with { Text = text[..start] + longer + text[end..] };
+                log?.Invoke($"{core} -> {longer}");
+                fixes++;
+                continue;
+            }
+
+            if (sure)
+            {
+                continue;
+            }
+
             // Words with a capital letter may be names, and a word cut short ("dispi...") isn't a misspelling. At the
             // start of a sentence of real words the capital says nothing: "Prevido le cose".
             var starts = char.IsUpper(core[0]) && !core.Skip(1).Any(char.IsUpper) && (i == 0 || EndsSentence(list[i - 1].Text))
@@ -124,7 +147,20 @@ public static class SpellFix
                 continue;
             }
 
-            var best = Best(lower, counts);
+            // "Deluderve", "annattene": the dialect of the actor, not a slip.
+            if (Dialect().Match(lower) is { Success: true } said && counts.GetValueOrDefault(said.Groups["verb"].Value + "e") >= Everyday / 10)
+            {
+                continue;
+            }
+
+            var best = Voiced(lower, counts) ?? Best(lower, counts);
+
+            // "Dentarle" is a verb and who it is said to: a word of another kind ("dentale") is not what was said.
+            if (best is not null && Clitic().Match(lower) is { Success: true } joined && !best.EndsWith("r" + joined.Groups["who"].Value, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
             if (starts && best is not null && counts[best] < Everyday / 2.5)
             {
                 continue;
@@ -252,6 +288,66 @@ public static class SpellFix
         }
 
         return (found[0].Left, found[0].Right);
+    }
+
+    /// <summary>
+    /// The word that differs only in the voice of one consonant ("dentarle": "tentarle", "recinsione": "recinzione"), when
+    /// there is just one: of all the letters, those are the ones ears mix up. A verb with its pronoun counts as known when
+    /// the verb is ("tentare").
+    /// </summary>
+    /// <param name="word">The unknown word, in small letters.</param>
+    /// <param name="counts">How often each word appears.</param>
+    /// <returns>The word, or null.</returns>
+    public static string? Voiced(string word, IReadOnlyDictionary<string, int> counts)
+    {
+        if (word.Length < 6)
+        {
+            return null;
+        }
+
+        var found = new List<string>();
+        for (var i = 0; i < word.Length; i++)
+        {
+            if (GlossaryFixer.Twin(word[i]) is var twin && (twin == word[i] || (i > 0 && word[i - 1] == word[i]) || (i + 1 < word.Length && word[i + 1] == word[i])))
+            {
+                continue;
+            }
+
+            var other = word[..i] + twin + word[(i + 1)..];
+            var times = counts.GetValueOrDefault(other);
+            if (Clitic().Match(other) is { Success: true } verb)
+            {
+                times = Math.Max(times, counts.GetValueOrDefault(verb.Groups["verb"].Value + "e") / 4);
+            }
+
+            if (times >= 150)
+            {
+                found.Add(other);
+            }
+        }
+
+        return found.Count == 1 ? found[0] : null;
+    }
+
+    /// <summary>
+    /// A long word that doesn't exist, two letters from the only common one it can be ("dimensiato": "dimenticato"): the same
+    /// start, the same ending. Of 1,500 rare words of film dialogue, 21 have such a neighbour, and 19 of them are that
+    /// word misspelt.
+    /// </summary>
+    /// <param name="word">The unknown word, in small letters.</param>
+    /// <param name="counts">How often each word appears.</param>
+    /// <returns>The word, or null.</returns>
+    public static string? Long(string word, IReadOnlyDictionary<string, int> counts)
+    {
+        const int Common = 2000;
+        if (word.Length < 10)
+        {
+            return null;
+        }
+
+        var near = counts.Where(c => c.Value >= Common && Math.Abs(c.Key.Length - word.Length) <= 2 && c.Key.Length >= 8 && c.Key.StartsWith(word[..3], StringComparison.Ordinal) && c.Key.EndsWith(word[^2..], StringComparison.Ordinal)
+            && GlossaryFixer.Similarity(c.Key, word) >= 1 - (2.01 / Math.Max(c.Key.Length, word.Length))).Select(c => c.Key).Take(2).ToList();
+        return near.Count == 1 ? near[0] : null;
     }
 
     private static bool Inside(string a, string b)

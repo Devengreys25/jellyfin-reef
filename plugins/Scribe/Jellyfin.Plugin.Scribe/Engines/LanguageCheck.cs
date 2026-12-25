@@ -52,6 +52,9 @@ public static class LanguageCheck
     private const double HalfStrange = 0.25;
     private const int LongEnough = 5;
 
+    // A title or a few words quoted in another language, in the middle of the film's own, heard at least this clearly.
+    private const double QuoteFrom = 0.7;
+
     // The audio is sure of its language from here; below, on short or shouted lines, it is often wrong.
     private const double SureLanguage = 0.8;
 
@@ -284,6 +287,7 @@ public static class LanguageCheck
         var recovered = 0;
         var all = Enumerable.Range(0, questions.Count).ToList();
         bool Clear(int i) => LanguageCheck.Clear(questions[i], detected[i], spoken);
+        int Unlisted(List<Word> l) => l.Count(w => w.Text.Count(char.IsLetter) >= 4 && vocabulary!.Strange(w.Text) >= 1);
 
         // Words that can't be of the language, heard clearly: a name nobody lists, or another language? The scene
         // tells: others like them, or a stretch in another language, a few seconds away.
@@ -299,6 +303,13 @@ public static class LanguageCheck
 
         // Said again elsewhere, but as part of a stretch in another language: that is what it is here too.
         bool Echo(int i) => questions[i].Elsewhere && all.Any(j => j != i && strange[j] && questions[j].Words.Count > 2 && Sentences(questions[j].Words).Any(l => Alike(l, questions[i].Words)));
+
+        // Another language is spoken in a scene: other lines of it are near, or it goes on for a while, or the audio has no doubt.
+        // A second or two in the middle of the film's own language is a line heard badly, unless the film has such scenes.
+        bool Scene(int i) => strange[i] && (Near(i) || (questions[i].Words.Count >= 4 && vocabulary?.Strangeness(questions[i].Words.Select(w => w.Text)) >= (questions[i].Words.Count >= 8 ? 0.35 : 0.5))
+            || (questions[i].Words.Count >= 3 && detected[i].Code != spoken && detected[i].P >= (questions[i].OnlyUnsure && questions[i].HearTo - questions[i].From < 3 ? 0.9 : SureLanguage) && !Quote(i)));
+        bool Quote(int i) => vocabulary is not null && questions[i].Language.Length > 0 && questions[i].Language != written && questions[i].Words.Count is >= 2 and <= 8 && questions[i].P >= QuoteFrom;
+        var others = all.Count(Scene) + unasked.Count >= 3;
         for (var i = 0; i < questions.Count; i++)
         {
             var q = questions[i];
@@ -306,9 +317,38 @@ public static class LanguageCheck
             var one = first.GetValueOrDefault(i);
             var two = second.GetValueOrDefault(i);
             var (verdict, fresh) = Judge(i, Near(i) || Echo(i));
+            var why = string.Empty;
+            if (verdict == Verdict.Foreign && vocabulary is not null && TextLanguage.Knows(written) && !others && !Scene(i))
+            {
+                // Alone: the title of a song said in passing stays as it is, and so does a line all right but for a word.
+                verdict = Quote(i) || (q.P >= 0.6 && q.Words.Count >= 4 && p < SureLanguage && Unlisted(q.Words) <= 1 && vocabulary.Strangeness(q.Words.Select(w => w.Text)) <= HalfStrange) ? Verdict.Keep : Verdict.Drop;
+                why = " (no other language near)";
+            }
+
             if (verdict == Verdict.Replace && fresh is { Count: > 0 })
             {
                 fresh = Placed(q, OurPart(fresh, written, vocabulary), keep, vocabulary);
+            }
+
+            // Word by word: one hearing gets right what another gets wrong. What was written stays the base when it was heard
+            // as well as the rest, or when the other time lost its end.
+            if (vocabulary is not null && TextLanguage.Knows(written) && one is not null && verdict is Verdict.Keep or Verdict.Replace)
+            {
+                var voted = Hearings.Vote(q.Words, one, two, vocabulary, out var changed);
+                var cut = fresh is { Count: > 0 } && Hearings.Cut(q.Words, fresh, written);
+                if (verdict == Verdict.Keep)
+                {
+                    fresh = voted;
+                    verdict = changed > 0 ? Verdict.Replace : verdict;
+                    Replace(ref keep, q.From, q.To, voted);
+                }
+                else if (fresh is { Count: > 0 } && (q.Clearly || (heard == spoken && p >= 0.5)) && q.P >= DoubtBelow - 0.12 && (q.P >= fresh.Average(w => w.P) - 0.1 || cut)
+                    && Math.Min(GapFill.Agreement(q.Words, fresh), GapFill.Agreement(fresh, q.Words)) >= (cut || q.P >= fresh.Average(w => w.P) ? 0.5 : SameFrom) && Unlisted(voted) <= Unlisted(fresh))
+                {
+                    fresh = voted;
+                }
+
+                fresh = verdict == Verdict.Keep ? null : fresh;
             }
 
             // The last words of a stretch in another language ("km².", a name) can't tell by themselves.
@@ -318,7 +358,7 @@ public static class LanguageCheck
                 verdict = Verdict.Foreign;
             }
 
-            log?.Invoke($"{Clock(q.From)}-{Clock(q.HearTo)} {(q.Clearly ? "a word that doesn't exist" : $"audio {(heard.Length == 0 ? "?" : heard)} {p:0.00}")} -> {verdict.ToString().ToLowerInvariant()}\n      had:   {Show(q.Words)}"
+            log?.Invoke($"{Clock(q.From)}-{Clock(q.HearTo)} {(q.Clearly ? "a word that doesn't exist" : $"audio {(heard.Length == 0 ? "?" : heard)} {p:0.00}")} -> {verdict.ToString().ToLowerInvariant()}{why}\n      had:   {Show(q.Words)}"
                 + (one is null ? string.Empty : "\n      again: " + Show(one)) + (two is null ? string.Empty : "\n      twice: " + Show(two)) + (fresh is null ? string.Empty : "\n      now:   " + Show(fresh)));
             if (verdict == Verdict.Replace)
             {
@@ -883,6 +923,13 @@ public static class LanguageCheck
             }
         }
 
+        // The first word of the next line, and what little of it was still in the clip ("Stai scherzando? Rocco, mi" before
+        // "Rocco, Rocco, non puoi capire").
+        if (list.Count >= 2 && after.Count > 0 && after[0].Start - q.HearTo < 1 && Enumerable.Range(1, Math.Min(2, list.Count - 1)).FirstOrDefault(k => Equal(after.Take(1), [list[^k]]) && list[^k].End > q.HearTo - 0.6) is var crumb and > 0)
+        {
+            list.RemoveRange(list.Count - crumb, crumb);
+        }
+
         // A word on its own after the end of the line, not sure: the start of the next one, cut in the middle ("…dell'ultimo
         // raccolto! Più" for "Mio signore").
         if (list.Count >= 4 && after.Count > 0 && after[0].Start - list[^1].Start < 0.7 && list[^1].Start > q.HearTo - 0.8 && list[^1].P < 0.7 && SentenceMarks.Ends(list[^2].Text) && !SentenceMarks.Ends(list[^1].Text))
@@ -1137,6 +1184,7 @@ public static class LanguageCheck
         // 1 = odd (another language, or very unsure), 0 = can't tell, -1 = fine.
         var state = new int[units.Count];
         var alien = new bool[units.Count];
+        var badly = new bool[units.Count];
         var whole = new Dictionary<double, List<Word>>();
         foreach (var s in Sentences(words))
         {
@@ -1169,6 +1217,7 @@ public static class LanguageCheck
             // A few words with one that doesn't exist ("Mi nazi ho deji"): the little ones say the film's language, but
             // beside another one they go with it.
             var doubtful = unit.Count <= 6 && vocabulary?.HasUnknown(unit.Select(w => w.Text)) == true;
+            badly[i] = unsure && !otherLanguage && !nonsense;
             state[i] = otherLanguage || unsure || nonsense ? 1 : lang == written && !doubtful ? -1 : 0;
         }
 
@@ -1184,8 +1233,8 @@ public static class LanguageCheck
         }
 
         // Short sentences that can't tell ("Sa capitale est Paris.") go with the odd ones they touch, but not real
-        // words beside ones that can't be of the language ("È spaventata" and "Gislavà!").
-        bool Drags(int odd, int i) => state[odd] == 1 && !(alien[odd] && vocabulary!.Strangeness(units[i].Select(w => w.Text)) == 0);
+        // words beside ones that can't be of the language ("È spaventata" and "Gislavà!"), nor beside a line only heard badly.
+        bool Drags(int odd, int i) => state[odd] == 1 && !((alien[odd] || badly[odd]) && vocabulary is not null && vocabulary.Strangeness(units[i].Select(w => w.Text)) == 0);
         for (var changed = true; changed;)
         {
             changed = false;

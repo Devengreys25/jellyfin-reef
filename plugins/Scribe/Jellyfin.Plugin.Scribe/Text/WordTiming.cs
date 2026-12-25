@@ -113,6 +113,33 @@ public static class WordTiming
         var keys = list.Select(w => Hallucinations.Key(w.Text)).ToList();
         var keep = new bool[list.Count];
         Array.Fill(keep, true);
+
+        // Once out of the loop, what is left of the word gone round goes ("agli agli agli ag"), and when Whisper starts the
+        // sentence again so does the first try ("Se chiama quella col cane allergico agli… Anche io, se chiama quella col cane").
+        void Again(int from, int to)
+        {
+            var next = to;
+            if (next < list.Count && keys[next].Length is > 0 and <= 3 && keys[next].Length < keys[to - 1].Length && keys[to - 1].StartsWith(keys[next], StringComparison.Ordinal))
+            {
+                keep[next] = false;
+                next++;
+            }
+
+            var lead = from;
+            while (lead > 0 && from - lead < 12 && !EndsSentence(list[lead - 1].Text) && list[lead].Start - list[lead - 1].End < 1.2 && keep[lead - 1])
+            {
+                lead--;
+            }
+
+            if (from - lead >= 4 && Enumerable.Range(next, Math.Max(0, Math.Min(8, list.Count - next - 4))).Any(k => Same(keys, lead, k, 4)))
+            {
+                for (var k = lead; k < next; k++)
+                {
+                    keep[k] = false;
+                }
+            }
+        }
+
         var i = 0;
         while (i < list.Count)
         {
@@ -162,6 +189,11 @@ public static class WordTiming
                     if (tail.Length > 0 && !lastKept.Text.EndsWith(tail, StringComparison.Ordinal))
                     {
                         list[i + n - 1] = lastKept with { Text = lastKept.Text.TrimEnd(',', ';', ':', ' ') + tail };
+                    }
+
+                    if (n == 1)
+                    {
+                        Again(i, i + times);
                     }
 
                     i += times * n;

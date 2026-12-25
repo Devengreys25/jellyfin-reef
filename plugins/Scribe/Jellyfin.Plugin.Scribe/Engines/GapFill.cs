@@ -991,8 +991,9 @@ public static class GapFill
             return true;
         }
 
+        // "Oh, come on." over a sigh, in a film that isn't in English.
         var parts = line.Select(w => w.Text).Where(t => t.Count(char.IsLetter) > 1).ToList();
-        return parts.Count > 0 && parts.Sum(vocabulary.Strange) * 2 < parts.Count;
+        return parts.Count > 0 && !(line.Count <= 5 && parts.Any(vocabulary.English)) && parts.Sum(vocabulary.Strange) * 2 < parts.Count;
     }
 
     private static double Voiced(bool[] sound, double frameSeconds, double from, double to)

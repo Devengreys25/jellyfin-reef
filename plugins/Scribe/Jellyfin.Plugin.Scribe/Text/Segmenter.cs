@@ -88,6 +88,7 @@ public static class Segmenter
             cues.Add(new Cue { Start = g[0].Start, End = g[^1].End, Lines = lines });
         }
 
+        Pair(cues, rules);
         Time(cues, rules);
         return cues;
     }
@@ -397,27 +398,7 @@ public static class Segmenter
     /// <param name="rules">The rules.</param>
     public static void Time(List<Cue> cues, SubtitleRules rules)
     {
-        // Two subtitles starting at (nearly) the same moment: the second waits until the first can be read, when it
-        // can spare the time; otherwise the first one would only flash.
-        for (var i = 0; i + 1 < cues.Count; i++)
-        {
-            var c = cues[i];
-            var next = cues[i + 1];
-            var needed = Math.Max(rules.MinDuration, c.Text.Length / Math.Max(1, rules.MaxCps));
-            var wanted = c.Start + needed + rules.MinGap;
-            if (next.Start < wanted)
-            {
-                // The second one moves later as a whole, as far as the one after it allows.
-                var room = i + 2 < cues.Count ? cues[i + 2].Start - rules.MinGap : double.MaxValue;
-                var shift = Math.Min(wanted, room - rules.MinDuration);
-                if (shift > next.Start)
-                {
-                    next.End = Math.Min(Math.Max(next.End, shift + Math.Max(rules.MinDuration, next.End - next.Start)), room);
-                    next.Start = shift;
-                }
-            }
-        }
-
+        Pace(cues, rules);
         for (var i = 0; i < cues.Count; i++)
         {
             var c = cues[i];
@@ -432,6 +413,106 @@ public static class Segmenter
             }
 
             c.End = Math.Max(c.Start + 0.2, Math.Min(end, limit));
+        }
+    }
+
+    // How far a subtitle may move from the moment it is said, in seconds, and in which steps.
+    private const double Earliest = 0.5;
+    private const double Latest = 1.5;
+    private const double Step = 0.05;
+
+    // Nothing can be read in less.
+    private const double Blink = 0.5;
+
+    /// <summary>
+    /// People who talk fast, or over one another: the subtitles follow each other with no silence between, and one of them
+    /// can be left with less than a second for two lines. They share the time instead: each may start a little before or
+    /// after it is said, so that none goes by too fast to read. Where there is time for all, nothing moves.
+    /// </summary>
+    private static void Pace(List<Cue> cues, SubtitleRules rules)
+    {
+        var n = cues.Count;
+        if (n < 2)
+        {
+            return;
+        }
+
+        var early = (int)Math.Round(Earliest / Step);
+        var states = early + (int)Math.Round(Latest / Step) + 1;
+        double At(int i, int s) => Math.Max(0, cues[i].Start + ((s - early) * Step));
+        double Off(int i, int s)
+        {
+            var by = (s - early) * Step;
+            return by < 0 ? 25 * by * by : by > Math.Max(0.4, cues[i].End - cues[i].Start - 0.3) + 1e-6 ? 1000 : 6 * by * by;
+        }
+
+        double Read(int i, double time)
+        {
+            var needed = Math.Max(rules.MinDuration, cues[i].Text.Length / Math.Max(1, rules.MaxCps));
+            var short_ = time >= needed ? 0 : (needed / Math.Max(0.05, time)) - 1;
+            return (30 * short_ * short_) + (time < Blink ? 500 + (1000 * (Blink - time)) : 0);
+        }
+
+        var cost = new double[states];
+        var from = new int[n, states];
+        for (var s = 0; s < states; s++)
+        {
+            cost[s] = Off(0, s);
+        }
+
+        for (var i = 1; i < n; i++)
+        {
+            var next = new double[states];
+            for (var s = 0; s < states; s++)
+            {
+                next[s] = double.MaxValue;
+                var at = At(i, s) - rules.MinGap;
+                for (var b = 0; b < states; b++)
+                {
+                    var c = cost[b] + Read(i - 1, at - At(i - 1, b));
+                    if (c < next[s] - 1e-9)
+                    {
+                        next[s] = c;
+                        from[i, s] = b;
+                    }
+                }
+
+                next[s] += Off(i, s);
+            }
+
+            cost = next;
+        }
+
+        var best = Enumerable.Range(0, states).MinBy(s => (cost[s], Math.Abs(s - early)));
+        for (var i = n - 1; i >= 0; i--)
+        {
+            var c = cues[i];
+            var start = At(i, best);
+            c.End = Math.Max(c.End, start + 0.1);
+            best = i > 0 ? from[i, best] : best;
+            c.Start = start;
+        }
+    }
+
+    // Two short lines one right after the other, with no time to read them one at a time: together, a line each.
+    private static void Pair(List<Cue> cues, SubtitleRules rules)
+    {
+        if (rules.MaxLines < 2)
+        {
+            return;
+        }
+
+        for (var i = 0; i + 1 < cues.Count; i++)
+        {
+            var a = cues[i];
+            var b = cues[i + 1];
+            var after = i + 2 < cues.Count ? cues[i + 2].Start : double.MaxValue;
+            bool Fast(Cue c, double until) => (c.Text.Length / Math.Max(0.1, until - c.Start)) > rules.MaxCps * 1.15;
+            if (a.Lines.Count == 1 && b.Lines.Count == 1 && b.Start - a.End < 0.3 && b.End - a.Start <= rules.MaxDuration && (Fast(a, b.Start) || Fast(b, after)))
+            {
+                cues[i] = new Cue { Start = a.Start, End = Math.Max(a.End, b.End), Lines = [a.Lines[0], b.Lines[0]] };
+                cues.RemoveAt(i + 1);
+            }
         }
     }
 }

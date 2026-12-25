@@ -8,8 +8,11 @@ namespace Jellyfin.Plugin.Scribe.Text;
 /// Italian accents Whisper leaves out or writes with an apostrophe: "E' vero" is "È vero", "piu" is "più", and an
 /// answer "Si!" is "Sì!". Only words that can't be anything else: "sara" may be a name, "da" and "si" are words.
 /// </summary>
-public static class Accents
+public static partial class Accents
 {
+    [System.Text.RegularExpressions.GeneratedRegex("^.+[cg](?<i>i)er(ò|à|ai|emo|ete|anno|ei|esti|ebbe|emmo|este|ebbero)$")]
+    private static partial System.Text.RegularExpressions.Regex Useless();
+
     private static readonly Dictionary<string, string> Italian = new(StringComparer.Ordinal)
     {
         ["e'"] = "è", ["cos'e'"] = "cos'è", ["c'e'"] = "c'è", ["dov'e'"] = "dov'è", ["com'e'"] = "com'è", ["cioe"] = "cioè", ["cioe'"] = "cioè",
@@ -63,6 +66,11 @@ public static class Accents
             if (Italian.TryGetValue(lower, out var known) && !Quoted(list, i, lower))
             {
                 right = char.IsUpper(core[0]) ? char.ToUpperInvariant(known[0]) + known[1..] : known;
+            }
+            else if (Useless().Match(lower) is { Success: true } verb && !lower.StartsWith("scier", StringComparison.Ordinal))
+            {
+                // "Mangierà", "lascierebbero": before that ending the i of "mangiare" and "lasciare" goes.
+                right = core[..verb.Groups["i"].Index] + core[(verb.Groups["i"].Index + 1)..];
             }
             else if (lower == "si" && char.IsUpper(core[0]) && (i == 0 || Ends(list[i - 1].Text)) && text[end..] is var tail && tail.Length > 0 && tail[0] is '.' or '!' or '?' or ',' or '…')
             {
