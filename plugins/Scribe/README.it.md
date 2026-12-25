@@ -29,7 +29,8 @@ Scribe si occupa dei sottotitoli di film ed episodi, in quest'ordine, quando gli
 - **Veloce dove si può.** Se un film ha già sottotitoli nella lingua parlata, Scribe traduce quelli invece di ascoltare
   (secondi invece di ore). Altrimenti legge l'audio una volta sola, lo taglia nelle pause, salta silenzi e musica,
   salta sigle e titoli di coda che Jellyfin conosce e usa da solo una scheda video NVIDIA, AMD o Intel (Vulkan) se c'è.
-  Un lavoro fermato, o interrotto da un riavvio, riprende da dove era.
+  Un lavoro fermato, o interrotto da un riavvio, riprende da dove era. Rifare i sottotitoli di un film non lo fa
+  riascoltare da capo, e dopo il primo ascolto c'è già una bozza per guardarlo intanto.
 - **Ti dice cosa usare.** *Analizza il server* guarda processore, memoria e scheda video e propone le impostazioni,
   applicabili con un clic.
 - **Qualunque server.** whisper.cpp scaricato da Scribe (Linux x64/ARM, anche in Docker, e Windows: niente da installare),
