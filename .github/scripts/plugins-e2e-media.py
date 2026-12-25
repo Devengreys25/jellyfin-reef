@@ -3,7 +3,7 @@
 next to it), one with an audio track without a language, one without audio, one cut in half, one that isn't a video at
 all; a series with three episodes of the first season, and one TVmaze doesn't know, numbered straight through.
 Usage: plugins-e2e-media.py <folder>"""
-import os, subprocess, sys
+import os, random, subprocess, sys
 
 ROOT = sys.argv[1]
 GOOD = [("The Red Lantern", 2001, "Drama", 7.9), ("Quiet Harbour", 2004, "Drama", 7.2), ("Paper Moons", 2008, "Comedy", 6.9),
@@ -45,10 +45,10 @@ cut = film("Cut In Half", 2010, seconds=60)
 os.truncate(cut, os.path.getsize(cut) // 2)
 broken = film("Not A Video", 2006)
 with open(broken, "wb") as f:
-    f.write(os.urandom(400_000))
+    f.write(random.Random(37).randbytes(400_000))  # one of the two in a hundred that ffprobe takes for an old H.263 video
 pictures = os.path.join(ROOT, "movies", "The Long Way Down (2011)", "The Long Way Down (2011)")
 with open(pictures + ".sub", "wb") as f:
-    f.write(b"\x00\x00\x01\xba" + os.urandom(40_000))
+    f.write(b"\x00\x00\x01\xba" + random.Random(1).randbytes(40_000))
 with open(pictures + ".idx", "w", encoding="utf-8") as f:
     f.write("# VobSub index file, v7 (do not modify this line!)\nsize: 720x576\nid: it, index: 0\ntimestamp: 00:00:01:000, filepos: 000000000\n")
 

@@ -363,7 +363,7 @@ public class QuickChecker
     {
         var result = await _tools.RunAsync(
             _tools.FfprobePath,
-            new[] { "-v", "error", "-show_entries", "format=duration:stream=codec_type", "-of", "json", state.Path },
+            new[] { "-v", "error", "-show_entries", "format=duration,format_name,probe_score:stream=codec_type", "-of", "json", state.Path },
             timeout,
             cancellationToken).ConfigureAwait(false);
 
@@ -377,6 +377,8 @@ public class QuickChecker
 
         int streams = 0, audio = 0;
         double? duration = null;
+        var score = 100;
+        string? container = null;
         try
         {
             using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(result.Output) ? "{}" : result.Output);
@@ -392,10 +394,15 @@ public class QuickChecker
                 }
             }
 
-            if (doc.RootElement.TryGetProperty("format", out var f) && f.TryGetProperty("duration", out var d)
-                && double.TryParse(d.GetString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var secs))
+            if (doc.RootElement.TryGetProperty("format", out var f) && f.ValueKind == JsonValueKind.Object)
             {
-                duration = secs;
+                if (f.TryGetProperty("duration", out var d) && double.TryParse(d.GetString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var secs))
+                {
+                    duration = secs;
+                }
+
+                score = f.TryGetProperty("probe_score", out var p) && p.TryGetInt32(out var points) ? points : score;
+                container = f.TryGetProperty("format_name", out var n) ? n.GetString() : null;
             }
         }
         catch (JsonException)
@@ -407,6 +414,13 @@ public class QuickChecker
         {
             state.ProbeOk = false;
             state.ProbeError = result.Errors.FirstOrDefault() ?? (streams == 0 ? "no streams found" : "ffprobe exit code " + result.ExitCode.ToString(CultureInfo.InvariantCulture));
+            return;
+        }
+
+        if (VideoFiles.OnlyAGuess(state.Path, score, duration))
+        {
+            state.ProbeOk = false;
+            state.ProbeError = "not a video: ffprobe finds no container, only bytes that look like " + container;
             return;
         }
 

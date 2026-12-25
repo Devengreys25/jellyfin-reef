@@ -167,6 +167,13 @@ if "decode_errors" in damage:
     expect("which rebuilding can't mend, and it says so", job["Results"][0]["Status"] == "failed" and job["Results"][0]["Code"] == "cut_short", json.dumps(job["Results"][0]))
     expect("the file is as it was, with nothing next to it", md5(half) == whole and sorted(os.listdir(os.path.dirname(half))) == ["Cut In Half (2010).mkv", "Cut In Half (2010).nfo"], str(os.listdir(os.path.dirname(half))))
     expect("and the problem stays on the list", any(i["Kind"] == "decode_errors" and "Cut In Half" in i["Path"] for i in call("GET", "/HealthCheck/Issues")))
+noise = found.get("Not A Video (2006).mkv", {})
+if "unreadable" in noise:
+    fake = os.path.join(MEDIA, "movies", "Not A Video (2006)", "Not A Video (2006).mkv")
+    bytes_before = md5(fake)
+    call("POST", "/HealthCheck/Fix", {"Ids": [noise["unreadable"]["Id"]], "Rewrite": True})
+    job = wait("the fix", lambda: (lambda j: j if j and not j["Running"] and j["Kind"] == "fix" else None)(call("GET", "/HealthCheck/Job")), 180)
+    expect("bytes that only look like a video aren't rewritten as one", job["Results"][0]["Status"] == "failed" and job["Results"][0]["Code"] == "unreadable_still" and md5(fake) == bytes_before and not os.path.exists(fake + ".hc-backup"), json.dumps(job["Results"][0]))
 
 
 

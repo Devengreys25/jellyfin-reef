@@ -13,7 +13,8 @@ namespace Jellyfin.Plugin.HealthCheck.Scanning;
 /// <param name="Audio">Audio tracks.</param>
 /// <param name="Subtitle">Subtitle tracks.</param>
 /// <param name="Duration">Length in seconds, 0 when unknown.</param>
-public sealed record FileShape(int Video, int Audio, int Subtitle, double Duration);
+/// <param name="Guess">True when there is no video in there, only bytes that look like one.</param>
+public sealed record FileShape(int Video, int Audio, int Subtitle, double Duration, bool Guess = false);
 
 /// <summary>
 /// What every rewrite of a video goes through before the copy takes the original's place: does it hold everything
@@ -21,6 +22,19 @@ public sealed record FileShape(int Video, int Audio, int Subtitle, double Durati
 /// </summary>
 public static class VideoFiles
 {
+    /// <summary>
+    /// Whether ffprobe is only guessing. Two files of random bytes in a hundred (an encrypted file, a download gone wrong)
+    /// happen to look like an old raw video such as H.263. These containers are always told with certainty (100) when they are
+    /// real, whatever their extension; a guess scores 25 or less and has no length.
+    /// </summary>
+    /// <param name="path">The file.</param>
+    /// <param name="score">How sure ffprobe is, up to 100.</param>
+    /// <param name="duration">The length it found.</param>
+    /// <returns>True when there is no video in there.</returns>
+    public static bool OnlyAGuess(string path, int score, double? duration)
+        => score <= 25 && duration is null
+            && Path.GetExtension(path).ToLowerInvariant() is ".mkv" or ".webm" or ".mp4" or ".m4v" or ".mov" or ".avi";
+
     /// <summary>Asks ffprobe what a file holds.</summary>
     /// <param name="tools">Tool runner.</param>
     /// <param name="path">The file.</param>
@@ -30,7 +44,7 @@ public static class VideoFiles
     {
         var r = await tools.RunAsync(
             tools.FfprobePath,
-            new[] { "-v", "error", "-show_entries", "format=duration:stream=codec_type:stream_disposition=attached_pic", "-of", "json", path },
+            new[] { "-v", "error", "-show_entries", "format=duration,probe_score:stream=codec_type:stream_disposition=attached_pic", "-of", "json", path },
             TimeSpan.FromMinutes(10),
             cancellationToken).ConfigureAwait(false);
         if (r.ExitCode != 0)
@@ -63,13 +77,15 @@ public static class VideoFiles
                 }
             }
 
-            double duration = 0;
-            if (doc.RootElement.TryGetProperty("format", out var f) && f.TryGetProperty("duration", out var length))
+            double? duration = null;
+            var score = 100;
+            if (doc.RootElement.TryGetProperty("format", out var f) && f.ValueKind == JsonValueKind.Object)
             {
-                double.TryParse(length.GetString(), NumberStyles.Float, CultureInfo.InvariantCulture, out duration);
+                duration = f.TryGetProperty("duration", out var length) && double.TryParse(length.GetString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var secs) ? secs : null;
+                score = f.TryGetProperty("probe_score", out var p) && p.TryGetInt32(out var points) ? points : score;
             }
 
-            return new FileShape(video, audio, subtitle, duration);
+            return new FileShape(video, audio, subtitle, duration ?? 0, OnlyAGuess(path, score, duration));
         }
         catch (JsonException)
         {

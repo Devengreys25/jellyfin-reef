@@ -4,6 +4,8 @@
 
 - Se Jellyfin non risponde mentre la pagina delle impostazioni si apre, «Salva» non scrive più i campi vuoti sopra le impostazioni che avevi: ti chiede di ricaricare la pagina.
   When Jellyfin doesn't answer while the settings page opens, "Save" no longer writes the empty fields over the settings you had: it asks you to reload the page.
+- Un file rovinato o criptato che per caso somiglia a un vecchio video viene segnalato come illeggibile. Prima, circa due su cento passavano per film da convertire. «Correggi» non lo riscrive mai.
+  A broken or encrypted file that happens to look like an old video is reported as unreadable. Before, about two in a hundred passed for films to convert. "Fix" never rewrites it.
 
 ## 1.0.17
 

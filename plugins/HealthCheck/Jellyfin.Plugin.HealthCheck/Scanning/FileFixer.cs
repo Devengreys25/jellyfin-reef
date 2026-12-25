@@ -559,6 +559,13 @@ public class FileFixer
             return ("no_space", null);
         }
 
+        // Bytes that only look like a video would become a proper file full of nothing: the original stays as it is.
+        var original = await VideoFiles.ShapeAsync(_tools, info.FullName, cancellationToken).ConfigureAwait(false);
+        if (original is { Guess: true })
+        {
+            return ("unreadable_still", null);
+        }
+
         var dir = info.DirectoryName ?? ".";
         var temp = Path.Combine(dir, "." + Path.GetFileNameWithoutExtension(info.Name) + ".healthcheck-tmp" + info.Extension);
         try
@@ -597,7 +604,6 @@ public class FileFixer
             }
 
             // The new file must open and hold what the original held: every track, the whole length.
-            var original = await VideoFiles.ShapeAsync(_tools, info.FullName, cancellationToken).ConfigureAwait(false);
             var copy = await VideoFiles.ShapeAsync(_tools, temp, cancellationToken).ConfigureAwait(false);
             if (VideoFiles.Refuse(copy, Expected(original, item, wrongLength, extra is not null)) is { } refused)
             {
