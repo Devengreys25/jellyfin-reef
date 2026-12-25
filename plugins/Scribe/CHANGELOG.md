@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.0.26
+
+- Sussurri: la ricerca delle voci sente il timbro, e un sussurro non ne ha, quindi i sussurri venivano saltati, anche ai lati del suono. Ora Scribe li riconosce dal respiro e riascolta quei punti, per quanto bassi.
+  Whispers: the search for voices listens for the tone, and a whisper has none, so whispers were skipped, at the sides of the sound too. Now Scribe tells them by their breath and hears those moments again, however low they are.
+- Battute vere che andavano perse nei silenzi: quelle di due parole sentite uguali ogni volta, quelle dette lentamente con una lunga pausa in mezzo, quelle sentite bene una volta e un po' meno l'altra, due battute nello stesso silenzio.
+  Real lines that got lost in the silences: those of two words heard the same every time, those said slowly with a long pause in the middle, those heard clearly once and a little less the other time, two lines in the same silence.
+- Meno righe «[in un'altra lingua]» sopra battute italiane: quando una sola parola è capita male, quando è un nome del film, quando due parole sono scritte attaccate («Daremai»), e quando la frase finisce prima che cominci l'altra lingua.
+  Fewer "[in another language]" lines over lines in the film's own: when a single word is misheard, when it is a name of the film, when two words are written as one, and when the sentence ends before the other language begins.
+- Meno parole inventate sopra le lingue che non esistono, meno pezzi di inglese in coda a una battuta, e la prima parola della battuta dopo non finisce più in quella prima.
+  Fewer made-up words over languages that don't exist, fewer scraps of English at the end of a line, and the first word of the next line no longer ends up in the one before.
+- Una battuta riascoltata è scritta nella versione migliore: la punteggiatura di una volta e le parole giuste dell'altra. Una battuta sentita in due punti vicini è scritta una volta sola, anche quando la prima era a pezzi.
+  A line heard again is written in its best form: the punctuation of one time and the right words of the other. A line heard in two places close together is written once, also when the first was in pieces.
+- Una frase con una parola che non esiste viene riascoltata anche quando il resto è chiaro.
+  A sentence with a word that doesn't exist is heard again also when the rest is clear.
+- La stessa parola non ha più la maiuscola in una scena e la minuscola in un'altra.
+  The same word no longer has a capital in one scene and none in another.
+- Il Resoconto dice perché ogni silenzio è stato riascoltato e cosa c'è ai lati del suono.
+  The report says why each silence was heard again, and what there is at the sides of the sound.
+
 ## 1.0.25
 
 - Correggere le battute: la matita accanto a un file, nella finestra del titolo, apre l'elenco delle battute. Le trovi per parola o per minuto, ascolti quel pezzo di film, correggi e salvi. Le correzioni tornano al loro posto anche se rifai i sottotitoli.

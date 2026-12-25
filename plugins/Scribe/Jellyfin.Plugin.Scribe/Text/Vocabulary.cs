@@ -167,6 +167,17 @@ public sealed class Vocabulary
     /// <returns>True if so.</returns>
     public bool Own(IEnumerable<string> words) => Share(words, _frequent) >= 0.7;
 
+    /// <summary>Whether a sentence has none of the frequent words of the language: three words or more of a real one
+    /// always hold one.</summary>
+    /// <param name="words">The words.</param>
+    /// <returns>True if so.</returns>
+    public bool NoneOwn(IEnumerable<string> words) => Share(words, _frequent) <= 0;
+
+    /// <summary>Whether a word is one dialogue uses all the time, also when it is part of a name ("Casa Atreides").</summary>
+    /// <param name="word">The word, with or without punctuation.</param>
+    /// <returns>True if so.</returns>
+    public bool Common(string word) => _known.TryGetValue(Bare(word), out var n) && n >= _everyday;
+
     /// <summary>Whether a word is an ordinary one of the language, names left aside.</summary>
     /// <param name="word">The word, with or without punctuation.</param>
     /// <returns>True if so.</returns>

@@ -40,6 +40,8 @@ public static class TextChecks
         Encodings();
         Guides();
         Clips();
+        SecondThoughts();
+        Breath();
         ByHand();
         Machine();
         Console.WriteLine(_ok ? "TEXT OK" : "TEXT FAILED");
@@ -55,6 +57,129 @@ public static class TextChecks
     private static List<Word> Say(double t, string text, double p = 0.9) => text.Split(' ').Select((w, i) => new Word(t + (i * 0.4), t + (i * 0.4) + 0.35, w, p)).ToList();
 
     private static string Text(IEnumerable<Word>? words) => words is null ? "-" : string.Join(' ', words.Select(w => w.Text));
+
+    // A line at a time and how sure of it: "Faccio io.@0.96|Ti senti bene?@0.99".
+    private static List<Word> Lines(double t, string text) => text.Split('|').Select(l => l.Split('@')).SelectMany(l =>
+    {
+        var said = Say(t, l[0], double.Parse(l[1], System.Globalization.CultureInfo.InvariantCulture));
+        t = said[^1].End + 0.6;
+        return said;
+    }).ToList();
+
+    // What a real film taught: lines said for real that went missing, and others that were nobody's.
+    private static void SecondThoughts()
+    {
+        var words = new Dictionary<string, int>(Italian)
+        {
+            ["faccio"] = 90_000, ["io"] = 900_000, ["quanti"] = 30_000, ["danni"] = 5000, ["accadendo"] = 9000, ["potermi"] = 3853, ["da"] = 900_000, ["questi"] = 90_000, ["inetti"] = 120, ["stupidi"] = 9000, ["mondo"] = 90_000, ["un'"] = 200_000, ["altra"] = 90_000, ["terra"] = 50_000, ["ci"] = 700_000, ["siamo"] = 200_000,
+            ["milioni"] = 20_000, ["buongiorno"] = 60_000, ["eccomi"] = 9000, ["senti"] = 60_000, ["ora"] = 300_000, ["puoi"] = 300_000, ["vedere"] = 200_000, ["nostro"] = 150_000, ["passato"] = 60_000, ["tuo"] = 400_000, ["futuro"] = 30_000, ["resto"] = 40_000,
+            ["dare"] = 53_534, ["mai"] = 400_000, ["ascolto"] = 9000, ["ai"] = 200_000, ["jin"] = 2927, ["sussurrano"] = 60, ["notte"] = 90_000, ["wish"] = 266, ["not"] = 1183, ["see"] = 1234, ["god"] = 597, ["duca"] = 3000, ["era"] = 400_000, ["lì"] = 200_000, ["sono"] = 1_500_000, ["giro"] = 40_000, ["bella"] = 90_000, ["già"] = 200_000,
+            ["abbiamo"] = 300_000, ["perso"] = 60_000, ["raccolto"] = 3000, ["più"] = 600_000, ["signore"] = 150_000, ["fremen"] = 62, ["campi"] = 5000, ["spezia"] = 239, ["ama"] = 20_000, ["so"] = 576_344, ["paghi"] = 4412, ["accadrà"] = 5000, ["mia"] = 500_000,
+        };
+        var v = new Vocabulary(words, ["Atreides", "Arrakis", "Duca", "Usul", "Fremen", "Bene Gesserit", "Sietch Tabr", "Muad'Dib"]);
+
+        // Heard in a silence, and again.
+        bool Kept(string first, string again)
+        {
+            var (a, b) = (Lines(0, first), Lines(0, again));
+            return GapFill.KeepLines(b, v, 0.6, 0.6) is { Count: > 0 } l && l.Exists(x => GapFill.Confirmed(x, a, GapFill.Agreement(x, a), v));
+        }
+
+        Expect("two words, the very same again", Kept("Faccio io.@0.96", "Faccio io.@0.66") && Kept("Quanti danni!@0.94", "Quanti danni?@0.82"));
+        Expect("not one, nor two that change, nor two unsure from the start", !Kept("Vieni!@0.91", "Vieni!@0.65") && !Kept("Faccio io.@0.96", "Faccio bene.@0.7") && !Kept("Faccio io.@0.8", "Faccio io.@0.7"));
+        Expect("clear once, less so the other time", Kept("Che sta accadendo, madre?@0.83", "cosa sta accadendo madre?@0.68"));
+        Expect("not with words that don't exist", !Kept("Che sta zhudendo, madre?@0.83", "cosa sta zhudendo madre?@0.68"));
+        Expect("a long breath after a comma makes two lines of one", GapFill.KeepLines([.. Say(0, "Ora che puoi vedere il nostro passato,"), .. Say(9, "puoi vedere il tuo futuro,")], v).Count == 2);
+
+        string Best(string before, string after) => Text(GapFill.Better(Lines(0, before), GapFill.KeepLines(Lines(0, after), null, 0, 0), v).SelectMany(l => l));
+        void Is(string what, string got, string right) => Expect(what, got == right, got);
+        Is("the marks of one hearing and the word of the other", Best("potermi da questi inetti e stupidi un altro mondo un'altra terra ci siamo@0.87", "Saldomi da questi inetti e stupidi un altro mondo, un'altra terra.@0.84|Ci siamo!@0.92"), "Potermi da questi inetti e stupidi un altro mondo, un'altra terra. Ci siamo!");
+        Is("a last word cut short the second time", Best("38 milioni di decalitri@0.9", "38 milioni di decali@0.87"), "38 milioni di decalitri");
+        Is("much the same, the clearer one", Best("Che sta accadendo, madre?@0.83", "cosa sta accadendo madre?@0.68"), "Che sta accadendo, madre?");
+        Is("the start of the line, seconds before on its own, goes too", Text(GapFill.Together([.. Say(0, "Vieni qui."), new Word(22, 22.4, "38", 0.2), .. Say(34, "milioni di decalitri."), .. Say(46, "Nessuno lo sa.")], [Say(38, "38 milioni di decalitri", 0.9)])), "Vieni qui. 38 milioni di decalitri. Nessuno lo sa.");
+
+        // Doubtful lines: what was written, the language of the audio, and what is heard the other times.
+        (LanguageCheck.Verdict Verdict, string Text) Check(string had, string audio, double p, string one, string two, bool near = false)
+        {
+            var film = Lines(100, had);
+            var q = new LanguageCheck.Question(film[0].Start, film[^1].End, film, "it", v, 500);
+            var (a, b) = (one.Length == 0 ? [] : Lines(100, one), two.Length == 0 ? [] : Lines(100, two));
+            var r = LanguageCheck.Settle(q, audio == "it", p, a, null, "it", v, near) ?? LanguageCheck.Settle(q, audio == "it", p, a, b, "it", v, near);
+            return (r!.Value.Verdict, Text(r.Value.Words));
+        }
+
+        Expect("the clearer of two hearings", Check("Voi state con me, mh?@0.83|Resna.@0.44", "ru", 0.26, "Voi state con me, mhm, resta.@0.53", "Voi state con me.@0.85|Resto.@0.8") is (LanguageCheck.Verdict.Replace, "Voi state con me."), Check("Voi state con me, mh?@0.83|Resna.@0.44", "ru", 0.26, "Voi state con me, mhm, resta.@0.53", "Voi state con me.@0.85|Resto.@0.8").ToString());
+        Expect("a name of the film, heard again as it sounds", Check("Usul…@0.48", "fr", 0.36, "Oshul@0.58", "").Verdict == LanguageCheck.Verdict.Keep && Check("Sietch Tabr!@0.48", "pt", 0.32, "Sì, che è il tabra.@0.58", "stai bene.@0.7").Verdict == LanguageCheck.Verdict.Keep);
+        Expect("not one the other times know nothing of", Check("Usul…@0.48", "fr", 0.36, "Vieni.@0.58", "") is (LanguageCheck.Verdict.Drop, _));
+        Expect("one word misheard in a line with a name", Check("Gliate una Bene Gesserit.@0.67", "en", 0.44, "una bella già assurita.@0.63", "vera già salita@0.61").Verdict == LanguageCheck.Verdict.Keep);
+        Expect("but not where another language is spoken", Check("Gliate una Bene Gesserit.@0.67", "en", 0.44, "una bella già assurita.@0.63", "vera già salita@0.61", true).Verdict == LanguageCheck.Verdict.Foreign);
+        Expect("words that don't exist aren't a line because they come twice", Check("Nisha Shachosaborat Mershi!@0.74|Rukarali-sanal-ka-ib, Rukarai-kara-dekarama-ayka!@0.86", "en", 0.7, "cosa che ha fatto morat merci.@0.6|L'uco era lì, sono il giro.@0.67|L'uco era il giro.@0.91", "è lì!@0.6|Sì, è lì, è lì!@0.6|L'uco era lì, c'era il gai!@0.6|L'uco era lì, c'era lì!@0.6").Verdict == LanguageCheck.Verdict.Foreign);
+        Expect("nor are two little ones between two lines of nonsense", Check("Cosacca Dramia, Madre.@0.8|Freyhar, hau, knu, Naccar.@0.76|So, so, Pagki.@0.85|Girasha, hau, Sae, Belana.@0.83", "ar", 0.62, "Cosa accadrà mia madre?@0.91|Fai hard ha o kuno laccar.@0.7|So, so paghi.@0.85|I rassi ha sai bilanar.@0.6", "accadrà mia madre?@0.8|Friar ha ognuno azzurro.@0.7|So, so paghi.@0.85|Girassah è sable.@0.6") is (LanguageCheck.Verdict.Replace, "Cosa accadrà mia madre?"));
+
+        // The whole of it: what stays of a stretch, in its place in the film.
+        string After(string film, string had, string next, string audio, double p, string one, string two, out string notes)
+        {
+            var before = Lines(80, film);
+            var middle = Lines(before[^1].End + 2, had);
+            var all = before.Concat(middle).Concat(next.Length == 0 ? [] : Lines(middle[^1].End + 0.1, next)).ToList();
+            var q = new LanguageCheck.Question(middle[0].Start, middle[^1].End, all, "it", v, 500);
+            var log = new List<string>();
+            List<Word> Heard(string s) => s.Length == 0 ? [] : LanguageCheck.Fit(Lines(middle[0].Start, s), q, all);
+            var r = LanguageCheck.Decide(all, [q], [], [(audio, p)], new() { [0] = Heard(one) }, new() { [0] = Heard(two) }, "it", "it", true, log.Add, v);
+            notes = string.Join(" ", log);
+            return Text(r.Words) + (r.Foreign.Count > 0 ? " +" + r.Foreign.Count : string.Empty);
+        }
+
+        Is("the end of a sentence before another language stays", After("Sono Paul Muad'Dib@0.97", "Atreides, Duca di Arrakis, Eru di Dina Zhashidkiib Malaruk@0.84", string.Empty, "en", 0.7, "però di Dina Heshi Dani@0.8", "di Dina Heshi Naga@0.8", out _), "Sono Paul Muad'Dib Atreides, Duca di Arrakis. +1");
+        Is("not when the sentence before is over", After("Sono Paul Muad'Dib.@0.97", "Atreides, Duca di Arrakis, Eru di Dina Zhashidkiib Malaruk@0.84", string.Empty, "en", 0.7, "però di Dina Heshi Dani@0.8", "di Dina Heshi Naga@0.8", out _), "Sono Paul Muad'Dib. +1");
+        Is("a tail in another language goes", After("Vieni qui.@0.9", "Sussurrano di notte.@0.9|I wish not they go.@0.64", "Ti senti bene?@0.9", "it", 0.91, "Sussurrano di notte, I wish not see God.@0.67", "Sussurrano di notte, I wish not@0.75", out _).Replace(" +1", string.Empty, StringComparison.Ordinal), "Vieni qui. Sussurrano di notte. Ti senti bene?");
+        var film = Lines(80, "Vieni qui.@0.9|Gimbalan Harkonnen raccolto.@0.5|Mio signore, vieni.@0.9");
+        var line = new LanguageCheck.Question(film[2].Start, film[4].End, film, "it", v, 500);
+        Is("the first word of the next line, half heard, isn't written here", Text(LanguageCheck.Fit([.. Say(film[2].Start - 0.1, "Abbiamo perso il raccolto!"), new Word(film[2].Start + 1.5, film[2].Start + 1.6, "Più", 0.54)], line, film)), "Abbiamo perso il raccolto!");
+        Is("two words heard as one, at the start of a line", Text(WordRepair.Before(Say(0, "Daremai ascolto ai Jin.", 0.66), [], "it", [], words, out _, out _)), "Dare mai ascolto ai Jin.");
+
+        // A capital here and none there.
+        string Case(string text, string lang = "it") => Text(Casing.Unify(Say(0, text), lang, v));
+        Is("a word like the others loses its capital", Case("Ama la spezia. Ama la spezia. Ho visto la spezia. Dove è la Spezia? Spezia, ho visto i campi di Spezia."), "Ama la spezia. Ama la spezia. Ho visto la spezia. Dove è la spezia? Spezia, ho visto i campi di spezia.");
+        Is("a name of the film gets it", Case("Sono un fremen. Tu sei un Fremen."), "Sono un Fremen. Tu sei un Fremen.");
+        Is("a name that is a word too keeps it", Case("Ho visto Spezia. Vieni, Spezia. La spezia è qui. Ama la spezia."), "Ho visto Spezia. Vieni, Spezia. La spezia è qui. Ama la spezia.");
+    }
+
+    // A whisper has no tone for the voice detection to hear; it is told by its breath.
+    private static void Breath()
+    {
+        const int Rate = 16000;
+        var random = new Random(5);
+        double Noise() => (random.NextDouble() * 2) - 1;
+        double[] Sound(Func<double, double> loud) => Enumerable.Range(0, Rate * 12).Select(i => i / (double)Rate).Select(t => Noise() * loud(t)).ToArray();
+        List<Stretch> Heard(double[] x)
+        {
+            var file = Path.Combine(Path.GetTempPath(), "scribe-breath-" + Guid.NewGuid().ToString("N")[..8] + ".wav");
+            var pcm = x.SelectMany(s => BitConverter.GetBytes((short)(Math.Clamp(s, -1, 1) * 32767))).ToArray();
+            using (var f = new BinaryWriter(File.Create(file)))
+            {
+                f.Write("RIFF"u8); f.Write(36 + pcm.Length); f.Write("WAVEfmt "u8); f.Write(16); f.Write((short)1); f.Write((short)1); f.Write(Rate); f.Write(Rate * 2); f.Write((short)2); f.Write((short)16); f.Write("data"u8); f.Write(pcm.Length); f.Write(pcm);
+            }
+
+            var found = Whispers.Find(file);
+            File.Delete(file);
+            return found;
+        }
+
+        // Four syllables a second, from the third to the eighth second, a hundred times quieter than a voice.
+        double Syllables(double t) => t is > 3 and < 8 ? 0.004 * Math.Pow(Math.Sin(Math.PI * 4 * t), 2) : 0;
+        var whisper = Heard(Sound(t => 0.0002 + Syllables(t)));
+        Expect("a whisper is heard by its breath", whisper.Count == 1 && whisper[0].Start is >= 1.5 and <= 3.5 && whisper[0].End is >= 7.5 and <= 9.5, string.Join(", ", whisper));
+        var hum = Sound(t => 0.0002 + Syllables(t)).Select((s, i) => s + (0.01 * Math.Sin(2 * Math.PI * 110 * i / Rate))).ToArray();
+        Expect("also under a hum", Heard(hum).Count == 1);
+        Expect("wind, hiss and slow blows aren't one", Heard(Sound(t => 0.004)).Count == 0 && Heard(Sound(t => 0.004 * (1.3 + Math.Sin(t)))).Count == 0 && Heard(Sound(t => 0.02 * Math.Exp(-8 * (t % 1.2)))).Count == 0);
+
+        // Three silences with nothing for the voice detection: too low, but breathed; too low; loud.
+        var words = new List<Word> { new(0, 0.4, "Vieni."), new(20, 20.4, "Vieni."), new(40, 40.4, "Vieni."), new(60, 60.4, "Vieni.") };
+        var energy = Enumerable.Range(0, 605).Select(i => i is >= 420 and < 580 ? 0.1f : 0.006f).ToArray();
+        var gaps = GapFill.Gaps(words, energy, 0.1, 10, [], whispers: [new Stretch(5, 11)]);
+        Expect("a silence with a whisper is heard again, however low", gaps.Count == 2 && gaps[0].Start is > 4 and < 6 && gaps[1].Start > 40, string.Join(", ", gaps));
+    }
 
     // A stretch heard again: kept, changed, marked as another language or taken out.
     private static void Doubtful()

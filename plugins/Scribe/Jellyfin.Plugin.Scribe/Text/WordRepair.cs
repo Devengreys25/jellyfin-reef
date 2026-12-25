@@ -37,7 +37,10 @@ public static class WordRepair
         var cur = new List<Word>();
         void Close()
         {
-            result.AddRange(cur.Count >= LongEnough && cur.Count(w => vocabulary.Strange(w.Text) >= 1) == 1 ? SpellFix.Fix(cur, known, terms, out _, log) : cur);
+            // Two words heard as one say enough by themselves ("Daremai ascolto ai Jin").
+            var strange = cur.Where(w => vocabulary.Strange(w.Text) >= 1).ToList();
+            bool Glued(string text) => SpellFix.Split(new string(text.Where(char.IsLetter).ToArray()).ToLowerInvariant(), known) is not null;
+            result.AddRange(strange.Count == 1 && (cur.Count >= LongEnough || (cur.Count >= 3 && Glued(strange[0].Text))) ? SpellFix.Fix(cur, known, terms, out _, log) : cur);
             cur.Clear();
         }
 
@@ -78,6 +81,7 @@ public static class WordRepair
             list = GlossaryFixer.Unify(list, vocabulary, out var same, log);
             names += same;
             list = SpellFix.Fix(list, known, terms, out spelt, log);
+            list = TextLanguage.Knows(lang) ? Casing.Unify(list, lang, vocabulary, log) : list;
         }
 
         list = Accents.Fix(list, lang, out var accents);

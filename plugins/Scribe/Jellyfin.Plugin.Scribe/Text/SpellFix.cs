@@ -125,7 +125,7 @@ public static class SpellFix
             }
 
             var best = Best(lower, counts);
-            if (starts && (best is null || counts[best] < Everyday / 2.5))
+            if (starts && best is not null && counts[best] < Everyday / 2.5)
             {
                 continue;
             }
@@ -133,12 +133,13 @@ public static class SpellFix
             if (best is null)
             {
                 // Two words heard as one ("messiaverà"): split where both halves are common words.
-                if (Split(lower, counts) is var (left, right) && !core.Any(char.IsUpper))
+                if (Split(lower, counts) is var (left, right))
                 {
                     var middle = w.Start + ((w.End - w.Start) * left.Length / lower.Length);
+                    left = starts ? char.ToUpperInvariant(left[0]) + left[1..] : left;
                     list[i] = w with { Text = text[..start] + left, End = middle };
                     list.Insert(i + 1, w with { Text = right + text[end..], Start = middle });
-                    log?.Invoke($"{lower} -> {left} {right}");
+                    log?.Invoke($"{core} -> {left} {right}");
                     fixes++;
                     i++;
                 }
@@ -186,7 +187,7 @@ public static class SpellFix
 
     /// <summary>
     /// The common word one letter away, when there is a clear one: seen at least 50 times, and five times more often
-    /// than any other word one letter away.
+    /// than any other word one letter away. A long word with only one near is that one, though a little rarer.
     /// </summary>
     /// <param name="word">The unknown word, in small letters.</param>
     /// <param name="counts">How often each word appears.</param>
@@ -210,7 +211,7 @@ public static class SpellFix
         }
 
         var ranked = found.OrderByDescending(f => f.Value).ToList();
-        if (ranked[0].Value < 50 || (ranked.Count > 1 && ranked[0].Value < ranked[1].Value * 5))
+        if (ranked[0].Value < (ranked.Count == 1 && word.Length >= 7 ? 20 : 50) || (ranked.Count > 1 && ranked[0].Value < ranked[1].Value * 5))
         {
             return null;
         }

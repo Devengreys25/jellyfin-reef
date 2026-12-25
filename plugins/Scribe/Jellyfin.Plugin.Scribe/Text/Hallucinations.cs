@@ -31,7 +31,7 @@ public static class Hallucinations
     /// <summary>What Whisper says over silence and music, though people say it too.</summary>
     public static readonly string[] SilencePhrases =
     [
-        "grazie a tutti", "grazie per la visione", "grazie per l attenzione", "grazie per aver guardato",
+        "grazie a tutti", "grazie per la visione", "grazie per l attenzione", "grazie per aver guardato", "i nostri amici", "il nostro corso",
         "thank you for watching", "thanks for watching", "thank you very much for watching", "thank you very much",
         "merci d avoir regarde", "merci a tous", "danke furs zuschauen", "vielen dank", "gracias por ver", "gracias a todos",
     ];
@@ -47,7 +47,7 @@ public static class Hallucinations
     // Talk to an audience ("our viewers", "subscribe"): over music it comes from the videos Whisper learnt from.
     private static readonly string[] Audience =
     [
-        "spettatori", "nostro corso gratuito", "iscrivetevi", "iscriviti", "prossimo video", "viewers", "subscribe", "next video", "spectateurs", "abonnez vous", "prochaine video",
+        "spettatori", "corso gratuito", "iscrivetevi", "iscriviti", "prossimo video", "viewers", "subscribe", "next video", "spectateurs", "abonnez vous", "prochaine video",
         "zuschauer", "abonniert", "nachsten video", "espectadores", "suscribete", "suscribanse", "proximo video", "inscreva se", "kijkers", "widzowie", "widzom",
     ];
 

@@ -77,7 +77,7 @@ jobs:
       - name: Run Scribe's listening code
         run: dotnet run --project plugins/Scribe/tests/ScribeProbe -c Release -- "$PWD/e"
 
-  # Four lines whispered under a low chant, and four only at the sides of a stereo film, where the first listen writes
+  # Four lines whispered under a low chant, four whispered with nothing over them but very low, and four only at the sides of a stereo film, where the first listen writes
   # nothing: hearing the silences again must bring them back, and nothing nobody says.
   whispers:
     runs-on: ubuntu-latest
@@ -99,12 +99,14 @@ jobs:
       - name: Whisper under a chant
         run: |
           pip install -q numpy scipy soundfile
-          mkdir film && cd film && python3 ../.github/scripts/scribe-film.py whispers && python3 ../.github/scripts/scribe-film.py sides
+          mkdir film && cd film && python3 ../.github/scripts/scribe-film.py whispers && python3 ../.github/scripts/scribe-film.py low && python3 ../.github/scripts/scribe-film.py sides
           command -v ffmpeg > /dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg; } > /dev/null
       - name: Hear the silences again
         run: |
           dotnet publish plugins/Scribe/tests/ScribeProbe -c Release -o probe -v quiet
           cd film && dotnet ../probe/ScribeProbe.dll silences ../e whispers.wav it whispers.json words=../e/it.txt
+      - name: Whispers so low that no voice is detected
+        run: cd film && dotnet ../probe/ScribeProbe.dll silences ../e low.wav it low.json words=../e/it.txt
       - name: Voices at the sides of the sound
         run: cd film && dotnet ../probe/ScribeProbe.dll silences ../e sides.wav it sides.json words=../e/it.txt
 

@@ -865,17 +865,24 @@ public sealed class Pipeline
             string[] And() => others is null or { IsExternal: true } ? [] : ["-map", TypeMap(item, others, MediaStreamType.Subtitle, "s"), .. IsPictures(others) ? new[] { "-c:s", "copy", "-f", "sup" } : ["-f", "srt"], raw];
             async Task Read(string[] args)
             {
-                try
+                // They are only a help: without the subtitles if those are the ones that can't be read, and then the audio alone.
+                for (; ;)
                 {
-                    await FfmpegAsync([.. args, .. Aside(), .. And()], ct).ConfigureAwait(false);
-                }
-                catch (InvalidOperationException e) when (sides is not null || others is { IsExternal: false })
-                {
-                    // They are only a help: the audio alone.
-                    _logger.LogDebug("Scribe: the sides of the sound or subtitle track {Index} of {Name} can't be read with the audio: {Message}", others?.Index, item.Name, e.Message);
-                    sides = null;
-                    others = others is { IsExternal: true } ? others : null;
-                    await FfmpegAsync(args, ct).ConfigureAwait(false);
+                    try
+                    {
+                        await FfmpegAsync([.. args, .. Aside(), .. And()], ct).ConfigureAwait(false);
+                        return;
+                    }
+                    catch (InvalidOperationException e) when (others is { IsExternal: false })
+                    {
+                        _logger.LogInformation("Scribe: subtitle track {Index} of {Name} can't be read with the audio: {Message}", others.Index, item.Name, e.Message);
+                        others = null;
+                    }
+                    catch (InvalidOperationException e) when (sides is not null)
+                    {
+                        _logger.LogInformation("Scribe: the sides of the sound of {Name} can't be read: {Message}", item.Name, e.Message);
+                        sides = null;
+                    }
                 }
             }
 
@@ -1070,7 +1077,7 @@ public sealed class Pipeline
                 var names = known is null ? null : new Vocabulary(known, terms);
                 var silences = !gaps ? 0
                     : memory is { Done: true } ? (int)Math.Round(memory.Hits.Count * heard)
-                    : GapFill.Gaps(words, GapFill.Loudness(audio), most: lines is null ? int.MaxValue : GapFill.Most(engine), voices: voices, told: Told(lines, words)).Count;
+                    : GapFill.Gaps(words, GapFill.Loudness(audio), most: lines is null ? int.MaxValue : GapFill.Most(engine), voices: voices, told: Told(lines, words), whispers: GapFill.WhispersIn(audio)).Count;
                 words = GlossaryFixer.Fix(words, terms, out _, names);
                 var doubts = LanguageCheck.Questions(words.OrderBy(w => w.Start).ToList(), written, TextLanguage.Knows(written) ? names : null, seconds).Count;
                 clock.Forecast(key, heard, silences, doubts, GapFill.Most(engine), LanguageCheck.Most(engine), new ClipMemory(Path.Combine(folder, Clips)).Count, File.Exists(SidesPath(audio)) && memory is not { Done: true } ? GapFill.MostBeside(engine) : 0);

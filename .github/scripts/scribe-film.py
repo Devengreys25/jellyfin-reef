@@ -9,6 +9,8 @@
   scribe-film.py whispers  builds whispers.wav and whispers.json: two lines, and between them half a minute of a low
                         chant with four lines whispered under it, each lower than the one before: the place where the
                         first listen writes nothing ("ScribeProbe silences" hears it again).
+  scribe-film.py low    builds low.wav and low.json: the same with no chant, only a far hum, and so low that the voice
+                        detection has nothing to hear.
   scribe-film.py sides  builds sides.wav (stereo) and sides.json: two lines in the middle and, between them, two lines
                         whispered and two spoken that are only on the left or only on the right, over a low chant: in
                         the dialogue alone nothing of them is left."""
@@ -135,6 +137,19 @@ def make(mode="make"):
         sf.write("sides.wav", np.clip(both, -0.99, 0.99), RATE, subtype="PCM_16")
         json.dump(ref, open("sides.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         print(f"{t:.0f} s, only the sides from {start:.0f} s")
+        return
+
+    if mode == "low":
+        line("talk"); t += 2
+        for k, gain in enumerate((0.06, 0.05, 0.04, 0.035)):
+            a, text = italian.pop()
+            say("whispered", whispered(a, k), text, gain); t += 3
+        line("talk"); t += 1
+        noise = np.random.default_rng(9)
+        hum = lfilter(*butter(2, 60 / (RATE / 2), "high"), np.cumsum(noise.standard_normal(len(film))))
+        film += (hum / np.sqrt((hum ** 2).mean()) * 0.0015 + noise.standard_normal(len(film)) * 0.0001).astype(np.float32)
+        write("low", film[:int(t * RATE)])
+        print(f"{t:.0f} s, whispers as low as {0.09 * 0.035:.4f}")
         return
 
     if mode == "whispers":
