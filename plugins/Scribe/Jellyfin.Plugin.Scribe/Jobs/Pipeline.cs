@@ -103,8 +103,9 @@ public sealed class Pipeline
     /// <summary>The speech engine chosen in the settings, on the graphics card when there is a usable one.</summary>
     /// <param name="c">Settings.</param>
     /// <param name="ct">Cancellation.</param>
+    /// <param name="compare">For a job: see which of a card inside the processor and the processor is faster.</param>
     /// <returns>The engine.</returns>
-    public async Task<ISpeechEngine> EngineAsync(PluginConfiguration c, CancellationToken ct)
+    public async Task<ISpeechEngine> EngineAsync(PluginConfiguration c, CancellationToken ct, bool compare = false)
     {
         if (c.Engine is "asr" or "openai")
         {
@@ -112,7 +113,7 @@ public sealed class Pipeline
         }
 
         var (_, _, _, modelPath) = Ready(c);
-        var device = await _setup.DeviceAsync(c, modelPath, ct).ConfigureAwait(false);
+        var device = await _setup.DeviceAsync(c, modelPath, ct, compare).ConfigureAwait(false);
         return Engine(c, device);
     }
 
@@ -396,7 +397,7 @@ public sealed class Pipeline
             // Only English is wanted and there is no translator: Whisper translates while it listens, in one pass.
             if (source is not { Count: > 0 } && translator is null && c.EnglishFromEngine && targets.Count == 1 && targets[0] == "en" && audioLang != "en")
             {
-                engine = await EngineAsync(c, ct).ConfigureAwait(false);
+                engine = await EngineAsync(c, ct, true).ConfigureAwait(false);
                 _clock.Remember(_store.PaceOf(Kind(c, engine.Device)));
                 PlanListen(string.Empty, audio);
                 var english = await ListenAsync(item, audio, c, engine, audioLang, prompt, true, work, string.Empty, "en", dossier.AllTerms, null, progress, ct).ConfigureAwait(false);
@@ -425,7 +426,7 @@ public sealed class Pipeline
             {
                 // 1. Listen: the audio is read once, cut in pauses, and every piece heard is kept until the job ends,
                 //    so a job stopped at the end of the night goes on from there the next night.
-                engine = await EngineAsync(c, ct).ConfigureAwait(false);
+                engine = await EngineAsync(c, ct, true).ConfigureAwait(false);
                 _clock.Remember(_store.PaceOf(Kind(c, engine.Device)), _store.PaceOf(TranslatorKind(c)));
                 PlanListen(string.Empty, audio);
                 PlanOthers(audioLang ?? targets[0]);
@@ -524,7 +525,7 @@ public sealed class Pipeline
                     else if (entry.Source != "subtitles" && AudioIn(item, to) is { } dubbed && dubbed.Index != audio?.Index)
                     {
                         // The film has a track in this language too: its own words, better than a translation.
-                        engine ??= await EngineAsync(c, ct).ConfigureAwait(false);
+                        engine ??= await EngineAsync(c, ct, true).ConfigureAwait(false);
                         var other = await ListenAsync(item, dubbed, c, engine, to, prompt, false, work, " " + to, null, dossier.AllTerms, null, progress, ct).ConfigureAwait(false);
                         engine = other.Engine;
                         if (other.Lang.Length == 0 || other.Lang == to)
@@ -538,7 +539,7 @@ public sealed class Pipeline
                     }
                     else if (to == "en" && c.EnglishFromEngine)
                     {
-                        engine ??= await EngineAsync(c, ct).ConfigureAwait(false);
+                        engine ??= await EngineAsync(c, ct, true).ConfigureAwait(false);
                         var english = await ListenAsync(item, audio, c, engine, spoken, prompt, true, work, " " + to, "en", dossier.AllTerms, gapMemory, progress, ct).ConfigureAwait(false);
                         engine = english.Engine;
                         results[to] = await CuesAsync(english, spoken, "en", c, rules, dossier, work, null, report, progress, " " + to, gapMemory, ct).ConfigureAwait(false);
@@ -1094,12 +1095,14 @@ public sealed class Pipeline
     private async Task<Heard> ListenAsync(BaseItem item, MediaStream? audio, PluginConfiguration c, ISpeechEngine engine, string? lang, string prompt, bool toEnglish, string work, string key, string? written, IReadOnlyCollection<string> terms, GapMemory? memory, IProgress<JobProgress> progress, CancellationToken ct)
     {
         var gpu = engine.Device.StartsWith("gpu", StringComparison.Ordinal);
-        var pieceSeconds = gpu ? PieceSecondsGpu : PieceSecondsCpu;
 
         // Everything heard is kept in a folder named after what was asked: other audio, engine, model or piece length starts afresh.
         var info = new FileInfo(item.Path!);
-        var what = string.Join('|', info.Length, info.LastWriteTimeUtc.Ticks, TypeMap(item, audio, MediaStreamType.Audio, "a"), c.Engine, c.Model, c.EngineUrl, c.EngineModel, toEnglish, pieceSeconds, c.SkipIntros, c.DialogueFocus, c.Speed, "windows-1");
-        var dir = Path.Combine(work, (toEnglish ? "en-" : "src-") + Hash(what));
+        string Folder(bool big) => Path.Combine(work, (toEnglish ? "en-" : "src-") + Hash(string.Join('|', info.Length, info.LastWriteTimeUtc.Ticks, TypeMap(item, audio, MediaStreamType.Audio, "a"), c.Engine, c.Model, c.EngineUrl, c.EngineModel, toEnglish, big ? PieceSecondsGpu : PieceSecondsCpu, c.SkipIntros, c.DialogueFocus, c.Speed, "windows-1")));
+
+        // Heard to the end on the graphics card and now on the processor, or the other way round: it is still good.
+        var longPieces = File.Exists(Path.Combine(Folder(!gpu), Whole)) && !File.Exists(Path.Combine(Folder(gpu), Whole)) ? !gpu : gpu;
+        var dir = Folder(longPieces);
         Directory.CreateDirectory(dir);
 
         // 1. The audio of the whole film, once.
@@ -1148,8 +1151,8 @@ public sealed class Pipeline
         }
 
         var plan = voices is null
-            ? WavAudio.Plan(WavAudio.Energy(full, wav), 0.1, wav.Seconds, pieceSeconds).Select(p => new Piece(p.Start, p.End, null)).ToList()
-            : VoiceWindows.Windows(voices.Stretches).Chunk(gpu ? WindowsPerRunGpu : WindowsPerRunCpu).Select(run => new Piece(run[0][0].Start, run[^1][^1].End, run)).ToList();
+            ? WavAudio.Plan(WavAudio.Energy(full, wav), 0.1, wav.Seconds, longPieces ? PieceSecondsGpu : PieceSecondsCpu).Select(p => new Piece(p.Start, p.End, null)).ToList()
+            : VoiceWindows.Windows(voices.Stretches).Chunk(longPieces ? WindowsPerRunGpu : WindowsPerRunCpu).Select(run => new Piece(run[0][0].Start, run[^1][^1].End, run)).ToList();
         var total = plan.Sum(p => p.Weight);
         var heard = new List<Word>?[plan.Count];
         var fraction = new double[plan.Count];

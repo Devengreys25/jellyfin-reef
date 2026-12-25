@@ -233,10 +233,10 @@ public class CardBuilder
             var streams = item.GetMediaStreams();
             card.AudioLanguages = streams
                 .Where(s => s.Type == MediaStreamType.Audio && !string.IsNullOrEmpty(s.Language))
-                .Select(s => s.Language.ToLowerInvariant()).Distinct().Take(4).ToList();
+                .Select(s => Code(s.Language)).Distinct().Take(4).ToList();
             card.SubtitleLanguages = streams
                 .Where(s => s.Type == MediaStreamType.Subtitle && !string.IsNullOrEmpty(s.Language))
-                .Select(s => s.Language.ToLowerInvariant()).Distinct().Take(4).ToList();
+                .Select(s => Code(s.Language)).Distinct().Take(4).ToList();
 
             var video = streams.FirstOrDefault(s => s.Type == MediaStreamType.Video);
             if (video is not null)
@@ -262,6 +262,9 @@ public class CardBuilder
 
         return card;
     }
+
+    // For a subtitle beside the film Jellyfin writes Greek by name: "Greek, Modern (1453-)".
+    private static string Code(string language) => language.StartsWith("Greek", StringComparison.OrdinalIgnoreCase) ? "el" : language.ToLowerInvariant();
 
     private static void Shuffle<T>(IList<T> list)
     {

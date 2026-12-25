@@ -39,6 +39,7 @@ public sealed class EngineSetup
     private Task? _download;
     private string? _probeKey;
     private string? _probeDevice;
+    private bool _notCompared;
 
     /// <summary>Initializes a new instance of the <see cref="EngineSetup"/> class.</summary>
     /// <param name="paths">Application paths.</param>
@@ -106,7 +107,7 @@ public sealed class EngineSetup
     public double? CpuSeconds { get; private set; }
 
     /// <summary>Gets a value indicating whether the graphics card found is left alone because the processor is faster.</summary>
-    public bool ProcessorFaster => !string.IsNullOrEmpty(GpuName) && _probeDevice == "cpu";
+    public bool ProcessorFaster => GpuSeconds is { } card && CpuSeconds is { } chip && WhisperCppEngine.ProcessorWins(chip, card);
 
     /// <summary>Gets the Vulkan build for this system, if there is one.</summary>
     public static string? VulkanPlatform => Platform is "linux-x64" or "windows-x64" ? Platform + "-vulkan" : null;
@@ -249,8 +250,9 @@ public sealed class EngineSetup
     /// <param name="c">Settings.</param>
     /// <param name="modelPath">The model to try.</param>
     /// <param name="ct">Cancellation.</param>
+    /// <param name="compare">For a job: a card inside the processor is timed against it, once in a while.</param>
     /// <returns>The device.</returns>
-    public async Task<string> DeviceAsync(PluginConfiguration c, string modelPath, CancellationToken ct)
+    public async Task<string> DeviceAsync(PluginConfiguration c, string modelPath, CancellationToken ct, bool compare = false)
     {
         if (c.Engine != "bundled" || c.Gpu == "off" || !File.Exists(VulkanBinary) || !File.Exists(modelPath))
         {
@@ -258,7 +260,7 @@ public sealed class EngineSetup
         }
 
         var key = File.GetLastWriteTimeUtc(VulkanBinary).Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture) + "|" + modelPath + "|" + c.Threads.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        if (_probeKey == key && _probeDevice is not null)
+        if (_probeKey == key && _probeDevice is not null && !(compare && _notCompared))
         {
             return _probeDevice;
         }
@@ -266,15 +268,16 @@ public sealed class EngineSetup
         await _probeLock.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            if (_probeKey == key && _probeDevice is not null)
+            if (_probeKey == key && _probeDevice is not null && !(compare && _notCompared))
             {
                 return _probeDevice;
             }
 
             var (name, note) = await ProbeAsync(modelPath, ct).ConfigureAwait(false);
+            _notCompared = false;
             GpuName = name ?? string.Empty;
             GpuNote = note;
-            _probeDevice = string.IsNullOrEmpty(name) || await ProcessorWinsAsync(name, modelPath, WhisperCppEngine.ThreadsFor(c.Threads), ct).ConfigureAwait(false) ? "cpu" : "gpu:" + name;
+            _probeDevice = string.IsNullOrEmpty(name) || await ProcessorWinsAsync(name, modelPath, WhisperCppEngine.ThreadsFor(c.Threads), compare, ct).ConfigureAwait(false) ? "cpu" : "gpu:" + name;
             _probeKey = key;
             _logger.LogInformation("Scribe: speech engine runs on {Device}{Note}", _probeDevice, note is null ? string.Empty : " (" + note + ")");
             return _probeDevice;
@@ -290,6 +293,8 @@ public sealed class EngineSetup
     public void GpuFailed(string why)
     {
         _probeDevice = "cpu";
+        _notCompared = false;
+        GpuSeconds = CpuSeconds = null;
         GpuName = string.Empty;
         GpuNote = why;
     }
@@ -337,7 +342,7 @@ public sealed class EngineSetup
     /// A graphics card inside the processor isn't always the faster of the two: half a minute of film is read by each,
     /// once for all, with the threads a job would use. The processor is chosen only when it is clearly faster.
     /// </summary>
-    private async Task<bool> ProcessorWinsAsync(string gpu, string modelPath, int threads, CancellationToken ct)
+    private async Task<bool> ProcessorWinsAsync(string gpu, string modelPath, int threads, bool compare, CancellationToken ct)
     {
         GpuSeconds = CpuSeconds = null;
         if (!Advisor.Integrated(gpu) || !File.Exists(BundledBinary))
@@ -345,12 +350,13 @@ public sealed class EngineSetup
             return false;
         }
 
-        // Kept on disk: it is the same after a restart, until the engine, the model or the threads change.
+        // Kept on disk: it is the same after a restart, until the engine, the model or the threads change. Measured again
+        // now and then all the same, in case the server was busy that time.
         var saved = Path.Combine(Root, "speeds.json");
         var key = string.Join('|', gpu, Path.GetFileName(modelPath), threads, new FileInfo(VulkanBinary).Length, new FileInfo(BundledBinary).Length);
         try
         {
-            if (File.Exists(saved) && System.Text.Json.JsonSerializer.Deserialize<Speeds>(await File.ReadAllTextAsync(saved, ct).ConfigureAwait(false)) is { } known && known.Key == key)
+            if (File.Exists(saved) && System.Text.Json.JsonSerializer.Deserialize<Speeds>(await File.ReadAllTextAsync(saved, ct).ConfigureAwait(false)) is { } known && known.Key == key && (!compare || known.At > DateTime.UtcNow.AddDays(-30)))
             {
                 (GpuSeconds, CpuSeconds) = (known.Gpu, known.Cpu);
                 return WhisperCppEngine.ProcessorWins(known.Cpu, known.Gpu);
@@ -359,6 +365,13 @@ public sealed class EngineSetup
         catch (Exception e) when (e is IOException or System.Text.Json.JsonException or UnauthorizedAccessException)
         {
             // Measured again.
+        }
+
+        // It takes a minute or two on a slow machine: nothing for a job of hours, too long for a page that waits.
+        if (!compare)
+        {
+            _notCompared = true;
+            return false;
         }
 
         // The card prepares its programs the first time: two half minutes, and their average. The processor is stopped as
@@ -377,7 +390,7 @@ public sealed class EngineSetup
         _logger.LogInformation("Scribe: half a minute of film takes {Gpu:0.0} s on {Name} and {Cpu:0.0} s on the processor", onCard, gpu, onChip);
         try
         {
-            await File.WriteAllTextAsync(saved, System.Text.Json.JsonSerializer.Serialize(new Speeds(key, onCard, onChip)), ct).ConfigureAwait(false);
+            await File.WriteAllTextAsync(saved, System.Text.Json.JsonSerializer.Serialize(new Speeds(key, onCard, onChip, DateTime.UtcNow)), ct).ConfigureAwait(false);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -387,7 +400,7 @@ public sealed class EngineSetup
         return WhisperCppEngine.ProcessorWins(onChip, onCard);
     }
 
-    private sealed record Speeds(string Key, double Gpu, double Cpu);
+    private sealed record Speeds(string Key, double Gpu, double Cpu, DateTime At);
 
     // Runs an engine on some seconds of nothing (it reads half a minute all the same) and gives back its log; no exit code
     // when it didn't start or didn't finish in time.

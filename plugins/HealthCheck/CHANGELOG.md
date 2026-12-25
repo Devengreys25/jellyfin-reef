@@ -8,6 +8,8 @@
   A series with its seasons on two disks or folders is checked as one: no more missing episodes that are on the other disk, and an episode that is on both is reported as a duplicate.
 - Sottotitoli scritti con vecchi alfabeti: per convertirli Health Check guarda la loro lingua. Polacco, ceco, greco, turco, ebraico, arabo, giapponese e altri prima venivano letti con l'alfabeto sbagliato.
   Subtitles written with older alphabets: to convert them Health Check looks at their language. Polish, Czech, Greek, Turkish, Hebrew, Arabic, Japanese and others used to be read with the wrong alphabet.
+- I sottotitoli in greco accanto al film vengono riconosciuti: Jellyfin scrive quella lingua in modo diverso dalle altre, e il film risultava senza.
+  Greek subtitles beside the film are recognised: Jellyfin writes that language differently from the others, and the film seemed to have none.
 
 ## 1.0.16
 

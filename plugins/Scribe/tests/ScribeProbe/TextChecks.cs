@@ -130,6 +130,7 @@ public static class TextChecks
 
     private static void Languages()
     {
+        Expect("Greek, however Jellyfin writes it", new[] { "el", "gre", "ell", "Greek", "Greek, Modern (1453-)" }.All(c => Jellyfin.Plugin.Scribe.Text.Languages.Find(c)?.Code == "el") && Jellyfin.Plugin.Scribe.Text.Languages.Find("pt-br")?.Code == "pt");
         var v = new Vocabulary(Italian, ["Stilgar", "Lisan al-Gaib", "Muad'Dib"]);
         bool Odd(string t, double p = 0.6)
         {

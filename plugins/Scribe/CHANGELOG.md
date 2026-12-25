@@ -8,14 +8,18 @@
   A name you correct can be put right everywhere at once, and Scribe remembers it for the next episodes. The list is in the Glossary, where you can remove it.
 - Il seguito di un film conosce anche i nomi dei film precedenti (fino a tre), che spesso si sentono senza essere nella trama nuova. Nel suggerimento dato al motore ci stanno più nomi, e i tuoi vengono per primi.
   The sequel of a film knows the names of the films before it too (up to three), often said without being in the new plot. More names fit in the hint given to the engine, and yours come first.
-- Scheda video integrata nel processore: Scribe misura una volta sola chi dei due è più veloce e usa quello. I tempi sono nella scheda Stato.
-  Graphics card inside the processor: Scribe measures once which of the two is faster and uses that one. The times are in the Status tab.
+- Scheda video integrata nel processore: Scribe misura chi dei due è più veloce all'inizio di un lavoro, circa una volta al mese, e usa quello. I tempi sono nella scheda Motore.
+  Graphics card inside the processor: Scribe measures which of the two is faster at the start of a job, about once a month, and uses that one. The times are in the Engine tab.
 - I sottotitoli nuovi vengono scritti per intero prima di togliere quelli vecchi: se il disco è pieno o la cartella non si può scrivere, restano quelli di prima.
   New subtitles are written whole before the older ones go: if the disk is full or the folder can't be written, the ones you had stay.
 - Se non c'è spazio per l'audio del film, un modello o il motore, Scribe lo dice subito, con quanto ne serve e quanto ce n'è.
   If there isn't room for the film's audio, a model or the engine, Scribe says so at once, with how much it takes and how much there is.
 - Il tempo che manca conta anche i silenzi riascoltati ai lati del suono.
   The time left counts the silences heard again at the sides of the sound too.
+- Sottotitoli in greco: Scribe riconosce i suoi file. Jellyfin scrive quella lingua in modo diverso dalle altre, e il titolo risultava sempre senza.
+  Greek subtitles: Scribe recognises its own files. Jellyfin writes that language differently from the others, and the title always seemed to have none.
+- Una serie con le stagioni su due dischi o cartelle: chiedendo la serie intera, Scribe fa gli episodi di tutte e due le parti.
+  A series with its seasons on two disks or folders: ask for the whole series and Scribe does the episodes of both parts.
 
 ## 1.0.24
 

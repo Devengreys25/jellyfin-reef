@@ -300,6 +300,11 @@ read = {l: open(foreign[l], "rb").read().decode("utf-8", "replace") for l in for
 expect("each in the alphabet of its language", all(alphabets[l][1] in read[l] for l in read), str({l: t[-80:] for l, t in read.items()}))
 two = [i for i in call("GET", "/HealthCheck/Issues?ignored=true") if "A Winter Map" in i["Path"]]
 expect("the second version of a film is checked too, and isn't a duplicate", {i["Kind"] for i in two if i["Path"].endswith("4K.mkv")} == {"unreadable"} and not any(i["Kind"] == "duplicate" for i in two), str([(i["Kind"], i["Path"]) for i in two]))
+setting("Health Check", WantedSubtitles=["el"], WebhookMinSeverity="error")
+quick()
+greek = {i["Name"].split(" (")[0] for i in call("GET", "/HealthCheck/Issues") if i["Kind"] == "no_subtitles"}
+expect("a film with Greek subtitles beside it has them, whatever Jellyfin calls the language", "Quiet Harbour" not in greek and "Paper Moons" in greek, str(sorted(greek)))
+setting("Health Check", WantedSubtitles=[], WebhookMinSeverity="info")
 os.remove(second)
 for l in foreign:
     for f in (foreign[l], foreign[l] + ".hc-backup"):

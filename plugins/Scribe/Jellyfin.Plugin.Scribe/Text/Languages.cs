@@ -95,7 +95,12 @@ public static class Languages
         }
 
         var c = code.Trim().ToLowerInvariant();
-        if (c.Length > 3 && c.Contains('-', StringComparison.Ordinal))
+        if (c.StartsWith("greek", StringComparison.Ordinal))
+        {
+            // For a subtitle beside the film Jellyfin writes Greek by name: "Greek, Modern (1453-)".
+            c = "el";
+        }
+        else if (c.Length > 3 && c.Contains('-', StringComparison.Ordinal))
         {
             c = c[..c.IndexOf('-', StringComparison.Ordinal)];
         }

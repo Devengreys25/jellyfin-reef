@@ -23,6 +23,13 @@ public static class LanguageCodes
     public static string Normalize(string? code)
     {
         var c = (code ?? string.Empty).Trim().ToLowerInvariant();
+
+        // For a subtitle beside the film Jellyfin writes Greek by name: "Greek, Modern (1453-)".
+        if (c.StartsWith("greek", StringComparison.Ordinal))
+        {
+            return "el";
+        }
+
         var cut = c.IndexOfAny(['-', '_']);
         if (cut > 0)
         {
