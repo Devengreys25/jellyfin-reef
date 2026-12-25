@@ -114,9 +114,11 @@ def library():
     return films if len(films) == 12 and len(episodes) == 7 and sum(bool(f.get("MediaStreams")) for f in films) >= 11 else None
 
 
-films = {f["Name"]: f["Id"] for f in wait("the library", library, 480)}
-print("films:", ", ".join(films))
+wait("the library", library, 480)
 wait("the scan to end", lambda: all(t["State"] == "Idle" for t in call("GET", "/ScheduledTasks") if t["Key"] == "RefreshLibrary"), 240)
+# The titles only now: a film just found has the name of its folder, year included, until its .nfo has been read.
+films = wait("the titles", lambda: (lambda d: d if len(d) == 12 and not any(n.endswith(")") for n in d) else None)({f["Name"]: f["Id"] for f in admin.items("Movie")}), 120)
+print("films:", ", ".join(films))
 call("POST", "/Users/New", {"Name": "anna", "Password": "anna-e2e"})
 anna = Server(BASE, "anna-phone").sign_in("anna", "anna-e2e")
 
