@@ -40,6 +40,7 @@ public static class GapFill
     // and written only if it then comes out word for word the same.
     private const double WorthAnotherListen = 0.6;
     private const double WordForWord = 0.95;
+    private const double MuchTheSame = 0.8;
     private const double ShortestSound = 1.5;
     private const double LongestWait = 2;
 
@@ -327,8 +328,17 @@ public static class GapFill
                 var enough = line.Count <= 2 ? ShortSureFrom : SureFrom;
                 var keep = sure >= enough && before >= enough ? same >= SameFrom : line.Count > 2 && same >= WordForWord;
 
-                // Written twice this time, and once the first: Whisper repeats itself when the clip is longer than the line.
-                keep &= !kept.Any(l => Agreement(line, l) >= WordForWord) || Agreement([.. kept.SelectMany(l => l), .. line], groups[i].Lines) >= WordForWord;
+                // Written twice this time, much the same, and once the first: Whisper repeats itself when the clip is longer
+                // than the line. The one more like the first time stays.
+                if (keep && kept.FindIndex(l => Agreement(line, l) >= MuchTheSame) is >= 0 and var twin && Agreement([.. kept.SelectMany(l => l), .. line], groups[i].Lines) < MuchTheSame)
+                {
+                    keep = same > Agreement(kept[twin], groups[i].Lines);
+                    if (keep)
+                    {
+                        kept.RemoveAt(twin);
+                    }
+                }
+
                 log?.Invoke($"   {how} {Clock(where.Start)}-{Clock(where.End)}: {Show(line)} (the same for {same:0%}) -> {(keep ? "kept" : "left out")}");
                 if (keep)
                 {
