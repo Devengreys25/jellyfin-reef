@@ -29,7 +29,7 @@ public static class Segmenter
             {
                 var prev = cur[^1];
                 var text = Join(cur, word);
-                var tooLong = !LineBreaker.Fits(text, rules, lang) || word.End - cur[0].Start > rules.MaxDuration;
+                var tooLong = !LineBreaker.Fits(text, rules, lang) || (word.End - cur[0].Start > rules.MaxDuration && !EndsSoon(cur, w, i, rules, lang));
                 var pause = word.Start - prev.End >= rules.PauseSplit;
                 var sentenceDone = EndsSentence(prev.Text, word.Text) && !KeepShortSentencesTogether(cur, w, i, rules, lang);
                 if (pause || sentenceDone)
@@ -41,7 +41,7 @@ public static class Segmenter
                 {
                     // Cut at the best place inside the subtitle: after a comma if there is one in the second half,
                     // and never right after an article or a preposition.
-                    var cut = BestCut(cur, rules, lang);
+                    var cut = BestCut(cur, rules, lang, ToEnd(w, i, rules));
                     groups.Add(cur.Take(cut).ToList());
                     cur = cur.Skip(cut).ToList();
                 }
@@ -90,6 +90,26 @@ public static class Segmenter
 
         Time(cues, rules);
         return cues;
+    }
+
+    // How many words are left to the end of the sentence, or to the pause in it.
+    private static int ToEnd(List<Word> all, int from, SubtitleRules rules)
+    {
+        var i = from;
+        while (i + 1 < all.Count && !EndsSentence(all[i].Text, all[i + 1].Text) && all[i + 1].Start - all[i].End < rules.PauseSplit)
+        {
+            i++;
+        }
+
+        return i - from + 1;
+    }
+
+    // Said slowly, a sentence can take a little more than a subtitle should last: its last word or two or three stay
+    // with it when they fit ("…un'abilità Bene Gesserit | avanzata").
+    private static bool EndsSoon(List<Word> cur, List<Word> all, int from, SubtitleRules rules, string lang)
+    {
+        var left = ToEnd(all, from, rules);
+        return left <= 3 && all[from + left - 1].End - cur[0].Start <= rules.MaxDuration * 1.4 && LineBreaker.Fits(Join(cur.Concat(all.Skip(from).Take(left)).ToList(), null), rules, lang);
     }
 
     /// <summary>Longest silence, in seconds, between a stray piece and the rest of its sentence.</summary>
@@ -256,6 +276,21 @@ public static class Segmenter
         {
             var g = groups[i];
             var n = groups[i + 1];
+
+            // The first words of a sentence said in one breath with the one before ("Cosa c'è? C'è della" … "spezia nel
+            // cibo."): all of them go.
+            var begun = g.Count - 1 - g.FindLastIndex(w => EndsSentence(w.Text, null));
+            if (begun is 1 or 2 or 3 && begun < g.Count && n.Count > 0 && StartsLower(n[0].Text) && n[0].Start - g[^1].End is >= 0 and <= LongestWeak)
+            {
+                var all = Shift(g.TakeLast(begun).ToList(), Math.Max(g[^begun].Start, n[0].Start - (0.05 * begun) - 0.01)).Concat(n).ToList();
+                if (LineBreaker.Fits(Join(all, null), rules, lang) && all[^1].End - all[0].Start <= rules.MaxDuration)
+                {
+                    g.RemoveRange(g.Count - begun, begun);
+                    groups[i + 1] = all;
+                    continue;
+                }
+            }
+
             if (g.Count < 3 || n.Count == 0 || n[0].Start - g[^1].End > LongestWeak || !g[^1].Text.All(char.IsLetter) || !Languages.IsWeakEnd(lang, g[^1].Text) || (!StartsLower(n[0].Text) && g[^1].Text.Length > 3))
             {
                 continue;
@@ -301,7 +336,7 @@ public static class Segmenter
 
     // Where to end a subtitle that got too long: a good place to break the sentence (comma, before a conjunction),
     // never after an article or inside a name, with nicely broken lines, and as late as possible.
-    private static int BestCut(List<Word> cur, SubtitleRules rules, string lang)
+    private static int BestCut(List<Word> cur, SubtitleRules rules, string lang, int toEnd)
     {
         var best = cur.Count;
         var bestScore = double.MaxValue;
@@ -318,6 +353,12 @@ public static class Segmenter
             if (last.EndsWith(',') || last.EndsWith(';') || last.EndsWith(':'))
             {
                 score -= 30;
+            }
+
+            // Nor with a word or two left for the next one ("…il loro futuro è appeso | a un filo").
+            if (cur.Count - k + toEnd <= 3 && char.IsLetterOrDigit(last[^1]))
+            {
+                score += 25;
             }
 
             if (Languages.IsWeakEnd(lang, last) || Languages.IsGoodStart(lang, last))

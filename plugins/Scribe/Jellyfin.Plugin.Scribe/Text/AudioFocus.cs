@@ -1,3 +1,5 @@
+using System.Linq;
+
 namespace Jellyfin.Plugin.Scribe.Text;
 
 /// <summary>
@@ -14,6 +16,21 @@ public static class AudioFocus
     {
         >= 6 => "pan=mono|c0=FC",
         2 => "dialoguenhance,pan=mono|c0=FC",
+        _ => null,
+    };
+
+    /// <summary>
+    /// The ffmpeg audio filter that keeps what isn't in the middle: in stereo what the two sides don't share, in 5.1 and
+    /// 7.1 every speaker but the centre. The voice of a thought, of a ghost, of somebody off to one side is mixed there,
+    /// and in the dialogue alone it is lost: measured on a whisper at the opposite sides of a stereo mix, nothing of it is
+    /// left in the middle, nor when the two sides are added up.
+    /// </summary>
+    /// <param name="channels">Channels of the track, if known.</param>
+    /// <returns>The filter, or null when there are no sides.</returns>
+    public static string? Sides(int? channels) => channels switch
+    {
+        >= 6 and <= 8 => "pan=mono|c0=0.35*c0+0.35*c1" + string.Concat(Enumerable.Range(4, channels.Value - 4).Select(c => $"+0.35*c{c}")),
+        2 => "pan=mono|c0=0.5*c0-0.5*c1",
         _ => null,
     };
 

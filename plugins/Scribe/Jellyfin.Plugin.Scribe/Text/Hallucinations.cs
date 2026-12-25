@@ -150,6 +150,12 @@ public static class Hallucinations
                 continue;
             }
 
+            // A laugh is no line, nor is a word Whisper itself doesn't believe in, what is left of a loop.
+            if (Laugh.IsMatch(key) || (u.Count <= 2 && u.Average(w => w.P) < 0.15))
+            {
+                continue;
+            }
+
             // A word stretched over many seconds is a sign of invented text on music or silence.
             var span = u[^1].End - u[0].Start;
             if (u.Count <= 2 && span > 8)
@@ -162,6 +168,8 @@ public static class Hallucinations
 
         return keep;
     }
+
+    private static readonly System.Text.RegularExpressions.Regex Laugh = new(@"^(ha|hah|haha)( (ha|ah|hah|haha))*$|^ah( (ha|ah)){2,}$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
     private static readonly System.Text.RegularExpressions.Regex ManyDots = new(@"\.{4,}|…[.…]+", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 

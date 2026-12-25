@@ -44,17 +44,18 @@ public static partial class GlossaryFixer
                 var span = words.Skip(i).Take(n).ToList();
                 var found = Match(span, list, vocabulary);
 
-                // The name after an article written with an apostrophe: "dell'Issan al-Ghaib" is "del Lisan al-Gaib".
+                // The name after an article written with an apostrophe: "dell'Issan al-Ghaib" is "del Lisan al-Gaib", and
+                // never loses its "del".
                 var joined = string.Empty;
-                if (found is null && Elided().Match(span[0].Text) is { Success: true } cut)
+                if (Elided().Match(span[0].Text) is { Success: true } cut
+                    && Match([span[0] with { Text = cut.Groups["rest"].Value }, .. span.Skip(1)], list, vocabulary) is { } without && without.Score >= (found?.Score ?? 0) - 0.1)
                 {
-                    found = Match([span[0] with { Text = cut.Groups["rest"].Value }, .. span.Skip(1)], list, vocabulary);
-                    joined = found is null ? string.Empty
-                        : char.ToLowerInvariant(found.Value.Term[0]) == 'l' ? cut.Groups["article"].Value.TrimEnd('l') + (cut.Groups["article"].Value.Length > 1 ? "l " : string.Empty)
+                    found = without;
+                    joined = char.ToLowerInvariant(without.Term[0]) == 'l' ? cut.Groups["article"].Value.TrimEnd('l') + (cut.Groups["article"].Value.Length > 1 ? "l " : string.Empty)
                         : cut.Groups["article"].Value + "'";
                 }
 
-                if (found is not { } best)
+                if (found is not { } best || (best.Score < 0.8 && Gibberish(words, i, n, vocabulary)))
                 {
                     continue;
                 }
@@ -89,6 +90,33 @@ public static partial class GlossaryFixer
         return outWords;
     }
 
+    // Among words that don't exist a rough likeness to a name says nothing ("Ma Zib, i Sadak, Zih, Shavikuzu" has no
+    // Shaddam in it): three others or more in the same sentence, and nearly half of it.
+    private static bool Gibberish(IReadOnlyList<Word> words, int first, int count, Vocabulary? vocabulary)
+    {
+        if (vocabulary is null)
+        {
+            return false;
+        }
+
+        static bool Ends(string text) => text.TrimEnd('"', '»', '”', ')').LastOrDefault() is '.' or '!' or '?' or '…';
+        var from = first;
+        while (from > 0 && first - from < 12 && !Ends(words[from - 1].Text))
+        {
+            from--;
+        }
+
+        var to = first + count - 1;
+        while (to + 1 < words.Count && to - first < 12 && !Ends(words[to].Text))
+        {
+            to++;
+        }
+
+        var others = Enumerable.Range(from, to - from + 1).Where(k => k < first || k >= first + count).Select(k => words[k].Text).Where(t => t.Any(char.IsLetter)).ToList();
+        var unknown = others.Count(t => vocabulary.Strange(t) >= 1);
+        return unknown >= 3 && unknown >= others.Count * 0.4;
+    }
+
     // An article or a preposition with an apostrophe, and the word after it.
     [System.Text.RegularExpressions.GeneratedRegex(@"^(?<article>[Dd]ell|[Aa]ll|[Nn]ell|[Ss]ull|[Dd]all|[Ll])['’](?<rest>\p{L}{3,}.*)$")]
     private static partial System.Text.RegularExpressions.Regex Elided();
@@ -115,9 +143,9 @@ public static partial class GlossaryFixer
         // to no other sentence than that name.
         var comma = span.Take(n - 1).Any(x => x.Text.EndsWith(','));
         if (comma && vocabulary is not null && vocabulary.Unlisted(span[^1].Text) && char.IsUpper(span[^1].Text.FirstOrDefault(char.IsLetter))
-            && list.FirstOrDefault(t => t.Key == key) is { Term: not null } whole)
+            && list.FirstOrDefault(t => t.Key == key) is { Term: not null } exact)
         {
-            return (whole.Term, 1);
+            return (exact.Term, 1);
         }
 
         if (comma && (vocabulary is null || span.Any(x => !char.IsUpper(x.Text.FirstOrDefault(char.IsLetter)) || vocabulary.Ordinary(x.Text))))
@@ -127,14 +155,18 @@ public static partial class GlossaryFixer
 
         // At the start of a word, also after an article ("l'Issan", "al-Kaib").
         var capital = span.Any(x => x.Text.Select((c, k) => char.IsUpper(c) && (k == 0 || !char.IsLetter(x.Text[k - 1]))).Any(y => y));
+        var capitalLast = char.IsUpper(span[^1].Text.FirstOrDefault(char.IsLetter));
         var heardParts = Parts(raw);
         var upper = char.IsUpper(span[0].Text.TrimStart('"', '«', '“', '(', '¿', '¡').FirstOrDefault());
         var pieces = n == 4 && !comma && vocabulary is not null && span.Any(x => vocabulary.Unlisted(x.Text));
+        var glued = span[^1].Text.Count(char.IsLetter) <= 2 && !capitalLast;
+        var whole = key.Replace(" ", string.Empty, StringComparison.Ordinal);
         var near = list
             // As many words as the term, or one fewer when two were heard as one ("benegesserit"): an extra
             // word around a name ("i Fremen", "Harkonnen è") is never part of it.
             // Unless a long name was cut in more pieces, some that are no word at all ("lì sana al gaib").
-            .Where(t => (heardParts <= t.Most && heardParts >= t.Parts - 1) || (pieces && t.Parts >= 3 && heardParts == t.Most + 1 && Score(t.Key, key, false) >= 0.92))
+            // Or the last letter of the name was heard as a word ("Feyd-Rauth a").
+            .Where(t => (heardParts <= t.Most && heardParts >= t.Parts - 1) || (n > 1 && glued && t.Key.Replace(" ", string.Empty, StringComparison.Ordinal) == whole) || (pieces && t.Parts >= 3 && heardParts == t.Most + 1 && Score(t.Key, key, false) >= 0.92))
             .Where(t => Math.Abs(t.Key.Replace(" ", string.Empty, StringComparison.Ordinal).Length - key.Replace(" ", string.Empty, StringComparison.Ordinal).Length) <= Math.Max(3, t.Key.Length / 3))
             .Select(t => (t.Term, t.Key, Score: Score(t.Key, key, upper)))
             .OrderByDescending(t => t.Score)
@@ -143,7 +175,8 @@ public static partial class GlossaryFixer
         var best = near.FirstOrDefault();
         if (best.Term is null || best.Key == key)
         {
-            return null;
+            // Right, but for the capital ("un fremen"), when it is no word of the language.
+            return best.Term is not null && n == 1 && !capital && char.IsUpper(best.Term[0]) && vocabulary?.Unlisted(span[0].Text) == true ? (best.Term, 1) : null;
         }
 
         // A capitalised word may be a name; an ordinary word must be almost identical to change, with a
@@ -168,12 +201,29 @@ public static partial class GlossaryFixer
             return null;
         }
 
+        // The name at its end (or start) is right by itself, and the word before it is not the rest of a longer one:
+        // "gli Atreides" is not "Alia Atreides", nor "di Leto Atreides" "Duca Leto Atreides".
+        if (n > 1)
+        {
+            foreach (var (left, extra, first) in new[] { (span.Skip(1), span[0], true), (span.Take(n - 1), span[^1], false) })
+            {
+                var rest = Hallucinations.Key(string.Join(' ', left.Select(x => x.Text)));
+                var other = rest.Length >= 4 && best.Key.Length > rest.Length + 1 && (first ? best.Key.EndsWith(" " + rest, StringComparison.Ordinal) : best.Key.StartsWith(rest + " ", StringComparison.Ordinal))
+                    ? (first ? best.Key[..^(rest.Length + 1)] : best.Key[(rest.Length + 1)..]) : string.Empty;
+                if (other.Length > 0 && Score(other, Hallucinations.Key(extra.Text), false) < 0.6)
+                {
+                    return null;
+                }
+            }
+        }
+
         return (best.Term, best.Score);
     }
 
     /// <summary>
     /// One spelling for each name no list knows: "Nabarone", written so most of the times, also where Whisper once
-    /// wrote "Naparone" or "Navarone". Only names said three times or more, and twice as often as the other spelling.
+    /// wrote "Naparone" or "Navarone". Only names said twice or more, and twice as often as the other spelling. And a
+    /// name of the film said many times, where its last letter was once lost ("Chan").
     /// </summary>
     /// <param name="words">The words.</param>
     /// <param name="vocabulary">The words of the language and the names already right.</param>
@@ -192,7 +242,7 @@ public static partial class GlossaryFixer
         var change = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var s in spellings)
         {
-            var best = spellings.Where(o => o.Key != s.Key && o.Count >= Math.Max(3, s.Count * 2))
+            var best = spellings.Where(o => o.Key != s.Key && o.Count >= Math.Max(2, s.Count * 2))
                 .Select(o => (o.Text, o.Count, Score: Score(o.Key, s.Key, true)))
                 .Where(o => o.Score >= 0.8)
                 .OrderByDescending(o => o.Score).ThenByDescending(o => o.Count)
@@ -204,10 +254,23 @@ public static partial class GlossaryFixer
             }
         }
 
+        static bool Ends(string text) => text.TrimEnd('"', '»', '”', ')').LastOrDefault() is '.' or '!' or '?' or '…';
+        var names = words.Select(w => Core(w.Text)).Where(t => t.Length >= 5 && char.IsUpper(t[0]) && t.All(char.IsLetter) && vocabulary.IsName(t))
+            .GroupBy(t => t).Where(g => g.Count() >= 8).Select(g => g.Key).ToList();
         var result = new List<Word>();
-        foreach (var w in words)
+        for (var i = 0; i < words.Count; i++)
         {
+            var w = words[i];
             var core = Core(w.Text);
+            if (core.Length >= 4 && char.IsUpper(core[0]) && i > 0 && !Ends(words[i - 1].Text) && !vocabulary.IsName(core)
+                && names.FirstOrDefault(t => t.Length == core.Length + 1 && t.StartsWith(core, StringComparison.Ordinal)) is { } cut)
+            {
+                result.Add(w with { Text = w.Text.Replace(core, cut, StringComparison.Ordinal) });
+                log?.Invoke($"{core} -> {cut} (said {words.Count(x => Core(x.Text) == cut)} times)");
+                fixes++;
+                continue;
+            }
+
             if (change.Count > 0 && Unknown(core) && change.TryGetValue(Hallucinations.Key(core), out var right))
             {
                 result.Add(w with { Text = w.Text.Replace(core, right, StringComparison.Ordinal) });
@@ -244,6 +307,10 @@ public static partial class GlossaryFixer
             {
                 score = Math.Max(score, Similarity(ca, cb) - 0.1);
             }
+            else if (ca.Length == 3 && ca == cb)
+            {
+                score = Math.Max(score, Math.Min(0.9, Similarity(Sound(a), Sound(b)) + 0.1)); // "Moadeep" and "Muad'Dib"
+            }
         }
 
         return score;
@@ -255,7 +322,7 @@ public static partial class GlossaryFixer
     {
         var a = Sound(term.Replace(" ", string.Empty, StringComparison.Ordinal));
         var b = Sound(heard.Replace(" ", string.Empty, StringComparison.Ordinal));
-        if (a.Length == 0 || b.Length == 0 || Similarity(term, heard) < 0.45)
+        if (a.Length == 0 || b.Length == 0 || Math.Max(Similarity(term, heard), Similarity(a, b) - 0.1) < 0.45)
         {
             return false;
         }
@@ -320,13 +387,14 @@ public static partial class GlossaryFixer
 
     /// <summary>
     /// A rough "sounds like" form, so names written the way they sound still match:
-    /// double letters, silent h, ae/oe, y/i, k/c, ph/f, w/v.
+    /// double letters, silent h, ae/oe, ee/i, oo/u, ts and tch/ch, y/i, k/c, ph/f, w/v.
     /// </summary>
     /// <param name="key">A key from <see cref="Hallucinations.Key"/>.</param>
     /// <returns>The sound form.</returns>
     public static string Sound(string key)
     {
         var s = key.Replace("ph", "f", StringComparison.Ordinal).Replace("ae", "e", StringComparison.Ordinal).Replace("oe", "e", StringComparison.Ordinal)
+            .Replace("ee", "i", StringComparison.Ordinal).Replace("oo", "u", StringComparison.Ordinal).Replace("tch", "ch", StringComparison.Ordinal).Replace("ts", "ch", StringComparison.Ordinal)
             .Replace('y', 'i').Replace('k', 'c').Replace('w', 'v').Replace("h", string.Empty, StringComparison.Ordinal).Replace("'", string.Empty, StringComparison.Ordinal);
         var sb = new System.Text.StringBuilder();
         foreach (var ch in s)

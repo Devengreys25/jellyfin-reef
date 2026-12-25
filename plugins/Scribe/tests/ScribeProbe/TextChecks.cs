@@ -19,6 +19,8 @@ public static class TextChecks
         ["ho"] = 900_000, ["visto"] = 150_000, ["ieri"] = 60_000, ["sera"] = 90_000, ["lo"] = 900_000, ["sa"] = 200_000, ["nessuno"] = 100_000, ["resta"] = 50_000, ["parte"] = 90_000, ["me"] = 700_000,
         ["barone"] = 2329, ["reverenda"] = 110, ["madre"] = 80_000, ["fuoco"] = 40_000, ["mio"] = 500_000, ["padre"] = 150_000, ["perderà"] = 1500, ["trono"] = 2600, ["credi"] = 60_000, ["cosa"] = 700_000, ["che"] = 2_900_000,
         ["voglia"] = 30_000, ["fare"] = 400_000, ["vieni"] = 100_000, ["qui"] = 500_000, ["bene"] = 900_000, ["sto"] = 200_000, ["altro"] = 150_000, ["chiedo"] = 30_000, ["to"] = 10_402, ["the"] = 43_070, ["you"] = 13_405,
+        ["trema"] = 684, ["preda"] = 3134, ["veleno"] = 5942, ["manda"] = 9433, ["mandò"] = 424, ["mandà"] = 3, ["prevedo"] = 429, ["le"] = 1_200_000, ["cose"] = 200_000, ["corpo"] = 60_000, ["suo"] = 500_000, ["combatte"] = 3000, ["messaggio"] = 40_000, ["scampi"] = 700, ["nessuna"] = 60_000,
+        ["così"] = 400_000, ["paura"] = 120_000, ["vero"] = 300_000, ["matto"] = 9000, ["saluto"] = 6000, ["ha"] = 1_600_000, ["tutto"] = 700_000, ["quindi"] = 200_000, ["deserto"] = 9000, ["tenda"] = 5000, ["e"] = 2_000_000, ["figli"] = 60_000, ["grazie"] = 500_000, ["a"] = 2_000_000, ["tutti"] = 400_000, ["miei"] = 100_000, ["i"] = 1_500_000, ["voi"] = 300_000, ["con"] = 1_000_000, ["state"] = 60_000, ["si"] = 900_000, ["mi"] = 1_500_000, ["ma"] = 1_500_000, ["ti"] = 1_000_000, ["fa"] = 300_000, ["una"] = 900_000, ["spaventata"] = 3000, ["sta"] = 200_000,
         ["dell'"] = 238_490, ["acqua"] = 58_651, ["siete"] = 150_000, ["credenti"] = 900, ["noi"] = 250_000, ["no"] = 1_400_000, ["un"] = 1_000_000, ["uomo"] = 150_000,
     };
 
@@ -30,6 +32,7 @@ public static class TextChecks
         Languages();
         Aliens();
         Names();
+        Repairs();
         Cleaning();
         Silences();
         Articles();
@@ -84,6 +87,35 @@ public static class TextChecks
         Is("words that don't exist, never the same", Case("Ma io so mosmeseci", 0.43, false, 0.4, "Non mi asciuglo", 0.7, "Ti mostro", 0.6), "Foreign");
         Is("one sentence in another language where the audio says the film's", Case("Non lo sa nessuno. I wish they would not go.", 0.76, true, 0.91, "Non lo sa nessuno. I wish they would not go", 0.74, "Non lo sa nessuno, I wish they would not go", 0.63), "Replace", "Non lo sa nessuno.");
         Is("what Whisper says over silence is never the answer", Case("Ki rassi astilgoi zuluto", 0.6, true, 0.6, "Grazie a tutti.", 0.8, "Grazie a tutti.", 0.8), "Foreign");
+
+        // Whisper going round over what it doesn't know, and words that don't exist beside real ones.
+        Is("the same words going round, with a stop between", Case("Zhila shalatbe. Zhu ostro soretti.", 0.5, false, 0.5, "Il matto è saluto. Il matto è saluto.", 0.9, "Il matto è saluto. Il matto è", 0.9), "Foreign");
+        Is("three times the same", Case("Oshayda sikaha fadlihi", 0.4, true, 0.6, "Non è il suo figlio. Non è il suo. Non è il suo.", 0.8, "Non è il suo figlio.", 0.8), "Foreign");
+        Is("two people who say the same", Case("Oshayda sikaha fadlihi", 0.4, true, 0.95, "Non lo sa nessuno! Non lo sa nessuno!", 0.8, "Non lo sa nessuno! Non lo sa nessuno!", 0.8), "Replace", "Non lo sa nessuno! Non lo sa nessuno!");
+        Is("the odd word at the end stays out", Case("Voi state con me, mhz? Zhesna fadlihi.", 0.6, false, 0.3, "Voi state con me, raffrezzate.", 0.7, "Voi state con me. Zhesto.", 0.9), "Replace", "Voi state con me.");
+        Is("a piece of a line, never the same", Case("e così ma", 0.45, false, 0.6, "Di me a te!", 0.7, "Un uomo.", 0.7), "Drop");
+        Is("one word, the same twice, not for sure", Case("lo sa,", 0.35, false, 0.3, "Dura.", 0.57, "Dura", 0.58), "Drop");
+        Expect("nothing readable in another language: once is enough", LanguageCheck.Settle(new LanguageCheck.Question(100, 102, Say(100, "Ki rassi astilgoi zuluto", 0.6), "it", v, 500), false, 0.6, Say(100, "Che rassi stil goi.", 0.5), null, "it", v) is { Verdict: LanguageCheck.Verdict.Foreign });
+
+        // The decisions together: neighbours, the same line again, the first word the clip lost, the end marks.
+        string Decided(List<Word> film, params (string Code, double P, string One, double P1, string Two, double P2)[] answers)
+        {
+            var asked = LanguageCheck.Questions(film, "it", v, 500);
+            if (asked.Count != answers.Length)
+            {
+                return $"{asked.Count} asked: " + string.Join(" / ", asked.Select(q => Text(q.Words)));
+            }
+
+            Dictionary<int, List<Word>> Heard(Func<(string Code, double P, string One, double P1, string Two, double P2), (string, double)> which) => asked.Select((q, i) => (i, q, h: which(answers[i]))).ToDictionary(x => x.i, x => x.h.Item1.Length == 0 ? new List<Word>() : Say(x.q.From, x.h.Item1, x.h.Item2));
+            var r = LanguageCheck.Decide(film, asked, [], answers.Select(a => (a.Code, a.P)).ToList(), Heard(a => (a.One, a.P1)), Heard(a => (a.Two, a.P2)), "it", "it", true, null, v);
+            return Text(r.Words) + " | " + string.Join(", ", r.Foreign.Select(f => $"{f.Start:0}"));
+        }
+
+        void So(string what, string got, string right) => Expect(what, got == right, got);
+        So("the same line again, heard clearly, is the same language", Decided([.. Say(10, "Non lo sa nessuno."), .. Say(20, "Ki rassi zuluto. Si vestanto.", 0.5), .. Say(28, "Si vestanto.", 1), .. Say(40, "Vieni qui.")], ("en", 0.5, "Che rassi.", 0.5, "Zuta.", 0.5)), "Non lo sa nessuno. Vieni qui. | 20");
+        So("the first word the clip lost, and the mark", Decided([.. Say(10, "È spaventata, mazhde.", 0.6), .. Say(20, "Vieni qui.")], ("it", 0.8, "spaventata, ma sta", 0.8, "", 0)), "È spaventata, ma sta. Vieni qui. | ");
+        So("the start of a sentence that goes on isn't asked about", Decided([.. Say(10, "Vieni qui."), .. Say(20, "Ho visto", 0.4), .. Say(24, "il suo padre.", 0.95)]), "Vieni qui. Ho visto il suo padre. | ");
+        So("a sentence that lost its start goes with it", Decided([.. Say(10, "Vieni qui."), .. Say(20, "non", 0.4), .. Say(24, "lo sa.", 0.8), .. Say(40, "Vieni.")], ("en", 0.8, "Fuoco", 0.6, "Bene", 0.3)), "Vieni qui. Vieni. | ");
 
         // The slice holds the end of the line before and the start of the one after: written once.
         var film = Say(95, "Cosa credi").Concat(Say(100, "zhu grahla menti ostro", 0.4)).Concat(Say(102, "Lo sa nessuno")).ToList();
@@ -167,9 +199,14 @@ public static class TextChecks
         Is("Reverend Madre, vieni.", "Reverenda Madre, vieni.");
         Is("Feyd, Routa è qui.", "Feyd-Rautha è qui.");
         Is("Vieni, Barone.", "Vieni, Barone.");
-        Is("Ho visto Arrakin.", "Ho visto Arrakin."); // Arrakis or Arrakeen: can't be told
+        Is("Ho visto Arrakin.", "Ho visto Arrakeen."); // not Arrakis: "ee" sounds like "i"
+        Is("Ho visto Arrakir.", "Ho visto Arrakir."); // Arrakis or Arrakeen: can't be told
+        Is("Ho visto un fremen.", "Ho visto un Fremen.");
+        Is("Ho visto Moadeep.", "Ho visto Muad'Dib.");
+        Is("Il trono, padre, è di Feyd-Rauth a mio padre.", "Il trono, padre, è di Feyd-Rautha mio padre.");
+        Is("Ma Zib, i Sadak, Zhih, Shavikuzu, i Sadak!", "Ma Zib, i Sadak, Zhih, Shavikuzu, i Sadak!"); // a rough likeness among invented words
         Is("Ho visto Jacker.", "Ho visto Jacker."); // not Maker
-        List<string> sands = ["Lisan al-Gaib", "Bene Gesserit", "Feyd-Rautha Harkonnen", "Paul Atreides"];
+        List<string> sands = ["Lisan al-Gaib", "Bene Gesserit", "Feyd-Rautha Harkonnen", "Paul Atreides", "Alia Atreides", "Duca Leto Atreides", "Chani"];
         void Sand(string heard, string right)
         {
             var got = Text(GlossaryFixer.Fix(Say(0, heard), sands, out _, new Vocabulary(Italian, sands)));
@@ -177,6 +214,11 @@ public static class TextChecks
         }
 
         Sand("La madre dell'Issan Al-Ghaib sarà qui.", "La madre del Lisan al-Gaib sarà qui.");
+        Sand("La madre dell'Isan al-Ghaib sarà qui.", "La madre del Lisan al-Gaib sarà qui.");
+        Sand("Non lo sa, gli Atreides non lo sa.", "Non lo sa, gli Atreides non lo sa."); // not "Alia Atreides"
+        Sand("Il padre di Leto Atreides.", "Il padre di Leto Atreides."); // not "Duca Leto Atreides"
+        Sand("Il ducaleto Atreides è qui.", "Il Duca Leto Atreides è qui.");
+        Sand("Tsani, vieni qui.", "Chani, vieni qui.");
         Sand("Lo credi l'Issan al-Kaib.", "Lo credi Lisan al-Gaib.");
         Sand("Non hai lì sana al gaib?", "Non hai Lisan al-Gaib?");
         Sand("Siamo bene, Gesserit.", "Siamo Bene Gesserit.");
@@ -184,7 +226,40 @@ public static class TextChecks
         Sand("Feyd-Rautha, Harkonnen!", "Feyd-Rautha Harkonnen!");
         Sand("L'acqua dell'uomo.", "L'acqua dell'uomo.");
         var same = GlossaryFixer.Unify(Say(0, "Nabarone qui. Nabarone, vieni. Vieni Nabarone. Il Naparone lo sa. Ho visto Marcovaldo."), v, out var n);
+        var chan = Text(GlossaryFixer.Unify(Say(0, string.Concat(Enumerable.Repeat("Chani, vieni qui. ", 8)) + "Non lo sa Chan."), new Vocabulary(Italian, ["Chani"]), out var lost));
+        Expect("a name said many times that lost its last letter once", lost == 1 && chan.EndsWith("Non lo sa Chani.", StringComparison.Ordinal), chan);
         Expect("one spelling for a name no list has", n == 1 && Text(same).Contains("Il Nabarone lo sa. Ho visto Marcovaldo.", StringComparison.Ordinal), Text(same));
+    }
+
+    private static void Repairs()
+    {
+        // Letters.
+        string Spelt(string t, double p = 0.85) => Text(SpellFix.Fix(Say(0, t, p), Italian, [], out _));
+        Expect("a letter wrong is fixed when only one word is near", Spelt("Il suo corpo combatte il vileno.") == "Il suo corpo combatte il veleno.");
+        Expect("not when the first letter may be the wrong one", Spelt("Nessuna treda.") == "Nessuna treda.", Spelt("Nessuna treda."));
+        Expect("an accent that isn't there", Spelt("Mandà un messaggio qui.") == "Manda un messaggio qui." && Spelt("Il re mandò un uomo.") == "Il re mandò un uomo.", Spelt("Mandà un messaggio qui."));
+        Expect("a first word with a letter wrong", Spelt("Prevido le cose.") == "Prevedo le cose.", Spelt("Prevido le cose."));
+
+        // Full stops Whisper left out.
+        var v = new Vocabulary(Italian, ["Stilgar", "Chani"]);
+        void Marked(string from, string to) => Expect("full stops: " + from, Text(SentenceMarks.Fix(Say(0, from), "it", v)) == to, Text(SentenceMarks.Fix(Say(0, from), "it", v)));
+        Marked("Sto nel deserto Quindi ecco una tenda.", "Sto nel deserto. Quindi ecco una tenda.");
+        Marked("Zhih Nok-Jung Ha paura del deserto", "Zhih Nok-Jung. Ha paura del deserto");
+        Marked("Ho visto Il Signore Degli Anelli ieri", "Ho visto Il Signore Degli Anelli ieri");
+        Marked("Vieni dal Barone, Stilgar E Chani", "Vieni dal Barone, Stilgar. E Chani");
+        Marked("Non lo sa, Tutto è vero", "Non lo sa, Tutto è vero");
+        Expect("a line heard again ends as the other did, or before a new sentence", Text(SentenceMarks.Close(Say(0, "vecchio stampo"), new Word(0, 1, "stampo!"), null)) == "vecchio stampo!" && Text(SentenceMarks.Close(Say(0, "vecchio stampo,"), null, new Word(2, 3, "Vieni."))) == "vecchio stampo."
+            && Text(SentenceMarks.Close(Say(0, "vecchio stampo"), null, new Word(1, 2, "di")) ) == "vecchio stampo");
+
+        // Before the check: what is only misspelt is no other language.
+        var before = WordRepair.Before(Say(0, "Tsani, il suo corpo combatte il vileno.", 0.85).Concat(Say(10, "ragia vileno.")).ToList(), [], "it", ["Chani"], Italian, out _, out var names);
+        Expect("names and letters are put right before asking what is in doubt", Text(before) == "Chani, il suo corpo combatte il veleno. ragia vileno." && names == 1, Text(before));
+
+        // Repeats nobody says.
+        string Rid(string t, double p = 0.6) => Text(Hallucinations.Remove(Say(0, "Vieni qui.", 0.9).Concat(Say(5, t, p)).ToList()));
+        Expect("a phrase going round and round goes", Rid("Grazie a tutti i miei figli, Grazie a tutti i miei figli, Grazie a tutti i miei figli, Grazie a tutti i miei figli,") == "Vieni qui.", Rid("Grazie a tutti i miei figli, Grazie a tutti i miei figli, Grazie a tutti i miei figli, Grazie a tutti i miei figli,"));
+        Expect("with what is left of its sentence", Rid("La rafa rafa rafa rafa rafa rafa rafa rafa rafa.") == "Vieni qui." && Rid("Dove andare, vieni vieni vieni vieni!") == "Vieni qui. Dove andare, vieni!", Rid("La rafa rafa rafa rafa rafa rafa rafa rafa rafa."));
+        Expect("a laugh is no line", Rid("Ha ha ha ha.") == "Vieni qui." && Rid("Ah!", 0.9) == "Vieni qui. Ah!");
     }
 
     private static void Cleaning()
@@ -198,6 +273,10 @@ public static class TextChecks
         Cues("three dots in the middle of one don't", "Altri... un falso profeta.", (0, "Altri... un falso profeta."));
         Cues("an article goes with what follows the breath", "Quando avremo abbastanza acqua, | il Lisan al-Gaib cambierà tutto.", (0, "Quando avremo abbastanza acqua, il"), (4.5, "Lisan al-Gaib cambierà tutto."));
         Cues("a new sentence starts with a capital", "Tutti morti. | E l'imperatore? | Si fa, ecc. e poi altro.", (0, "Tutti morti."), (5, "e l'imperatore?"), (9, "si fa, ecc. e poi altro."));
+        Cues("the first words of a sentence go with the rest of it", "Cosa c'è? | C'è della spezia nel cibo.", (0, "Cosa c'è? C'è della"), (3.9, "spezia nel cibo."));
+        Cues("no word or two left for the next subtitle", "Che i Sardaukar stanno attaccando tutto Arrakis adesso | e che il loro futuro è appeso a un filo.", (0, "Che i Sardaukar stanno attaccando tutto Arrakis adesso e che il loro futuro è appeso a un filo."));
+        var slow = Segmenter.Build([.. "La trasmutazione del veleno è un'abilità Bene Gesserit avanzata.".Split(' ').Select((w, i) => new Word(i * 1.0, (i * 1.0) + 0.8, w))], new SubtitleRules(), "it");
+        Expect("a sentence said slowly stays whole", slow.Count == 1 && slow[0].End - slow[0].Start is > 8 and < 10, string.Join(" | ", slow.Select(c => c.Text)));
         Cues("one set of dots where two sentences trail off", "Dal passo... o vecchio.", (0, "Dal passo... ...o vecchio."));
         Expect("a question and its answer on two lines", asked.Count == 1 && asked[0].Lines.SequenceEqual(["Stai bene?", "Sì."]), string.Join(" / ", asked[0].Lines));
         string Accented(string t) => Text(Accents.Fix(Say(0, t), "it", out _));
@@ -331,6 +410,17 @@ public static class TextChecks
         var heardThere = GapFill.Gaps(words, whispers, 0.1, 60, [new Stretch(2100, 2130)], notes.Add);
         Expect("a whisper with nothing written is heard again, a low noise isn't", heardThere.Count == 60 && heardThere.Any(g => g.Start is > 2050 and < 2101) && heardThere.Any(g => g.End > 2125) && !heardThere.Any(g => g.Start > 2190) && notes.Any(n => n.Contains("already many", StringComparison.Ordinal)), string.Join(", ", heardThere.Where(g => g.Start > 2000)));
         Expect("nor without knowing where the voices are", !GapFill.Gaps(words, whispers, 0.1, 60).Any(g => g.Start > 2010));
+
+        // What a silence gives back is written once, in the better of its two forms, and ends its sentence.
+        string Once(string film, params (double At, string Text, double P)[] lines) => Text(GapFill.Together(film.Split('|').Select(l => l.Split('@')).SelectMany(l => Say(double.Parse(l[0], System.Globalization.CultureInfo.InvariantCulture), l[2], double.Parse(l[1], System.Globalization.CultureInfo.InvariantCulture))).ToList(), lines.Select(l => Say(l.At, l.Text, l.P)).ToList()));
+        void Written(string what, string got, string right) => Expect(what, got == right, got);
+        Written("the end of a line written before the line itself", Once("0@0.9@Vieni qui.|22@0.6@38 milioni di decalitri.|46@0.9@Nessuno lo sa.", (38, "38 milioni di decalitri", 0.9)), "Vieni qui. 38 milioni di decalitri. Nessuno lo sa.");
+        Written("the same line, first written at the start of the film", Once("3@0.6@Diario Imperiale.|55@0.9@Anno 10191.", (51, "Diario imperiale", 0.87)), "Diario imperiale. Anno 10191.");
+        Written("a line really said twice", Once("3@0.95@Muad'Dib Usul.|55@0.9@Vieni.", (12, "Muad'Dib Usul.", 0.9)), "Muad'Dib Usul. Muad'Dib Usul. Vieni.");
+        Written("half of a line, badly placed", Once("0@0.9@Vieni qui.|10@0.75@...dentro altri piani.|40@0.9@Vieni.", (13, "Perché non lo sa? Piani dentro altri piani?", 0.9)), "Vieni qui. Perché non lo sa? Piani dentro altri piani? Vieni.");
+        Written("a new line leaves the others alone", Once("0@0.9@Vieni qui.|40@0.6@Lo sa nessuno.", (13, "Il deserto è vivo", 0.9)), "Vieni qui. Il deserto è vivo. Lo sa nessuno.");
+        var real = new Vocabulary(Italian);
+        Expect("of a line heard twice, the one with real words", Text(GapFill.Better(Say(0, "Fa così, con il messaggio e il deserto."), [Say(0, "Fha cosji con il messaggio e il deserto")], real)[0]) == "Fa così, con il messaggio e il deserto." && Text(GapFill.Better(Say(0, "Fha così con il messaggio"), [Say(0, "Fa così, con il messaggio.")], real)[0]) == "Fa così, con il messaggio.");
 
         // A deep chant over a thin voice: the chant goes, the voice stays and is as loud as it can be.
         var file = Path.Combine(Path.GetTempPath(), "scribe-thin-" + Guid.NewGuid().ToString("N")[..8] + ".wav");

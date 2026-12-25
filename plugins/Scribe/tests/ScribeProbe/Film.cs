@@ -27,7 +27,8 @@ public static class Film
 
     /// <summary>
     /// silences &lt;folder&gt; &lt;audio.wav&gt; &lt;language&gt; &lt;lines.json&gt; [words=&lt;list&gt;]: only the lines said aloud are given as heard;
-    /// the whispered ones must come back when the silences are heard again.
+    /// the whispered ones must come back when the silences are heard again. Of a stereo file the dialogue and the sides
+    /// are taken with Scribe's own filters.
     /// </summary>
     public static async Task<int> SilencesAsync(string[] a)
     {
@@ -36,6 +37,23 @@ public static class Film
         var engine = new WhisperCppEngine(Path.Combine(dir, "whisper-cli"), Path.Combine(dir, "turbo.bin"), Path.Combine(dir, "vad.bin"), Environment.ProcessorCount, "balanced", "cpu");
         var work = Path.Combine(Path.GetTempPath(), "silences-" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(work);
+        string? sides = null;
+        if (WavAudio.Read(audio).Channels == 2)
+        {
+            foreach (var (name, filter) in new[] { ("middle.wav", AudioFocus.Filter(2)!), ("beside.wav", AudioFocus.Sides(2)!) })
+            {
+                using var ffmpeg = Process.Start("ffmpeg", ["-y", "-loglevel", "error", "-i", audio, "-af", filter, "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", Path.Combine(work, name)]);
+                await ffmpeg.WaitForExitAsync();
+                if (ffmpeg.ExitCode != 0)
+                {
+                    throw new InvalidOperationException("ffmpeg failed: " + filter);
+                }
+            }
+
+            audio = Path.Combine(work, "middle.wav");
+            sides = Path.Combine(work, "beside.wav");
+        }
+
         var lines = JsonSerializer.Deserialize<List<Said>>(await File.ReadAllTextAsync(a[4]), new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
         var list = a.FirstOrDefault(x => x.StartsWith("words=", StringComparison.Ordinal));
         var known = list is null ? null : SpellFix.Load(list[6..]);
@@ -50,7 +68,7 @@ public static class Film
         string Between(IEnumerable<Word> l) => string.Join(' ', l.Where(w => lines.Any(x => x.Kind == "whispered" && w.Start < x.End + 0.5 && w.End > x.Start - 0.5)).Select(w => w.Text));
         Console.WriteLine("the first listen, there: " + Between(first.Words));
         Console.WriteLine($"stretches found by loudness alone: {GapFill.Gaps(words, GapFill.Loudness(audio)).Count}, voices: {string.Join(", ", Voices!.Select(v => $"{v.Start:0.0}-{v.End:0.0}"))}");
-        var (filled, found) = await GapFill.RunAsync(engine, audio, words, a[3], false, work, CancellationToken.None, m => Console.WriteLine("    " + m), known is null ? null : new Vocabulary(known, []), voices: Voices);
+        var (filled, found) = await GapFill.RunAsync(engine, audio, words, a[3], false, work, CancellationToken.None, m => Console.WriteLine("    " + m), known is null ? null : new Vocabulary(known, []), voices: Voices, sides: sides);
         Directory.Delete(work, true);
         var got = filled.Except(words).ToList();
         double all = 0, right = 0;
@@ -151,18 +169,11 @@ public static class Film
         words = filled;
         steps["gaps"] = words;
         Step($"silences heard again: {found} lines");
-        words = WordPlacement.Fix(words, WavAudio.Energy(audio, WavAudio.Read(audio)), out var moved);
+        words = WordRepair.Before(words, WavAudio.Energy(audio, WavAudio.Read(audio)), written, terms, known, out var moved, out _, m => Console.WriteLine("    before " + m));
         Step($"words put back: {moved}");
-        words = GlossaryFixer.Fix(words, terms, out _, vocabulary);
         var check = await LanguageCheck.RunAsync(engine, audio, words, language, written, true, work, CancellationToken.None, m => Console.WriteLine("    check " + m), vocabulary);
         Step($"heard again {check.Recovered}, other languages: " + string.Join(", ", check.Foreign.Select(f => $"{f.Start:0.0}-{f.End:0.0} '{f.Language}'")));
-        words = GlossaryFixer.Fix(Hallucinations.Remove(check.Words), terms, out _, vocabulary, m => Console.WriteLine("    name " + m));
-        if (known is not null)
-        {
-            words = SpellFix.Fix(GlossaryFixer.Unify(words, vocabulary!, out _), known, terms, out _, m => Console.WriteLine("    word " + m));
-        }
-
-        words = Accents.Fix(words, written, out _);
+        words = WordRepair.After(check.Words, written, terms, known, out _, out _, m => Console.WriteLine("    after " + m));
         steps["final"] = words;
         var cues = ForeignLabels.Insert(Segmenter.Build(words, new SubtitleRules(), written), check.Foreign.Select(f => (f.Start, f.End, ForeignLabels.Text(written, f.Language))), new SubtitleRules());
         await File.WriteAllTextAsync(a[5], JsonSerializer.Serialize(new

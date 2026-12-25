@@ -210,6 +210,7 @@ public sealed class Pipeline
         try
         {
             File.Delete(audio);
+            File.Delete(SidesPath(audio));
             if (Path.GetDirectoryName(audio) is { } work && !Directory.EnumerateFileSystemEntries(work).Any())
             {
                 Directory.Delete(work);
@@ -789,7 +790,7 @@ public sealed class Pipeline
     private sealed record Heard(string Lang, List<Word> Words, double Seconds, double Resumed, double Skipped, ISpeechEngine Engine, string AudioPath, string Folder, IReadOnlyList<Stretch>? Voices = null, IReadOnlyList<Stretch>? Lines = null);
 
     /// <summary>
-    /// The audio of the whole film (16 kHz mono: about 115 MB an hour), read once and kept while the job lasts, so
+    /// The audio of the whole film (16 kHz mono: about 115 MB an hour, twice that with its sides), read once and kept while the job lasts, so
     /// going on later doesn't read a big video file again. With "dialogue only", the centre speaker of a 5.1 mix (or
     /// the voices pulled out of a stereo one): far less music and noise under the words. If ffmpeg can't do that for
     /// this track, the whole mix.
@@ -831,23 +832,28 @@ public sealed class Pipeline
             var map = TypeMap(item, audio, MediaStreamType.Audio, "a");
             var tail = new[] { "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", "-f", "wav", full + ".part" };
 
-            // Other subtitles in the file say when somebody speaks: read with the audio, a big file is read only once.
-            // Always with it: the ones kept may be of a file the film had before.
-            var others = c.FillGaps && c.Engine is not ("asr" or "openai") ? OthersTrack(item) : null;
+            // With the audio, so a big file is read only once, what helps with the silences: what is at the sides of the
+            // sound, and the other subtitles in the file, which say when somebody speaks (always with it: the ones kept
+            // may be of a file the film had before).
+            var helps = c.FillGaps && c.Engine is not ("asr" or "openai");
+            var sides = helps ? AudioFocus.Sides(audio?.Channels) : null;
+            var others = helps ? OthersTrack(item) : null;
             var raw = Path.Combine(work, "lines.raw");
             File.Delete(Path.Combine(work, Lines));
+            string[] Aside() => sides is null ? [] : ["-map", map, "-vn", "-sn", "-dn", "-af", sides, "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", "-f", "wav", SidesPath(full) + ".part"];
             string[] And() => others is null or { IsExternal: true } ? [] : ["-map", TypeMap(item, others, MediaStreamType.Subtitle, "s"), .. IsPictures(others) ? new[] { "-c:s", "copy", "-f", "sup" } : ["-f", "srt"], raw];
             async Task Read(string[] args)
             {
                 try
                 {
-                    await FfmpegAsync([.. args, .. And()], ct).ConfigureAwait(false);
+                    await FfmpegAsync([.. args, .. Aside(), .. And()], ct).ConfigureAwait(false);
                 }
-                catch (InvalidOperationException e) when (others is { IsExternal: false })
+                catch (InvalidOperationException e) when (sides is not null || others is { IsExternal: false })
                 {
                     // They are only a help: the audio alone.
-                    _logger.LogDebug("Scribe: subtitle track {Index} of {Name} can't be read with the audio: {Message}", others.Index, item.Name, e.Message);
-                    others = null;
+                    _logger.LogDebug("Scribe: the sides of the sound or subtitle track {Index} of {Name} can't be read with the audio: {Message}", others?.Index, item.Name, e.Message);
+                    sides = null;
+                    others = others is { IsExternal: true } ? others : null;
                     await FfmpegAsync(args, ct).ConfigureAwait(false);
                 }
             }
@@ -888,6 +894,11 @@ public sealed class Pipeline
             if (others is not null)
             {
                 await KeepLinesAsync(others, raw, work, ct).ConfigureAwait(false);
+            }
+
+            if (sides is not null && File.Exists(SidesPath(full) + ".part"))
+            {
+                File.Move(SidesPath(full) + ".part", SidesPath(full), true);
             }
 
             File.Move(full + ".part", full, true);
@@ -1007,6 +1018,9 @@ public sealed class Pipeline
             _logger.LogWarning("Scribe: what was heard of {Name} can't be deleted: {Message}", item.Name, e.Message);
         }
     }
+
+    // What is at the sides of the sound, beside the audio listened to.
+    private static string SidesPath(string audio) => audio[..^4] + "-sides.wav";
 
     // Named after the film's file too: a job stopped and then a better copy of the film must not go on with the old audio.
     private string AudioPath(BaseItem item, MediaStream? audio, PluginConfiguration c, string work)
@@ -1349,7 +1363,7 @@ public sealed class Pipeline
             try
             {
                 report?.Part("Silences heard again, " + written);
-                var (filled, found) = await GapFill.RunAsync(whisper, full, words, spoken, written == "en" && spoken != "en", work, ct, report is null ? null : report.Add, vocabulary, memory, Work("gaps", "filling_gaps"), heard.Voices, heard.Lines).ConfigureAwait(false);
+                var (filled, found) = await GapFill.RunAsync(whisper, full, words, spoken, written == "en" && spoken != "en", work, ct, report is null ? null : report.Add, vocabulary, memory, Work("gaps", "filling_gaps"), heard.Voices, heard.Lines, SidesPath(full)).ConfigureAwait(false);
                 words = filled;
                 if (entry is not null)
                 {
@@ -1367,31 +1381,34 @@ public sealed class Pipeline
             }
         }
 
-        // Words Whisper placed seconds after they were said, where there is no voice: put back after the word before.
+        // Words Whisper placed seconds after they were said go back after the word before, and misheard names are put
+        // right first, so they count as names and not as words of another language.
+        float[] energy = [];
         try
         {
-            words = WordPlacement.Fix(words, WavAudio.Energy(full, WavAudio.Read(full)), out var moved);
-            if (moved > 0)
-            {
-                _logger.LogInformation("Scribe: {Moved} words put back where they were said", moved);
-            }
+            energy = WavAudio.Energy(full, WavAudio.Read(full));
         }
         catch (Exception e) when (e is IOException or InvalidOperationException)
         {
             _logger.LogDebug("Scribe: word places not checked: {Message}", e.Message);
         }
 
+        report?.Part("Words put right before the check, " + written);
+        words = WordRepair.Before(words, energy, written, terms, known, out var moved, out var before, report is null ? null : report.Add);
+        if (moved > 0)
+        {
+            _logger.LogInformation("Scribe: {Moved} words put back where they were said", moved);
+        }
+
+        if (entry is not null)
+        {
+            entry.NameFixes = before;
+        }
+
         progress.Report(new JobProgress("checking_languages", string.Empty, 0.8));
         _clock.At("check" + key, 0);
         try
         {
-            // Misheard names put right first, so they count as names and not as words of another language.
-            words = GlossaryFixer.Fix(words, terms, out var before, names);
-            if (entry is not null)
-            {
-                entry.NameFixes = before;
-            }
-
             report?.Part("Doubtful lines, " + written);
             var r = await LanguageCheck.RunAsync(whisper, full, words, spoken, written, c.MarkForeign, work, ct, report is null ? null : report.Add, vocabulary, Work("check", "checking_languages")).ConfigureAwait(false);
             if (entry is not null)
@@ -1433,23 +1450,10 @@ public sealed class Pipeline
         _clock.At("write" + key, 0);
         report.Part("Words changed, " + written);
         var known = await _setup.WordsAsync(written, ct).ConfigureAwait(false);
-        var vocabulary = known is null ? null : new Vocabulary(known, terms);
-        words = GlossaryFixer.Fix(Hallucinations.Remove(words), terms, out var fixes, vocabulary, report.Add);
-        if (known is not null && vocabulary is not null)
-        {
-            words = GlossaryFixer.Unify(words, vocabulary, out var same, report.Add);
-            fixes += same;
-            words = SpellFix.Fix(words, known, terms, out var spelt, report.Add);
-            if (entry is not null)
-            {
-                entry.SpellFixes = spelt;
-            }
-        }
-
-        words = Accents.Fix(words, written, out var accents);
-        report.Add(accents + " accents put right");
+        words = WordRepair.After(words, written, terms, known, out var fixes, out var spelt, report.Add);
         if (entry is not null)
         {
+            entry.SpellFixes = spelt;
             entry.NameFixes += fixes;
         }
 
@@ -1474,10 +1478,10 @@ public sealed class Pipeline
         {
             var known = await _setup.WordsAsync(lang, ct).ConfigureAwait(false);
             var names = known is null ? null : new Vocabulary(known, terms);
-            var words = GlossaryFixer.Fix(Hallucinations.Remove(heard.Words), terms, out _, names).OrderBy(w => w.Start).ToList();
+            var words = WordRepair.Before(Hallucinations.Remove(heard.Words), [], lang, terms, known, out _, out _);
             var doubts = LanguageCheck.Questions(words, lang, TextLanguage.Knows(lang) ? names : null, heard.Seconds);
             words = words.Where(w => !doubts.Any(q => w.Start < q.To && w.End > q.From)).ToList();
-            var cues = Segmenter.Build(Accents.Fix(words, lang, out _), rules, lang);
+            var cues = Segmenter.Build(WordRepair.After(words, lang, terms, known, out _, out _), rules, lang);
             if (cues.Count == 0)
             {
                 return;

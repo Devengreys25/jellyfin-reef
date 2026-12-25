@@ -8,13 +8,16 @@
                         which were taken for another language, and what was written that nobody says.
   scribe-film.py whispers  builds whispers.wav and whispers.json: two lines, and between them half a minute of a low
                         chant with four lines whispered under it, each lower than the one before: the place where the
-                        first listen writes nothing ("ScribeProbe silences" hears it again)."""
+                        first listen writes nothing ("ScribeProbe silences" hears it again).
+  scribe-film.py sides  builds sides.wav (stereo) and sides.json: two lines in the middle and, between them, two lines
+                        whispered and two thought aloud that are only at the sides of the sound, over a low chant: in
+                        the dialogue alone, or with the two sides added up, nothing of them is left."""
 import csv, glob, json, os, random, re, sys, tarfile, unicodedata, urllib.request, wave
 
 RATE = 16000
 
 
-def make(whispers=False):
+def make(mode="make"):
     import numpy as np
     import soundfile as sf
     from scipy.signal import butter, fftconvolve, lfilter
@@ -105,7 +108,37 @@ def make(whispers=False):
             w.writeframes((np.clip(sound, -0.99, 0.99) * 32767).astype(np.int16).tobytes())
         json.dump(ref, open(name + ".json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
-    if whispers:
+    if mode == "sides":
+        wide = np.zeros((len(film), 2), np.float32)
+
+        def room(a, seed):
+            """The same sound in a big room, unlike on the two sides."""
+            r = np.random.default_rng(seed).standard_normal(int(0.4 * RATE)) * np.exp(-np.arange(int(0.4 * RATE)) / (0.08 * RATE))
+            y = fftconvolve(a, r / np.sqrt((r ** 2).sum()))[:len(a)]
+            return y.astype(np.float32)
+
+        line("talk"); t += 1
+        start = t; t += 3
+        for k, gain in enumerate((0.2, 0.15, 0.3, 0.25)):
+            a, text = italian.pop()
+            a = (whispered(a, k) if k < 2 else a) * gain
+            s = int(t * RATE)
+            wide[s:s + len(a), 0] += a + 0.3 * room(a, 10 + k)
+            wide[s:s + len(a), 1] -= a - 0.3 * room(a, 20 + k)
+            ref.append({"start": round(t, 2), "end": round(t + len(a) / RATE, 2), "kind": "whispered", "text": text})
+            t += len(a) / RATE + 2
+        a = chant(np.concatenate([other.pop()[0][::-1], italian.pop()[0][::-1]]), t + 1 - start) * 0.05
+        s = int(start * RATE)
+        wide[s:s + len(a), 0] += room(a, 1); wide[s:s + len(a), 1] += room(a, 2)
+        t += 3; line("talk"); t += 1
+        n = int(t * RATE)
+        both = wide[:n] + film[:n, None] + np.random.default_rng(9).standard_normal((n, 2)).astype(np.float32) * 0.0003
+        sf.write("sides.wav", np.clip(both, -0.99, 0.99), RATE, subtype="PCM_16")
+        json.dump(ref, open("sides.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        print(f"{t:.0f} s, only the sides from {start:.0f} s")
+        return
+
+    if mode == "whispers":
         line("talk"); t += 1
         start = t; t += 3
         for k, gain in enumerate((0.09, 0.07, 0.055, 0.045)):
@@ -233,4 +266,4 @@ def score():
     sys.exit(1 if failures else 0)
 
 
-score() if sys.argv[1] == "score" else make(sys.argv[1] == "whispers")
+score() if sys.argv[1] == "score" else make(sys.argv[1])

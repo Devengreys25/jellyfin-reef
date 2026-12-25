@@ -102,6 +102,17 @@ public static class SpellFix
             // start of a sentence of real words the capital says nothing: "Prevido le cose".
             var starts = char.IsUpper(core[0]) && !core.Skip(1).Any(char.IsUpper) && (i == 0 || EndsSentence(list[i - 1].Text))
                 && !EndsSentence(text) && Rest(list, i).ToList() is { Count: >= 2 } rest && rest.All(r => counts.GetValueOrDefault(r) >= Everyday);
+
+            // The right word with an accent it hasn't ("Mandà un messaggio").
+            if ((starts || !core.Any(char.IsUpper)) && Unaccented(core.ToLowerInvariant(), counts) is { } plain)
+            {
+                var right = char.IsUpper(core[0]) ? char.ToUpperInvariant(plain[0]) + plain[1..] : plain;
+                list[i] = w with { Text = text[..start] + right + text[end..] };
+                log?.Invoke($"{core} -> {right}");
+                fixes++;
+                continue;
+            }
+
             if ((core.Any(char.IsUpper) && !starts) || text[end..].StartsWith("...", StringComparison.Ordinal) || text[end..].StartsWith('…'))
             {
                 continue;
@@ -114,7 +125,7 @@ public static class SpellFix
             }
 
             var best = Best(lower, counts);
-            if (starts && (best is null || counts[best] < Everyday))
+            if (starts && (best is null || counts[best] < Everyday / 2.5))
             {
                 continue;
             }
@@ -146,6 +157,14 @@ public static class SpellFix
 
     // Seen this many times, a word is one of those of every day.
     private const int Everyday = 500;
+
+    // A word nobody writes that ends with an accent, without which it is a common one.
+    private static string? Unaccented(string word, IReadOnlyDictionary<string, int> counts)
+    {
+        var last = word[^1].ToString().Normalize(NormalizationForm.FormD);
+        var plain = word[..^1] + last[0];
+        return last.Length > 1 && counts.GetValueOrDefault(plain) is >= Everyday and var n && counts.GetValueOrDefault(word) * 200 < n ? plain : null;
+    }
 
     // The other words of the sentence a word starts, in small letters and without punctuation.
     private static IEnumerable<string> Rest(List<Word> list, int first)
@@ -192,6 +211,12 @@ public static class SpellFix
 
         var ranked = found.OrderByDescending(f => f.Value).ToList();
         if (ranked[0].Value < 50 || (ranked.Count > 1 && ranked[0].Value < ranked[1].Value * 5))
+        {
+            return null;
+        }
+
+        // Nor when the slip may as well be in the first letter: "treda" is "preda" more than "trema".
+        if (Letters.Any(c => c != word[0] && counts.GetValueOrDefault(c + word[1..]) * 5 > ranked[0].Value))
         {
             return null;
         }

@@ -16,6 +16,18 @@
   When the language needed has two audio tracks, one stereo and one 5.1 or 7.1, Scribe listens to the second, where the dialogue has a channel of its own. Tracks for the blind are left out.
 - Se fermi un lavoro a metà e poi sostituisci il film con una copia migliore, Scribe non riparte più con l'audio di quella vecchia.
   If you stop a job halfway and then replace the film with a better copy, Scribe no longer goes on with the old one's audio.
+- Voci ai lati del suono: Scribe ascolta il centro, dove stanno i dialoghi, e una voce mescolata solo ai lati (un pensiero, un sussurro, una voce lontana) lì spariva del tutto. Ora, dove al centro non c'è niente da capire, la cerca ai lati.
+  Voices at the sides of the sound: Scribe listens to the middle, where the dialogue is, and a voice mixed only at the sides (a thought, a whisper, a voice far away) was completely lost there. Now, where the middle has nothing to understand, it looks for it at the sides.
+- I nomi non si prendono più la parola che hanno accanto: un articolo o un «di» davanti a un cognome non diventa più il nome di un altro personaggio con lo stesso cognome, e «dell'» non va perso.
+  Names no longer take the word beside them: an article or an "of" before a surname no longer becomes the first name of another character with that surname, and Italian "dell'" isn't lost.
+- Meno frasi inventate sopra le lingue che Whisper non conosce: se una risposta gira su sé stessa, o la parola finale non esiste, non viene scritta. Una battuta con una sola lettera sbagliata non passa più per un'altra lingua.
+  Fewer made-up lines over languages Whisper doesn't know: an answer that goes round in circles, or a last word that doesn't exist, isn't written. A line with a single letter wrong is no longer taken for another language.
+- Le battute ritrovate nei silenzi sono scritte una volta sola, nella versione con le parole vere, e una sentita bene ma persa al secondo ascolto ha una terza possibilità.
+  Lines found in the silences are written only once, in the version with real words, and one heard well but lost the second time gets a third chance.
+- Tornano i punti che mancavano tra due frasi, la prima parola persa di una battuta riascoltata e qualche lettera sbagliata in più; i sottotitoli finiscono in punti migliori, senza lasciare una parola sola per il successivo.
+  Full stops missing between two sentences are put back, and so are the first word lost in a line heard again and a few more wrong letters; subtitles end in better places, without leaving a single word for the next one.
+- Le battute dubbie richiedono meno ascolti: la terza volta serve solo quando può cambiare qualcosa.
+  Doubtful lines take fewer listens: the last one is done only when it can change something.
 
 ## 1.0.23
 

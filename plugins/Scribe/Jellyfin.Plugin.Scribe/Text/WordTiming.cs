@@ -101,7 +101,9 @@ public static class WordTiming
 
     /// <summary>
     /// Takes out what a speech engine repeats in a loop ("no no no no no no…", a short phrase over and over): a word
-    /// or a phrase of up to six words said four to seven times in a row is kept once, eight times or more not at all.
+    /// or a phrase of up to six words said four to seven times in a row is kept once, eight times or more not at all. Nor
+    /// is a phrase of three words or more with no full stop between ("Grazie a tutti i miei figli, grazie a tutti i miei
+    /// figli, …"): nobody says it four times without stopping. What little is left of its sentence goes with it.
     /// </summary>
     /// <param name="words">The words, in order.</param>
     /// <returns>The words without loops.</returns>
@@ -126,7 +128,22 @@ public static class WordTiming
                 if (times >= 4 && keys[i].Length > 0)
                 {
                     // Eight times or more is never speech: nothing of it is kept.
-                    for (var k = times >= 8 ? i : i + n; k < i + (times * n); k++)
+                    var never = times >= 8 || (n >= 3 && !Enumerable.Range(1, times - 1).Any(c => EndsSentence(list[i + (c * n) - 1].Text)));
+                    if (never)
+                    {
+                        var lead = i;
+                        while (lead > 0 && i - lead < 3 && !EndsSentence(list[lead - 1].Text) && list[lead].Start - list[lead - 1].End < 1.2 && keep[lead - 1])
+                        {
+                            lead--;
+                        }
+
+                        for (var k = i - lead <= 2 ? lead : i; k < i; k++)
+                        {
+                            keep[k] = false;
+                        }
+                    }
+
+                    for (var k = never ? i : i + n; k < i + (times * n); k++)
                     {
                         keep[k] = false;
                     }
@@ -134,7 +151,7 @@ public static class WordTiming
                     // The last copy may carry the sentence's punctuation: keep it on the one left.
                     var last = list[i + (times * n) - 1].Text;
                     var lastKept = list[i + n - 1];
-                    if (times >= 8)
+                    if (never)
                     {
                         i += times * n;
                         cut = true;
