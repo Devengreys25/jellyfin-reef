@@ -22,8 +22,8 @@ public static class AudioFocus
     /// <summary>
     /// The ffmpeg audio filter that keeps what isn't in the middle: in stereo what the two sides don't share, in 5.1 and
     /// 7.1 every speaker but the centre. The voice of a thought, of a ghost, of somebody off to one side is mixed there,
-    /// and in the dialogue alone it is lost: measured on a whisper at the opposite sides of a stereo mix, nothing of it is
-    /// left in the middle, nor when the two sides are added up.
+    /// and in the dialogue alone it is lost: measured on a voice only on the left of a stereo mix, nothing of it is left in
+    /// the middle.
     /// </summary>
     /// <param name="channels">Channels of the track, if known.</param>
     /// <returns>The filter, or null when there are no sides.</returns>

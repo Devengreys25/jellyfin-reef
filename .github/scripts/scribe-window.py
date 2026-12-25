@@ -41,6 +41,9 @@ class Server(http.server.BaseHTTPRequestHandler):
             self.send(200, open(CLIENT, "rb").read(), "text/javascript")
         elif self.path.endswith("/Languages"):
             self.send(200, json.dumps([{"Code": "it", "NameEn": "Italian", "NameIt": "Italiano"}]).encode(), "application/json")
+        elif "/File?" in self.path:
+            now["wanted"] = self.path.split("?")[1]
+            self.send(200, "1\n00:00:01,000 --> 00:00:02,000\nCos\u00ec \u00e8\n".encode(), "text/plain") if now["answer"] == 204 else self.send(404)
         elif "/Item/" in self.path:
             self.send(200, json.dumps({"ItemId": ID, "Name": "Film", "Kind": "Movie", "Button": True, "Episodes": 0, "Have": ["it"], "Defaults": ["it"], "Ready": True, "Translator": False,
                                        "Working": now["working"], "Heard": now["heard"], "Queued": 0, "Ahead": 0, "Last": None, "CanStop": True, "Look": LOOK, "LookName": "netflix", "Files": now["files"], "Stale": False}).encode(), "application/json")
@@ -78,6 +81,16 @@ with sync_playwright() as p:
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto("http://127.0.0.1:8833/")
         page.locator(".scribeBtn").click()
+        if answer == 204:
+            with page.expect_download() as got:
+                page.locator("[data-a=download]").click()
+            text = open(got.value.path(), encoding="utf-8").read()
+            expect("the subtitles downloaded", got.value.suggested_filename == FILE["Name"] and "Cos\u00ec \u00e8" in text and now["wanted"] == "where=media&name=Film.it.scribe.srt" and not said, got.value.suggested_filename)
+        elif answer == 404:
+            page.locator("[data-a=download]").click()
+            page.wait_for_timeout(500)
+            expect("a file that is gone can't be downloaded, and it says so", len(said) == 1, str(said))
+            said.clear()
         page.locator("[data-a=delete]").click()
         page.wait_for_timeout(1000)
         files = page.locator("[data-a=delete]").count()

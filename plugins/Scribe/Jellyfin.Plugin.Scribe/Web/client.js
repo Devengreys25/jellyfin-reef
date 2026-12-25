@@ -52,7 +52,7 @@
   var T = it ? {
     button: 'Sottotitoli', title: 'Sottotitoli con Scribe', has: 'Ci sono gi\u00e0: {l}', hasNone: 'Non ci sono ancora sottotitoli.', episodes: '{n} episodi: Scribe li fa uno dopo l\u2019altro.',
     fresh: 'Riascolta tutto da capo', freshHelp: 'Scribe ha gi\u00e0 ascoltato questo titolo ({d}): se lo rifai, riparte da l\u00ec e ci mette molto meno. Spunta questa casella se vuoi che lo riascolti dall\u2019inizio.', draftKind: 'bozza', draftHelp: 'La bozza contiene le battute sicure del primo ascolto: puoi gi\u00e0 guardare il film. Quando Scribe finisce la sostituisce.',
-    pick: 'Lingue', more: 'Aggiungi una lingua\u2026', web: 'Cerca su internet', lookIs: 'Stile dei sottotitoli: {n}', lookEdit: 'Modifica lo stile', lookPreset: 'Stile', lookSize: 'Grandezza', lookHeight: 'Altezza', lookColor: 'Colore', lookBold: 'Grassetto', lookBox: 'Riquadro scuro', lookSave: 'Salva lo stile', lookSaved: 'Salvato: vale per tutti, dalla prossima riproduzione.', lookFail: 'Non salvato.', sample1: 'Cos\u00ec appariranno', sample2: 'i sottotitoli sullo schermo.', looks: { netflix: 'Netflix', cinema: 'Cinema', large: 'Grande', contrast: 'Contrasto', custom: 'personalizzato' }, go: 'Crea con Scribe', redo: 'Rifai anche quelle presenti', notFound: 'Non trovati su internet: {l}. Puoi crearli con \u00abCrea con Scribe\u00bb.', lastSame: 'Queste lingue c\u2019erano gi\u00e0: niente di nuovo. Per crearle di nuovo premi \u00abRifai anche quelle presenti\u00bb.', close: 'Chiudi', dismiss: 'Togli il messaggio', files: 'File di Scribe:', fromNet: '(scaricati da internet: {l})', styledMsg: '(copia con lo stile per le TV: {l})', syncedMsg: '(rimessi a tempo: {l})', styledKind: 'copia con lo stile', inMedia: 'cartella del film', inMeta: 'cartella di Jellyfin', del: 'Elimina questo file', delAsk: 'Eliminare {n}? Il file viene cancellato dal disco.', delFail: 'Non riesco a eliminarlo: controlla i permessi della cartella.', twoFiles: 'Ci sono due file uguali per la stessa lingua: di solito basta tenere il pi\u00f9 recente.', stale: 'Jellyfin mostra ancora un sottotitolo di Scribe il cui file non c\u2019\u00e8 pi\u00f9.', reread: 'Aggiorna la lista', rereadDone: 'Fatto, ricarica la pagina tra poco', none: 'Scegli almeno una lingua.',
+    pick: 'Lingue', more: 'Aggiungi una lingua\u2026', web: 'Cerca su internet', lookIs: 'Stile dei sottotitoli: {n}', lookEdit: 'Modifica lo stile', lookPreset: 'Stile', lookSize: 'Grandezza', lookHeight: 'Altezza', lookColor: 'Colore', lookBold: 'Grassetto', lookBox: 'Riquadro scuro', lookSave: 'Salva lo stile', lookSaved: 'Salvato: vale per tutti, dalla prossima riproduzione.', lookFail: 'Non salvato.', sample1: 'Cos\u00ec appariranno', sample2: 'i sottotitoli sullo schermo.', looks: { netflix: 'Netflix', cinema: 'Cinema', large: 'Grande', contrast: 'Contrasto', custom: 'personalizzato' }, go: 'Crea con Scribe', redo: 'Rifai anche quelle presenti', notFound: 'Non trovati su internet: {l}. Puoi crearli con \u00abCrea con Scribe\u00bb.', lastSame: 'Queste lingue c\u2019erano gi\u00e0: niente di nuovo. Per crearle di nuovo premi \u00abRifai anche quelle presenti\u00bb.', close: 'Chiudi', dismiss: 'Togli il messaggio', files: 'File di Scribe:', fromNet: '(scaricati da internet: {l})', styledMsg: '(copia con lo stile per le TV: {l})', syncedMsg: '(rimessi a tempo: {l})', styledKind: 'copia con lo stile', inMedia: 'cartella del film', inMeta: 'cartella di Jellyfin', get: 'Scarica questo file', getFail: 'Non riesco a scaricarlo: il file non c\u2019\u00e8 pi\u00f9 o non si pu\u00f2 leggere.', del: 'Elimina questo file', delAsk: 'Eliminare {n}? Il file viene cancellato dal disco.', delFail: 'Non riesco a eliminarlo: controlla i permessi della cartella.', twoFiles: 'Ci sono due file uguali per la stessa lingua: di solito basta tenere il pi\u00f9 recente.', stale: 'Jellyfin mostra ancora un sottotitolo di Scribe il cui file non c\u2019\u00e8 pi\u00f9.', reread: 'Aggiorna la lista', rereadDone: 'Fatto, ricarica la pagina tra poco', none: 'Scegli almeno una lingua.',
     notReady: 'Scribe non \u00e8 ancora pronto: un amministratore deve installare il motore nelle impostazioni di Scribe.', noTr: 'Senza traduttore Scribe crea solo la lingua parlata nel film (e l\u2019inglese).',
     left: 'mancano circa {t}', leftNone: 'calcolo quanto manca\u2026', leftLast: 'manca meno di un minuto', queued: 'In coda: {n} titoli prima di questo.', queuedNow: 'In coda, parte subito.', queuedEp: '{n} episodi in coda.', working: 'Al lavoro: {s} \u00b7 {p}%', stop: 'Ferma',
     lastOk: 'Ultimo lavoro: fatto ({l}).', lastKo: 'Ultimo lavoro non riuscito: {m}', sent: 'Richiesta inviata.',
@@ -60,7 +60,7 @@
   } : {
     button: 'Subtitles', title: 'Subtitles with Scribe', has: 'Already there: {l}', hasNone: 'No subtitles yet.', episodes: '{n} episodes: Scribe does them one after another.',
     fresh: 'Listen again from the start', freshHelp: 'Scribe has already listened to this title ({d}): if you redo it, it goes on from there and takes much less. Tick this box if you want it to listen from the start.', draftKind: 'draft', draftHelp: 'The draft has the lines the first listen is sure of: you can already watch the film. When Scribe is done, the finished subtitles take its place.',
-    pick: 'Languages', more: 'Add a language\u2026', web: 'Look online', lookIs: 'Subtitle look: {n}', lookEdit: 'Change the look', lookPreset: 'Look', lookSize: 'Size', lookHeight: 'Height', lookColor: 'Colour', lookBold: 'Bold', lookBox: 'Dark box', lookSave: 'Save the look', lookSaved: 'Saved: for everyone, from the next playback.', lookFail: 'Not saved.', sample1: 'This is how subtitles', sample2: 'will look on screen.', looks: { netflix: 'Netflix', cinema: 'Cinema', large: 'Large', contrast: 'Contrast', custom: 'custom' }, go: 'Make with Scribe', redo: 'Redo those present too', notFound: 'Not found online: {l}. You can make them with "Make with Scribe".', lastSame: 'These languages were already there: nothing new. To make them again press "Redo those present too".', close: 'Close', dismiss: 'Remove the message', files: 'Scribe\u2019s files:', fromNet: '(downloaded: {l})', styledMsg: '(copy in the look for TVs: {l})', syncedMsg: '(put back in time: {l})', styledKind: 'copy in the look', inMedia: 'film folder', inMeta: 'Jellyfin folder', del: 'Delete this file', delAsk: 'Delete {n}? The file is removed from disk.', delFail: 'Could not delete it: check the folder permissions.', twoFiles: 'There are two alike files for the same language: keeping the newest is usually enough.', stale: 'Jellyfin still lists a Scribe subtitle whose file is gone.', reread: 'Refresh the list', rereadDone: 'Done, reload the page shortly', none: 'Choose at least one language.',
+    pick: 'Languages', more: 'Add a language\u2026', web: 'Look online', lookIs: 'Subtitle look: {n}', lookEdit: 'Change the look', lookPreset: 'Look', lookSize: 'Size', lookHeight: 'Height', lookColor: 'Colour', lookBold: 'Bold', lookBox: 'Dark box', lookSave: 'Save the look', lookSaved: 'Saved: for everyone, from the next playback.', lookFail: 'Not saved.', sample1: 'This is how subtitles', sample2: 'will look on screen.', looks: { netflix: 'Netflix', cinema: 'Cinema', large: 'Large', contrast: 'Contrast', custom: 'custom' }, go: 'Make with Scribe', redo: 'Redo those present too', notFound: 'Not found online: {l}. You can make them with "Make with Scribe".', lastSame: 'These languages were already there: nothing new. To make them again press "Redo those present too".', close: 'Close', dismiss: 'Remove the message', files: 'Scribe\u2019s files:', fromNet: '(downloaded: {l})', styledMsg: '(copy in the look for TVs: {l})', syncedMsg: '(put back in time: {l})', styledKind: 'copy in the look', inMedia: 'film folder', inMeta: 'Jellyfin folder', get: 'Download this file', getFail: 'Could not download it: the file is gone or can\u2019t be read.', del: 'Delete this file', delAsk: 'Delete {n}? The file is removed from disk.', delFail: 'Could not delete it: check the folder permissions.', twoFiles: 'There are two alike files for the same language: keeping the newest is usually enough.', stale: 'Jellyfin still lists a Scribe subtitle whose file is gone.', reread: 'Refresh the list', rereadDone: 'Done, reload the page shortly', none: 'Choose at least one language.',
     notReady: 'Scribe isn\u2019t ready yet: an administrator has to install the engine in Scribe\u2019s settings.', noTr: 'Without a translator Scribe makes only the language spoken in the film (and English).',
     left: 'about {t} left', leftNone: 'working out the time left\u2026', leftLast: 'less than a minute left', queued: 'Queued: {n} titles before this one.', queuedNow: 'Queued, starting now.', queuedEp: '{n} episodes queued.', working: 'Working: {s} \u00b7 {p}%', stop: 'Stop',
     lastOk: 'Last job: done ({l}).', lastKo: 'Last job failed: {m}', sent: 'Request sent.',
@@ -91,6 +91,21 @@
     });
   }
 
+  // A subtitle file, handed to the browser as a download.
+  function download(id, where, name) {
+    var c = client();
+    if (!c) return Promise.reject(new Error('no client'));
+    return c.ajax({ url: c.getUrl('Scribe/Item/' + id + '/File?where=' + encodeURIComponent(where) + '&name=' + encodeURIComponent(name)), type: 'GET', dataType: 'text' }).then(function (text) {
+      var link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+      link.download = name;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(function () { URL.revokeObjectURL(link.href); }, 10000);
+    });
+  }
+
   var languages = null;
   function langName(code) {
     var l = (languages || []).filter(function (x) { return x.Code === code; })[0];
@@ -114,7 +129,7 @@
     '.scribeDlg input[type=range]{width:110px}.scribeDlg input[type=color]{width:34px;height:24px;padding:0;border:1px solid #444;background:none}' +
     '.scribeDlg .files{margin-top:12px}.scribeDlg .file{display:flex;align-items:center;gap:8px;padding:4px 0;border-top:1px solid #333}' +
     '.scribeDlg .file span{flex:1;font-size:.9em}.scribeDlg button.bin{padding:4px 8px;min-width:0;background:transparent;color:#ff9a9d}' +
-    '.scribeDlg button.bin .material-icons{font-size:20px;vertical-align:middle}' +
+    '.scribeDlg button.bin.get{color:#eee}.scribeDlg button.bin .material-icons{font-size:20px;vertical-align:middle}' +
     '.scribeDlg .msg{position:relative;padding-right:34px;overflow-wrap:anywhere}' +
     '.scribeDlg button.x{position:absolute;top:-4px;right:0;width:28px;height:28px;padding:0;border-radius:50%;background:#333;color:#eee;font-size:18px;line-height:28px;opacity:1}';
   document.head.appendChild(css);
@@ -230,6 +245,7 @@
             var when = new Date(fl.Modified);
             var info = [langName(fl.Language) + (fl.Kind === 'styled' ? ' (' + T.styledKind + ')' : fl.Kind === 'draft' ? ' (' + T.draftKind + ')' : ''), fl.Format.toUpperCase(), fl.Where === 'media' ? T.inMedia : T.inMeta, when.toLocaleDateString() + ' ' + when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })].join(' \u00b7 ');
             return '<div class="file" title="' + esc(fl.Name) + '"><span>' + esc(info) + '</span>' +
+              '<button type="button" class="bin get" data-a="download" data-where="' + esc(fl.Where) + '" data-name="' + esc(fl.Name) + '" title="' + esc(T.get) + '" aria-label="' + esc(T.get) + '"><span class="material-icons file_download" aria-hidden="true"></span></button>' +
               '<button type="button" class="bin" data-a="delete" data-where="' + esc(fl.Where) + '" data-name="' + esc(fl.Name) + '" title="' + esc(T.del) + '" aria-label="' + esc(T.del) + '"><span class="material-icons delete" aria-hidden="true"></span></button></div>';
           }).join('') + (files.some(function (a, i) { return files.some(function (b, j) { return j > i && a.Language === b.Language && a.Kind === b.Kind; }); }) ? '<div class="small">' + esc(T.twoFiles) + '</div>' : '') + (files.some(function (x) { return x.Kind === 'draft'; }) ? '<div class="small">' + esc(T.draftHelp) + '</div>' : '') + '</div>';
         }
@@ -249,6 +265,11 @@
         var a = b.getAttribute('data-a');
         if (a === 'close') { close(); return; }
         if (a === 'dismiss') { b.closest('.msg').remove(); api('Item/' + id + '/Dismiss', 'POST').then(null, function () { /* ignore */ }); return; }
+        if (a === 'download') {
+          b.disabled = true;
+          download(id, b.getAttribute('data-where'), b.getAttribute('data-name')).then(function () { b.disabled = false; }, function () { b.disabled = false; alert(T.getFail); });
+          return;
+        }
         if (a === 'delete') {
           if (!confirm(f(T.delAsk, { n: b.getAttribute('data-name') }))) return;
           b.disabled = true;

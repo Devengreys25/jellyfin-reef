@@ -277,6 +277,19 @@ public class ScribeController : ControllerBase
         };
     }
 
+    /// <summary>One of Scribe's subtitle files for a title, to keep or use elsewhere.</summary>
+    /// <param name="itemId">Film or episode.</param>
+    /// <param name="where">"media" or "metadata".</param>
+    /// <param name="name">The file name.</param>
+    /// <returns>The file, or not found.</returns>
+    [HttpGet("Item/{itemId}/File")]
+    [ScribeRequest]
+    [Produces("text/plain", "application/json")]
+    public ActionResult SubtitleFile([FromRoute] string itemId, [FromQuery] string where, [FromQuery] string name)
+        => Title(itemId) is { } item && ScribeFiles.Find(item).Find(f => f.Name == name && f.Where == where) is { } file && System.IO.File.Exists(file.FullPath)
+            ? PhysicalFile(file.FullPath, "text/plain; charset=utf-8", file.Name)
+            : NotFound();
+
     /// <summary>Deletes one of Scribe's subtitle files for a title.</summary>
     /// <param name="itemId">Film or episode.</param>
     /// <param name="body">Which file.</param>

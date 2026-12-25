@@ -10,8 +10,8 @@
                         chant with four lines whispered under it, each lower than the one before: the place where the
                         first listen writes nothing ("ScribeProbe silences" hears it again).
   scribe-film.py sides  builds sides.wav (stereo) and sides.json: two lines in the middle and, between them, two lines
-                        whispered and two thought aloud that are only at the sides of the sound, over a low chant: in
-                        the dialogue alone, or with the two sides added up, nothing of them is left."""
+                        whispered and two spoken that are only on the left or only on the right, over a low chant: in
+                        the dialogue alone nothing of them is left."""
 import csv, glob, json, os, random, re, sys, tarfile, unicodedata, urllib.request, wave
 
 RATE = 16000
@@ -123,8 +123,7 @@ def make(mode="make"):
             a, text = italian.pop()
             a = (whispered(a, k) if k < 2 else a) * gain
             s = int(t * RATE)
-            wide[s:s + len(a), 0] += a
-            wide[s:s + len(a), 1] -= a
+            wide[s:s + len(a), k % 2] += a  # one on the left, one on the right
             ref.append({"start": round(t, 2), "end": round(t + len(a) / RATE, 2), "kind": "whispered", "text": text})
             t += len(a) / RATE + 2
         a = chant(np.concatenate([other.pop()[0][::-1], italian.pop()[0][::-1]]), t + 1 - start) * 0.05

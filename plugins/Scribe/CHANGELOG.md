@@ -2,6 +2,8 @@
 
 ## 1.0.24
 
+- Un tasto per scaricare i sottotitoli creati: accanto a ogni file nella finestra del titolo, e «Scarica» in «Ultimi lavori».
+  A button to download the subtitles made: beside each file in the title's window, and "Download" in the latest jobs.
 - Rifare i sottotitoli non riparte più da zero: Scribe conserva quello che ha sentito (meno di un megabyte a film, per tre mesi) e rifà solo i controlli e il taglio. Serve quando esce una versione nuova o correggi un nome. Riascolta tutto se cambi il film, il modello o le impostazioni di ascolto, o se lo chiedi con «Riascolta tutto da capo» nella finestra del titolo.
   Making the subtitles again no longer starts from nothing: Scribe keeps what it heard (less than a megabyte a film, for three months) and redoes only the checks and the cutting. It helps when a new version comes out or you put a name right. It listens to everything again if you change the film, the model or the listening settings, or if you ask with "Listen again from the start" in the title's window.
 - Un lavoro fermato mentre riascolta silenzi e battute dubbie riprende da lì: prima quella parte ricominciava.

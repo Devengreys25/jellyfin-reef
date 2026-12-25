@@ -3,7 +3,7 @@
 copy" (2.5 s early), asks Scribe for Italian with "Make with Scribe", and checks what happened on disk and through the
 API: the copy in the look is written and put back in time, the original is untouched, the dialog lists the files, and
 the bin deletes the copy. Usage: scribe-e2e.py <base url> <media folder>"""
-import datetime, glob, json, os, re, subprocess, sys, time, urllib.request
+import datetime, glob, json, os, re, subprocess, sys, time, urllib.parse, urllib.request
 
 from reef_test import INBOX, Inbox, Server
 
@@ -77,6 +77,11 @@ expect("asking again makes nothing new", again.get("Message") == "nothing_missin
 
 styledFile = next((f for f in files if f.get("Kind") == "styled"), None)
 if styledFile:
+    one = lambda where, name: server.raw("GET", f"/Scribe/Item/{iid}/File?" + urllib.parse.urlencode({"where": where, "name": name}))
+    status, raw = one(styledFile["Where"], styledFile["Name"])
+    expect("the copy can be downloaded as it is", status == 200 and raw == open(styled, "rb").read(), f"{status}, {len(raw or b'')} bytes")
+    others = [one("media", n)[0] for n in ("film.it.srt", "film.mkv", "../film.it.srt.orig")]
+    expect("only Scribe's own files can", others == [404, 404, 404], str(others))
     call("POST", f"/Scribe/Item/{iid}/Files/Delete", {"Where": styledFile["Where"], "Name": styledFile["Name"]})
     expect("bin deletes the copy", not os.path.exists(styled))
     expect("bin leaves the original", os.path.exists(original))
