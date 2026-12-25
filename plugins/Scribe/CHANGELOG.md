@@ -8,8 +8,8 @@
   Real lines that got lost in the silences: those of two words heard the same every time, those said slowly with a long pause in the middle, those heard clearly once and a little less the other time, two lines in the same silence.
 - Meno righe «[in un'altra lingua]» sopra battute italiane: quando una sola parola è capita male, quando è un nome del film, quando due parole sono scritte attaccate («Daremai»), e quando la frase finisce prima che cominci l'altra lingua.
   Fewer "[in another language]" lines over lines in the film's own: when a single word is misheard, when it is a name of the film, when two words are written as one, and when the sentence ends before the other language begins.
-- Meno parole inventate sopra le lingue che non esistono, meno pezzi di inglese in coda a una battuta, e la prima parola della battuta dopo non finisce più in quella prima.
-  Fewer made-up words over languages that don't exist, fewer scraps of English at the end of a line, and the first word of the next line no longer ends up in the one before.
+- Meno parole inventate sopra le lingue che non esistono, meno file di mozziconi di parole, meno pezzi di inglese in coda a una battuta, e la prima parola della battuta dopo non finisce più in quella prima.
+  Fewer made-up words over languages that don't exist, fewer rows of crumbs of words, fewer scraps of English at the end of a line, and the first word of the next line no longer ends up in the one before.
 - Una battuta riascoltata è scritta nella versione migliore: la punteggiatura di una volta e le parole giuste dell'altra. Una battuta sentita in due punti vicini è scritta una volta sola, anche quando la prima era a pezzi.
   A line heard again is written in its best form: the punctuation of one time and the right words of the other. A line heard in two places close together is written once, also when the first was in pieces.
 - Una frase con una parola che non esiste viene riascoltata anche quando il resto è chiaro.

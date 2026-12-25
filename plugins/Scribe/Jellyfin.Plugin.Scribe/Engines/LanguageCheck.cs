@@ -518,6 +518,11 @@ public static class LanguageCheck
                 return (Verdict.Drop, null);
             }
 
+            if (Crumbs(q.Words))
+            {
+                return (confirmed ? Verdict.Drop : Verdict.Foreign, null);
+            }
+
             if (confirmed)
             {
                 return Real(one) && Sure(one) > q.P + 0.05 ? (Verdict.Replace, one) : (Verdict.Keep, null);
@@ -652,6 +657,11 @@ public static class LanguageCheck
         return rest.Count == q.Words.Count - 1
             && (rest.Any(w => vocabulary.IsName(w.Text) && vocabulary.Unlisted(w.Text)) || rest.Any(w => vocabulary.HasContent([w.Text]) && again.Contains(Hallucinations.Key(w.Text))));
     }
+
+    // A row of tiny words, more than one of them cut short: Whisper spelling out sounds it doesn't understand.
+    private static bool Crumbs(IReadOnlyList<Word> line)
+        => line.Count >= 7 && line.Average(w => w.P) < ClearlyHeard && line.Count(w => w.Text.TrimEnd('.', ',', '!', '?') is { Length: > 1 } t && t[^1] is '\'' or '’') >= 2
+            && line.Count(w => w.Text.Count(char.IsLetter) <= 3) >= line.Count * 0.7;
 
     // The rest of a sentence heard at least this clearly answers for its first word or two.
     private const double ClearlyHeard = 0.85;
@@ -1052,6 +1062,9 @@ public static class LanguageCheck
             unsure |= unit.Count >= 4 && p < MisheardBelow && vocabulary is not null && textCheck
                 && unit.Any(w => w.Text.Count(char.IsLetter) >= 4 && !w.Text.Any(char.IsUpper) && vocabulary.Strange(w.Text) >= 1);
             var nonsense = alien[i] || TextLanguage.LooksForeign(text, written, vocabulary, unit.Average(w => w.P) < SureName) || (textCheck && Half(unit, vocabulary));
+
+            // Nor are crumbs of words ("Sai, è fa' ha oggi, no, ci va' fa' i dati").
+            unsure |= textCheck && Crumbs(unit);
 
             // A few words with one that doesn't exist ("Mi nazi ho deji"): the little ones say the film's language, but
             // beside another one they go with it.
