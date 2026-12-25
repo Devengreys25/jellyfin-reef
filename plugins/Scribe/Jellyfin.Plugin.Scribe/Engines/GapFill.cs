@@ -326,6 +326,9 @@ public static class GapFill
                 var sure = line.Average(w => w.P);
                 var enough = line.Count <= 2 ? ShortSureFrom : SureFrom;
                 var keep = sure >= enough && before >= enough ? same >= SameFrom : line.Count > 2 && same >= WordForWord;
+
+                // Written twice this time, and once the first: Whisper repeats itself when the clip is longer than the line.
+                keep &= !kept.Any(l => Agreement(line, l) >= WordForWord) || Agreement([.. kept.SelectMany(l => l), .. line], groups[i].Lines) >= WordForWord;
                 log?.Invoke($"   {how} {Clock(where.Start)}-{Clock(where.End)}: {Show(line)} (the same for {same:0%}) -> {(keep ? "kept" : "left out")}");
                 if (keep)
                 {

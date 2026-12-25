@@ -123,8 +123,8 @@ def make(mode="make"):
             a, text = italian.pop()
             a = (whispered(a, k) if k < 2 else a) * gain
             s = int(t * RATE)
-            wide[s:s + len(a), 0] += a + 0.3 * room(a, 10 + k)
-            wide[s:s + len(a), 1] -= a - 0.3 * room(a, 20 + k)
+            wide[s:s + len(a), 0] += a
+            wide[s:s + len(a), 1] -= a
             ref.append({"start": round(t, 2), "end": round(t + len(a) / RATE, 2), "kind": "whispered", "text": text})
             t += len(a) / RATE + 2
         a = chant(np.concatenate([other.pop()[0][::-1], italian.pop()[0][::-1]]), t + 1 - start) * 0.05
