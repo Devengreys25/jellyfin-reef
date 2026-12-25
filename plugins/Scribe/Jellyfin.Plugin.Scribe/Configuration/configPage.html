@@ -628,7 +628,7 @@
                     customTitle: 'Stile personalizzato', font: 'Carattere', size: 'Dimensione', color: 'Colore del testo', bold: 'Grassetto', outlineColor: 'Colore del contorno', outline: 'Contorno', shadow: 'Ombra', box: 'Riquadro dietro il testo', boxColor: 'Colore del riquadro', boxOpacity: 'Opacit\u00e0 del riquadro', bottom: 'Distanza dal basso',
                     whereTitle: 'Dove si vede', styleWeb: 'Applica lo stile nel lettore web', styleWebHelp: 'Browser, app desktop e Jellyfin Media Player. Serve il plugin <a href="https://github.com/IAmParadox27/jellyfin-plugin-file-transformation" target="_blank" rel="noopener">File Transformation</a>; i sottotitoli funzionano comunque ovunque.',
                     devicesHelp: 'Sulle app per <b>TV e telefono</b> lo stile si sceglie nelle impostazioni dei sottotitoli dell\u2019app. I sottotitoli doppi (due lingue insieme) si attivano nel lettore con \u00abSottotitoli secondari\u00bb.',
-                    pageLang: 'Lingua di questa pagina', langAuto: 'Automatica', save: 'Salva', saved: 'Salvato.', close: 'Chiudi',
+                    pageLang: 'Lingua di questa pagina', langAuto: 'Automatica', save: 'Salva', saved: 'Salvato.', notLoaded: 'Le impostazioni non si sono caricate: ricarica la pagina prima di salvare.', saveFail: 'Impostazioni non salvate: Jellyfin non ha risposto. Riprova tra poco.', failed: 'Non riuscito: Jellyfin non ha risposto. Riprova tra poco.', close: 'Chiudi',
                     glFoundHelp: 'Trovati da Scribe (tocca per togliere o rimettere):', glAddedHelp: 'Aggiunti da te, uno per riga (nomi, soprannomi, luoghi, parole inventate):', glFixesHelp: 'Corretti da te nelle battute, e scritti giusti anche le prossime volte (tocca per togliere):', glRefresh: 'Cerca di nuovo', glSources: 'Fonti: {s} \u00b7 aggiornato {d}', glNone: 'Ancora nessun glossario: si crea al primo lavoro, o premi \u00abCerca di nuovo\u00bb.',
                     credit: 'Scribe usa <a href="https://github.com/ggml-org/whisper.cpp" target="_blank" rel="noopener">whisper.cpp</a> e i modelli Whisper di OpenAI (MIT), e cerca dati su <a href="https://www.tvmaze.com" target="_blank" rel="noopener">TVmaze</a> e Wikipedia (CC BY-SA).'
                 },
@@ -710,7 +710,7 @@
                     customTitle: 'Custom look', font: 'Font', size: 'Size', color: 'Text colour', bold: 'Bold', outlineColor: 'Outline colour', outline: 'Outline', shadow: 'Shadow', box: 'Box behind the text', boxColor: 'Box colour', boxOpacity: 'Box opacity', bottom: 'Distance from the bottom',
                     whereTitle: 'Where it shows', styleWeb: 'Apply the look in the web player', styleWebHelp: 'Browser, desktop apps and Jellyfin Media Player. Needs the <a href="https://github.com/IAmParadox27/jellyfin-plugin-file-transformation" target="_blank" rel="noopener">File Transformation</a> plugin; subtitles work everywhere anyway.',
                     devicesHelp: 'On <b>TV and phone apps</b> the look is chosen in the app\u2019s subtitle settings. Dual subtitles (two languages at once) are switched on in the player with "Secondary subtitles".',
-                    pageLang: 'Language of this page', langAuto: 'Automatic', save: 'Save', saved: 'Saved.', close: 'Close',
+                    pageLang: 'Language of this page', langAuto: 'Automatic', save: 'Save', saved: 'Saved.', notLoaded: 'The settings could not be loaded: reload the page before saving.', saveFail: 'Settings not saved: Jellyfin didn\u2019t answer. Try again shortly.', failed: 'It didn\u2019t work: Jellyfin didn\u2019t answer. Try again shortly.', close: 'Close',
                     glFoundHelp: 'Found by Scribe (tap to remove or put back):', glAddedHelp: 'Added by you, one per line (names, nicknames, places, invented words):', glFixesHelp: 'Put right by you in the lines, and written right next time too (tap to remove):', glRefresh: 'Search again', glSources: 'Sources: {s} \u00b7 updated {d}', glNone: 'No glossary yet: it is made at the first job, or press "Search again".',
                     credit: 'Scribe uses <a href="https://github.com/ggml-org/whisper.cpp" target="_blank" rel="noopener">whisper.cpp</a> and OpenAI\u2019s Whisper models (MIT), and looks up data on <a href="https://www.tvmaze.com" target="_blank" rel="noopener">TVmaze</a> and Wikipedia (CC BY-SA).'
                 }
@@ -736,6 +736,7 @@
                     return r && typeof r.text === 'function' ? r.text().then(function (x) { return x ? JSON.parse(x) : null; }) : r;
                 });
             }
+            function failed() { Dashboard.alert(t('failed')); }
             function langName(code) {
                 var l = languages.filter(function (x) { return x.Code === code; })[0];
                 return l ? (lang() === 'it' ? l.NameIt : l.NameEn) : code;
@@ -877,9 +878,9 @@
                 var a = e.target.closest('[data-act]');
                 if (!a) return;
                 var act = a.getAttribute('data-act'), id = a.getAttribute('data-id');
-                if (act === 'stop') api('Stop', 'POST').then(status);
+                if (act === 'stop') api('Stop', 'POST').then(status, failed);
                 if (act === 'seen') { try { localStorage.setItem('scribe.seen', id); } catch (err) { /* ignore */ } status(); }
-                if (act === 'unqueue') api('Queue/Remove', 'POST', { ItemId: id }).then(status);
+                if (act === 'unqueue') api('Queue/Remove', 'POST', { ItemId: id }).then(status, failed);
                 if (act === 'unhistory' && id) { a.closest('div').remove(); api('History/Remove', 'POST', { Id: id }).then(status); }
                 if (act === 'report') {
                     api('History/' + id + '/Report', 'GET', undefined, 'text').then(function (text) {
@@ -932,9 +933,9 @@
                     });
                 }, 300);
             });
-            page.querySelector('#ecClearQueue').addEventListener('click', function () { api('Queue/Clear', 'POST').then(status); });
+            page.querySelector('#ecClearQueue').addEventListener('click', function () { api('Queue/Clear', 'POST').then(status, failed); });
             page.querySelector('#ecClearHistory').addEventListener('click', function () {
-                if (window.confirm(t('clearHistoryAsk'))) api('History/Clear', 'POST').then(status);
+                if (window.confirm(t('clearHistoryAsk'))) api('History/Clear', 'POST').then(status, failed);
             });
             function openPicker(button, id) {
                 var row = button.closest('div');
@@ -965,7 +966,7 @@
             function openGlossary(id) {
                 glossaryItem = id;
                 removed = {};
-                api('Glossary/' + id).then(function (g) { showGlossary(g); page.querySelector('#ecGlossary').classList.add('on'); });
+                api('Glossary/' + id).then(function (g) { showGlossary(g); page.querySelector('#ecGlossary').classList.add('on'); }, failed);
             }
             function showGlossary(g) {
                 glossary = g;
@@ -992,7 +993,7 @@
             page.querySelector('#ecGlSave').addEventListener('click', function () {
                 var rem = (glossary.Found || []).filter(function (f) { return removed[f.toLowerCase()]; });
                 var add = page.querySelector('#ecGlAdded').value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
-                api('Glossary/' + glossaryItem, 'POST', { Added: add, Removed: rem, Fixes: (glossary.Fixes || []).filter(function (x, i) { var s = page.querySelector('[data-fix="' + i + '"]'); return !s || !s.classList.contains('off'); }) }).then(function (g) { showGlossary(g); Dashboard.alert(t('saved')); });
+                api('Glossary/' + glossaryItem, 'POST', { Added: add, Removed: rem, Fixes: (glossary.Fixes || []).filter(function (x, i) { var s = page.querySelector('[data-fix="' + i + '"]'); return !s || !s.classList.contains('off'); }) }).then(function (g) { showGlossary(g); Dashboard.alert(t('saved')); }, failed);
             });
             page.querySelector('#ecGlRefresh').addEventListener('click', function () {
                 var b = this; b.disabled = true;
@@ -1212,9 +1213,15 @@
                     showEngineFields();
                     previewImage();
                     return status();
-                }).then(function () { Dashboard.hideLoadingMsg(); }, function () { Dashboard.hideLoadingMsg(); });
+                }).then(function () { Dashboard.hideLoadingMsg(); }, function () { Dashboard.hideLoadingMsg(); if (!config) Dashboard.alert(t('notLoaded')); });
             }
+            // Says so when it doesn't work: whoever calls it only has to stop.
             function save() {
+                // Never an empty form over the saved settings.
+                if (!config) { Dashboard.alert(t('notLoaded')); return Promise.reject(); }
+                return write().then(null, function (e) { Dashboard.hideLoadingMsg(); Dashboard.alert(t('saveFail')); throw e; });
+            }
+            function write() {
                 return ApiClient.getPluginConfiguration(pluginId).then(function (c) {
                     c.Language = page.querySelector('#ecLang').value;
                     c.Engine = page.querySelector('#ecEngine').value; c.Model = page.querySelector('#ecModel').value;

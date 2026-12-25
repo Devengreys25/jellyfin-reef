@@ -356,6 +356,7 @@
                     linkTitle: 'Collegamento a TVmaze', linkSearch: 'Cerca su TVmaze', linkUse: 'Collega', linkNone: 'Nessun risultato.', unlink: 'Scollega', linkHelp: 'Scegli la serie giusta: titolo, anno e canale aiutano a distinguere i remake.',
                     calEmpty: 'Niente in arrivo per le serie che segui.', calSeason: 'Stagione {n}', calSeasonTba: 'senza data', calPremiere: 'Inizio stagione {n}',
                     busy: 'C\u2019\u00e8 un aggiornamento in corso: riprova tra poco.',
+                    failed: 'Non riuscito: Jellyfin non ha risposto. Riprova tra poco.', loadFail: 'Non riesco a leggere le serie da Jellyfin. Ricarica la pagina tra poco.', notLoaded: 'Le impostazioni non si sono caricate: ricarica la pagina prima di salvare.', saveFail: 'Impostazioni non salvate: Jellyfin non ha risposto. Riprova tra poco.',
                     settings: 'Impostazioni', language: 'Lingua della pagina', langAuto: 'Automatica (come Jellyfin)',
                     mode: 'Quali serie seguire', modeAll: 'Tutte, tranne quelle che ignoro', modeChosen: 'Solo quelle che scelgo',
                     modeHelp: 'Con \u00abSolo quelle che scelgo\u00bb le serie nuove restano \u00abda decidere\u00bb finch\u00e9 non premi Segui.',
@@ -403,6 +404,7 @@
                     linkTitle: 'Link to TVmaze', linkSearch: 'Search TVmaze', linkUse: 'Link', linkNone: 'No results.', unlink: 'Unlink', linkHelp: 'Pick the right series: title, year and network help tell remakes apart.',
                     calEmpty: 'Nothing coming up for the series you follow.', calSeason: 'Season {n}', calSeasonTba: 'no date yet', calPremiere: 'Season {n} starts',
                     busy: 'An update is running: try again shortly.',
+                    failed: 'It didn\u2019t work: Jellyfin didn\u2019t answer. Try again shortly.', loadFail: 'The series can\u2019t be read from Jellyfin. Reload the page shortly.', notLoaded: 'The settings could not be loaded: reload the page before saving.', saveFail: 'Settings not saved: Jellyfin didn\u2019t answer. Try again shortly.',
                     settings: 'Settings', language: 'Page language', langAuto: 'Automatic (like Jellyfin)',
                     mode: 'Which series to follow', modeAll: 'All, except those I ignore', modeChosen: 'Only those I choose',
                     modeHelp: 'With "Only those I choose" new series stay "to decide" until you press Follow.',
@@ -606,7 +608,7 @@
                 for (var i = 0; i < series.length; i++) { if (series[i].SeriesId === s.SeriesId) { series[i] = s; return; } }
                 series.push(s);
             }
-            function loadOne(id) { return api('Series/' + id).then(function (s) { replace(s); render(); }); }
+            function loadOne(id) { return api('Series/' + id).then(function (s) { replace(s); render(); }, busy); }
 
             // ---- coming soon
             function loadEvents(reload) {
@@ -687,7 +689,7 @@
                     if (order.length) html += '<div class="sr-fh">' + esc(t('hComing')) + '</div>' + order.map(itemHtml).join('');
                     if (tba.length) html += '<div class="sr-fh">' + esc(t('hTba')) + '</div>' + tba.map(itemHtml).join('');
                     page.querySelector('#srSoon').innerHTML = html || '<div class="sr-empty">' + esc(t('soonEmpty')) + ' ' + esc(t('soonEmptyHint')) + '</div>';
-                }, function () {});
+                }, function () { page.querySelector('#srSoon').innerHTML = '<div class="sr-empty">' + esc(t('failed')) + '</div>'; });
             }
             page.querySelectorAll('[data-soon]').forEach(function (b) { b.addEventListener('click', function () { soonFilter = b.getAttribute('data-soon'); store('soon', soonFilter); renderSoon(); }); });
             page.querySelector('#srSoon').addEventListener('click', function (e) {
@@ -716,7 +718,7 @@
                     page.querySelector('#srCalLegend').innerHTML = calView === 'month' ? '<span class="have">' + esc(t('lgHave')) + '</span><span class="new">' + esc(t('lgNew')) + '</span><span class="missing">' + esc(t('lgMissing')) + '</span><span class="future">' + esc(t('lgFuture')) + '</span>' : '';
                     if (calView === 'month') renderMonth(); else renderList();
                     renderIcs();
-                }, function () {});
+                }, function () { page.querySelector('#srCal').innerHTML = '<div class="sr-empty">' + esc(t('failed')) + '</div>'; });
             }
             function renderMonth() {
                 var byDay = {}, noDate = [];
@@ -782,7 +784,7 @@
                     var url = b.getAttribute('data-url');
                     (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { Dashboard.alert(t('icsCopied')); }, function () { window.prompt('', url); });
                 } else if (window.confirm(t('icsResetAsk'))) {
-                    api('Ics/Reset', 'POST', {}).then(function (r) { icsPath = r.Path; renderIcs(); });
+                    api('Ics/Reset', 'POST', {}).then(function (r) { icsPath = r.Path; renderIcs(); }, busy);
                 }
             });
             page.querySelector('#srPrev').addEventListener('click', function () { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1); renderCalendar(); });
@@ -817,7 +819,7 @@
                     calEvents = null;
                     if (tab === 'calendar') renderCalendar(true);
                     if (tab === 'soon') renderSoon(true);
-                }).catch(function () {}).then(function () { Dashboard.hideLoadingMsg(); });
+                }).catch(function () { Dashboard.alert(t('loadFail')); }).then(function () { Dashboard.hideLoadingMsg(); });
             }
 
             // ---- requests to Sonarr / Jellyseerr
@@ -940,10 +942,10 @@
             page.querySelector('#srSearch').addEventListener('input', render);
             page.querySelector('#srLang').addEventListener('change', translate);
             page.querySelector('#srRefresh').addEventListener('click', function () {
-                api('Refresh', 'POST').then(function () { setTimeout(status, 800); });
+                api('Refresh', 'POST').then(function () { setTimeout(status, 800); }, busy);
             });
-            page.querySelector('#srStop').addEventListener('click', function () { api('Refresh/Stop', 'POST'); });
-            function busy(err) { Dashboard.alert(err && err.status === 409 ? t('busy') : 'Error'); }
+            page.querySelector('#srStop').addEventListener('click', function () { api('Refresh/Stop', 'POST').then(null, busy); });
+            function busy(err) { Dashboard.alert(err && err.status === 409 ? t('busy') : t('failed')); }
             page.querySelector('#srList').addEventListener('click', function (e) {
                 var a;
                 if ((a = e.target.closest('[data-open]'))) {
@@ -962,7 +964,7 @@
                 } else if ((a = e.target.closest('[data-find]'))) {
                     var fid = a.getAttribute('data-find'), q = page.querySelector('[data-q="' + fid + '"]').value;
                     open[fid] = { q: q };
-                    api('Series/' + fid + '/Candidates?q=' + encodeURIComponent(q)).then(function (c) { open[fid] = { q: q, cands: c || [] }; render(); });
+                    api('Series/' + fid + '/Candidates?q=' + encodeURIComponent(q)).then(function (c) { open[fid] = { q: q, cands: c || [] }; render(); }, busy);
                 } else if ((a = e.target.closest('[data-link]'))) {
                     Dashboard.showLoadingMsg();
                     var lid = a.getAttribute('data-link');
@@ -1046,12 +1048,14 @@
                     translate();
                     renderUsers();
                     return loadAll();
-                }).catch(showError);
+                }).catch(function (e) { showError(e); if (!config) Dashboard.alert(t('notLoaded')); });
               } catch (e) { showError(e); }
             });
 
             page.querySelector('#SeriesRadarForm').addEventListener('submit', function (e) {
                 e.preventDefault();
+                // Never an empty form over the saved settings.
+                if (!config) { Dashboard.alert(t('notLoaded')); return false; }
                 Dashboard.showLoadingMsg();
                 ApiClient.getPluginConfiguration(pluginId).then(function (c) {
                     c.Language = page.querySelector('#srLang').value;
@@ -1081,7 +1085,7 @@
                         Dashboard.processPluginConfigurationUpdateResult(r);
                         render();
                     });
-                }).then(function () { Dashboard.hideLoadingMsg(); }, function () { Dashboard.hideLoadingMsg(); });
+                }).then(function () { Dashboard.hideLoadingMsg(); }, function () { Dashboard.hideLoadingMsg(); Dashboard.alert(t('saveFail')); });
                 return false;
             });
         })();

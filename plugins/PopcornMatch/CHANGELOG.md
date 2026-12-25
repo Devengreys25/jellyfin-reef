@@ -2,6 +2,11 @@
 
 Tutte le modifiche rilevanti / All notable changes.
 
+## 1.0.21
+
+- Se Jellyfin non risponde mentre la pagina delle impostazioni si apre, «Salva» non scrive più i campi vuoti sopra le impostazioni che avevi: ti chiede di ricaricare la pagina. Se il salvataggio non riesce, ora lo dice.
+  When Jellyfin doesn't answer while the settings page opens, "Save" no longer writes the empty fields over the settings you had: it asks you to reload the page. When saving doesn't work, it now says so.
+
 ## 1.0.20
 
 - Un film presente in due librerie (HD e 4K) è una carta sola nel mazzo. Se qualcuno ha già visto una delle due copie, non esce nemmeno l'altra.

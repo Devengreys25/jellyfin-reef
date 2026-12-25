@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.13
+
+- La pagina dice quando qualcosa non riesce: impostazioni non salvate, serie o calendario non letti, un aggiornamento che non parte. Prima restava ferma senza spiegare niente.
+  The page says when something doesn't work: settings not saved, series or calendar not read, an update that doesn't start. Before, it just stood there.
+- Se Jellyfin non risponde mentre la pagina delle impostazioni si apre, «Salva» non scrive più i campi vuoti sopra le impostazioni che avevi: ti chiede di ricaricare la pagina.
+  When Jellyfin doesn't answer while the settings page opens, "Save" no longer writes the empty fields over the settings you had: it asks you to reload the page.
+
 ## 1.0.12
 
 - Una serie con le stagioni su due dischi o cartelle compare una volta sola, come in Jellyfin, con gli episodi di tutte e due le parti. Prima erano due serie, ognuna con gli episodi dell'altra tra i mancanti. Le scelte fatte restano.

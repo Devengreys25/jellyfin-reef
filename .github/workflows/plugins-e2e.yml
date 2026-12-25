@@ -15,6 +15,7 @@ on:
       - '.github/scripts/plugins-e2e*.py'
       - '.github/scripts/reef_test.py'
       - '.github/scripts/popcorn-page.py'
+      - '.github/scripts/settings-pages.py'
   pull_request:
     paths: [ 'plugins/**', '!plugins/**/*.md' ]
   workflow_dispatch:
@@ -37,6 +38,8 @@ jobs:
         run: |
           pip install -q playwright
           python3 .github/scripts/popcorn-page.py
+      - name: The settings page of every plugin when Jellyfin doesn't answer
+        run: python3 .github/scripts/settings-pages.py
 
   plugins:
     runs-on: ubuntu-latest

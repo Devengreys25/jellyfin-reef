@@ -181,10 +181,12 @@ document.head.appendChild(s);</pre>
     <script type="text/javascript">
         (function () {
             var pluginId = '3df06303-fa29-46ac-a264-afa704ce2d3e';
-            var page = document.querySelector('#PopcornMatchConfigPage');
+            var page = document.querySelector('#PopcornMatchConfigPage'), loaded = false;
+            function t(k) { return T[lang()][k]; }
 
             var T = {
                 it: {
+                    notLoaded: 'Le impostazioni non si sono caricate: ricarica la pagina prima di salvare.', saveFail: 'Impostazioni non salvate: Jellyfin non ha risposto. Riprova tra poco.',
                     intro: 'Scegliete cosa guardare a colpi di swipe, insieme o da soli. Il pulsante Popcorn Match compare nell\u2019intestazione di Jellyfin, sul web e nelle app per iOS e Android.',
                     language: 'Lingua dell\u2019interfaccia',
                     langAuto: 'Automatica (come Jellyfin)',
@@ -235,6 +237,7 @@ document.head.appendChild(s);</pre>
                     save: 'Salva'
                 },
                 en: {
+                    notLoaded: 'The settings could not be loaded: reload the page before saving.', saveFail: 'Settings not saved: Jellyfin didn\u2019t answer. Try again shortly.',
                     intro: 'Pick what to watch by swiping, together or alone. The Popcorn Match button appears in the Jellyfin header, on the web and in the iOS and Android apps.',
                     language: 'Interface language',
                     langAuto: 'Automatic (same as Jellyfin)',
@@ -321,6 +324,7 @@ document.head.appendChild(s);</pre>
             page.addEventListener('pageshow', function () {
                 Dashboard.showLoadingMsg();
                 ApiClient.getPluginConfiguration(pluginId).then(function (c) {
+                    loaded = true;
                     set('snLanguage', c.Language || 'auto');
                     set('snInterface', c.EnableInterface !== false);
                     set('snGuests', !!c.EnableGuests);
@@ -347,11 +351,13 @@ document.head.appendChild(s);</pre>
                     set('snHbEn', c.HeartbreakEn);
                     translate();
                     Dashboard.hideLoadingMsg();
-                });
+                }).catch(function () { Dashboard.hideLoadingMsg(); if (!loaded) Dashboard.alert(t('notLoaded')); });
             });
 
             page.querySelector('#PopcornMatchConfigForm').addEventListener('submit', function (e) {
                 e.preventDefault();
+                // Never an empty form over the saved settings.
+                if (!loaded) { Dashboard.alert(t('notLoaded')); return false; }
                 Dashboard.showLoadingMsg();
                 ApiClient.getPluginConfiguration(pluginId).then(function (c) {
                     c.Language = page.querySelector('#snLanguage').value;
@@ -378,10 +384,10 @@ document.head.appendChild(s);</pre>
                     c.ProvocationsEn = page.querySelector('#snProvEn').value;
                     c.HeartbreakIt = page.querySelector('#snHbIt').value;
                     c.HeartbreakEn = page.querySelector('#snHbEn').value;
-                    ApiClient.updatePluginConfiguration(pluginId, c).then(function (r) {
+                    return ApiClient.updatePluginConfiguration(pluginId, c).then(function (r) {
                         Dashboard.processPluginConfigurationUpdateResult(r);
                     });
-                });
+                }).catch(function () { Dashboard.hideLoadingMsg(); Dashboard.alert(t('saveFail')); });
                 return false;
             });
 

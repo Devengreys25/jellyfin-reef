@@ -640,7 +640,7 @@
                     waitDeep: 'C\u2019\u00e8 un controllo profondo in corso: due decodifiche complete insieme rallenterebbero tutto. Usa il controllo veloce del file o aspetta la fine.',
                     e_scan_running: 'C\u2019\u00e8 un controllo in corso: riprova quando ha finito.', close: 'Chiudi',
                     selAll: 'Seleziona tutti i mostrati ({n})', selCount: '{n} selezionati', selFix: 'Correggi i selezionati', selTodo: 'Da fare', selIgnore: 'Ignora', selClear: 'Deseleziona',
-                    selNoneFixable: 'Tra i selezionati non ci sono problemi correggibili.', selIgnored: 'Ignorati {n} problemi.', actFail: 'Non ha funzionato: il server non ha risposto. Riprova.', saveFail: 'Impostazioni non salvate: il server non ha risposto. Riprova.', loadFail: 'Le impostazioni non si sono caricate: ricarica la pagina.', countFirst: 'solo i {n} pi\u00f9 gravi',
+                    notLoaded: 'Le impostazioni non si sono caricate: ricarica la pagina prima di salvare.', selNoneFixable: 'Tra i selezionati non ci sono problemi correggibili.', selIgnored: 'Ignorati {n} problemi.', actFail: 'Non ha funzionato: il server non ha risposto. Riprova.', saveFail: 'Impostazioni non salvate: il server non ha risposto. Riprova.', loadFail: 'Le impostazioni non si sono caricate: ricarica la pagina.', countFirst: 'solo i {n} pi\u00f9 gravi',
                     fixSelTitle: 'Correggi i selezionati', fixSelHelp: 'Correggo i problemi selezionati, uno alla volta, e ricontrollo ogni file. Togli la spunta ai tipi che vuoi lasciare:',
                     scopeShown: 'I problemi mostrati, con i filtri attuali ({n})', scopeAll: 'Tutti i problemi trovati, senza filtri ({n})', kindsAll: 'Tutti', kindsNone: 'Nessuno', fixCountGo: 'Correggi {n} problemi',
                     sumTitle: 'Riepilogo', sumKind: 'Problema', sumFixed: 'Risolti', sumNot: 'Non risolti', sumManual: 'A mano', sumErr: 'Errori', sumTotal: 'Totale', sumDetails: 'Dettaglio di ogni file ({n})',
@@ -805,7 +805,7 @@
                     waitDeep: 'A deep scan is running: two full decodes at once would slow everything down. Use the quick check of the file or wait for the end.',
                     e_scan_running: 'A scan is running: try again when it has finished.', close: 'Close',
                     selAll: 'Select all shown ({n})', selCount: '{n} selected', selFix: 'Fix selected', selTodo: 'To do', selIgnore: 'Ignore', selClear: 'Clear selection',
-                    selNoneFixable: 'There are no fixable problems among the selected ones.', selIgnored: 'Ignored {n} problems.', actFail: 'That didn\u2019t work: the server didn\u2019t answer. Try again.', saveFail: 'Settings not saved: the server didn\u2019t answer. Try again.', loadFail: 'The settings didn\u2019t load: reload the page.', countFirst: 'only the {n} worst',
+                    notLoaded: 'The settings could not be loaded: reload the page before saving.', selNoneFixable: 'There are no fixable problems among the selected ones.', selIgnored: 'Ignored {n} problems.', actFail: 'That didn\u2019t work: the server didn\u2019t answer. Try again.', saveFail: 'Settings not saved: the server didn\u2019t answer. Try again.', loadFail: 'The settings didn\u2019t load: reload the page.', countFirst: 'only the {n} worst',
                     fixSelTitle: 'Fix selected', fixSelHelp: 'I fix the selected problems one at a time and check each file again. Untick the kinds you want to leave:',
                     scopeShown: 'The problems shown, with the current filters ({n})', scopeAll: 'Every problem found, no filters ({n})', kindsAll: 'All', kindsNone: 'None', fixCountGo: 'Fix {n} problems',
                     sumTitle: 'Summary', sumKind: 'Problem', sumFixed: 'Fixed', sumNot: 'Not fixed', sumManual: 'By hand', sumErr: 'Errors', sumTotal: 'Total', sumDetails: 'Detail of each file ({n})',
@@ -2040,6 +2040,8 @@
                 }
             }
             function saveConfig() {
+                // Never an empty form over the saved settings.
+                if (!config) { Dashboard.alert(t('notLoaded')); return Promise.resolve(false); }
                 Dashboard.showLoadingMsg();
                 return ApiClient.getPluginConfiguration(pluginId).then(function (c) {
                     c.Language = page.querySelector('#hcLanguage').value;

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.18
+
+- Se Jellyfin non risponde mentre la pagina delle impostazioni si apre, «Salva» non scrive più i campi vuoti sopra le impostazioni che avevi: ti chiede di ricaricare la pagina.
+  When Jellyfin doesn't answer while the settings page opens, "Save" no longer writes the empty fields over the settings you had: it asks you to reload the page.
+
 ## 1.0.17
 
 - Se un film ha più versioni (1080p accanto a 4K) o più parti, vengono controllati tutti i file. Prima solo il primo: Jellyfin non elenca gli altri, e un 4K rovinato passava inosservato.

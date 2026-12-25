@@ -128,6 +128,7 @@ const strings = {
         customTag: 'Keyword, in English (e.g. carnival)',
         customIntro: 'Line under the title (optional)',
         missingCollection: 'The collection chosen before (not found now)',
+        notSaved: 'Settings not saved: Jellyfin didn\u2019t answer. Try again shortly.',
         notLoaded: 'The settings could not be loaded: reload the page before saving.',
         noCollections: 'No collections in your library',
         remove: 'Remove',
@@ -337,6 +338,7 @@ const strings = {
         customTag: 'Parola chiave, in inglese (es. carnival)',
         customIntro: 'Riga sotto il titolo (facoltativa)',
         missingCollection: 'La collezione scelta prima (ora non si trova)',
+        notSaved: 'Impostazioni non salvate: Jellyfin non ha risposto. Riprova tra poco.',
         notLoaded: 'Le impostazioni non si sono caricate: ricarica la pagina prima di salvare.',
         noCollections: 'Nessuna collezione nella libreria',
         remove: 'Rimuovi',
@@ -979,7 +981,10 @@ export default function (view) {
 
     view.querySelector('#watchPicksForm').addEventListener('submit', e => {
         e.preventDefault();
-        save(view, false).catch(() => Dashboard.hideLoadingMsg());
+        save(view, false).catch(() => {
+            Dashboard.hideLoadingMsg();
+            if (view.dataset.loaded === 'yes') { Dashboard.alert(S.notSaved); }
+        });
         return false;
     });
 

@@ -20,6 +20,8 @@
   The same word no longer has a capital in one scene and none in another.
 - Il Resoconto dice perché ogni silenzio è stato riascoltato e cosa c'è ai lati del suono.
   The report says why each silence was heard again, and what there is at the sides of the sound.
+- Se Jellyfin non risponde mentre la pagina delle impostazioni si apre, «Salva» non scrive più i campi vuoti sopra le impostazioni che avevi: ti chiede di ricaricare la pagina. Se il salvataggio non riesce, ora lo dice.
+  When Jellyfin doesn't answer while the settings page opens, "Save" no longer writes the empty fields over the settings you had: it asks you to reload the page. When saving doesn't work, it now says so.
 
 ## 1.0.25
 

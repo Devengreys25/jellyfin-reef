@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.6.6.0
+
+- When settings can't be saved, the page now says so. Before, it seemed to have worked.
+  Se le impostazioni non si salvano, la pagina ora lo dice. Prima sembrava che fosse andato tutto bene.
+
 ## 2.6.5.0
 
 - Sagas whose titles differ (Casino Royale and Skyfall) are recognised: "At most one film per saga" and "Don't recommend sequels or other films of a saga already started" worked only when the titles were alike.
