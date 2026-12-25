@@ -61,13 +61,25 @@ public static class Languages
     // Words a line should not end with (articles, prepositions, determiners).
     private static readonly Dictionary<string, HashSet<string>> NoBreakAfter = new()
     {
-        ["it"] = Set("il lo la i gli le l' un uno una un' di a da in con su per tra fra del dello della dei degli delle al allo alla ai agli alle dal dallo dalla dai dagli dalle nel nello nella nei negli nelle sul sullo sulla sui sugli sulle mio mia tuo tua suo sua nostro nostra questo questa quel quella non mi ti si ci vi"),
-        ["en"] = Set("the a an of to in on at for with from by my your his her its our their this that these those not and or but very"),
-        ["fr"] = Set("le la les l' un une des du de d' à au aux en dans sur pour par avec sans mon ma mes ton ta tes son sa ses ce cet cette ces ne"),
-        ["de"] = Set("der die das den dem des ein eine einen einem einer eines zu zum zur im am vom mit von für auf aus bei nach in an mein meine dein deine sein seine nicht"),
-        ["es"] = Set("el la los las un una unos unas de del a al en con por para sin sobre mi tu su mis tus sus este esta ese esa no"),
-        ["pt"] = Set("o a os as um uma uns umas de do da dos das em no na nos nas com por para sem meu minha teu tua seu sua este esta esse essa não"),
-        ["nl"] = Set("de het een van in op aan met voor naar bij uit mijn jouw zijn haar dit dat deze die niet"),
+        ["it"] = Set("il lo la i gli le l' un uno una un' di a da in con su per tra fra del dello della dei degli delle al allo alla ai agli alle dal dallo dalla dai dagli dalle nel nello nella nei negli nelle sul sullo sulla sui sugli sulle mio mia miei mie tuo tua tuoi tue suo sua suoi sue nostro nostra nostri nostre vostro vostra vostri vostre loro questo questa questi queste quel quello quella quei quegli quelle ogni non mi ti si ci vi ne me te se ce ve"),
+        ["en"] = Set("the a an of to in on at for with from by my your his her its our their this that these those not and or but very no every some any i we they he she"),
+        ["fr"] = Set("le la les l' un une des du de d' à au aux en dans sur pour par avec sans mon ma mes ton ta tes son sa ses notre nos votre vos leur leurs ce cet cette ces ne me te se je tu il elle on nous vous ils elles"),
+        ["de"] = Set("der die das den dem des ein eine einen einem einer eines zu zum zur im am vom mit von für auf aus bei nach in an mein meine meinen dein deine deinen sein seine seinen ihr ihre unser unsere kein keine diese dieser dieses nicht"),
+        ["es"] = Set("el la los las un una unos unas de del a al en con por para sin sobre mi tu su mis tus sus nuestro nuestra nuestros nuestras este esta estos estas ese esa esos esas no me te se nos lo le les cada"),
+        ["pt"] = Set("o a os as um uma uns umas de do da dos das em no na nos nas com por para sem meu minha teu tua seu sua nosso nossa nossos nossas este esta estes estas esse essa esses essas não me te se lhe cada"),
+        ["nl"] = Set("de het een van in op aan met voor naar bij uit mijn jouw zijn haar dit dat deze die niet ik je we ze hij onze geen elke"),
+    };
+
+    // Words that go with the one after them, though not as closely: the verbs that help another ("ha | massacrato").
+    private static readonly Dictionary<string, HashSet<string>> Helpers = new()
+    {
+        ["it"] = Set("ho hai ha abbiamo avete hanno avevo aveva avevano avrà avrei avrebbe è sono sei siamo siete era erano sarà saranno sarei sarebbe sta stai stanno stava posso puoi può possiamo potete possono potrei potresti potrebbe devo devi deve dobbiamo dovete devono dovrei dovresti dovrebbe voglio vuoi vuole vogliono più molto così tanto troppo due tre quattro cinque dieci cento mille"),
+        ["en"] = Set("is are was were be been am have has had will would can could should must may might do does did don't doesn't didn't won't can't i'm you're we're they're i'll you'll he's she's it's more most so too two three four five ten hundred thousand"),
+        ["fr"] = Set("ai as a avons avez ont avait avaient suis es est sommes êtes sont était étaient sera peux peut pouvez peuvent dois doit devez veux veut voulez plus très trop si deux trois quatre cinq dix cent mille"),
+        ["de"] = Set("habe hast hat haben habt hatte hatten bin bist ist sind seid war waren wird werden wirst werde kann kannst können muss musst müssen will willst wollen soll sollte sehr zu so zwei drei vier fünf zehn hundert tausend"),
+        ["es"] = Set("he has ha hemos habéis han había habían es son era eran está están estaba será puedo puedes puede podemos pueden debo debes debe deben quiero quieres quiere más muy tan dos tres cuatro cinco diez cien mil"),
+        ["pt"] = Set("é são era eram está estão estava foi foram tem têm tinha tinham será posso pode podemos podem devo deve devem quero quer mais muito tão dois duas três quatro cinco dez cem mil"),
+        ["nl"] = Set("is zijn was waren ben bent heb hebt heeft hebben had hadden zal zullen zou kan kunnen moet moeten wil willen meer zeer zo twee drie vier vijf tien honderd duizend"),
     };
 
     // Words a new line can start with nicely (conjunctions, relative pronouns).
@@ -111,12 +123,23 @@ public static class Languages
     /// <summary>Gets a value indicating whether a line should not end with this word.</summary>
     /// <param name="lang">Language code.</param>
     /// <param name="word">The word.</param>
-    /// <returns>True for articles, prepositions and the like.</returns>
+    /// <returns>True for articles, prepositions and the like, with no mark after them ("come me." ends well).</returns>
     public static bool IsWeakEnd(string lang, string word)
     {
+        if (word.Length == 0 || !(char.IsLetter(word[^1]) || word[^1] is '\'' or '’'))
+        {
+            return false;
+        }
+
         var w = Bare(word);
         return NoBreakAfter.TryGetValue(lang, out var set) && (set.Contains(w) || (w.EndsWith('\'') && set.Contains(w)));
     }
+
+    /// <summary>Gets a value indicating whether a word goes with the one after it, though a line can end with it if it must.</summary>
+    /// <param name="lang">Language code.</param>
+    /// <param name="word">The word.</param>
+    /// <returns>True for "has", "can", "more" and the like, with no mark after them.</returns>
+    public static bool Helps(string lang, string word) => word.Length > 0 && char.IsLetter(word[^1]) && Helpers.TryGetValue(lang, out var set) && set.Contains(Bare(word));
 
     /// <summary>Gets a value indicating whether a line can nicely start with this word.</summary>
     /// <param name="lang">Language code.</param>

@@ -103,7 +103,7 @@ public static class LanguageCheck
             vocabulary = vocabulary.With(names);
         }
 
-        var questions = Questions(keep, written, vocabulary, wav.Seconds);
+        var questions = Questions(keep, written, vocabulary, wav.Seconds, MostMisheard(engine));
         var most = Most(engine);
         var unasked = new List<Question>();
         if (questions.Count > most)
@@ -111,7 +111,7 @@ public static class LanguageCheck
             // Too many: the ones that read like no language of the film first, then the least sure. Of the others,
             // several words that can't be of the language are another one, asked or not.
             log?.Invoke($"{questions.Count} stretches to check, the {most} that need it most");
-            var ranked = questions.OrderBy(q => q.OnlyUnsure).ThenBy(q => q.Alien ? 0 : 1).ThenBy(q => q.P).ToList();
+            var ranked = questions.OrderBy(q => q.Clearly).ThenBy(q => q.OnlyUnsure).ThenBy(q => q.Alien ? 0 : 1).ThenBy(q => q.P).ToList();
             questions = ranked.Take(most).OrderBy(q => q.From).ToList();
             unasked = ranked.Skip(most).Where(q => q.Words.Count >= 2 && vocabulary is not null && TextLanguage.Knows(written) && vocabulary.Alien(q.Words.Select(w => w.Text)) >= 0.75).OrderBy(q => q.From).ToList();
         }
@@ -141,7 +141,15 @@ public static class LanguageCheck
             }
 
             work?.Invoke(0, total);
-            var detected = await engine.DetectManyAsync(folder, questions.Select((_, i) => Name(i, false)).ToList(), ct, Part(questions.Count * JobClock.Ask)).ConfigureAwait(false);
+
+            // A line heard clearly but for a word is in the film's language: no need to ask.
+            var ask = Enumerable.Range(0, questions.Count).Where(i => !questions[i].Clearly).ToList();
+            var told = ask.Count == 0 ? [] : await engine.DetectManyAsync(folder, ask.Select(i => Name(i, false)).ToList(), ct, Part(ask.Count * JobClock.Ask)).ConfigureAwait(false);
+            var detected = questions.Select(_ => (Code: spoken, P: 1.0)).ToList();
+            for (var k = 0; k < ask.Count; k++)
+            {
+                detected[ask[k]] = told[k];
+            }
 
             // The words heard again in some of the stretches, with their times in the film.
             async Task<Dictionary<int, List<Word>>> Again(List<int> which, bool wide)
@@ -310,7 +318,7 @@ public static class LanguageCheck
                 verdict = Verdict.Foreign;
             }
 
-            log?.Invoke($"{Clock(q.From)}-{Clock(q.HearTo)} audio {(heard.Length == 0 ? "?" : heard)} {p:0.00} -> {verdict.ToString().ToLowerInvariant()}\n      had:   {Show(q.Words)}"
+            log?.Invoke($"{Clock(q.From)}-{Clock(q.HearTo)} {(q.Clearly ? "a word that doesn't exist" : $"audio {(heard.Length == 0 ? "?" : heard)} {p:0.00}")} -> {verdict.ToString().ToLowerInvariant()}\n      had:   {Show(q.Words)}"
                 + (one is null ? string.Empty : "\n      again: " + Show(one)) + (two is null ? string.Empty : "\n      twice: " + Show(two)) + (fresh is null ? string.Empty : "\n      now:   " + Show(fresh)));
             if (verdict == Verdict.Replace)
             {
@@ -393,6 +401,11 @@ public static class LanguageCheck
         return new LanguageCheckResult(keep, foreign, recovered);
     }
 
+    /// <summary>The most lines heard again in a film only for a word that doesn't exist.</summary>
+    /// <param name="engine">whisper.cpp.</param>
+    /// <returns>How many.</returns>
+    public static int MostMisheard(WhisperCppEngine engine) => engine.Device.StartsWith("gpu", StringComparison.Ordinal) ? MostMisheardOnGpu : MostMisheardOnCpu;
+
     /// <summary>The most stretches checked in a film.</summary>
     /// <param name="engine">whisper.cpp.</param>
     /// <returns>How many.</returns>
@@ -403,19 +416,98 @@ public static class LanguageCheck
     /// <param name="written">The language they should be in.</param>
     /// <param name="vocabulary">Words of the language and names.</param>
     /// <param name="seconds">Length of the film.</param>
+    /// <param name="mostMisheard">Most lines heard clearly but for a word that doesn't exist.</param>
     /// <returns>The stretches.</returns>
-    public static List<Question> Questions(List<Word> keep, string written, Vocabulary? vocabulary, double seconds)
+    public static List<Question> Questions(List<Word> keep, string written, Vocabulary? vocabulary, double seconds, int mostMisheard = MostMisheardOnCpu)
     {
         // A long stretch can hold more than one thing (a scene in another language, then dialogue dragged along):
         // ask about blocks of whole sentences, at most about 8 seconds each; longer where every sentence is clearly
         // written in the same other language, since each question costs as much as half a minute of film.
         var stretches = Suspicious(keep, written, vocabulary);
-        return stretches
+        var asked = stretches
             .SelectMany(s => Join(Blocks(keep.Where(w => Within(w, s.Start, s.End)).ToList(), 8), keep, written))
             .Concat(Lonely(keep, vocabulary).Where(l => !stretches.Any(s => l.Start < s.End && l.End > s.Start)))
-            .OrderBy(b => b.Start)
-            .Select(b => new Question(b.Start, b.End, keep, written, vocabulary, seconds))
             .ToList();
+        return asked.Select(b => new Question(b.Start, b.End, keep, written, vocabulary, seconds))
+            .Concat(OddWords(keep, written, vocabulary).Where(l => !asked.Any(s => l.Start < s.End && l.End > s.Start) && !Belongs(l)).Take(mostMisheard)
+                .Select(b => new Question(b.Start, b.End, keep, written, vocabulary, seconds) { Clearly = true }))
+            .OrderBy(q => q.From)
+            .ToList();
+
+        // A word or two beside a stretch in doubt, or the same as a line of one: that stretch tells what they are.
+        bool Belongs((double Start, double End) l)
+        {
+            var line = keep.Where(w => Within(w, l.Start, l.End)).ToList();
+            return stretches.Any(s => line.Count <= 3 && l.Start - s.End < SameScene && s.Start - l.End < SameScene)
+                || stretches.Any(s => Sentences(keep.Where(w => Within(w, s.Start, s.End)).ToList()).Any(x => Alike(x, line)));
+        }
+    }
+
+    // Lines heard clearly, all but a word: one that doesn't exist and is no name. Not one said again elsewhere in the film
+    // (it has words of its own), nor one that differs from a real one only in its ending. The least sure first.
+    private static List<(double Start, double End)> OddWords(List<Word> words, string written, Vocabulary? vocabulary)
+    {
+        if (vocabulary is null || !TextLanguage.Knows(written))
+        {
+            return [];
+        }
+
+        var units = Sentences(words);
+        var said = new Dictionary<string, List<double>>(StringComparer.Ordinal);
+        foreach (var w in words)
+        {
+            var key = Hallucinations.Key(w.Text);
+            said.TryAdd(key, []);
+            said[key].Add(w.Start);
+        }
+
+        bool Odd(List<Word> unit, int i)
+        {
+            var w = unit[i];
+            var first = i == 0 && !w.Text.Skip(1).Any(char.IsUpper);
+            if (w.Text.Count(char.IsLetter) < 5 || w.Text.Trim('.', ',', '!', '?', ';', ':', '"', '«', '»', '…', '“', '”', '(', ')').Any(c => !char.IsLetter(c) && c is not ('\'' or '’')) || (!first && w.Text.Any(char.IsUpper)) || vocabulary.Strange(w.Text) < 1 || vocabulary.Ending(w.Text))
+            {
+                return false;
+            }
+
+            var times = said[Hallucinations.Key(w.Text)];
+            return times.Count < 3 && times[^1] - times[0] < 60;
+        }
+
+        return units.Where(u => u.Average(w => w.P) >= DoubtBelow && u.Count(w => vocabulary.Strange(w.Text) >= 1) is 1 or 2 && Enumerable.Range(0, u.Count).Any(i => Odd(u, i)))
+            .OrderBy(u => u.Average(w => w.P)).Select(u => (u[0].Start, u[^1].End)).ToList();
+    }
+
+    // A line heard clearly but for a word that doesn't exist: the other times say it if that word is a real one, and the
+    // rest is still there. Otherwise it stays: it may be a rare word, or one the film made up.
+    private static (Verdict Verdict, List<Word>? Words)? SettleMisheard(Question q, List<Word> one, List<Word>? two, string written, Vocabulary? vocabulary)
+    {
+        if (vocabulary is null)
+        {
+            return (Verdict.Keep, null);
+        }
+
+        int Unknown(List<Word> l) => l.Count(w => w.Text.Count(char.IsLetter) >= 4 && vocabulary.Strange(w.Text) >= 1);
+        static string Sound(List<Word> l) => GlossaryFixer.Sound(Hallucinations.Key(string.Join(' ', l.Select(w => w.Text)))).Replace(" ", string.Empty, StringComparison.Ordinal);
+        var rest = q.Words.Where(w => vocabulary.Strange(w.Text) < 1).ToList();
+        bool Right(List<Word> l) => l.Count > 0 && Unknown(l) < Unknown(q.Words) && vocabulary.Strangeness(l.Select(w => w.Text)) < 0.2 && ReadsAs(l, written, vocabulary)
+            && l.Average(w => w.P) >= Math.Min(RecoveredFrom, q.P - 0.15) && (rest.Count == 0 || GapFill.Agreement(rest, l) >= 0.75)
+            && Math.Abs(l.Count - q.Words.Count) <= 2 + (q.Words.Count / 5) && GlossaryFixer.Similarity(Sound(q.Words), Sound(l)) >= (rest.Count >= 3 ? 0.6 : 0.5);
+
+        // With hardly anything else in the line to hold on to, both times must say it.
+        var sure = rest.Count >= 2;
+        if (sure && Right(one))
+        {
+            return (Verdict.Replace, one);
+        }
+
+        if (two is null)
+        {
+            // The very same, that word too: it is what they say.
+            return Same(q.Words, one) && Unknown(one) >= Unknown(q.Words) && GapFill.Agreement(q.Words, one) >= 0.99 ? (Verdict.Keep, null) : null;
+        }
+
+        return Right(two) && (sure || (Right(one) && Same(one, two))) ? (Verdict.Replace, two) : (Verdict.Keep, null);
     }
 
     // How much of the film around a stretch goes in its slice, the first time and the second.
@@ -434,6 +526,11 @@ public static class LanguageCheck
     /// <param name="near">Whether another language is spoken in the same scene.</param>
     public static (Verdict Verdict, List<Word>? Words)? Settle(Question q, bool ours, double p, List<Word> one, List<Word>? two, string written, Vocabulary? vocabulary, bool near = false)
     {
+        if (q.Clearly)
+        {
+            return SettleMisheard(q, one, two, written, vocabulary);
+        }
+
         if (q.Alien && q.OnlyUnsure && vocabulary is not null)
         {
             return SettleAlien(q, ours, p, one, two, written, vocabulary, near);
@@ -958,6 +1055,9 @@ public static class LanguageCheck
 
         /// <summary>Gets a value indicating whether many of its words, though not most, are out of place.</summary>
         public bool Half { get; }
+
+        /// <summary>Gets a value indicating whether it was heard clearly, all but a word that doesn't exist.</summary>
+        public bool Clearly { get; init; }
     }
 
     // From this share of words that can't be of the language on, a line is worth asking about even when it is heard
@@ -967,9 +1067,13 @@ public static class LanguageCheck
     // Unknown words with a capital, heard at least this clearly, are taken for names.
     private const double SureName = 0.8;
 
-    // A line with a word that doesn't exist is worth hearing again below this; below the first, it may be made up.
+    // A line with a word that doesn't exist is worth hearing again below this.
     private const double DoubtBelow = 0.72;
-    private const double MisheardBelow = 0.86;
+
+    // Heard better than that, the line is right but for that word ("nessuna treda se la scampi"): at most this many are
+    // heard again, the least sure first.
+    private const int MostMisheardOnCpu = 15;
+    private const int MostMisheardOnGpu = 30;
 
     // A word belongs to a stretch if it starts inside it; one that starts as the stretch ends ("Fuoco!" right after)
     // is the next line, not part of it.
@@ -1057,10 +1161,6 @@ public static class LanguageCheck
             var p = unit.Average(w => w.P);
             var unknown = vocabulary is null || !textCheck ? 0 : unit.Count(w => w.Text.Count(char.IsLetter) >= 4 && vocabulary.Strange(w.Text) >= 1);
             unsure |= unit.Count >= 2 && unknown >= 1 && p < DoubtBelow;
-
-            // Heard better, but with one that is no name either ("nessuna treda se la scampi"): most often misheard.
-            unsure |= unit.Count >= 4 && p < MisheardBelow && vocabulary is not null && textCheck
-                && unit.Any(w => w.Text.Count(char.IsLetter) >= 4 && !w.Text.Any(char.IsUpper) && vocabulary.Strange(w.Text) >= 1);
             var nonsense = alien[i] || TextLanguage.LooksForeign(text, written, vocabulary, unit.Average(w => w.P) < SureName) || (textCheck && Half(unit, vocabulary));
 
             // Nor are crumbs of words ("Sai, è fa' ha oggi, no, ci va' fa' i dati").

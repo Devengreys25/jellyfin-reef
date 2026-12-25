@@ -65,6 +65,11 @@ public static partial class LineBreaker
             {
                 score += 40;
             }
+            else if (Languages.Helps(lang, words[i - 1]))
+            {
+                // "Rabban Harkonnen | ha massacrato", not "ha | massacrato".
+                score += 12;
+            }
 
             // Don't split a name ("Grande | Inverno", "Jon | Snow").
             if (IsCapital(words[i]) && IsCapital(words[i - 1]) && !EndsSentence(words[i - 1]))

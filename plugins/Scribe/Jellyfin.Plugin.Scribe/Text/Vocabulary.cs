@@ -173,6 +173,18 @@ public sealed class Vocabulary
     /// <returns>True if so.</returns>
     public bool NoneOwn(IEnumerable<string> words) => Share(words, _frequent) <= 0;
 
+    /// <summary>Whether a word no dialogue has differs from a real one only in its last letter, or in what is added to it: another
+    /// ending of a word ("reverende", "sconfiggendolo"), not a slip.</summary>
+    /// <param name="word">The word, with or without punctuation.</param>
+    /// <returns>True if so.</returns>
+    public bool Ending(string word)
+    {
+        var w = Bare(word);
+        w = w[(w.LastIndexOf('\'') + 1)..];
+        return w.Length >= 6 && (_known.GetValueOrDefault(w[..^1]) >= _ordinary || "aeiouàèéìòùsnrte".Any(c => _known.GetValueOrDefault(w[..^1] + c) >= _ordinary)
+            || (w.Length >= 9 && _known.GetValueOrDefault(w[..^2]) >= _ordinary));
+    }
+
     /// <summary>Whether a word is one dialogue uses all the time, also when it is part of a name ("Casa Atreides").</summary>
     /// <param name="word">The word, with or without punctuation.</param>
     /// <returns>True if so.</returns>

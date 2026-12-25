@@ -118,6 +118,21 @@ public static class TextChecks
         Expect("words that don't exist aren't a line because they come twice", Check("Nisha Shachosaborat Mershi!@0.74|Rukarali-sanal-ka-ib, Rukarai-kara-dekarama-ayka!@0.86", "en", 0.7, "cosa che ha fatto morat merci.@0.6|L'uco era lì, sono il giro.@0.67|L'uco era il giro.@0.91", "è lì!@0.6|Sì, è lì, è lì!@0.6|L'uco era lì, c'era il gai!@0.6|L'uco era lì, c'era lì!@0.6").Verdict == LanguageCheck.Verdict.Foreign);
         Expect("nor are two little ones between two lines of nonsense", Check("Cosacca Dramia, Madre.@0.8|Freyhar, hau, knu, Naccar.@0.76|So, so, Pagki.@0.85|Girasha, hau, Sae, Belana.@0.83", "ar", 0.62, "Cosa accadrà mia madre?@0.91|Fai hard ha o kuno laccar.@0.7|So, so paghi.@0.85|I rassi ha sai bilanar.@0.6", "accadrà mia madre?@0.8|Friar ha ognuno azzurro.@0.7|So, so paghi.@0.85|Girassah è sable.@0.6") is (LanguageCheck.Verdict.Replace, "Cosa accadrà mia madre?"));
 
+        // Heard clearly, all but a word that doesn't exist.
+        var film3 = Lines(80, "Vieni qui.@0.9|Mio padre ama la preba.@0.93|Ho visto i mareni.@0.95|I mareni sono qui.@0.95|Ho visto i mareni ieri sera.@0.95|Io andare...andare qui.@0.9|Il deserto è vivi.@0.9");
+        var odd = LanguageCheck.Questions(film3, "it", v, 500);
+        Expect("only the line with it is heard again, not a word the film says again and again", odd.Count == 1 && odd[0].Clearly && Text(odd[0].Words) == "Mio padre ama la preba.", string.Join(" / ", odd.Select(x => Text(x.Words))));
+        string Mend(string one, string two)
+        {
+            var r = LanguageCheck.Settle(odd[0], true, 1, Lines(odd[0].From, one), null, "it", v) ?? LanguageCheck.Settle(odd[0], true, 1, Lines(odd[0].From, one), Lines(odd[0].From, two), "it", v);
+            return r!.Value.Verdict == LanguageCheck.Verdict.Keep ? "stays" : Text(r.Value.Words);
+        }
+
+        Is("the real word, from the next hearing", Mend("Mio padre ama la preda.@0.9", "Vieni@0.5"), "Mio padre ama la preda.");
+        Is("or from the one after", Mend("Mio padre ama la prevva.@0.7", "Mio padre ama la preda@0.85"), "Mio padre ama la preda");
+        Is("the same again: it is a word of theirs", Mend("Mio padre ama la preba.@0.9", "Mio padre ama la preda.@0.9"), "stays");
+        Is("another line altogether is no better", Mend("Grazie a tutti.@0.9", "Mio signore, vieni qui.@0.9"), "stays");
+
         // The whole of it: what stays of a stretch, in its place in the film.
         string After(string film, string had, string next, string audio, double p, string one, string two, out string notes)
         {
@@ -406,6 +421,11 @@ public static class TextChecks
         Cues("an article goes with what follows the breath", "Quando avremo abbastanza acqua, | il Lisan al-Gaib cambierà tutto.", (0, "Quando avremo abbastanza acqua, il"), (4.5, "Lisan al-Gaib cambierà tutto."));
         Cues("a new sentence starts with a capital", "Tutti morti. | E l'imperatore? | Si fa, ecc. e poi altro.", (0, "Tutti morti."), (5, "e l'imperatore?"), (9, "si fa, ecc. e poi altro."));
         Cues("the first words of a sentence go with the rest of it", "Cosa c'è? | C'è della spezia nel cibo.", (0, "Cosa c'è? C'è della"), (3.9, "spezia nel cibo."));
+        void Split(string lang, string text, string right) => Expect("two lines: " + right, string.Join(" / ", LineBreaker.Break(text, 42, 2, lang)!) == right, string.Join(" / ", LineBreaker.Break(text, 42, 2, lang)!));
+        Split("it", "Rabban Harkonnen ha massacrato la mia famiglia", "Rabban Harkonnen / ha massacrato la mia famiglia");
+        Split("it", "Che cosa farai quando ne sentirai il fiato sul collo?", "Che cosa farai / quando ne sentirai il fiato sul collo?");
+        Split("it", "Devi fare come me. Devi bere l'acqua della vita", "Devi fare come me. / Devi bere l'acqua della vita");
+        Split("en", "The Emperor himself has destroyed my whole family", "The Emperor himself / has destroyed my whole family");
         Cues("no word or two left for the next subtitle", "Che i Sardaukar stanno attaccando tutto Arrakis adesso | e che il loro futuro è appeso a un filo.", (0, "Che i Sardaukar stanno attaccando tutto Arrakis adesso e che il loro futuro è appeso a un filo."));
         var slow = Segmenter.Build([.. "La trasmutazione del veleno è un'abilità Bene Gesserit avanzata.".Split(' ').Select((w, i) => new Word(i * 1.0, (i * 1.0) + 0.8, w))], new SubtitleRules(), "it");
         Expect("a sentence said slowly stays whole", slow.Count == 1 && slow[0].End - slow[0].Start is > 8 and < 10, string.Join(" | ", slow.Select(c => c.Text)));

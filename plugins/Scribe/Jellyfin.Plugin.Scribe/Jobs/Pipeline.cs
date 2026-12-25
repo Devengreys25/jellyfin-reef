@@ -1079,7 +1079,7 @@ public sealed class Pipeline
                     : memory is { Done: true } ? (int)Math.Round(memory.Hits.Count * heard)
                     : GapFill.Gaps(words, GapFill.Loudness(audio), most: lines is null ? int.MaxValue : GapFill.Most(engine), voices: voices, told: Told(lines, words), whispers: GapFill.WhispersIn(audio)).Count;
                 words = GlossaryFixer.Fix(words, terms, out _, names);
-                var doubts = LanguageCheck.Questions(words.OrderBy(w => w.Start).ToList(), written, TextLanguage.Knows(written) ? names : null, seconds).Count;
+                var doubts = LanguageCheck.Questions(words.OrderBy(w => w.Start).ToList(), written, TextLanguage.Knows(written) ? names : null, seconds, LanguageCheck.MostMisheard(engine)).Count;
                 clock.Forecast(key, heard, silences, doubts, GapFill.Most(engine), LanguageCheck.Most(engine), new ClipMemory(Path.Combine(folder, Clips)).Count, File.Exists(SidesPath(audio)) && memory is not { Done: true } ? GapFill.MostBeside(engine) : 0);
             }
             catch (Exception e)

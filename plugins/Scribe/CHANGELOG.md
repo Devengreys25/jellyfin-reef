@@ -14,6 +14,8 @@
   A line heard again is written in its best form: the punctuation of one time and the right words of the other. A line heard in two places close together is written once, also when the first was in pieces.
 - Una frase con una parola che non esiste viene riascoltata anche quando il resto è chiaro.
   A sentence with a word that doesn't exist is heard again also when the rest is clear.
+- Righe spezzate in punti migliori: un ausiliare, un «ne» o un «miei» non restano più soli in fondo alla prima riga («Rabban ha / massacrato»).
+  Lines split in better places: a helping verb or a possessive is no longer left alone at the end of the first line ("he has / destroyed").
 - La stessa parola non ha più la maiuscola in una scena e la minuscola in un'altra.
   The same word no longer has a capital in one scene and none in another.
 - Il Resoconto dice perché ogni silenzio è stato riascoltato e cosa c'è ai lati del suono.
