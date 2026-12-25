@@ -728,6 +728,7 @@ if now.minute > 55:
 config = config | {"NtfyServer": INBOX, "Frequency": "Weekly", "SendDay": now.strftime("%A"), "SendHour": now.hour}
 call("POST", f"/Plugins/{IDS[NEXT]}/Configuration", config)
 wait("the new schedule", lambda: remembered().get("ScheduleKey") == f"Weekly|{now:%A}|{now.hour}", 30)
+time.sleep(5)  # on the plugin's own default (Fridays at 9) nothing changes to wait for, and it may still be writing its file
 stamp = lambda t: t.strftime("%Y-%m-%dT%H:%M:%SZ")
 json.dump(remembered() | {"LastDueUtc": stamp(now - datetime.timedelta(days=7)), "LastAttemptUtc": stamp(now - datetime.timedelta(minutes=10))}, open(memory, "w", encoding="utf-8"))
 Inbox.got.clear()
