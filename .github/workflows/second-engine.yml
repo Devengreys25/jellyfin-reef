@@ -1,0 +1,119 @@
+name: Second engine
+
+# Packs the second speech engine Scribe can use: NVIDIA's Parakeet TDT 0.6B v3 (CC-BY 4.0), run by sherpa-onnx (Apache 2.0)
+# on the processor. The programs are those published by the sherpa-onnx project, only what is needed of them, and the model
+# as they converted it; each download is checked against its known fingerprint, tried on real speech on its own system, and
+# published as the release "engine-parakeet-<version>". Runs when the version or this file changes.
+#
+# Files already published are never replaced: every Scribe out there checks their fingerprint (EngineFiles.cs). To publish
+# new ones change engine/parakeet.version: a new sherpa-onnx ("2.0.5"), or the same one packed again ("2.0.4-r2").
+on:
+  push:
+    branches: [ main ]
+    paths: [ 'engine/parakeet.version', '.github/workflows/second-engine.yml' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SHERPA: https://github.com/k2-fsa/sherpa-onnx
+
+jobs:
+  model:
+    runs-on: ubuntu-latest
+    steps:
+      - name: The model, packed the way every system can open
+        run: |
+          curl -sSfL --retry 4 --retry-all-errors -o m.tar.bz2 $SHERPA/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2
+          echo "45894326b0394a80b928be7f80dad937e94275acd0ebbd8de356c95f4d539f9d  m.tar.bz2" | sha256sum -c
+          mkdir m p && tar xjf m.tar.bz2 -C m --strip-components=1
+          cp m/encoder.int8.onnx m/encoder.int8.weights m/decoder.int8.onnx m/joiner.int8.onnx m/tokens.txt p/
+          printf '%s\n' "Parakeet TDT 0.6B v3 by NVIDIA (https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3), licensed CC-BY 4.0" "(https://creativecommons.org/licenses/by/4.0/). Converted to ONNX and to 8 bits by the sherpa-onnx project; not changed since." > p/LICENSE-parakeet.txt
+          tar -C p --sort=name --owner=0 --group=0 --mtime='2026-01-01' -cf - . | gzip -n -9 > parakeet-tdt-0.6b-v3-int8.tar.gz
+          ls -la p *.gz
+      - uses: actions/upload-artifact@v7
+        with:
+          name: model
+          path: parakeet-tdt-0.6b-v3-int8.tar.gz
+          compression-level: 0
+
+  # Each system opens its own package as Scribe will, and must hear the words of a real recording.
+  program:
+    needs: model
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-22.04, name: linux-x64, from: linux-x64-shared-no-tts, sha: cfcec5d93bf52bd3d4653fe766a6cf6018ca2986563a4245617b9353c1eb1327 }
+          - { os: ubuntu-22.04-arm, name: linux-arm64, from: linux-aarch64-shared-cpu, sha: e17a7c8a8871863f7d6ea5521d33b1ac9700dbf5ee131772834fbe17a1eced4e }
+          - { os: windows-latest, name: windows-x64, from: win-x64-shared-MT-Release, sha: 111d4a471e049b65137bef589837f4fdcab4d4732cc4e4a7f2412f16063d41bc }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Pack the program
+        shell: bash
+        run: |
+          V=$(tr -d '[:space:]' < engine/parakeet.version); V=${V%%-r*}
+          curl -sSfL --retry 4 --retry-all-errors -o s.tar.bz2 $SHERPA/releases/download/v$V/sherpa-onnx-v$V-${{ matrix.from }}.tar.bz2
+          echo "${{ matrix.sha }}  s.tar.bz2" > sum && sha256sum -c sum
+          curl -sSfL --retry 4 --retry-all-errors -o LICENSE-sherpa-onnx https://raw.githubusercontent.com/k2-fsa/sherpa-onnx/v$V/LICENSE
+          mkdir s pkg
+          if [[ "${{ matrix.name }}" == windows* ]]; then
+            7z x -so s.tar.bz2 | 7z x -si -ttar -os -bso0
+            find s -name "sherpa-onnx-offline.exe" -path "*bin*" -exec cp {} pkg/ \;
+            find s -name "onnxruntime.dll" -path "*bin*" -exec cp {} pkg/ \;
+            cp LICENSE-sherpa-onnx pkg/
+            (cd pkg && 7z a ../parakeet-${{ matrix.name }}.zip . > /dev/null)
+          else
+            tar xjf s.tar.bz2 -C s --strip-components=1
+            cp s/bin/sherpa-onnx-offline s/lib/libonnxruntime.so LICENSE-sherpa-onnx pkg/
+            tar -C pkg -czf parakeet-${{ matrix.name }}.tar.gz .
+          fi
+          ls -la pkg parakeet-*
+      - uses: actions/download-artifact@v8
+        with:
+          name: model
+      - name: Listen like Scribe does
+        shell: bash
+        run: |
+          mkdir e model
+          if [[ "${{ matrix.name }}" == windows* ]]; then 7z x -bso0 -oe parakeet-${{ matrix.name }}.zip; else tar xzf parakeet-${{ matrix.name }}.tar.gz -C e; fi
+          tar xzf parakeet-tdt-0.6b-v3-int8.tar.gz -C model
+          curl -sSfL --retry 4 --retry-all-errors -o jfk.wav https://raw.githubusercontent.com/ggml-org/whisper.cpp/master/samples/jfk.wav
+          B=e/sherpa-onnx-offline; [[ "${{ matrix.name }}" == windows* ]] && B=e/sherpa-onnx-offline.exe
+          $B --encoder=model/encoder.int8.onnx --decoder=model/decoder.int8.onnx --joiner=model/joiner.int8.onnx --tokens=model/tokens.txt --model-type=nemo_transducer --num-threads=2 jfk.wav jfk.wav > out.txt 2> err.txt || { cat err.txt; exit 1; }
+          cut -c1-400 out.txt; tail -4 err.txt
+          test "$(grep -ci 'what your country can do for you' out.txt)" -eq 2
+      - uses: actions/upload-artifact@v7
+        with:
+          name: program-${{ matrix.name }}
+          path: parakeet-${{ matrix.name }}.*
+
+  release:
+    needs: program
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(tr -d '[:space:]' < engine/parakeet.version)
+          TAG="engine-parakeet-$V"
+          TITLE="Scribe's second engine: Parakeet TDT 0.6B v3, sherpa-onnx $V"
+          NOTES="Parakeet TDT 0.6B v3 by NVIDIA (CC-BY 4.0), converted to ONNX by the sherpa-onnx project, and sherpa-onnx $V (Apache 2.0) to run it on the processor: Linux x64, Linux ARM64, Windows x64. Scribe downloads it by itself, when it is chosen in its settings, and checks it; nothing to do here."
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "$TAG is already published: its files stay as they are."
+          else
+            ls -la dist
+            gh release create "$TAG" dist/parakeet-* --target "$GITHUB_SHA" --latest=false --title "$TITLE" --notes "$NOTES"
+          fi
+          echo "Fingerprints for EngineFiles.cs:"
+          gh release view "$TAG" --json assets --jq '.assets[] | "\(.name) \(.digest)"'
