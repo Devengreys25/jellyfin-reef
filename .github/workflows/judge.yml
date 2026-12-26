@@ -1,0 +1,56 @@
+# A measure, not a check: does a small language model choose between two hearings better than Scribe does? Runs only when its script changes.
+name: Judge
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/scripts/scribe-judge.py', '.github/workflows/judge.yml']
+permissions:
+  contents: read
+jobs:
+  hear:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [ "phone 0", "phone 1", "book 0", "book 1" ]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Engines and models
+        run: |
+          V=$(tr -d '[:space:]' < engine/whispercpp.version)
+          mkdir e s && cd e
+          curl -sSfL --retry 4 --retry-all-errors "https://github.com/${{ github.repository }}/releases/download/engine-whispercpp-$V/whisper-cli-linux-x64.tar.gz" | tar xz
+          curl -sSfL --retry 4 --retry-all-errors -o turbo.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin
+          curl -sSfL --retry 4 --retry-all-errors https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2 | tar xj
+          pip install -q numpy scipy soundfile sherpa-onnx pyarrow
+      - name: Heard by both
+        run: |
+          W=(${{ matrix.what }})
+          cd s && python3 ../.github/scripts/scribe-judge.py hear "${W[0]}" "${W[1]}" "$(find "$PWD/../e" -name whisper-cli -type f | head -1)" ../e/turbo.bin "$(ls -d ../e/sherpa-onnx-nemo*)"
+          echo "N=${W[0]}${W[1]}" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: hear-${{ env.N }}
+          path: s/hear-*.json
+
+  judge:
+    needs: hear
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [ utter-project/EuroLLM-1.7B, Qwen/Qwen3-0.6B, Qwen/Qwen3-1.7B, sapienzanlp/Minerva-1B-base-v1.0 ]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: heard
+          merge-multiple: true
+      - name: Which of the two makes sense
+        run: |
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q transformers sentencepiece protobuf accelerate
+          python3 .github/scripts/scribe-judge.py judge ${{ matrix.model }} main heard/hear-*.json

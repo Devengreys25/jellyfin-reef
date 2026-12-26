@@ -11,7 +11,7 @@ spec = importlib.util.spec_from_file_location("stereo", os.path.join(os.path.dir
 stereo = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(stereo)
 RATE, plain, wrong = stereo.RATE, stereo.plain, stereo.wrong
-cli, turbo, large, folder = sys.argv[1:5]
+cli, turbo, large, folder = (sys.argv[1:5] + [""] * 4)[:4]
 
 
 def whisper(model, beam):
@@ -74,32 +74,37 @@ def parakeet(files, way=""):
     return out
 
 
-ears = {"turbo": whisper(turbo, 3), "large": whisper(large, 3), "parakeet": parakeet}
-ears.update({"parakeet-" + w: (lambda files, w=w: parakeet(files, w)) for w in WAYS})
-ears = {k: v for k, v in ears.items() if k in (sys.argv[5:] or ears)}
-for scene in ("table", "battle", "crowd"):
-    ref = json.load(open(scene + ".json", encoding="utf-8"))
-    windows = [[]]
-    for r in ref:
-        if windows[-1] and r[1] - windows[-1][0][0] > 28:
-            windows.append([])
-        windows[-1].append(r)
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", scene + ".wav", "-af", stereo.MIX, "-ac", "1", "-ar", "16000", "heard.wav"], check=True)
-    sound, _ = sf.read("heard.wav", dtype="float32")
-    files = []
-    for k, w in enumerate(windows):
-        files.append(f"{scene}{k}.wav")
-        sf.write(files[-1], sound[int(max(0, w[0][0] - 0.3) * RATE):int((w[-1][1] + 0.3) * RATE)], RATE, subtype="PCM_16")
-    data = [{"scene": scene, "window": k, "said": " ".join(r[2] for r in w)} for k, w in enumerate(windows)]
-    words = sum(len(plain(d["said"])) for d in data)
-    for name, hear in ears.items():
-        start = time.time()
-        heard = hear(files)
-        took = time.time() - start
-        total = [0, 0, 0, 0]
-        for d, h in zip(data, heard):
-            d[name] = h
-            total = [a + b for a, b in zip(total, wrong(plain(d["said"]), plain(" ".join(x[0] for x in h))))]
-        print(f"== {scene:7s} {name:9s} {total[0]:4d} of {words} words wrong ({total[0] / words:.1%}): {total[1]} changed, {total[2]} lost, {total[3]} added, {took:.0f} s for {len(files)} windows", flush=True)
-    for d in data:
-        print("DATA " + json.dumps(d, ensure_ascii=False), flush=True)
+def main():
+    ears = {"turbo": whisper(turbo, 3), "large": whisper(large, 3), "parakeet": parakeet}
+    ears.update({"parakeet-" + w: (lambda files, w=w: parakeet(files, w)) for w in WAYS})
+    ears = {k: v for k, v in ears.items() if k in (sys.argv[5:] or ears)}
+    for scene in ("table", "battle", "crowd"):
+        ref = json.load(open(scene + ".json", encoding="utf-8"))
+        windows = [[]]
+        for r in ref:
+            if windows[-1] and r[1] - windows[-1][0][0] > 28:
+                windows.append([])
+            windows[-1].append(r)
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", scene + ".wav", "-af", stereo.MIX, "-ac", "1", "-ar", "16000", "heard.wav"], check=True)
+        sound, _ = sf.read("heard.wav", dtype="float32")
+        files = []
+        for k, w in enumerate(windows):
+            files.append(f"{scene}{k}.wav")
+            sf.write(files[-1], sound[int(max(0, w[0][0] - 0.3) * RATE):int((w[-1][1] + 0.3) * RATE)], RATE, subtype="PCM_16")
+        data = [{"scene": scene, "window": k, "said": " ".join(r[2] for r in w)} for k, w in enumerate(windows)]
+        words = sum(len(plain(d["said"])) for d in data)
+        for name, hear in ears.items():
+            start = time.time()
+            heard = hear(files)
+            took = time.time() - start
+            total = [0, 0, 0, 0]
+            for d, h in zip(data, heard):
+                d[name] = h
+                total = [a + b for a, b in zip(total, wrong(plain(d["said"]), plain(" ".join(x[0] for x in h))))]
+            print(f"== {scene:7s} {name:9s} {total[0]:4d} of {words} words wrong ({total[0] / words:.1%}): {total[1]} changed, {total[2]} lost, {total[3]} added, {took:.0f} s for {len(files)} windows", flush=True)
+        for d in data:
+            print("DATA " + json.dumps(d, ensure_ascii=False), flush=True)
+
+
+if __name__ == "__main__":
+    main()
