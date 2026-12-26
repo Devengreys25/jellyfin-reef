@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """A three-minute test film with two real voices for scribe-e2e.py: the default audio track in English (Kennedy's
-line, three times), the second in Italian (sentences from FLEURS, CC-BY), over a quiet noise.
+line, three times), the second in Italian (sentences from FLEURS, CC-BY), over a quiet noise. The sentences are kept in
+$KEPT, when it is set: a test doesn't depend on a busy site each time.
 Usage: scribe-e2e-voices.py <film.mkv> <what-is-said.json>"""
 import csv, io, json, os, subprocess, sys, tarfile, tempfile, time, urllib.request
 
@@ -12,7 +13,7 @@ base = "https://huggingface.co/datasets/google/fleurs/resolve/main/data/it_it/"
 
 def opened(url):
     """A site too busy for a moment is no failure of ours."""
-    for wait in (10, 30, 60, 0):
+    for wait in (10, 30, 60, 120, 240, 0):
         try:
             return urllib.request.urlopen(url, timeout=120)
         except OSError as e:
@@ -22,18 +23,25 @@ def opened(url):
             time.sleep(wait)
 
 
-rows = {r[1]: r[2] for r in csv.reader(io.StringIO(opened(base + "dev.tsv").read().decode()), delimiter="\t", quoting=csv.QUOTE_NONE)}
-lines = []
-# Read as a stream and left after a few sentences: the whole set is hundreds of megabytes.
-with tarfile.open(fileobj=opened(base + "audio/dev.tar.gz"), mode="r|gz") as tar:
-    for m in tar:
-        name = os.path.basename(m.name)
-        if m.isfile() and name in rows and not any(c.isdigit() for c in rows[name]) and rows[name] not in [t for _, t in lines]:
-            with open(os.path.join(work, name), "wb") as f:
-                f.write(tar.extractfile(m).read())
-            lines.append((os.path.join(work, name), rows[name]))
-        if len(lines) == 6:
-            break
+kept = os.environ.get("KEPT") or work
+os.makedirs(kept, exist_ok=True)
+listed = os.path.join(kept, "lines.json")
+if os.path.exists(listed):
+    lines = [(os.path.join(kept, n), t) for n, t in json.load(open(listed, encoding="utf-8"))]
+else:
+    rows = {r[1]: r[2] for r in csv.reader(io.StringIO(opened(base + "dev.tsv").read().decode()), delimiter="\t", quoting=csv.QUOTE_NONE)}
+    lines = []
+    # Read as a stream and left after a few sentences: the whole set is hundreds of megabytes.
+    with tarfile.open(fileobj=opened(base + "audio/dev.tar.gz"), mode="r|gz") as tar:
+        for m in tar:
+            name = os.path.basename(m.name)
+            if m.isfile() and name in rows and not any(c.isdigit() for c in rows[name]) and rows[name] not in [t for _, t in lines]:
+                with open(os.path.join(kept, name), "wb") as f:
+                    f.write(tar.extractfile(m).read())
+                lines.append((os.path.join(kept, name), rows[name]))
+            if len(lines) == 6:
+                break
+    json.dump([(os.path.basename(f), t) for f, t in lines], open(listed, "w", encoding="utf-8"), ensure_ascii=False)
 jfk = os.path.join(work, "jfk.wav")
 open(jfk, "wb").write(opened("https://raw.githubusercontent.com/ggml-org/whisper.cpp/master/samples/jfk.wav").read())
 

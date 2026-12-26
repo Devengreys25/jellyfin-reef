@@ -55,7 +55,14 @@ jobs:
             unzip -q $SLUG.zip -d "e2e/config/plugins/${SLUG}_$VERSION"
           done
           ls -la e2e/config/plugins/*
+      - name: The sentences of the test film, kept from the last time
+        uses: actions/cache@v5
+        with:
+          path: kept
+          key: e2e-voices-1
       - name: Make the test film
+        env:
+          KEPT: kept
         run: |
           sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg > /dev/null
           python3 .github/scripts/scribe-e2e-media.py e2e/media
