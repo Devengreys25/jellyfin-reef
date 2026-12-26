@@ -108,9 +108,10 @@ footer a{color:#e6efed}
 .prevs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px;margin-top:24px}
 .prevs figure .frame{aspect-ratio:16/9}
 .prevs img{width:100%;height:100%;object-fit:cover}
-.lit{background:linear-gradient(160deg,#3b4a5e,#1e2836 45%,#47392c);border-radius:14px;padding:clamp(60px,12vw,150px) 16px 26px;margin:22px 0;max-width:760px;text-align:center}
-.lit p{margin:0 auto;color:#fff;font:600 clamp(19px,3vw,30px)/1.3 "Helvetica Neue",Helvetica,Arial,sans-serif;text-shadow:0 0 3px #000,0 1px 4px #000}
-.lit i{font-style:normal}.lit i.now{color:#ffd23f}
+.lit{background:linear-gradient(160deg,#3b4a5e,#1e2836 45%,#47392c);border-radius:14px;padding:clamp(60px,12vw,150px) 16px 26px;margin:22px 0 0;text-align:center}
+.lit p{margin:0 auto;color:#fff;font:600 clamp(18px,2.2vw,26px)/1.3 "Helvetica Neue",Helvetica,Arial,sans-serif;text-shadow:0 0 3px #000,0 1px 4px #000}
+.lit i{font-style:normal;border-radius:.12em}.lit i.now{color:#ffd23f}.lit.box i.now{color:#111;background:#ffd23f;padding:0 .1em;margin:0 -.1em;text-shadow:none}
+.lits{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 20px}
 .hero-logo{width:84px;height:84px;border-radius:20px;margin-bottom:18px;box-shadow:0 10px 30px #0006}
 </style>
 </head>
@@ -247,17 +248,17 @@ footer a{color:#e6efed}
     <thead><tr><th class="l-en">Who listens</th><th class="l-it">Chi ascolta</th><th class="l-en">What changes</th><th class="l-it">Cosa cambia</th><th class="l-en">In our test</th><th class="l-it">Nella nostra prova</th></tr></thead>
     <tbody class="l-en">
       <tr><td><b>Whisper</b></td><td>As always.</td><td>71 wrong words out of 2,121</td></tr>
-      <tr><td><b>Whisper and Parakeet together</b></td><td>Both listen to the same film and Scribe compares them word by word: where they differ it takes the surer one. Some minutes more for each film. The moment of each word is more precise too.</td><td>55 wrong words out of 2,121</td></tr>
-      <tr><td><b>Parakeet only</b></td><td>Much faster, above all without a graphics card. Whisper is left with finding the voices and the parts in another language.</td><td>85 wrong words out of 2,121</td></tr>
+      <tr><td><b>Whisper and Parakeet together</b></td><td>Both listen to the same film and Scribe compares them word by word: where they differ Parakeet listens twice more, with the sound a little changed, and Scribe takes the words that are surer, that it writes every time and that fit the sentence better (it knows how often words are said together, from the subtitles of thousands of films). From a few minutes to about twenty more for each film. The moment of each word is more precise too.</td><td>From 55 to 59 wrong words out of 2,121</td></tr>
+      <tr><td><b>Parakeet only</b></td><td>Much faster, above all without a graphics card. Whisper is left with finding the voices and the parts in another language.</td><td>From 85 to 90 wrong words out of 2,121</td></tr>
     </tbody>
     <tbody class="l-it">
       <tr><td><b>Whisper</b></td><td>Come sempre.</td><td>71 parole sbagliate su 2121</td></tr>
-      <tr><td><b>Whisper e Parakeet insieme</b></td><td>Tutti e due ascoltano lo stesso film e Scribe li confronta parola per parola: dove dicono cose diverse sceglie la più sicura. Qualche minuto in più per film. Anche il momento di ogni parola è più preciso.</td><td>55 parole sbagliate su 2121</td></tr>
-      <tr><td><b>Solo Parakeet</b></td><td>Molto più veloce, soprattutto senza scheda video. A Whisper restano la ricerca delle voci e le parti in un'altra lingua.</td><td>85 parole sbagliate su 2121</td></tr>
+      <tr><td><b>Whisper e Parakeet insieme</b></td><td>Tutti e due ascoltano lo stesso film e Scribe li confronta parola per parola: dove dicono cose diverse Parakeet riascolta altre due volte, con il suono un po' cambiato, e Scribe prende le parole più sicure, che scrive ogni volta e che stanno meglio nella frase (sa quante volte le parole si dicono insieme, dai sottotitoli di migliaia di film). Da qualche minuto a una ventina in più per film. Anche il momento di ogni parola è più preciso.</td><td>Da 55 a 59 parole sbagliate su 2121</td></tr>
+      <tr><td><b>Solo Parakeet</b></td><td>Molto più veloce, soprattutto senza scheda video. A Whisper restano la ricerca delle voci e le parti in un'altra lingua.</td><td>Da 85 a 90 parole sbagliate su 2121</td></tr>
     </tbody>
   </table></div>
-  <p class="note l-en">The test: 48 half minutes of Italian with people at a table, a battle and a crowd in the background, with <em>large-v3-turbo</em>. Every film is different. Parakeet knows 25 European languages (Italian, English, French, German, Spanish and others): for the rest Whisper always listens alone. It downloads about 0.5 GB the first time, uses up to 2 GB of memory while it works, and is there for Linux x64, Linux ARM64 and Windows x64. If it can't start, Whisper goes on alone and the job says so. A film already heard isn't listened to from the start again by Whisper: Parakeet's minutes are added, and part of the silences and doubtful lines, which are no longer the same ones.</p>
-  <p class="note l-it">La prova: 48 mezzi minuti di italiano con gente a tavola, una battaglia e la folla in sottofondo, con <em>large-v3-turbo</em>. Ogni film è diverso. Parakeet conosce 25 lingue europee (italiano, inglese, francese, tedesco, spagnolo e altre): per le altre ascolta sempre Whisper da solo. La prima volta scarica circa 0,5 GB, mentre lavora usa fino a 2 GB di memoria, e c'è per Linux x64, Linux ARM64 e Windows x64. Se non riesce a partire, Whisper va avanti da solo e il lavoro lo dice. Un film già ascoltato non viene riascoltato da capo da Whisper: si aggiungono i minuti di Parakeet e una parte dei silenzi e delle battute dubbie, che non sono più gli stessi.</p>
+  <p class="note l-en">The test: 48 half minutes of Italian with people at a table, a battle and a crowd in the background, with <em>large-v3-turbo</em>. Parakeet hears a little differently on each processor, so its numbers change from one run to the next. Every film is different. Parakeet knows 25 European languages (Italian, English, French, German, Spanish and others): for the rest Whisper always listens alone. It downloads about 0.5 GB the first time, uses up to 2 GB of memory while it works, and is there for Linux x64, Linux ARM64 and Windows x64. If it can't start, Whisper goes on alone and the job says so. A film already heard isn't listened to from the start again by Whisper: Parakeet's minutes are added, and part of the silences and doubtful lines, which are no longer the same ones.</p>
+  <p class="note l-it">La prova: 48 mezzi minuti di italiano con gente a tavola, una battaglia e la folla in sottofondo, con <em>large-v3-turbo</em>. Parakeet sente in modo un po' diverso su ogni processore, quindi i suoi numeri cambiano da una prova all'altra. Ogni film è diverso. Parakeet conosce 25 lingue europee (italiano, inglese, francese, tedesco, spagnolo e altre): per le altre ascolta sempre Whisper da solo. La prima volta scarica circa 0,5 GB, mentre lavora usa fino a 2 GB di memoria, e c'è per Linux x64, Linux ARM64 e Windows x64. Se non riesce a partire, Whisper va avanti da solo e il lavoro lo dice. Un film già ascoltato non viene riascoltato da capo da Whisper: si aggiungono i minuti di Parakeet e una parte dei silenzi e delle battute dubbie, che non sono più gli stessi.</p>
   <h3 class="l-en">How fast</h3><h3 class="l-it">Quanto è veloce</h3>
   <p class="l-en"><strong>It depends a lot on the computer you use</strong>: the same film can take a few minutes on one and several hours on another. Take these times as a rough guide.</p>
   <p class="l-it"><strong>Dipende molto dal PC usato</strong>: lo stesso film può richiedere pochi minuti su uno e diverse ore su un altro. Prendi questi tempi come un'indicazione di massima.</p>
@@ -270,7 +271,7 @@ footer a{color:#e6efed}
       <tr><td>Processor, <em>Fast</em> speed</td><td>About 40–90 minutes</td></tr>
       <tr><td>Processor, <em>Balanced</em> speed</td><td>About 1–2 hours</td></tr>
       <tr><td><em>Accurate</em> speed (large-v3)</td><td>About twice the times above</td></tr>
-      <tr><td>Second engine beside Whisper</td><td>Some minutes more, up to a quarter of an hour on small processors. On a film already made with Whisper alone, part of the silences and doubtful lines is heard again too: 53 minutes in all on a server with an old Intel graphics chip</td></tr>
+      <tr><td>Second engine beside Whisper</td><td>Some minutes more, up to about twenty on small processors. On a film already made with Whisper alone, part of the silences and doubtful lines is heard again too: 53 minutes in all on a server with an old Intel graphics chip</td></tr>
     </tbody>
     <tbody class="l-it">
       <tr><td>Sottotitoli nella lingua parlata già presenti</td><td>Meno di un minuto: Scribe li traduce e basta</td></tr>
@@ -279,7 +280,7 @@ footer a{color:#e6efed}
       <tr><td>Processore, velocità <em>Veloce</em></td><td>Circa 40–90 minuti</td></tr>
       <tr><td>Processore, velocità <em>Equilibrata</em></td><td>Circa 1–2 ore</td></tr>
       <tr><td>Velocità <em>Precisa</em> (large-v3)</td><td>Circa il doppio dei tempi qui sopra</td></tr>
-      <tr><td>Secondo motore accanto a Whisper</td><td>Qualche minuto in più, fino a un quarto d'ora sui processori piccoli. Su un film già fatto con Whisper da solo si riascolta anche una parte dei silenzi e delle battute dubbie: 53 minuti in tutto su un server con una vecchia grafica Intel</td></tr>
+      <tr><td>Secondo motore accanto a Whisper</td><td>Qualche minuto in più, fino a una ventina sui processori piccoli. Su un film già fatto con Whisper da solo si riascolta anche una parte dei silenzi e delle battute dubbie: 53 minuti in tutto su un server con una vecchia grafica Intel</td></tr>
     </tbody>
   </table></div>
   <p class="note l-en">Times with <em>large-v3-turbo</em> on a recent machine. Scribe reads the audio once, finds the voices, skips silence and most music, skips the intro and credits Jellyfin knows about, and keeps every piece it has heard: a job stopped, or cut short by a restart of Jellyfin, goes on from there.</p>
@@ -442,9 +443,12 @@ footer a{color:#e6efed}
     <figure><div class="frame"><img class="l-en" src="img/prev-custom-en.jpg" alt="A custom look with larger yellow text."><img class="l-it" src="img/prev-custom-it.jpg" alt="Uno stile personalizzato con testo giallo più grande."></div><figcaption class="l-en">Custom</figcaption><figcaption class="l-it">Personalizzato</figcaption></figure>
   </div>
   <h3 class="l-en">The word being said</h3><h3 class="l-it">La parola del momento</h3>
-  <p class="l-en">As in TikTok videos, each word can light up the moment it is said, in the colour you like. Turn it on in <strong>On-screen look</strong>, or from a title's <strong>Subtitles</strong> window. It is off until you do.</p>
-  <p class="l-it">Come nei video di TikTok, ogni parola può accendersi nel momento in cui viene detta, nel colore che vuoi. Si attiva in <strong>Stile a video</strong>, oppure dalla finestra <strong>Sottotitoli</strong> di un titolo. Finché non lo fai resta spento.</p>
-  <div class="lit" aria-hidden="true"><p class="l-en"><i>If</i> <i>we</i> <i>leave</i> <i>tonight,</i> <i>we'll</i> <i>reach</i><br><i>Winterfell</i> <i>before</i> <i>the</i> <i>snow</i></p><p class="l-it"><i>Se</i> <i>partiamo</i> <i>stanotte,</i> <i>arriveremo</i><br><i>a</i> <i>Grande</i> <i>Inverno</i> <i>prima</i> <i>della</i> <i>neve</i></p></div>
+  <p class="l-en">As in TikTok videos, each word can light up the moment it is said: coloured itself, or on a coloured background, in the colour you like. Turn it on in <strong>On-screen look</strong>, or from a title's <strong>Subtitles</strong> window. It is off until you do.</p>
+  <p class="l-it">Come nei video di TikTok, ogni parola può accendersi nel momento in cui viene detta: colorata lei, oppure su uno sfondo colorato, nel colore che vuoi. Si attiva in <strong>Stile a video</strong>, oppure dalla finestra <strong>Sottotitoli</strong> di un titolo. Finché non lo fai resta spento.</p>
+  <div class="lits" aria-hidden="true">
+    <div class="lit"><p class="l-en"><i>If</i> <i>we</i> <i>leave</i> <i>tonight,</i> <i>we'll</i> <i>reach</i><br><i>Winterfell</i> <i>before</i> <i>the</i> <i>snow</i></p><p class="l-it"><i>Se</i> <i>partiamo</i> <i>stanotte,</i> <i>arriveremo</i><br><i>a</i> <i>Grande</i> <i>Inverno</i> <i>prima</i> <i>della</i> <i>neve</i></p></div>
+    <div class="lit box"><p class="l-en"><i>If</i> <i>we</i> <i>leave</i> <i>tonight,</i> <i>we'll</i> <i>reach</i><br><i>Winterfell</i> <i>before</i> <i>the</i> <i>snow</i></p><p class="l-it"><i>Se</i> <i>partiamo</i> <i>stanotte,</i> <i>arriveremo</i><br><i>a</i> <i>Grande</i> <i>Inverno</i> <i>prima</i> <i>della</i> <i>neve</i></p></div>
+  </div>
   <p class="note l-en">It works with the subtitles Scribe makes by listening to the film, in the language spoken: a translated word is never said. In the browser it needs nothing else; on TVs and in other apps choose the <strong>.ass</strong> format in <strong>Subtitles</strong>, and it is in the files made from then on. Subtitles made before version 1.0.28 have to be made again, which takes little when the film has already been heard.</p>
   <p class="note l-it">Funziona con i sottotitoli che Scribe crea ascoltando il film, nella lingua parlata: una parola tradotta non viene mai detta. Nel browser non serve altro; sulle TV e nelle altre app scegli il formato <strong>.ass</strong> in <strong>Sottotitoli</strong>, e vale per i file creati da quel momento. I sottotitoli fatti prima della versione 1.0.28 vanno rifatti, e ci vuole poco se il film è già stato ascoltato.</p>
 </div></section>
