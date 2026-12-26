@@ -36,6 +36,11 @@ Scribe takes care of the subtitles of films and episodes, in this order, when yo
 - **Any server.** whisper.cpp downloaded by Scribe (Linux x64/ARM, Docker included, and Windows: nothing to install), your
   own whisper.cpp, a Whisper ASR Webservice in Docker (CPU or graphics card), or any OpenAI-compatible speech server
   (Speaches, LocalAI, Groq, OpenAI).
+- **Two engines, if you want.** Next to Whisper, Scribe can listen with NVIDIA's Parakeet, on the processor, with no graphics
+  card: together, compared word by word, they got 55 words wrong out of 2,121 in our test instead of 71; Parakeet alone is
+  much faster, with a few more mistakes. You choose who listens.
+- **The word being said.** Each word can light up the moment it is said, as in TikTok videos: in the browser, and wherever
+  .ass subtitles are supported.
 - **Any device.** SRT files play everywhere. The look (Netflix, Cinema, Large, High contrast or your own) is applied in the
   web player, desktop apps and Jellyfin Media Player; ASS files carry it to apps that support it.
 - **Put right by you, once.** A wrong line can be corrected from the title's window, hearing that moment of the film; a name
@@ -71,4 +76,6 @@ and years to TVmaze, Wikipedia and TMDB to find names. With an online speech ser
 text goes to that service.
 
 Credits: [whisper.cpp](https://github.com/ggml-org/whisper.cpp) and OpenAI's Whisper models (MIT);
+NVIDIA's [Parakeet](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) (CC BY 4.0) with
+[sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache 2.0);
 [TVmaze](https://www.tvmaze.com) and Wikipedia (CC BY-SA) data. Licence: MIT.

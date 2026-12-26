@@ -2,8 +2,12 @@
 
 ## 1.0.28
 
-- La pagina di Scribe dice quale versione è in uso e se una più nuova aspetta il riavvio di Jellyfin. In «Ultimi lavori» si vede con quale versione è stato fatto ogni file.
-  Scribe's page says which version is at work and whether a newer one waits for Jellyfin to restart. "Latest jobs" shows which version made each file.
+- Un secondo motore di ascolto, a scelta: Parakeet di NVIDIA, che lavora sul processore e non ha bisogno di una scheda video. In «Motore», «Chi ascolta»: solo Whisper (come finora), Whisper e Parakeet insieme (nella prova 55 parole sbagliate su 2121 invece di 71), oppure solo Parakeet (molto più veloce, qualche errore in più). Per 25 lingue europee; le altre restano a Whisper. Se il film è già stato ascoltato, Whisper non lo riascolta.
+  A second speech engine, if you want it: NVIDIA's Parakeet, which works on the processor and needs no graphics card. Under "Engine", "Who listens": Whisper only (as until now), Whisper and Parakeet together (in our test 55 words wrong out of 2,121 instead of 71), or Parakeet only (much faster, a few more mistakes). For 25 European languages; the others stay with Whisper. A film already heard isn't listened to again by Whisper.
+- La parola che si sta dicendo può accendersi, come nei video di TikTok, nel colore che vuoi. Si attiva in «Stile a video» o dalla finestra Sottotitoli di un titolo. Nel browser funziona da subito, sulle TV con il formato .ass. Serve che i sottotitoli siano fatti da questa versione in poi.
+  The word being said can light up, as in TikTok videos, in the colour you like. Turn it on in "On-screen look" or from a title's Subtitles window. In the browser it works at once, on TVs with the .ass format. The subtitles must be made from this version on.
+- La pagina di Scribe dice quale versione è in uso e se una più nuova aspetta il riavvio di Jellyfin.
+  Scribe's page says which version is at work and whether a newer one waits for Jellyfin to restart.
 - La prima battuta del film va nella sua scena anche quando Whisper la mette sui loghi iniziali.
   The first line of the film goes to its scene also when Whisper puts it over the opening logos.
 - Una parola che non esiste, sentita giusta in un altro punto del film, si corregge da sola: «Cinevra» diventa «Ginevra», «spasciamo» diventa «sfasciamo». La parola giusta è sempre una detta nel film: non si inventa nulla.

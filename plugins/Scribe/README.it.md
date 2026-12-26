@@ -36,6 +36,11 @@ Scribe si occupa dei sottotitoli di film ed episodi, in quest'ordine, quando gli
 - **Qualunque server.** whisper.cpp scaricato da Scribe (Linux x64/ARM, anche in Docker, e Windows: niente da installare),
   il tuo whisper.cpp, un Whisper ASR Webservice in Docker (processore o scheda video) o qualsiasi server compatibile
   OpenAI (Speaches, LocalAI, Groq, OpenAI).
+- **Due motori, se vuoi.** Accanto a Whisper, Scribe può ascoltare con Parakeet di NVIDIA, sul processore, senza scheda
+  video: insieme, confrontati parola per parola, nella nostra prova hanno sbagliato 55 parole su 2121 invece di 71; da solo
+  Parakeet è molto più veloce, con qualche errore in più. Scegli tu chi ascolta.
+- **La parola del momento.** Ogni parola può accendersi quando viene detta, come nei video di TikTok: nel browser, e
+  dovunque funzionino i sottotitoli .ass.
 - **Qualunque dispositivo.** I file SRT funzionano ovunque. Lo stile (Netflix, Cinema, Grande, Alto contrasto o il tuo)
   si applica nel lettore web, nelle app desktop e in Jellyfin Media Player; i file ASS lo portano alle app che lo supportano.
 - **Le correzioni le fai una volta sola.** Una battuta sbagliata si corregge dalla finestra del titolo, ascoltando quel punto
@@ -68,5 +73,7 @@ Con whisper.cpp sul tuo server o un server di trascrizione in casa, l'audio non 
 TVmaze, Wikipedia e TMDB solo titoli e anni per trovare i nomi. Con un servizio online o con DeepL/OpenAI, l'audio o il
 testo vanno a quel servizio.
 
-Crediti: [whisper.cpp](https://github.com/ggml-org/whisper.cpp) e i modelli Whisper di OpenAI (MIT); dati di
+Crediti: [whisper.cpp](https://github.com/ggml-org/whisper.cpp) e i modelli Whisper di OpenAI (MIT);
+[Parakeet](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) di NVIDIA (CC BY 4.0) con
+[sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache 2.0); dati di
 [TVmaze](https://www.tvmaze.com) e Wikipedia (CC BY-SA). Licenza: MIT.
