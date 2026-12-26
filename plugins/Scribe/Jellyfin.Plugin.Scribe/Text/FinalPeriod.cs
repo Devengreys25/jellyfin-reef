@@ -17,7 +17,7 @@ public static class FinalPeriod
     public static List<Cue> Drop(IEnumerable<Cue> cues) => cues.Select(c =>
     {
         var lines = c.Lines.Select((l, i) => i == c.Lines.Count - 1 ? Line(l) : l).ToList();
-        return new Cue { Start = c.Start, End = c.End, Lines = lines, Moments = Moments.Carry(c.Lines, c.Moments, lines) };
+        return new Cue { Start = c.Start, End = c.End, Lines = lines, Moments = Moments.Carry(c.Lines, c.Moments, lines), Asks = Doubts.Carry(c.Asks, lines) };
     }).ToList();
 
     /// <summary>One line without its final full stop.</summary>

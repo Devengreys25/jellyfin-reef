@@ -314,7 +314,7 @@ public class ScribeController : ControllerBase
             return NotFound();
         }
 
-        return LinesOf(file, 0);
+        return LinesOf(item, file, 0);
     }
 
     /// <summary>Corrections to one of Scribe's files.</summary>
@@ -331,6 +331,9 @@ public class ScribeController : ControllerBase
 
         /// <summary>Gets or sets a word to put right everywhere, and in the next episodes; null for none.</summary>
         public WordFix? Fix { get; set; }
+
+        /// <summary>Gets or sets words Scribe wasn't sure of, settled with this change (or by saying they are right); null for none.</summary>
+        public string? Settled { get; set; }
     }
 
     /// <summary>Changes lines of one of Scribe's files.</summary>
@@ -348,12 +351,12 @@ public class ScribeController : ControllerBase
 
         try
         {
-            if (_pipeline.Correct(item, file, body.Lines, body.Fix, Config) is not { } words)
+            if (_pipeline.Correct(item, file, body.Lines, body.Fix, Config, body.Settled) is not { } words)
             {
                 return Conflict();
             }
 
-            return LinesOf(file, words);
+            return LinesOf(item, file, words);
         }
         catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException)
         {
@@ -390,8 +393,12 @@ public class ScribeController : ControllerBase
     private static ScribeFile? Made(BaseItem item, string? where, string? name)
         => ScribeFiles.Find(item).Find(f => f.Name == name && f.Where == where && f.Kind == "made" && System.IO.File.Exists(f.FullPath));
 
-    private static object LinesOf(ScribeFile file, int words)
-        => new { file.Language, Words = words, Lines = Pipeline.Cues(file).Select(x => new { x.Start, x.End, Text = LineEdits.Said(x) }).ToList() };
+    private object LinesOf(BaseItem item, ScribeFile file, int words)
+        => new { file.Language, Words = words, Lines = _pipeline.Asked(item, file).Select(x => new { x.Start, x.End, Text = LineEdits.Said(x), Ask = Asks(x) }).ToList() };
+
+    // What Scribe isn't sure of in a line: the words, where they are, and what they could be.
+    private static List<object>? Asks(Cue x)
+        => x.Asks?.Select(a => (Ask: a, Place: Doubts.Find(LineEdits.Said(x), a.From))).Where(a => a.Place is not null).Select(a => (object)new { a.Ask.From, a.Ask.To, a.Place!.Value.At, a.Place.Value.Length }).ToList() is { Count: > 0 } asks ? asks : null;
 
     /// <summary>Deletes one of Scribe's subtitle files for a title.</summary>
     /// <param name="itemId">Film or episode.</param>

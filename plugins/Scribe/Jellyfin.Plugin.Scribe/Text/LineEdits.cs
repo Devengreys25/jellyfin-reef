@@ -17,6 +17,10 @@ public sealed class LineEdit
 
     /// <summary>Gets or sets what it says now; empty when it was taken out.</summary>
     public string Now { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets a value indicating whether somebody listened to it and said it is right as it is.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Sure { get; set; }
 }
 
 /// <summary>A word or name heard wrong, and how it is written.</summary>
@@ -70,7 +74,7 @@ public static partial class LineEdits
         if (kept.Find(k => Math.Abs(k.Start - edit.Start) < 0.05 && k.Now == edit.Was && k.Now.Length > 0) is { } before)
         {
             before.Now = edit.Now;
-            if (before.Was == before.Now)
+            if (before.Was == before.Now && !edit.Sure && !before.Sure)
             {
                 kept.Remove(before);
             }
@@ -78,7 +82,7 @@ public static partial class LineEdits
             return;
         }
 
-        if (edit.Was != edit.Now)
+        if (edit.Was != edit.Now || (edit.Sure && !kept.Exists(k => Math.Abs(k.Start - edit.Start) < 0.05 && k.Now == edit.Now)))
         {
             kept.Add(edit);
         }
@@ -106,12 +110,20 @@ public static partial class LineEdits
                 .Select(c => (Cue: c, Like: Like(Plain(Said(c)), was), Right: now.Length > 0 && Like(Plain(Said(c)), now) > Like(Plain(Said(c)), was)))
                 .Where(x => x.Like >= 0.8 && !x.Right)
                 .OrderByDescending(x => x.Like).ThenBy(x => Math.Abs(x.Cue.Start - e.Start)).Select(x => x.Cue).FirstOrDefault();
-            if (at is null || Said(at) == e.Now)
+            if (at is null)
             {
                 continue;
             }
 
+            // Somebody has listened to this line already: nothing more to ask of it.
             var i = result.IndexOf(at);
+            if (Said(at) == e.Now)
+            {
+                result[i] = new Cue { Start = at.Start, End = at.End, Lines = at.Lines, Moments = at.Moments };
+                used.Add(result[i]);
+                continue;
+            }
+
             done++;
             if (e.Now.Length == 0)
             {
@@ -160,7 +172,7 @@ public static partial class LineEdits
             var lines = text.Split('\n').ToList();
             var talk = lines.Count > 1 && lines.All(l => l.StartsWith('-') || l.StartsWith('\u2013'));
             lines = talk || lines.All(l => l.Length <= rules.MaxCharsPerLine) ? lines : Lines(string.Join(' ', lines), rules, lang);
-            return new Cue { Start = c.Start, End = c.End, Lines = lines, Moments = Moments.Carry(c.Lines, c.Moments, lines) };
+            return new Cue { Start = c.Start, End = c.End, Lines = lines, Moments = Moments.Carry(c.Lines, c.Moments, lines), Asks = Doubts.Carry(c.Asks, lines) };
         }).ToList();
         done = count;
         return result;

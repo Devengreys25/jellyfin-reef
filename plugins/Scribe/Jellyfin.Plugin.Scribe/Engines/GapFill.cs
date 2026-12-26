@@ -39,6 +39,7 @@ public static class GapFill
     // Shouted over a battle, a real line is heard with less confidence. It is listened to a second time from here,
     // and written only if it then comes out word for word the same.
     private const double WorthAnotherListen = 0.6;
+    private const double HardlySure = 0.4;
     private const double WordForWord = 0.95;
     private const double MuchTheSame = 0.8;
     private const double ShortestSound = 1.5;
@@ -268,12 +269,16 @@ public static class GapFill
     /// <param name="voices">Optional: where there are voices in the film.</param>
     /// <param name="lines">Optional: when other subtitles of the film, in any language, have a line.</param>
     /// <param name="sides">Optional: what is at the sides of the sound (16 kHz mono WAV), when <paramref name="audio"/> is only the middle.</param>
-    public static async Task<(List<Word> Words, int Found)> RunAsync(WhisperCppEngine engine, string audio, List<Word> words, string language, bool toEnglish, string folder, CancellationToken ct, Action<string>? log = null, Vocabulary? vocabulary = null, GapMemory? memory = null, Action<double, double>? work = null, IReadOnlyList<Stretch>? voices = null, IReadOnlyList<Stretch>? lines = null, string? sides = null)
+    /// <param name="ear">Optional: the second engine. It hears the same moments in a few seconds: a line both write is said, and
+    /// where it hears nothing either there is no need to try in other ways.</param>
+    public static async Task<(List<Word> Words, int Found)> RunAsync(WhisperCppEngine engine, string audio, List<Word> words, string language, bool toEnglish, string folder, CancellationToken ct, Action<string>? log = null, Vocabulary? vocabulary = null, GapMemory? memory = null, Action<double, double>? work = null, IReadOnlyList<Stretch>? voices = null, IReadOnlyList<Stretch>? lines = null, string? sides = null, ParakeetEngine? ear = null)
     {
         var wav = WavAudio.Read(audio);
         var energy = WavAudio.Energy(audio, wav, Frame);
         var sorted = words.OrderBy(w => w.Start).ToList();
         var heardLines = new List<(int Gap, GapWay Way, List<Word> Line)>();
+        var both = new List<(int Gap, GapWay Way, List<Word> Line)>();
+        ear = toEnglish || !ParakeetEngine.Knows(language) || memory is { Done: true } ? null : ear;
         sides = sides is not null && File.Exists(sides) ? sides : null;
         var known = memory is { Done: true };
         string Places(IEnumerable<Stretch> l) => string.Join(", ", l.Select(x => Clock(x.Start)));
@@ -304,39 +309,89 @@ public static class GapFill
         work?.Invoke(0, total);
         GapWay Way(int i) => !known ? GapWay.Middle : memory!.Hits[i].Way == GapWay.Sides && sides is null ? GapWay.Middle : memory.Hits[i].Way;
         var first = await HearAsync(engine, audio, sides, slices, Way, language, toEnglish, folder, Part(slices.Count), ct).ConfigureAwait(false);
+        var other = ear is null ? null : await HearAsync(engine, audio, sides, slices, Way, language, false, folder, null, ct, ear).ConfigureAwait(false);
+
+        // What Whisper heard somewhere, and the second engine if there is one: a line both wrote needs nothing else.
+        List<List<Word>> Take(int gap, GapWay way, List<Word> said, List<Word>? also)
+        {
+            var kept = new List<List<Word>>();
+            foreach (var line in KeepLines(said, vocabulary, also is null ? WorthAnotherListen : HardlySure, also is null ? ShortSureFrom : WorthAnotherListen))
+            {
+                if (also is not null && Told(line, also))
+                {
+                    both.Add((gap, way, TwoEars.Join(line, also.Where(w => w.End > line[0].Start - 0.5 && w.Start < line[^1].End + 0.5).ToList(), vocabulary).Words));
+                }
+                else if (line.Average(w => w.P) >= (line.Count <= 2 ? ShortSureFrom : WorthAnotherListen))
+                {
+                    kept.Add(line);
+                }
+            }
+
+            return kept;
+        }
+
+        string Heard(int gap, GapWay way, List<List<Word>> kept, List<Word> said, List<Word>? also)
+        {
+            var sure = both.Where(b => b.Gap == gap && b.Way == way).Select(b => Show(b.Line) + " by both").Concat(kept.Select(Show)).ToList();
+            return (sure.Count > 0 ? string.Join(" | ", sure) : "nothing sure (" + Show(said) + ")") + (also is { Count: > 0 } ? " / second engine: " + Show(also) : string.Empty);
+        }
+
         for (var i = 0; i < slices.Count; i++)
         {
-            var kept = KeepLines(first[i], vocabulary, WorthAnotherListen);
-            log?.Invoke($"{Clock(slices[i].Start)}-{Clock(slices[i].End)}{Why(slices[i])}: " + (kept.Count > 0 ? string.Join(" | ", kept.Select(Show)) : "nothing sure (" + Show(first[i]) + ")"));
+            var kept = Take(i, Way(i), first[i], other?[i]);
+            log?.Invoke($"{Clock(slices[i].Start)}-{Clock(slices[i].End)}{Why(slices[i])}: " + Heard(i, Way(i), kept, first[i], other?[i]));
             heardLines.AddRange(kept.Select(l => (i, Way(i), l)));
+        }
+
+        bool Open(int gap) => heardLines.All(h => h.Gap != gap) && both.All(b => b.Gap != gap);
+
+        // Before trying in another way, which costs half a minute of film each time, the second engine listens there in a moment:
+        // where it hears no word there is nothing to try.
+        async Task<(List<(double Start, double End)> There, List<List<Word>>? Also)> Scout(List<(double Start, double End)> places, GapWay way, string how)
+        {
+            if (ear is null || places.Count == 0)
+            {
+                return (places, null);
+            }
+
+            var also = await HearAsync(engine, audio, sides, places, _ => way, language, false, folder, null, ct, ear).ConfigureAwait(false);
+            var there = Enumerable.Range(0, places.Count).Where(i => also[i].Sum(w => w.Text.Count(char.IsLetter)) >= 4).ToList();
+            if (there.Count < places.Count)
+            {
+                log?.Invoke($"   {how}, the second engine hears nobody: {string.Join(", ", places.Where((_, i) => !there.Contains(i)).Select(g => Clock(g.Start) + "-" + Clock(g.End)))}");
+            }
+
+            return (there.Select(i => places[i]).ToList(), there.Select(i => also[i]).ToList());
         }
 
         // A voice, nothing understood, and deep sounds over it: once more without them, nearest to other lines first.
         var under = known ? [] : Enumerable.Range(0, slices.Count)
-            .Where(i => heardLines.All(h => h.Gap != i) && (voices is null || (told?.Any(l => l.Start < slices[i].End && l.End > slices[i].Start) ?? false) || voices.Any(v => Math.Min(v.End, slices[i].End) - Math.Max(v.Start, slices[i].Start) >= ShortestSound) || Has(whispers, slices[i])))
+            .Where(i => Open(i) && (voices is null || (told?.Any(l => l.Start < slices[i].End && l.End > slices[i].Start) ?? false) || voices.Any(v => Math.Min(v.End, slices[i].End) - Math.Max(v.Start, slices[i].Start) >= ShortestSound) || Has(whispers, slices[i])))
             .Where(i => WavAudio.Deep(audio, wav, slices[i].Start, slices[i].End, Frame) is var (deep, thin) && deep >= MostlyDeep && Voiced(thin.Select(e => e > Whispered).ToArray(), Frame, 0, slices[i].End - slices[i].Start) >= ShortestSound)
             .OrderBy(i => Math.Min(slices[i].Start - (sorted.LastOrDefault(w => w.Start <= slices[i].Start)?.End ?? 0), (sorted.FirstOrDefault(w => w.Start >= slices[i].End)?.Start ?? wav.Seconds) - slices[i].End))
             .Take(Math.Max(1, Most(engine) / OnceMore)).Order().ToList();
+        var (deaf, alsoThin) = await Scout(under.Select(i => slices[i]).ToList(), GapWay.Thin, "without the deep sounds").ConfigureAwait(false);
+        under = under.Where(i => deaf.Contains(slices[i])).ToList();
         total = Math.Max(total, done + (under.Count * JobClock.Gap));
         var thinly = await HearAsync(engine, audio, sides, under.Select(i => slices[i]).ToList(), _ => GapWay.Thin, language, toEnglish, folder, Part(under.Count), ct).ConfigureAwait(false);
         for (var k = 0; k < under.Count; k++)
         {
-            var kept = KeepLines(thinly[k], vocabulary, WorthAnotherListen);
-            log?.Invoke($"   without the deep sounds {Clock(slices[under[k]].Start)}-{Clock(slices[under[k]].End)}: " + (kept.Count > 0 ? string.Join(" | ", kept.Select(Show)) : "nothing sure (" + Show(thinly[k]) + ")"));
+            var kept = Take(under[k], GapWay.Thin, thinly[k], alsoThin?[k]);
+            log?.Invoke($"   without the deep sounds {Clock(slices[under[k]].Start)}-{Clock(slices[under[k]].End)}: " + Heard(under[k], GapWay.Thin, kept, thinly[k], alsoThin?[k]));
             heardLines.AddRange(kept.Select(l => (under[k], GapWay.Thin, l)));
         }
 
         // Nothing in the middle of the sound, or nothing to understand: is there a voice at its sides?
         if (sides is not null && !known)
         {
-            var open = nothing.Concat(slices.Where((_, i) => heardLines.All(h => h.Gap != i))).OrderBy(g => g.Start).ToList();
-            var beside = await BesideAsync(engine, sides, open, sorted, MostBeside(engine), folder, log, ct).ConfigureAwait(false);
+            var open = nothing.Concat(slices.Where((_, i) => Open(i))).OrderBy(g => g.Start).ToList();
+            var (beside, alsoBeside) = await Scout(await BesideAsync(engine, sides, open, sorted, MostBeside(engine), folder, log, ct).ConfigureAwait(false), GapWay.Sides, "at the sides").ConfigureAwait(false);
             total = Math.Max(total, done + (beside.Count * JobClock.Gap));
             var aside = await HearAsync(engine, audio, sides, beside, _ => GapWay.Sides, language, toEnglish, folder, Part(beside.Count), ct).ConfigureAwait(false);
             for (var k = 0; k < beside.Count; k++)
             {
-                var kept = KeepLines(aside[k], vocabulary, WorthAnotherListen);
-                log?.Invoke($"   at the sides {Clock(beside[k].Start)}-{Clock(beside[k].End)}: " + (kept.Count > 0 ? string.Join(" | ", kept.Select(Show)) : "nothing sure (" + Show(aside[k]) + ")"));
+                var kept = Take(slices.Count, GapWay.Sides, aside[k], alsoBeside?[k]);
+                log?.Invoke($"   at the sides {Clock(beside[k].Start)}-{Clock(beside[k].End)}: " + Heard(slices.Count, GapWay.Sides, kept, aside[k], alsoBeside?[k]));
                 heardLines.AddRange(kept.Select(l => (slices.Count, GapWay.Sides, l)));
                 slices.Add(beside[k]);
             }
@@ -466,6 +521,8 @@ public static class GapFill
             }
         }
 
+        heardLines.AddRange(both);
+
         // The same line in three or more separate silences is what Whisper says over silence ("Grazie a tutti"),
         // not dialogue.
         var invented = heardLines.GroupBy(h => Hallucinations.Key(string.Join(' ', h.Line.Select(w => w.Text))))
@@ -497,7 +554,7 @@ public static class GapFill
     /// Listens to some stretches in one run, each in a window of its own: with several in one, a sentence Whisper
     /// invents over the first goes on over the others, and the real lines among them are lost.
     /// </summary>
-    private static async Task<List<List<Word>>> HearAsync(WhisperCppEngine engine, string audio, string? sides, List<(double Start, double End)> stretches, Func<int, GapWay> way, string language, bool toEnglish, string work, IProgress<double>? progress, CancellationToken ct)
+    private static async Task<List<List<Word>>> HearAsync(WhisperCppEngine engine, string audio, string? sides, List<(double Start, double End)> stretches, Func<int, GapWay> way, string language, bool toEnglish, string work, IProgress<double>? progress, CancellationToken ct, ParakeetEngine? ear = null)
     {
         if (stretches.Count == 0)
         {
@@ -520,7 +577,8 @@ public static class GapFill
                 }
             }
 
-            var said = await engine.TranscribeManyAsync(folder, files, language, string.Empty, toEnglish, true, progress, ct).ConfigureAwait(false);
+            var said = ear is not null ? await ear.HearAsync(folder, files, language, engine.Memory, progress, ct).ConfigureAwait(false)
+                : await engine.TranscribeManyAsync(folder, files, language, string.Empty, toEnglish, true, progress, ct).ConfigureAwait(false);
             return said.Select((t, i) => Hallucinations.Remove(Segmenter.Clean(VoiceWindows.Back(t.Words, windows[i])))).ToList();
         }
         finally
@@ -584,6 +642,14 @@ public static class GapFill
             || (line.Count >= 4 && same >= SameFrom && (sure + first) / 2 >= SureFrom && vocabulary is not null
                 && vocabulary.Strangeness(line.Concat(before).Select(w => w.Text)) == 0);
     }
+
+    /// <summary>Whether the second engine heard a line too: three words of it at least, or two that aren't little ones, and most of it.</summary>
+    /// <param name="line">The line.</param>
+    /// <param name="also">What the second engine heard there.</param>
+    /// <returns>True if so: two engines don't invent the same words.</returns>
+    public static bool Told(List<Word> line, List<Word> also)
+        => line.Count >= 2 && Agreement(line, also) >= SameFrom && line.Where(w => also.Any(o => Hallucinations.Key(o.Text) == Hallucinations.Key(w.Text))).ToList() is var same
+            && same.Count >= 2 && same.Sum(w => w.Text.Count(char.IsLetter)) >= (same.Count == 2 ? 8 : 7) && also.Average(w => w.P) >= HardlySure;
 
     /// <summary>How much of a line was also heard the first time, in the same order.</summary>
     /// <param name="line">The line, as heard the second time.</param>

@@ -33,6 +33,9 @@ public static class TwoEars
     private const double Lost = 0.14;
     private const double Unsaid = 0.05;
 
+    // A call closer than this may as well have gone the other way.
+    private const double Unclear = 0.3;
+
     // Something only the second engine heard must be clear.
     private const double Alone = 0.7;
 
@@ -52,7 +55,8 @@ public static class TwoEars
     /// <param name="Same">Words both wrote.</param>
     /// <param name="Changed">Places where the second engine was right.</param>
     /// <param name="Added">Words only the second engine heard, kept.</param>
-    public sealed record Joined(List<Word> Words, int Same, int Changed, int Added);
+    /// <param name="Doubts">The choices that were a close call.</param>
+    public sealed record Joined(List<Word> Words, int Same, int Changed, int Added, List<Doubt> Doubts);
 
     /// <summary>Puts the two together.</summary>
     /// <param name="first">What the first engine heard, in time order.</param>
@@ -77,6 +81,7 @@ public static class TwoEars
         var judge = new Judge(vocabulary, phrases, parts.Where(p => p.Same).Select(p => p.A[0].Text), [.. first, .. second]);
         var witnesses = (again ?? []).Select(w => new Witness(second, w)).ToList();
         var words = new List<Said>();
+        var doubts = new List<Doubt>();
         int same = 0, changed = 0, added = 0;
         for (var k = 0; k < parts.Count; k++)
         {
@@ -97,6 +102,14 @@ public static class TwoEars
             var (forFirst, forSecond) = (told.Count(t => t == Key(had)), told.Count(t => t == Key(other)));
             var takes = judge.Takes(words.TakeLast(3).Select(w => w.Word.Text).ToList(), had, other, after, forFirst, forSecond, told.Count) && (had.Count > 0 || known >= 0.5);
             log?.Invoke($"{Clock((had.Count > 0 ? had[0] : other[0]).Start)} {Show(had)} | {Show(other)}{(told.Count > 0 ? $" ({forFirst}-{forSecond} of {told.Count})" : string.Empty)} -> {(takes ? "the second" : "the first")}");
+            if (judge.Close is { } close && close < Unclear && (had.Count > 0 || takes))
+            {
+                var (said, not) = takes ? (other, had) : (had, other);
+                var starts = words.Count == 0 || SentenceMarks.Ends(words[^1].Word.Text);
+                doubts.Add(new Doubt(said[0].Start, said[^1].End, string.Join(' ', said.Select(w => w.Text)),
+                    string.Join(' ', not.Select((w, n) => n == 0 ? Cased(w.Text, starts, judge.Proper(w.Text)) : w.Text)), close));
+            }
+
             if (takes)
             {
                 changed += had.Count > 0 ? 1 : 0;
@@ -126,17 +139,97 @@ public static class TwoEars
             list.Add(i > 0 && w.Start < list[^1].Start ? w with { Start = list[^1].Start + 0.01, End = Math.Max(w.End, list[^1].Start + 0.05) } : w);
         }
 
-        return new Joined(list, same, changed, added);
+        return new Joined(list, same, changed, added, doubts);
     }
 
-    /// <summary>Where the second engine may be right and the first wrong: the places worth hearing again.</summary>
+    // How much of the film around a place where they differ is heard again with it, in seconds: enough for a few words on each side.
+    private const double Around = 2.5;
+
+    /// <summary>What the second engine hears again: the places where it may be right and the first wrong, each with a few words
+    /// around it, cut where the voices pause and put together in windows. Half of a film that is all talk, much less of others.</summary>
     /// <param name="first">What the first engine heard, in time order.</param>
     /// <param name="second">What the second one heard.</param>
-    /// <returns>Their times, in seconds.</returns>
-    public static List<double> Places(IReadOnlyList<Word> first, IReadOnlyList<Word> second)
-        => Pieces(first, second).SelectMany(p => Differences(p.A, p.B)
-            .Where(d => d.From >= 0 && d.Till > d.At && (d.To == d.From || p.B.GetRange(d.At, d.Till - d.At).Average(w => w.P) > p.A.GetRange(d.From, d.To - d.From).Average(w => w.P) - Margin))
-            .Select(d => p.B[d.At].Start)).ToList();
+    /// <param name="duration">Length of the film, in seconds.</param>
+    /// <returns>The windows.</returns>
+    public static List<List<Stretch>> Again(IReadOnlyList<Word> first, IReadOnlyList<Word> second, double duration)
+    {
+        var parts = new List<Stretch>();
+        foreach (var (a, b) in Pieces(first, second))
+        {
+            foreach (var (from, to, at, till) in Differences(a, b))
+            {
+                if (from < 0 || till == at || (to > from && b.GetRange(at, till - at).Average(w => w.P) <= a.GetRange(from, to - from).Average(w => w.P) - Margin))
+                {
+                    continue;
+                }
+
+                var start = Math.Min(b[at].Start, to > from ? a[from].Start : double.MaxValue);
+                var end = Math.Max(b[till - 1].End, to > from ? a[to - 1].End : 0);
+                var s = new Stretch(Math.Max(0, Pause(second, start, -1)), Math.Min(duration, Pause(second, end, 1)));
+                if (parts.Count > 0 && s.Start - parts[^1].End < 1)
+                {
+                    parts[^1] = parts[^1] with { End = Math.Max(parts[^1].End, s.End) };
+                }
+                else
+                {
+                    parts.Add(s);
+                }
+            }
+        }
+
+        // One longer than a window is cut in the longest pause of its last part.
+        var cut = new List<Stretch>();
+        foreach (var p in parts)
+        {
+            var from = p.Start;
+            while (p.End - from > VoiceWindows.Longest)
+            {
+                var (low, high) = (from + (VoiceWindows.Longest * 0.6), from + VoiceWindows.Longest);
+                var best = Enumerable.Range(1, Math.Max(0, second.Count - 1)).Where(i => second[i].Start > low && second[i].Start < high)
+                    .Select(i => (At: (second[i - 1].End + second[i].Start) / 2, Long: second[i].Start - second[i - 1].End)).OrderByDescending(x => x.Long).Select(x => x.At).DefaultIfEmpty(high).First();
+                cut.Add(new Stretch(from, best));
+                from = best;
+            }
+
+            cut.Add(new Stretch(from, p.End));
+        }
+
+        return VoiceWindows.Windows(cut);
+    }
+
+    // Where to cut, about Around seconds before or after a moment: in the longest pause between two words there.
+    private static double Pause(IReadOnlyList<Word> words, double from, int side)
+    {
+        int low = 0, high = words.Count;
+        while (low < high)
+        {
+            var middle = (low + high) / 2;
+            (low, high) = words[middle].Start < from ? (middle + 1, high) : (low, middle);
+        }
+
+        var best = (At: from + (side * Around), Long: -1.0);
+        for (var i = low - (side < 0 ? 1 : 0); i > 0 && i < words.Count; i += side)
+        {
+            var (end, start) = (words[i - 1].End, words[i].Start);
+            var away = side < 0 ? from - start : end - from;
+            if (away > Around + 1.5)
+            {
+                break;
+            }
+
+            // The silence before a scene, or after it, is as good a place as any.
+            if ((away >= 1 || start - end > 1) && start - end > best.Long)
+            {
+                best = (side < 0 ? Math.Max((end + start) / 2, start - 0.4) : Math.Min((end + start) / 2, end + 0.4), start - end);
+                if (start - end > 1)
+                {
+                    break;
+                }
+            }
+        }
+
+        return best.At;
+    }
 
     /// <summary>A line heard once more, in the place of the one written: where the two differ, words both engines wrote stay.</summary>
     /// <param name="line">The line as written.</param>
@@ -340,11 +433,15 @@ public static class TwoEars
             _film = said.GroupBy(w => w, StringComparer.Ordinal).ToDictionary(g => g.Key, g => (double)g.Count() / said.Count, StringComparer.Ordinal);
         }
 
+        // How close the last call was, as a difference in how surely the two were heard; null when it wasn't one.
+        public double? Close { get; private set; }
+
         public bool Proper(string text) => _nouns || _vocabulary?.IsName(text) == true || _proper.Contains(Bare(text).ToLowerInvariant());
 
         // Whether what the second engine heard takes the place of the first one's words.
         public bool Takes(List<string> before, List<Word> had, List<Word> other, List<string> after, int forFirst, int forSecond, int told)
         {
+            Close = null;
             if (other.Count == 0 || other.All(Broken))
             {
                 return false;
@@ -359,6 +456,7 @@ public static class TwoEars
                     return false;
                 }
 
+                Close = Sure(other) - Alone;
                 return Sure(other) >= Alone && Strange(other) < 0.3 && !(_vocabulary is not null && other.All(w => _vocabulary.English(w.Text)))
                     && (_phrases is null || Fits(before, other, after, Added) > Fits(before, had, after, Added));
             }
@@ -371,21 +469,20 @@ public static class TwoEars
                 return false;
             }
 
-            if (forFirst > 0)
-            {
-                return false;
-            }
-
             // Whisper was told the names of the film, the other wasn't: one it wrote is not lost easily.
             bool Named(List<Word> l) => l.Exists(w => char.IsUpper(w.Text.FirstOrDefault(char.IsLetter)) && _vocabulary?.IsName(w.Text) == true);
             var name = Named(had) && !Named(other) ? Lost : 0;
             var less = (told == 0 ? 0 : forSecond == told ? -Unsaid : forSecond > 0 ? Unsaid : 2 * Unsaid) + name;
             if (_phrases is null)
             {
-                return Sure(other) - (NoWord * Strange(other)) > Sure(had) - (NoWord * Strange(had)) + Margin + less;
+                var surer = Sure(other) - (NoWord * Strange(other)) - Sure(had) + (NoWord * Strange(had)) - Margin - less;
+                Close = Math.Abs(surer);
+                return forFirst == 0 && surer > 0;
             }
 
-            return (ByEar * (Sure(other) - Sure(had))) + (Real * (Strange(had) - Strange(other))) + (Sense * (Fits(before, other, after, Each) - Fits(before, had, after, Each))) > Doubt + (ByEar * less);
+            var better = (ByEar * (Sure(other) - Sure(had))) + (Real * (Strange(had) - Strange(other))) + (Sense * (Fits(before, other, after, Each) - Fits(before, had, after, Each))) - Doubt - (ByEar * less);
+            Close = Math.Abs(better) / ByEar;
+            return forFirst == 0 && better > 0;
         }
 
         // How well some words go with those around them: each word counts for what it is worth more than any would.

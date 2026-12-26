@@ -72,6 +72,17 @@ def hear(kind, part, cli, turbo, folder):
             d[name] = h
         wrong = sum(stereo.wrong(stereo.plain(d["said"]), stereo.plain(" ".join(x[0] for x in d[name])))[0] for d in data)
         print(f"== {kind}{part} {name}: {wrong} words wrong, {time.time() - start:.0f} s", flush=True)
+    # The windows one after the other, for Scribe's own code ("ScribeProbe again").
+    film, spans, words, at = [], [], [], 1.0
+    film.append(np.zeros(rate, np.float32))
+    for f, d in zip(files, data):
+        a, _ = sf.read(f, dtype="float32")
+        spans.append([round(at, 3), round(at + len(a) / rate, 3)])
+        words += [[w, p, round(at + t, 2)] for w, p, t in d["turbo"]]
+        film += [a, np.zeros(2 * rate, np.float32)]
+        at += len(a) / rate + 2
+    sf.write(f"film-{kind}{part}.wav", np.concatenate(film), rate, subtype="PCM_16")
+    json.dump({"windows": spans, "said": " ".join(d["said"] for d in data), "turbo": words}, open(f"film-{kind}{part}.json", "w", encoding="utf-8"), ensure_ascii=False)
     json.dump(data, open(f"hear-{kind}{part}.json", "w", encoding="utf-8"), ensure_ascii=False)
     for d in data:
         print("DATA " + json.dumps(d, ensure_ascii=False))

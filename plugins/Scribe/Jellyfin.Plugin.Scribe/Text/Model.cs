@@ -31,6 +31,9 @@ public sealed class Cue
     /// in the language spoken.</summary>
     public List<Moment>? Moments { get; set; }
 
+    /// <summary>Gets or sets what in it Scribe isn't sure of, to ask whoever watches the film.</summary>
+    public List<Ask>? Asks { get; set; }
+
     /// <summary>Gets the text on one line.</summary>
     public string Text => string.Join(" ", Lines);
 

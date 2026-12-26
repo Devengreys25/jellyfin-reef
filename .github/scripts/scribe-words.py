@@ -149,6 +149,11 @@ with sync_playwright() as p:
             wrong = [x for x in seen if x["text"] and not right(x, shift, 0.32 if shift and own else 0.09)]
             words = {w.replace("\u200e", "") for x in lit for w in x["lit"]}
             expect(f"{what}: the lit word is the one being said ({len(lit)} looks)", len(lit) > 60 and len(wrong) <= len(seen) * 0.02, wrong[:4])
+            late = []
+            for s, e, text, _ in CUES[1:]:
+                there = [x["t"] - shift - s for x in seen if x["t"] - shift >= s and "".join(c for c in x["text"] if c.isalnum()) == "".join(c for c in text if c.isalnum())]
+                late.append(round(min(there, default=9), 2))
+            expect(f"{what}: each line comes up when it is said ({late} s after)", max(late) <= 0.12, late)
             expect(f"{what}: every word has its moment", words == {"Se", "partiamo", "stanotte,", "arriveremo", "S\u00ec", "Perch\u00e9?", "Dell'amore", "co."}, words)
             expect(f"{what}: the text stays as it is", {"".join(x["text"].replace("\u200e", "").split()) for x in seen if x["text"]} == {"".join(t.split()) for _, _, t, _ in CUES}, {x["text"] for x in seen})
             if own:

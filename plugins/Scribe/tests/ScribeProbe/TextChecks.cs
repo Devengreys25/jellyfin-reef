@@ -47,6 +47,7 @@ public static class TextChecks
         Updates();
         SecondEar();
         Together();
+        ToCheck();
         LitWords();
         Breath();
         ByHand();
@@ -352,6 +353,59 @@ public static class TextChecks
         // A word of the film put in the place of one that doesn't exist, only where people say it.
         Is("not a word nobody says there", Text(FilmWords.Fix([.. Say(0, "Ti cerco qui."), .. Say(9, "Vieni al cerceo")], v, words, out _, null, phrases)), "Ti cerco qui. Vieni al cerceo");
         Is("the verb to give has its accent", Text(Accents.Fix(Say(0, "Mi da la cosa da fare."), "it", out _)), "Mi dà la cosa da fare.");
+    }
+
+    // What Scribe isn't sure of: asked in the window where the lines are corrected.
+    private static void ToCheck()
+    {
+        void Is(string what, string got, string right) => Expect(what, got == right, got);
+        static string Asked(IEnumerable<Cue> l) => string.Join(" | ", l.SelectMany(c => (c.Asks ?? []).Select(a => a.From.Replace("\n", "/", StringComparison.Ordinal) + ">" + (a.To ?? "?"))));
+        List<Cue> Lines() => [new Cue { Start = 1, End = 3, Lines = ["Grazie per la scena.", "Ci vediamo domani."] }, new Cue { Start = 4, End = 6, Lines = ["Beh, vieni con me."] }, new Cue { Start = 7, End = 9, Lines = ["Sei un amante,", "lo so."] }];
+
+        var cues = Lines();
+        Doubts.Place(cues, [new Doubt(1.8, 2, "scena.", "cena.", 0.2), new Doubt(4, 4.2, "Beh,", string.Empty, 0.1), new Doubt(7, 8, "sei un", "se hai un", 0.05), new Doubt(8.1, 8.5, "so.", "so", 0), new Doubt(8.1, 8.5, "zanzara", "altro", 0), new Doubt(1, 1.4, "Grazie", null, 0.3)]);
+        Is("each doubt in its line, without the marks, with the capital the place wants", Asked(cues), "scena>cena | Grazie>? | Beh> | Sei un>Se hai un");
+        cues = Lines();
+        Doubts.Place(cues, [new Doubt(1.8, 2, "scena.", "cena.", 0.2), new Doubt(4, 4.2, "Beh,", string.Empty, 0.1), new Doubt(7, 8, "sei un", "se hai un", 0.05)], 2);
+        Is("only the closest calls", Asked(cues), "Beh> | Sei un>Se hai un");
+        Is("words over two lines", Asked(((Func<List<Cue>>)(() => { var l = Lines(); Doubts.Place(l, [new Doubt(7.5, 8.5, "amante, lo", "amate lo", 0)]); return l; }))()), "amante,/lo>amate lo");
+        Is("they follow the line without its full stop", Asked(FinalPeriod.Drop([new Cue { Start = 1, End = 2, Lines = ["La scena."], Asks = [new Ask("scena", "cena", 0)] }])), "scena>cena");
+        Is("and go when the words do", Asked(LineEdits.Fix([new Cue { Start = 1, End = 2, Lines = ["La scena."], Asks = [new Ask("scena", "cena", 0)] }], [new WordFix { From = "scena", To = "cena" }], new SubtitleRules(), "it", out _)), string.Empty);
+        Expect("whole words only", Doubts.Find("Lo sanno tutti", "sa") is null && Doubts.Find("L'amore è, dice, cieco", "dice") is (11, 4));
+
+        var hardly = Doubts.Unsure([new Word(0, 0.4, "Vado", 0.9), new Word(0.4, 0.8, "al", 0.3), new Word(0.8, 1.3, "mulino", 0.35), new Word(1.3, 1.6, "ora.", 0.4), new Word(3, 3.4, "bella", 0.2) { Both = true }, new Word(4, 4.2, "eh", 0.1)]);
+        Expect("words hardly heard, not the little ones nor those both engines wrote", hardly is [{ Said: "al mulino ora.", Other: null }], string.Join(" | ", hardly.Select(d => d.Said)));
+
+        // Said to be right by whoever listened: remembered, and not asked again.
+        List<LineEdit> kept = [];
+        LineEdits.Keep(kept, new LineEdit { Start = 1, Was = "Grazie per la scena.", Now = "Grazie per la scena.", Sure = true });
+        LineEdits.Keep(kept, new LineEdit { Start = 1, Was = "Grazie per la scena.", Now = "Grazie per la scena.", Sure = true });
+        List<Cue> again = [new Cue { Start = 1.1, End = 3, Lines = ["Grazie per la cena."], Asks = [new Ask("cena", "scena", 0)] }];
+        var back = LineEdits.Apply(again, kept, out _);
+        Expect("a line said to be right stays so when the subtitles are made again", kept.Count == 1 && LineEdits.Said(back[0]) == "Grazie per la scena." && back[0].Asks is null, LineEdits.Said(back[0]));
+        back = LineEdits.Apply([new Cue { Start = 1.1, End = 3, Lines = ["Grazie per la scena."], Asks = [new Ask("scena", "cena", 0)] }], kept, out _);
+        Expect("and isn't asked about again", back[0].Asks is null && LineEdits.Said(back[0]) == "Grazie per la scena.");
+
+        var folder = Path.Combine(Path.GetTempPath(), "scribe-asks-" + Guid.NewGuid().ToString("N"));
+        var words = new WordTimes(folder);
+        var title = Guid.NewGuid();
+        words.Save(title, "it", [new Cue { Start = 1, End = 3, Lines = ["Grazie per la scena"], Moments = [new(1, 1.4), new(1.4, 1.6), new(1.6, 1.8), new(1.8, 2.2)], Asks = [new Ask("scena", "cena", 0.12), new Ask("Grazie", null, 0.3)] }]);
+        List<Cue> read = [new Cue { Start = 1, End = 3, Lines = ["Grazie per la scena"] }];
+        words.Fill(title, "it", read);
+        Directory.Delete(folder, true);
+        Is("kept beside the times of the words", Asked(read) + " " + read[0].Moments?.Count, "scena>cena | Grazie>? 4");
+
+        // What the second engine hears again: only where the two differ, with a few words around, cut in the pauses.
+        List<Word> Film(string odd) => [.. Say(10, "Questa è una battuta di prova che dice"), .. Say(14, odd + " e poi va avanti ancora un po' da sola"), .. Say(60, "Qui sono tutti d'accordo su ogni parola")];
+        var spots = TwoEars.Again(Film("bene"), Film("pene"), 100);
+        Expect("only the seconds where they differ are heard again", spots is [[{ Start: > 10 and < 13.5, End: > 15.5 and < 18.5 }]], string.Join(' ', spots.SelectMany(w => w)));
+        Expect("nothing when they agree", TwoEars.Again(Film("bene"), Film("bene"), 100).Count == 0);
+        var apart = Enumerable.Range(0, 60).SelectMany(i => Say(i * 3, i % 2 == 0 ? "uno due tre quattro cinque sei" : "sette otto nove dieci undici dodici")).ToList();
+        var most = TwoEars.Again(apart, apart.Select((w, i) => i % 4 == 0 ? w with { Text = "altro", P = 0.95 } : w).ToList(), 200);
+        Expect("in windows no longer than Whisper's, in order", most.Count > 5 && most.TrueForAll(w => w.Sum(s => s.Length) + w.Count - 1 <= 28.6) && most.SelectMany(w => w).Zip(most.SelectMany(w => w).Skip(1)).All(z => z.Second.Start >= z.First.End - 0.01), string.Join(' ', most.Select(w => w.Sum(s => s.Length).ToString("0"))));
+
+        // In a silence: what two engines write is said.
+        Expect("a line both engines hear in a silence", GapFill.Told(Say(0, "Perché non mi hai detto nulla?", 0.5), Say(0.2, "perché non mi ha detto nulla", 0.6)) && !GapFill.Told(Say(0, "Grazie a tutti", 0.9), Say(0, "vieni qui", 0.9)) && !GapFill.Told(Say(0, "Sì.", 0.9), Say(0, "sì", 0.9)));
     }
 
     // The word being said: its time follows it wherever it goes.

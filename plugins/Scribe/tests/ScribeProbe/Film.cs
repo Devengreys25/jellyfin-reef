@@ -64,11 +64,17 @@ public static class Film
             words.AddRange(texts.Select((x, i) => new Word(l.Start + ((l.End - l.Start) * i / texts.Length), l.Start + ((l.End - l.Start) * (i + 1) / texts.Length), x, 0.95)));
         }
 
+        // "ear=program,model": the second engine beside Whisper.
+        var beside = a.FirstOrDefault(x => x.StartsWith("ear=", StringComparison.Ordinal))?[4..].Split(',');
+        var ear = beside is null ? null : new ParakeetEngine(beside[0], beside[1], 0);
         var first = await ListenAsync(engine, audio, a[3], string.Empty, work);
         string Between(IEnumerable<Word> l) => string.Join(' ', l.Where(w => lines.Any(x => x.Kind == "whispered" && w.Start < x.End + 0.5 && w.End > x.Start - 0.5)).Select(w => w.Text));
         Console.WriteLine("the first listen, there: " + Between(first.Words));
         Console.WriteLine($"stretches found by loudness alone: {GapFill.Gaps(words, GapFill.Loudness(audio)).Count}, voices: {string.Join(", ", Voices!.Select(v => $"{v.Start:0.0}-{v.End:0.0}"))}");
-        var (filled, found) = await GapFill.RunAsync(engine, audio, words, a[3], false, work, CancellationToken.None, m => Console.WriteLine("    " + m), known is null ? null : new Vocabulary(known, []), voices: Voices, sides: sides);
+        double windows = 0;
+        var watch = Stopwatch.StartNew();
+        var (filled, found) = await GapFill.RunAsync(engine, audio, words, a[3], false, work, CancellationToken.None, m => Console.WriteLine("    " + m), known is null ? null : new Vocabulary(known, []), work: (_, all) => windows = all, voices: Voices, sides: sides, ear: ear);
+        Console.WriteLine($"  {windows:0.0} windows of Whisper, {watch.Elapsed.TotalSeconds:0} s");
         Directory.Delete(work, true);
         var got = filled.Except(words).ToList();
         double all = 0, right = 0;

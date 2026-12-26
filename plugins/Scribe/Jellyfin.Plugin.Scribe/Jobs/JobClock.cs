@@ -43,8 +43,9 @@ public sealed class JobClock
     /// <summary>The second engine, on the processor: from one and a half to four seconds for half a minute of film.</summary>
     public const double EarSeconds = 3;
 
-    /// <summary>How many times the second engine beside Whisper hears a window: once, and once for each way its sound is changed.</summary>
-    public const int EarTimes = 3;
+    /// <summary>How much of the film the second engine beside Whisper hears, more or less: all of it, and twice the places where the
+    /// two differ, up to half of a film that is all talk.</summary>
+    public const double EarTimes = 1.9;
 
     private const double UsualAgain = 1.25;
     private const double UsualExtra = 0.5;

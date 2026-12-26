@@ -1385,49 +1385,56 @@ public sealed class Pipeline
 
     /// <summary>
     /// The same windows heard by the second engine, a few minutes for a film. Kept beside what Whisper heard: neither is
-    /// asked twice for the same film. Then once more for each small change of the sound, only the windows where the two differ
+    /// asked twice for the same film. Then once more for each small change of the sound, only the seconds where the two differ
     /// and it may be the right one: a word it writes every time is worth more. Null when it doesn't work here.
     /// </summary>
     private async Task<(List<Word>? Words, List<List<Word>>? Again, string? Note)> SecondAsync(WhisperCppEngine whisper, ParakeetEngine ear, string audio, List<Piece> plan, List<Word> first, string dir, string work, string language, string key, IProgress<JobProgress> progress, PluginConfiguration c, CancellationToken ct)
     {
         var times = new List<List<Word>>();
-        double total = Math.Max(1, plan.Sum(p => p.Run!.Count) * JobClock.EarTimes), done = 0;
+        double film = Math.Max(1, plan.Sum(p => p.Run!.Count)), total = film * JobClock.EarTimes, done = 0;
+        async Task<List<Word>> Hear(IReadOnlyList<List<Stretch>> windows, string name, Change? change)
+        {
+            var before = done;
+            var tell = new Straight<double>(p =>
+            {
+                var at = Math.Min(1, (before + (windows.Count * p)) / total);
+                _clock.At("ear" + key, at);
+                progress.Report(new JobProgress("second_ear", Percent(at, 1), 0.66));
+            });
+            tell.Report(0);
+            done += windows.Count;
+            var saved = Path.Combine(dir, name + ".json");
+            if (File.Exists(saved))
+            {
+                return JsonSerializer.Deserialize<List<Word>>(await File.ReadAllTextAsync(saved, ct).ConfigureAwait(false)) ?? [];
+            }
+
+            if (windows.Count == 0)
+            {
+                return [];
+            }
+
+            var use = whisper.WithThreads(whisper.Threads);
+            use.Instead = (Busy(c) ? ear.WithThreads(Math.Max(1, ear.Threads / 2)) : ear).With(change);
+            var said = (await FilmVoices.ListenAsync(use, audio, windows, Path.Combine(work, name), language, string.Empty, false, tell, ct).ConfigureAwait(false)).Words;
+            await File.WriteAllTextAsync(saved, JsonSerializer.Serialize(said), ct).ConfigureAwait(false);
+            return said;
+        }
+
         try
         {
-            foreach (var change in new Change?[] { null }.Concat(ParakeetEngine.Changes))
+            var words = new List<Word>();
+            foreach (var (piece, i) in plan.Select((p, i) => (p, i)))
             {
-                var words = new List<Word>();
-                var places = change is null ? null : TwoEars.Places(Segmenter.Clean(first), times[0]);
-                foreach (var (piece, i) in plan.Select((p, i) => (p, i)))
-                {
-                    var before = done;
-                    var tell = new Straight<double>(p =>
-                    {
-                        var at = (before + (piece.Run!.Count * p)) / total;
-                        _clock.At("ear" + key, at);
-                        progress.Report(new JobProgress("second_ear", Percent(at, 1), 0.66));
-                    });
-                    tell.Report(0);
-                    var windows = places is null ? piece.Run! : piece.Run!.Where(w => places.Exists(t => w.Exists(s => t > s.Start - 0.5 && t < s.End + 0.5))).ToList();
-                    var saved = Path.Combine(dir, FormattableString.Invariant($"parakeet{change?.Name}{i}.json"));
-                    var said = new List<Word>();
-                    if (File.Exists(saved))
-                    {
-                        said = JsonSerializer.Deserialize<List<Word>>(await File.ReadAllTextAsync(saved, ct).ConfigureAwait(false)) ?? [];
-                    }
-                    else if (windows.Count > 0)
-                    {
-                        var use = whisper.WithThreads(whisper.Threads);
-                        use.Instead = (Busy(c) ? ear.WithThreads(Math.Max(1, ear.Threads / 2)) : ear).With(change);
-                        said = (await FilmVoices.ListenAsync(use, audio, windows, Path.Combine(work, "ear" + i.ToString(CultureInfo.InvariantCulture)), language, string.Empty, false, tell, ct).ConfigureAwait(false)).Words;
-                        await File.WriteAllTextAsync(saved, JsonSerializer.Serialize(said), ct).ConfigureAwait(false);
-                    }
+                words.AddRange(await Hear(piece.Run!, FormattableString.Invariant($"parakeet{i}"), null).ConfigureAwait(false));
+            }
 
-                    words.AddRange(said);
-                    done += piece.Run!.Count;
-                }
-
-                times.Add(words);
+            times.Add(words);
+            var again = TwoEars.Again(Segmenter.Clean(first), words, WavAudio.Read(audio).Seconds);
+            total = film + (again.Count * ParakeetEngine.Changes.Count);
+            foreach (var change in ParakeetEngine.Changes)
+            {
+                times.Add(await Hear(again, "parakeet-again-" + change.Name, change).ConfigureAwait(false));
             }
 
             return (times[0], times.Skip(1).ToList(), null);
@@ -1471,7 +1478,7 @@ public sealed class Pipeline
     /// spoken there, and either hears them again (the film's language: Whisper was dragged along by a scene before)
     /// or takes them out to mark them. Only with whisper.cpp, which can say how sure it is and detect the language.
     /// </summary>
-    private async Task<(List<Word> Words, List<ForeignStretch> Foreign)> CheckLanguagesAsync(Heard heard, string spoken, string written, PluginConfiguration c, string work, HistoryEntry? entry, IProgress<JobProgress> progress, string key, JobReport? report, CancellationToken ct, IReadOnlyCollection<string> terms, GapMemory? memory = null)
+    private async Task<(List<Word> Words, List<ForeignStretch> Foreign)> CheckLanguagesAsync(Heard heard, string spoken, string written, PluginConfiguration c, string work, HistoryEntry? entry, IProgress<JobProgress> progress, string key, JobReport? report, CancellationToken ct, IReadOnlyCollection<string> terms, GapMemory? memory = null, List<Doubt>? doubts = null)
     {
         var full = heard.AudioPath;
         if (heard.Engine is not WhisperCppEngine whisper || !File.Exists(full) || string.IsNullOrEmpty(spoken))
@@ -1506,6 +1513,7 @@ public sealed class Pipeline
             var joined = TwoEars.Join(words, second, names, report is null ? null : report.Add, phrases, again);
             report?.Add($"{joined.Same} words the same in both, {joined.Changed} places put right, {joined.Added} words only the second heard");
             words = joined.Words;
+            doubts?.AddRange(joined.Doubts);
             if (entry is not null)
             {
                 entry.EarFixes = joined.Changed + joined.Added;
@@ -1519,7 +1527,7 @@ public sealed class Pipeline
             try
             {
                 report?.Part("Silences heard again, " + written);
-                var (filled, found) = await GapFill.RunAsync(whisper, full, words, spoken, written == "en" && spoken != "en", work, ct, report is null ? null : report.Add, vocabulary, memory, Work("gaps", "filling_gaps"), heard.Voices, heard.Lines, SidesPath(full)).ConfigureAwait(false);
+                var (filled, found) = await GapFill.RunAsync(whisper, full, words, spoken, written == "en" && spoken != "en", work, ct, report is null ? null : report.Add, vocabulary, memory, Work("gaps", "filling_gaps"), heard.Voices, heard.Lines, SidesPath(full), heard.Second is null ? null : _setup.Second(c)).ConfigureAwait(false);
                 words = filled;
                 if (entry is not null)
                 {
@@ -1601,7 +1609,8 @@ public sealed class Pipeline
         var terms = dossier.AllTerms;
         report.Part("Listening, " + written);
         report.Add($"spoken {spoken}, {heard.Seconds / 60:0} minutes, on {heard.Engine.Device}, {heard.Words.Count} words heard, {heard.Resumed:0%} from an earlier start, {heard.Skipped:0} s of intro and credits skipped");
-        var (words, foreign) = await CheckLanguagesAsync(heard, spoken, written, c, work, entry, progress, key, report, ct, terms, memory).ConfigureAwait(false);
+        var doubts = new List<Doubt>();
+        var (words, foreign) = await CheckLanguagesAsync(heard, spoken, written, c, work, entry, progress, key, report, ct, terms, memory, doubts).ConfigureAwait(false);
         progress.Report(new JobProgress("writing", written, 0.9));
         _clock.At("write" + key, 0);
         report.Part("Words changed, " + written);
@@ -1625,6 +1634,11 @@ public sealed class Pipeline
         {
             // English from Italian: no word of it is said at any moment.
             cues.ForEach(x => x.Moments = null);
+        }
+        else
+        {
+            // What it wasn't sure of, to ask in the window where the lines are corrected.
+            Doubts.Place(cues, doubts.Concat(Doubts.Unsure(words)));
         }
 
         return WithLabels(cues, foreign, written, rules);
@@ -1661,6 +1675,17 @@ public sealed class Pipeline
     /// <returns>The subtitles.</returns>
     public static List<Cue> Cues(ScribeFile file) => file.Format == "ass" ? SubtitleWriter.ReadAss(File.ReadAllText(file.FullPath)) : SubtitleWriter.ReadSrt(File.ReadAllText(file.FullPath));
 
+    /// <summary>What one of Scribe's files says, with what Scribe isn't sure of.</summary>
+    /// <param name="item">Film or episode.</param>
+    /// <param name="file">The file.</param>
+    /// <returns>The subtitles.</returns>
+    public List<Cue> Asked(BaseItem item, ScribeFile file)
+    {
+        var cues = Cues(file);
+        _words.Fill(item.Id, file.Language, cues);
+        return cues;
+    }
+
     /// <summary>
     /// Changes lines of a file Scribe made, as asked from its window. What is changed is kept: made again, the subtitles
     /// get the same corrections, and a word put right everywhere is written right in the next episodes too.
@@ -1670,8 +1695,9 @@ public sealed class Pipeline
     /// <param name="edits">The lines changed: when they start, what they said, what they say.</param>
     /// <param name="fix">A word to put right everywhere, or null.</param>
     /// <param name="c">Settings.</param>
+    /// <param name="settled">Words Scribe wasn't sure of, that somebody has now listened to.</param>
     /// <returns>How many words were put right elsewhere; null when a line isn't there any more (the file was made again meanwhile).</returns>
-    public int? Correct(BaseItem item, ScribeFile file, IReadOnlyCollection<LineEdit> edits, WordFix? fix, PluginConfiguration c)
+    public int? Correct(BaseItem item, ScribeFile file, IReadOnlyCollection<LineEdit> edits, WordFix? fix, PluginConfiguration c, string? settled = null)
     {
         lock (_correcting)
         {
@@ -1687,15 +1713,22 @@ public sealed class Pipeline
                     return null;
                 }
 
-                var lines = LineEdits.Lines(e.Now, rules, file.Language);
-                done.Add(new LineEdit { Start = cues[i].Start, Was = e.Was, Now = string.Join('\n', lines) });
+                // Said to be right as it is: not a letter changes, and that is worth remembering too.
+                var same = e.Now == e.Was;
+                var lines = same ? cues[i].Lines : LineEdits.Lines(e.Now, rules, file.Language);
+                var asks = Doubts.Carry(cues[i].Asks?.Where(a => settled is null || a.From != settled).ToList(), lines);
+                if (!same || asks is null)
+                {
+                    done.Add(new LineEdit { Start = cues[i].Start, Was = e.Was, Now = string.Join('\n', lines), Sure = same });
+                }
+
                 if (lines.Count == 0)
                 {
                     cues.RemoveAt(i);
                 }
                 else
                 {
-                    cues[i] = new Cue { Start = cues[i].Start, End = cues[i].End, Lines = lines, Moments = Moments.Carry(cues[i].Lines, cues[i].Moments, lines) };
+                    cues[i] = new Cue { Start = cues[i].Start, End = cues[i].End, Lines = lines, Moments = Moments.Carry(cues[i].Lines, cues[i].Moments, lines), Asks = asks };
                 }
             }
 
@@ -1710,7 +1743,7 @@ public sealed class Pipeline
 
             // The same subtitles in the other format too, when there are both.
             var twin = Path.ChangeExtension(file.FullPath, file.Format == "ass" ? ".srt" : ".ass");
-            foreach (var path in new[] { file.FullPath, twin }.Where(File.Exists))
+            foreach (var path in new[] { file.FullPath, twin }.Where(p => File.Exists(p) && (words > 0 || edits.Any(e => e.Now != e.Was))))
             {
                 Disk.Save(path, path.EndsWith(".ass", StringComparison.OrdinalIgnoreCase) ? SubtitleWriter.Ass(cues, StylePresets.Resolve(c), glossary.Title, StylePresets.Highlight(c)) : SubtitleWriter.Srt(cues));
             }

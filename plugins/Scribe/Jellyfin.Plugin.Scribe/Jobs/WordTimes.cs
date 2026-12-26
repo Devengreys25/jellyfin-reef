@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Jellyfin.Plugin.Scribe.Text;
 
 namespace Jellyfin.Plugin.Scribe.Jobs;
@@ -26,14 +27,14 @@ public sealed class WordTimes
     /// <param name="cues">The subtitles as written in the file.</param>
     public void Save(Guid item, string lang, IReadOnlyList<Cue> cues)
     {
-        if (!cues.Any(c => c.Moments is { Count: > 0 }))
+        if (!cues.Any(c => c.Moments is { Count: > 0 } || c.Asks is { Count: > 0 }))
         {
             Forget(item, lang);
             return;
         }
 
         Directory.CreateDirectory(_folder);
-        var kept = cues.Select(c => new Line { S = Round(c.Start), E = Round(c.End), T = string.Join('\n', c.Lines), W = c.Moments?.SelectMany(m => new[] { Round(m.Start), Round(m.End) }).ToArray() ?? [] });
+        var kept = cues.Select(c => new Line { S = Round(c.Start), E = Round(c.End), T = string.Join('\n', c.Lines), W = c.Moments?.SelectMany(m => new[] { Round(m.Start), Round(m.End) }).ToArray() ?? [], Q = c.Asks?.Select(a => new Asked { F = a.From, T = a.To, C = a.Close }).ToArray() });
         Disk.Save(PathOf(item, lang), JsonSerializer.Serialize(kept));
     }
 
@@ -52,6 +53,7 @@ public sealed class WordTimes
                 End = l.E,
                 Lines = [.. l.T.Split('\n')],
                 Moments = l.W.Length < 2 ? null : l.W.Chunk(2).Where(p => p.Length == 2).Select(p => new Moment(p[0], p[1])).ToList(),
+                Asks = l.Q is { Length: > 0 } ? l.Q.Select(q => new Ask(q.F, q.T, q.C)).ToList() : null,
             }).ToList();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
@@ -69,7 +71,8 @@ public sealed class WordTimes
         var kept = Load(item, lang).GroupBy(c => c.Text).ToDictionary(g => g.Key, g => g.ToList());
         foreach (var c in cues)
         {
-            c.Moments = kept.TryGetValue(c.Text, out var same) ? same.Where(k => Math.Abs(k.Start - c.Start) < 0.1).MinBy(k => Math.Abs(k.Start - c.Start))?.Moments : null;
+            var one = kept.TryGetValue(c.Text, out var same) ? same.Where(k => Math.Abs(k.Start - c.Start) < 0.1).MinBy(k => Math.Abs(k.Start - c.Start)) : null;
+            (c.Moments, c.Asks) = (one?.Moments, one?.Asks);
         }
     }
 
@@ -102,5 +105,17 @@ public sealed class WordTimes
         public string T { get; set; } = string.Empty;
 
         public double[] W { get; set; } = [];
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public Asked[]? Q { get; set; }
+    }
+
+    private sealed class Asked
+    {
+        public string F { get; set; } = string.Empty;
+
+        public string? T { get; set; }
+
+        public double C { get; set; }
     }
 }

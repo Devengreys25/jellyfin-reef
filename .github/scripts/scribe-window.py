@@ -69,6 +69,9 @@ class Server(http.server.BaseHTTPRequestHandler):
                 for l in now["lines"]:
                     if l["Start"] == ask["Lines"][0]["Start"]:
                         l["Text"] = ask["Lines"][0]["Now"]
+                        l["Ask"] = [a for a in l.get("Ask") or [] if a["From"] != ask.get("Settled") and a["From"] in l["Text"]] or None
+                        for a in l["Ask"] or []:
+                            a["At"] = l["Text"].index(a["From"])
                     elif ask["Fix"]:
                         l["Text"] = l["Text"].replace(ask["Fix"]["From"], ask["Fix"]["To"])
                 self.send(200, json.dumps({"Language": "it", "Words": 2 if ask["Fix"] else 0, "Lines": now["lines"]}).encode(), "application/json")
@@ -258,6 +261,51 @@ with sync_playwright() as p:
     page.keyboard.press("Escape")
     page.wait_for_timeout(200)
     expect("closed, with the title's window still there", page.locator(".find").count() == 0 and page.locator("[data-a=close]").count() == 1 and not errors and not said, str(errors + said))
+    # What Scribe isn't sure of: one tap to choose.
+    def ask(text, frm, to):
+        return {"From": frm, "To": to, "At": text.index(frm), "Length": len(frm)}
+    texts = {3: ("Grazie per la scena.\nCi vediamo domani", [("scena", "cena")]), 10: ("Beh, vieni con me.", [("Beh", "")]), 20: ("Vado al mulino <b>domani</b>", [("mulino", None)]),
+             40: ("Hai rivolto un amico\ne nessuno lo sa", [("rivolto un", "raccolto il"), ("nessuno", "nessuna")])}
+    now["lines"] = [{"Start": k * 60 + 0.5, "End": k * 60 + 3, "Text": f"Battuta {k}", "Ask": None} for k in range(60)]
+    for k, (text, asks) in texts.items():
+        now["lines"][k].update(Text=text, Ask=[ask(text, *a) for a in asks])
+    for width, height in ((1280, 800), (390, 780)):
+        page.set_viewport_size({"width": width, "height": height})
+        page.locator("[data-a=lines]").click()
+        page.locator(".ln").first.wait_for()
+        check = page.locator("[data-b=check]")
+        if width == 1280:
+            expect("how many places to check", check.inner_text() == "Da controllare (5)" and page.locator(".ln").count() == 60, check.inner_text())
+        check.click()
+        if len(sys.argv) > 2:
+            page.screenshot(path=f"{sys.argv[2]}-{width}.png")
+        wide = page.evaluate("document.querySelector('.scribeDlg .list').scrollWidth <= document.querySelector('.scribeDlg .list').clientWidth + 1")
+        expect(f"only those lines, words in doubt marked ({width})", page.locator(".askrow").count() == 4 and page.locator(".ln").count() == 0 and page.locator("mark").first.inner_text() == "scena" and page.locator(".askrow b").count() == 0 and wide)
+        if width == 1280:
+            page.keyboard.press("Escape")
+            page.wait_for_timeout(200)
+    row = lambda k: page.locator(f'.askrow[data-i="{k}"]')
+    row(3).locator("[data-b=hear]").click()
+    page.wait_for_timeout(300)
+    expect("heard with a little of what is around it", now.get("heard at") == "lang=it&from=179.70&to=183.80" and row(3).locator("audio").count() == 1, str(now.get("heard at")))
+    row(3).locator("[data-b=take]").click()
+    page.wait_for_timeout(300)
+    expect("the other words, one tap", now["corrected"] == {"Where": "media", "Name": FILE["Name"], "Lines": [{"Start": 180.5, "Was": "Grazie per la scena.\nCi vediamo domani", "Now": "Grazie per la cena.\nCi vediamo domani"}], "Fix": None, "Settled": "scena"} and row(3).count() == 0 and page.locator(".told").inner_text() == "Fatto. Ne restano 4.", json.dumps(now["corrected"]))
+    row(10).locator("[data-b=take]").click()
+    page.wait_for_timeout(300)
+    expect("words nobody said, taken out with their comma", now["corrected"]["Lines"][0]["Now"] == "Vieni con me.", now["corrected"]["Lines"][0]["Now"])
+    row(20).locator("[data-b=keep]").click()
+    page.wait_for_timeout(300)
+    expect("right as it is", now["corrected"]["Lines"][0]["Now"] == now["corrected"]["Lines"][0]["Was"] and now["corrected"]["Settled"] == "mulino" and row(20).count() == 0)
+    row(40).locator("[data-b=take]").click()
+    page.wait_for_timeout(300)
+    second = row(40).locator("mark").inner_text()
+    row(40).locator("[data-b=fix]").click()
+    page.locator(".open textarea").fill("Hai raccolto il cane\ne nessuno lo sa")
+    page.locator("[data-b=save]").click()
+    page.wait_for_timeout(300)
+    expect("two in a line, one after the other, the second typed by hand", second == "nessuno" and now["corrected"]["Lines"][0]["Was"] == "Hai raccolto il amico\ne nessuno lo sa" and now["corrected"]["Settled"] == "nessuno", json.dumps(now["corrected"]))
+    expect("nothing left, all the lines again", page.locator(".chkbar").is_hidden() and page.locator(".askrow").count() == 0 and page.locator(".ln").count() == 60 and not errors and not said, str(errors + said))
     browser.close()
 print("WINDOW FAILED: " + ", ".join(failures) if failures else "WINDOW OK")
 sys.exit(1 if failures else 0)

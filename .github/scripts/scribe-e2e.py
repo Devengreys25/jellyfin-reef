@@ -257,6 +257,15 @@ if os.path.exists(voices):
     text_now = open(path, encoding="utf-8").read()
     expect("both engines, without Whisper listening again", two["Ok"] and two["Ears"] == "both" and not two["EarNote"] and two["Resumed"] > 0.99 and "== Where the two engines differ, it ==" in report and "== Heard by the second engine, it" in report and "told also by which words go together" in report, f'{two["Seconds"]:.0f} s, {two["Resumed"]:.0%} heard before, {two["EarFixes"]} put right, {two["EarNote"]}')
     expect("and the words are right", share(text_now) >= 0.9 and "Zanzibar" in text_now, f"{share(text_now):.0%}")
+    # What it isn't sure of is asked in the window; said to be right, the line isn't asked about again and the file isn't touched.
+    given = call("GET", f"/Scribe/Item/{vid}/Lines?" + urllib.parse.urlencode(where))["Lines"]
+    asked = [l for l in given if l.get("Ask")]
+    print("to check:", json.dumps([(l["Text"], l["Ask"]) for l in asked], ensure_ascii=False))
+    one, stamp = (asked or given[1:])[0], os.stat(path).st_mtime_ns
+    left = call("POST", f"/Scribe/Item/{vid}/Lines", {"Where": "media", "Name": where["name"], "Lines": [{"Start": one["Start"], "Was": one["Text"], "Now": one["Text"]}], "Settled": one["Ask"][0]["From"] if asked else "x"})["Lines"]
+    there = next(l for l in left if l["Start"] == one["Start"])
+    expect("places to check, each with its words", all(l["Text"][a["At"]:a["At"] + a["Length"]] == a["From"] for l in asked for a in l["Ask"]) and "Ask" in given[0], str(len(asked)))
+    expect("said to be right: not asked again, the file as it was", len(left) == len(given) and there["Text"] == one["Text"] and len(there.get("Ask") or []) == max(0, len(one.get("Ask") or []) - 1) and os.stat(path).st_mtime_ns == stamp)
     ass = path[:-3] + "ass"
     drawn = lambda: [l for l in open(ass, encoding="utf-8").read().splitlines() if l.startswith("Dialogue")]
     expect("the .ass file lights up each word", all("&HA0D412&" in l for l in drawn()) and len(drawn()) == len(re.findall("-->", text_now)), drawn()[0])

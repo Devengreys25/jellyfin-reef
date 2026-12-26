@@ -69,7 +69,9 @@
       if (!r || !r.Cues || !r.Cues.length) return;
       var by = Object.create(null);
       r.Cues.forEach(function (c) { var k = letters(c.T); if (k) (by[k] = by[k] || []).push(c); });
-      tracks.unshift({ film: film, key: key, by: by });
+      var edges = [];
+      r.Cues.forEach(function (c) { edges.push(c.S, c.E); });
+      tracks.unshift({ film: film, key: key, by: by, edges: edges.sort(function (a, b) { return a - b; }) });
       drift = 0; shown = null;
       var hex = function (h, other) { return /^#[0-9a-f]{6}$/i.test(h) ? h : other; };
       var color = hex(r.Color, '#FFD23F'), ink = hex(r.Ink, '#111111');
@@ -154,12 +156,25 @@
     if (next !== cue.text) cue.text = next;
     lastCue = cue;
   }
+  // The player looks at its clock about four times a second, so a subtitle comes up to a quarter of a second late, and its first
+  // word with it. When one starts or ends, it is told to look at once.
+  var clock0 = -1;
+  function nudge(v) {
+    var x = v.currentTime + drift, from = clock0;
+    clock0 = x;
+    if (from < 0 || x <= from || x - from > 0.5) return;
+    if (tracks.some(function (tr) {
+      var low = 0, high = tr.edges.length;
+      while (low < high) { var mid = (low + high) >> 1; if (tr.edges[mid] <= from) low = mid + 1; else high = mid; }
+      return low < tr.edges.length && tr.edges[low] <= x;
+    })) v.dispatchEvent(new Event('timeupdate'));
+  }
   function frame() {
     var v = document.querySelector('video.htmlvideoplayer') || document.querySelector('video');
     if (!v || !tracks.length) { painting = false; if (!v) tracks = []; return; }
     try {
       var el = document.querySelector('.videoSubtitlesInner');
-      if (el) paintLine(el, v.currentTime); else {
+      if (el) { nudge(v); paintLine(el, v.currentTime); } else {
         var on = [];
         [].slice.call(v.textTracks || []).forEach(function (tr) { if (tr.mode === 'showing') on = on.concat([].slice.call(tr.activeCues || [])); });
         if (lastCue && on.indexOf(lastCue) < 0) { clean(lastCue); lastCue = null; }
@@ -180,7 +195,7 @@
     button: 'Sottotitoli', title: 'Sottotitoli con Scribe', has: 'Ci sono gi\u00e0: {l}', hasNone: 'Non ci sono ancora sottotitoli.', episodes: '{n} episodi: Scribe li fa uno dopo l\u2019altro.',
     fresh: 'Riascolta tutto da capo', freshHelp: 'Scribe ha gi\u00e0 ascoltato questo titolo ({d}): se lo rifai, riparte da l\u00ec e ci mette molto meno. Spunta questa casella se vuoi che lo riascolti dall\u2019inizio.', draftKind: 'bozza', draftHelp: 'Intanto puoi gi\u00e0 guardare il film con la bozza: ha solo le battute sicure, e Scribe la sostituisce quando finisce.',
     pick: 'Lingue', failed: 'Non riuscito: Jellyfin non risponde o ha dato un errore. Riprova tra poco.', more: 'Aggiungi una lingua\u2026', web: 'Cerca su internet', lookIs: 'Stile dei sottotitoli: {n}', lookEdit: 'Modifica lo stile', lookPreset: 'Stile', lookSize: 'Grandezza', lookHeight: 'Altezza', lookColor: 'Colore', lookBold: 'Grassetto', lookBox: 'Riquadro scuro', lookWord: 'Evidenzia la parola che si sta dicendo', lookWordText: 'colora la scritta', lookWordBox: 'colora lo sfondo', lookWordHelp: 'Nel browser, con i sottotitoli creati da Scribe ascoltando il film. Sulle TV serve il formato .ass.', lookSave: 'Salva lo stile', lookSaved: 'Salvato: vale per tutti, dalla prossima riproduzione.', lookFail: 'Non salvato.', sample1: 'Cos\u00ec appariranno', sample2: 'i sottotitoli sullo schermo', looks: { netflix: 'Netflix', cinema: 'Cinema', large: 'Grande', contrast: 'Contrasto', custom: 'personalizzato' }, go: 'Crea con Scribe', redo: 'Rifai anche quelle presenti', notFound: 'Non trovati su internet: {l}. Puoi crearli con \u00abCrea con Scribe\u00bb.', lastSame: 'Queste lingue c\u2019erano gi\u00e0: niente di nuovo. Per crearle di nuovo premi \u00abRifai anche quelle presenti\u00bb.', close: 'Chiudi', dismiss: 'Togli il messaggio', files: 'File di Scribe:', fromNet: '(scaricati da internet: {l})', styledMsg: '(copia con lo stile per le TV: {l})', syncedMsg: '(rimessi a tempo: {l})', styledKind: 'copia con lo stile', inMedia: 'cartella del film', inMeta: 'cartella di Jellyfin', get: 'Scarica questo file', getFail: 'Non riesco a scaricarlo: il file non c\u2019\u00e8 pi\u00f9 o non si pu\u00f2 leggere.', del: 'Elimina questo file', delAsk: 'Eliminare {n}? Il file viene cancellato dal disco.', delFail: 'Non riesco a eliminarlo: controlla i permessi della cartella.', twoFiles: 'Ci sono due file uguali per la stessa lingua: di solito basta tenere il pi\u00f9 recente.', stale: 'Jellyfin mostra ancora un sottotitolo di Scribe il cui file non c\u2019\u00e8 pi\u00f9.', reread: 'Aggiorna la lista', rereadDone: 'Fatto, ricarica la pagina tra poco', none: 'Scegli almeno una lingua.',
-    ed: 'Correggi le battute', edHelp: 'Tocca una battuta per ascoltarla e correggerla. Quello che correggi resta anche se rifai i sottotitoli.', edFind: 'Cerca una parola, o un minuto come 24:46', edPlay: 'Ascolta', edWide: 'Ascolta anche prima e dopo', edSave: 'Salva', edUndo: 'Annulla', edGone: 'Lascia vuoto per togliere la battuta.', edAll: 'Scrivi \u00ab{b}\u00bb al posto di \u00ab{a}\u00bb dappertutto{n}, e anche le prossime volte', edMore: ' (altre {n} volte in questo file)', edMoreOne: ' (un\u2019altra volta in questo file)', edDone: 'Salvato.', edDoneAll: 'Salvato. Corrette anche altre {n}.', edDoneAllOne: 'Salvato. Corretta anche un\u2019altra.', edFail: 'Non salvato: {m}', edPerm: 'Jellyfin non riesce a scrivere il file.', edChanged: 'I sottotitoli sono cambiati nel frattempo: li ho riletti, riprova.', edNoSound: 'L\u2019audio di questo punto non si riesce a leggere.', edNone: 'Nessuna battuta trovata.', edLoad: 'Leggo i sottotitoli\u2026',
+    edCheck: 'Da controllare ({n})', edCheckHelp: 'Qui Scribe ha sentito due cose diverse, o ha sentito male. Ascolta e scegli: il resto della battuta resta com\u2019\u00e8.', edDrop: 'Togli \u00ab{w}\u00bb', edOk: 'Va bene cos\u00ec', edFix: 'Scrivi tu', edLeft: 'Fatto. Ne restano {n}.', edLeftNone: 'Fatto. Non c\u2019\u00e8 altro da controllare.', ed: 'Correggi le battute', edHelp: 'Tocca una battuta per ascoltarla e correggerla. Quello che correggi resta anche se rifai i sottotitoli.', edFind: 'Cerca una parola, o un minuto come 24:46', edPlay: 'Ascolta', edWide: 'Ascolta anche prima e dopo', edSave: 'Salva', edUndo: 'Annulla', edGone: 'Lascia vuoto per togliere la battuta.', edAll: 'Scrivi \u00ab{b}\u00bb al posto di \u00ab{a}\u00bb dappertutto{n}, e anche le prossime volte', edMore: ' (altre {n} volte in questo file)', edMoreOne: ' (un\u2019altra volta in questo file)', edDone: 'Salvato.', edDoneAll: 'Salvato. Corrette anche altre {n}.', edDoneAllOne: 'Salvato. Corretta anche un\u2019altra.', edFail: 'Non salvato: {m}', edPerm: 'Jellyfin non riesce a scrivere il file.', edChanged: 'I sottotitoli sono cambiati nel frattempo: li ho riletti, riprova.', edNoSound: 'L\u2019audio di questo punto non si riesce a leggere.', edNone: 'Nessuna battuta trovata.', edLoad: 'Leggo i sottotitoli\u2026',
     notReady: 'Scribe non \u00e8 ancora pronto: un amministratore deve installare il motore nelle impostazioni di Scribe.', noTr: 'Senza traduttore Scribe crea solo la lingua parlata nel film (e l\u2019inglese).',
     left: 'mancano circa {t}', leftNone: 'calcolo quanto manca\u2026', leftLast: 'manca meno di un minuto', queued: 'In coda: {n} titoli prima di questo.', queuedNow: 'In coda, parte subito.', queuedEp: '{n} episodi in coda.', working: 'Al lavoro: {s} \u00b7 {p}%', stop: 'Ferma',
     lastOk: 'Ultimo lavoro: fatto ({l}).', lastKo: 'Ultimo lavoro non riuscito: {m}', noRoom: 'spazio insufficiente sul disco: servono {n} MB, liberi {f} MB', sent: 'Richiesta inviata.',
@@ -189,7 +204,7 @@
     button: 'Subtitles', title: 'Subtitles with Scribe', has: 'Already there: {l}', hasNone: 'No subtitles yet.', episodes: '{n} episodes: Scribe does them one after another.',
     fresh: 'Listen again from the start', freshHelp: 'Scribe has already listened to this title ({d}): if you redo it, it goes on from there and takes much less. Tick this box if you want it to listen from the start.', draftKind: 'draft', draftHelp: 'Meanwhile you can already watch the film with the draft: it has only the lines Scribe is sure of, and is replaced when Scribe is done.',
     pick: 'Languages', failed: 'It didn\u2019t work: Jellyfin doesn\u2019t answer or gave an error. Try again shortly.', more: 'Add a language\u2026', web: 'Look online', lookIs: 'Subtitle look: {n}', lookEdit: 'Change the look', lookPreset: 'Look', lookSize: 'Size', lookHeight: 'Height', lookColor: 'Colour', lookBold: 'Bold', lookBox: 'Dark box', lookWord: 'Light up the word being said', lookWordText: 'colour the text', lookWordBox: 'colour the background', lookWordHelp: 'In the browser, with the subtitles Scribe makes by listening to the film. On TVs it needs the .ass format.', lookSave: 'Save the look', lookSaved: 'Saved: for everyone, from the next playback.', lookFail: 'Not saved.', sample1: 'This is how subtitles', sample2: 'will look on screen', looks: { netflix: 'Netflix', cinema: 'Cinema', large: 'Large', contrast: 'Contrast', custom: 'custom' }, go: 'Make with Scribe', redo: 'Redo those present too', notFound: 'Not found online: {l}. You can make them with "Make with Scribe".', lastSame: 'These languages were already there: nothing new. To make them again press "Redo those present too".', close: 'Close', dismiss: 'Remove the message', files: 'Scribe\u2019s files:', fromNet: '(downloaded: {l})', styledMsg: '(copy in the look for TVs: {l})', syncedMsg: '(put back in time: {l})', styledKind: 'copy in the look', inMedia: 'film folder', inMeta: 'Jellyfin folder', get: 'Download this file', getFail: 'Could not download it: the file is gone or can\u2019t be read.', del: 'Delete this file', delAsk: 'Delete {n}? The file is removed from disk.', delFail: 'Could not delete it: check the folder permissions.', twoFiles: 'There are two alike files for the same language: keeping the newest is usually enough.', stale: 'Jellyfin still lists a Scribe subtitle whose file is gone.', reread: 'Refresh the list', rereadDone: 'Done, reload the page shortly', none: 'Choose at least one language.',
-    ed: 'Correct the lines', edHelp: 'Tap a line to hear it and correct it. What you correct stays even if you make the subtitles again.', edFind: 'Look for a word, or a time like 24:46', edPlay: 'Listen', edWide: 'Listen before and after too', edSave: 'Save', edUndo: 'Cancel', edGone: 'Leave it empty to take the line out.', edAll: 'Write "{b}" instead of "{a}" everywhere{n}, and next time too', edMore: ' ({n} more times in this file)', edMoreOne: ' (once more in this file)', edDone: 'Saved.', edDoneAll: 'Saved. {n} more corrected.', edDoneAllOne: 'Saved. One more corrected.', edFail: 'Not saved: {m}', edPerm: 'Jellyfin can\u2019t write the file.', edChanged: 'The subtitles have changed meanwhile: they were read again, try once more.', edNoSound: 'The sound at this point can\u2019t be read.', edNone: 'No line found.', edLoad: 'Reading the subtitles\u2026',
+    edCheck: 'To check ({n})', edCheckHelp: 'Here Scribe heard two different things, or heard badly. Listen and choose: the rest of the line stays as it is.', edDrop: 'Take out \u201c{w}\u201d', edOk: 'It\u2019s right', edFix: 'Type it', edLeft: 'Done. {n} left.', edLeftNone: 'Done. Nothing else to check.', ed: 'Correct the lines', edHelp: 'Tap a line to hear it and correct it. What you correct stays even if you make the subtitles again.', edFind: 'Look for a word, or a time like 24:46', edPlay: 'Listen', edWide: 'Listen before and after too', edSave: 'Save', edUndo: 'Cancel', edGone: 'Leave it empty to take the line out.', edAll: 'Write "{b}" instead of "{a}" everywhere{n}, and next time too', edMore: ' ({n} more times in this file)', edMoreOne: ' (once more in this file)', edDone: 'Saved.', edDoneAll: 'Saved. {n} more corrected.', edDoneAllOne: 'Saved. One more corrected.', edFail: 'Not saved: {m}', edPerm: 'Jellyfin can\u2019t write the file.', edChanged: 'The subtitles have changed meanwhile: they were read again, try once more.', edNoSound: 'The sound at this point can\u2019t be read.', edNone: 'No line found.', edLoad: 'Reading the subtitles\u2026',
     notReady: 'Scribe isn\u2019t ready yet: an administrator has to install the engine in Scribe\u2019s settings.', noTr: 'Without a translator Scribe makes only the language spoken in the film (and English).',
     left: 'about {t} left', leftNone: 'working out the time left\u2026', leftLast: 'less than a minute left', queued: 'Queued: {n} titles before this one.', queuedNow: 'Queued, starting now.', queuedEp: '{n} episodes queued.', working: 'Working: {s} \u00b7 {p}%', stop: 'Stop',
     lastOk: 'Last job: done ({l}).', lastKo: 'Last job failed: {m}', noRoom: 'not enough room on the disk: {n} MB needed, {f} MB free', sent: 'Request sent.',
@@ -263,6 +278,9 @@
     '.scribeDlg input[type=text],.scribeDlg textarea{width:100%;box-sizing:border-box;background:#2c2c2c;color:#eee;border:1px solid #444;border-radius:6px;padding:8px 10px;font:inherit}.scribeDlg textarea{resize:vertical;min-height:4.2em}' +
     '.scribeDlg button.ln{display:flex;gap:12px;width:100%;text-align:left;background:transparent;border-radius:0;border-bottom:1px solid #2c2c2c;padding:7px 4px}.scribeDlg button.ln:hover,.scribeDlg button.ln.at{background:#2c2c2c}.scribeDlg .ln .when{flex:none;width:58px;opacity:.65;font-size:13px}' +
     '.scribeDlg [hidden]{display:none !important}' +
+    '.scribeDlg .chkbar{display:flex;gap:12px;align-items:center;margin-top:10px}.scribeDlg .chkbar[hidden]{display:none}.scribeDlg .chkbar button{flex:none}.scribeDlg .chkbar button[aria-pressed="true"]{background:#00a4dc;color:#fff}' +
+    '.scribeDlg .askrow{display:flex;gap:12px;padding:10px 4px 12px;border-bottom:1px solid #2c2c2c}.scribeDlg .askrow>div{flex:1;min-width:0}.scribeDlg .askrow .when{flex:none;width:58px;opacity:.65;font-size:13px}.scribeDlg .askrow mark{background:#5b4a12;color:#ffe9a8;border-radius:3px;padding:0 3px}' +
+    '.scribeDlg .askrow .row{margin-top:8px;flex-wrap:wrap;gap:8px;align-items:center}.scribeDlg .askrow .pick{border:1px solid #6b6b6b;background:transparent;max-width:100%;overflow-wrap:anywhere}.scribeDlg .askrow .pick:hover,.scribeDlg .askrow .pick:focus-visible{background:#00a4dc;border-color:#00a4dc;color:#fff}.scribeDlg .askrow .link{background:transparent;text-decoration:underline;opacity:.8;padding-left:4px;padding-right:4px}.scribeDlg .askrow audio{height:36px;max-width:100%}' +
     '.scribeDlg .open{padding:10px 4px 12px;background:#262626;border-bottom:1px solid #2c2c2c}.scribeDlg .open audio{height:36px;max-width:100%}.scribeDlg .open label{display:block;margin-top:8px;font-size:13px;cursor:pointer}' +
     '.scribeDlg .msg{position:relative;padding-right:34px;overflow-wrap:anywhere}' +
     '.scribeDlg button.x{position:absolute;top:-4px;right:0;width:28px;height:28px;padding:0;border-radius:50%;background:#333;color:#eee;font-size:18px;line-height:28px;opacity:1}';
@@ -505,11 +523,12 @@
     dlg.className = 'scribeDlg';
     dlg.innerHTML = '<div class="box wide" role="dialog" aria-modal="true"><h3>' + esc(T.ed) + '</h3><div class="small">' + esc(T.edHelp) + '</div>' +
       '<div style="margin-top:8px"><input type="text" class="find" placeholder="' + esc(T.edFind) + '" aria-label="' + esc(T.edFind) + '"></div>' +
+      '<div class="chkbar" hidden><button type="button" data-b="check" aria-pressed="false"></button><span class="small">' + esc(T.edCheckHelp) + '</span></div>' +
       '<div class="list"><div class="small" style="padding:10px 4px">' + esc(T.edLoad) + '</div></div>' +
       '<div class="row"><span class="small told" role="status"></span><span style="flex:1"></span><button type="button" data-b="close">' + esc(T.close) + '</button></div></div>';
     document.body.appendChild(dlg);
-    var list = dlg.querySelector('.list'), find = dlg.querySelector('.find'), told = dlg.querySelector('.told');
-    var lines = [], language = '', open = -1, sound = null;
+    var list = dlg.querySelector('.list'), find = dlg.querySelector('.find'), told = dlg.querySelector('.told'), bar = dlg.querySelector('.chkbar');
+    var lines = [], language = '', open = -1, sound = null, checking = false, about = null;
     var where2 = '?where=' + encodeURIComponent(where) + '&name=' + encodeURIComponent(name);
     function hush() { if (sound) { URL.revokeObjectURL(sound); sound = null; } }
     function close() { hush(); dlg.remove(); }
@@ -521,14 +540,61 @@
         '<div class="row"><button type="button" data-b="play">' + esc(T.edPlay) + '</button><button type="button" data-b="wide">' + esc(T.edWide) + '</button><span class="player"></span><span style="flex:1"></span>' +
         '<button type="button" data-b="undo">' + esc(T.edUndo) + '</button><button type="button" class="main" data-b="save">' + esc(T.edSave) + '</button></div></div>';
     }
+    // What Scribe isn't sure of: the line, the words in doubt, and a button for each thing they could be.
+    function left() { return lines.reduce(function (n, l) { return n + (l.Ask || []).length; }, 0); }
+    function askRow(l, i) {
+      var a = l.Ask[0], short = function (t) { return esc(t.replace(/\n/g, ' ')); };
+      var picks = a.To === null || a.To === undefined ? '<button type="button" data-b="keep">' + esc(T.edOk) + '</button>'
+        : '<button type="button" class="pick" data-b="keep">' + short(a.From) + '</button><button type="button" class="pick" data-b="take">' + (a.To ? short(a.To) : esc(f(T.edDrop, { w: a.From.replace(/\n/g, ' ') }))) + '</button>';
+      return '<div class="askrow" data-i="' + i + '"><span class="when">' + clock(l.Start) + '</span><div><div>' + esc(l.Text.slice(0, a.At)).replace(/\n/g, '<br>') + '<mark>' + esc(l.Text.substr(a.At, a.Length)).replace(/\n/g, '<br>') + '</mark>' + esc(l.Text.slice(a.At + a.Length)).replace(/\n/g, '<br>') + '</div>' +
+        '<div class="row"><button type="button" data-b="hear">' + esc(T.edPlay) + '</button>' + picks + '<button type="button" class="link" data-b="fix">' + esc(T.edFix) + '</button><span class="player"></span></div></div></div>';
+    }
+    // The line with the other words in the place of those in doubt.
+    function other(l, a) {
+      var before = l.Text.slice(0, a.At), after = l.Text.slice(a.At + a.Length);
+      if (!a.To) {
+        after = after.replace(/^[,;:]?[ \n]*/, '');
+        if (/^[.!?\u2026]/.test(after)) before = before.replace(/[,;: \n]+$/, '');
+        else if (/^\W*$/.test(before) || /[.!?\u2026][\s"\u00bb\u201d-]*$/.test(before)) after = after.replace(/[^\W\d_]|[\u00c0-\u024f]/, function (c) { return c.toUpperCase(); });
+      }
+      var text = (before + a.To + after).trim(), rows = text.split('\n');
+      return rows.length > 1 && !/^[-\u2013]/.test(rows[0]) && rows.some(function (r) { return r.length > 42; }) ? rows.join(' ') : text;
+    }
+    function settle(i, now, box) {
+      var l = lines[i], a = l.Ask[0], top = list.scrollTop, place = [].indexOf.call(list.querySelectorAll('.askrow'), box);
+      [].forEach.call(box.querySelectorAll('button'), function (b) { b.disabled = true; });
+      api('Item/' + id + '/Lines', 'POST', { Where: where, Name: name, Lines: [{ Start: l.Start, Was: l.Text, Now: now }], Fix: null, Settled: a.From }).then(function (r) {
+        lines = r.Lines || [];
+        hush();
+        var n = left();
+        if (!n) checking = false;
+        draw();
+        list.scrollTop = top;
+        var next = list.querySelectorAll('.askrow')[place];
+        if (next) next.querySelector('[data-b="hear"]').focus({ preventScroll: true });
+        say(n ? f(T.edLeft, { n: n }) : T.edLeftNone);
+      }, failed(function () { [].forEach.call(box.querySelectorAll('button'), function (b) { b.disabled = false; }); }));
+    }
+    function failed(again) {
+      return function (e) {
+        again();
+        if (e && e.status === 409) { load().then(function () { open = -1; draw(); say(T.edChanged, true); }); return; }
+        say(f(T.edFail, { m: e && e.status === 500 ? T.edPerm : (e && (e.status || e.message)) || '' }), true);
+      };
+    }
     function moment(q) {
       var m = /^(?:(\d{1,2}):)?(\d{1,3}):(\d{2})$/.exec(q);
       return m ? (+(m[1] || 0)) * 3600 + (+m[2]) * 60 + (+m[3]) : null;
     }
     function draw(at) {
       var q = find.value.trim(), t = moment(q), low = q.toLowerCase();
-      var shown = lines.map(function (l, i) { return { l: l, i: i }; }).filter(function (x) { return !q || t !== null || x.i === open || x.l.Text.replace(/\n/g, ' ').toLowerCase().indexOf(low) >= 0; });
-      list.innerHTML = shown.length ? shown.map(function (x) { return row(x.l, x.i); }).join('') : '<div class="small" style="padding:10px 4px">' + esc(T.edNone) + '</div>';
+      var shown = lines.map(function (l, i) { return { l: l, i: i }; }).filter(function (x) { return (!checking || x.i === open || (x.l.Ask || []).length) && (!q || t !== null || x.i === open || x.l.Text.replace(/\n/g, ' ').toLowerCase().indexOf(low) >= 0); });
+      var n = left(), chk = bar.querySelector('button');
+      bar.hidden = !n && !checking;
+      bar.lastChild.hidden = !checking;
+      chk.textContent = f(T.edCheck, { n: n });
+      chk.setAttribute('aria-pressed', String(checking));
+      list.innerHTML = shown.length ? shown.map(function (x) { return checking && x.i !== open ? askRow(x.l, x.i) : row(x.l, x.i); }).join('') : '<div class="small" style="padding:10px 4px">' + esc(T.edNone) + '</div>';
       if (t !== null && at === undefined) {
         var first = lines.filter(function (l) { return l.End >= t; })[0];
         at = first ? lines.indexOf(first) : lines.length - 1;
@@ -554,13 +620,14 @@
       var n = lines.reduce(function (sum, l, i) { return sum + (i === open ? 0 : times(l.Text, w.From)); }, 0);
       all.querySelector('span').textContent = f(T.edAll, { a: w.From, b: w.To, n: n === 0 ? '' : n === 1 ? T.edMoreOne : f(T.edMore, { n: n }) });
     }
-    function play(l, more) {
-      var c = client(), player = list.querySelector('.open .player');
+    function play(l, more, player) {
+      var c = client();
       if (!c || !player) return;
+      [].forEach.call(list.querySelectorAll('.player'), function (p) { p.innerHTML = ''; });
       player.innerHTML = '<audio controls></audio>';
-      var audio = player.firstChild, mine = open;
+      var audio = player.firstChild;
       c.ajax({ url: c.getUrl('Scribe/Item/' + id + '/Sound?lang=' + encodeURIComponent(language) + '&from=' + Math.max(0, l.Start - more).toFixed(2) + '&to=' + (l.End + more).toFixed(2)), type: 'GET' }).then(function (r) { return r.blob(); }).then(function (b) {
-        if (open !== mine || !document.body.contains(audio)) return;
+        if (!document.body.contains(audio)) return;
         hush();
         sound = URL.createObjectURL(b);
         audio.src = sound;
@@ -573,35 +640,41 @@
       var w = box.querySelector('.all input').checked ? word() : null;
       if (now.trim() === l.Text.trim()) { open = -1; draw(); return; }
       b.disabled = true;
+      var doubt = about;
       var at = open;
-      api('Item/' + id + '/Lines', 'POST', { Where: where, Name: name, Lines: [{ Start: l.Start, Was: l.Text, Now: now }], Fix: w }).then(function (r) {
+      var ask = { Where: where, Name: name, Lines: [{ Start: l.Start, Was: l.Text, Now: now }], Fix: w };
+      if (doubt) ask.Settled = doubt;
+      api('Item/' + id + '/Lines', 'POST', ask).then(function (r) {
         var top = list.scrollTop;
         lines = r.Lines || [];
         open = -1;
         hush();
+        if (!left()) checking = false;
         draw();
         list.scrollTop = top;
         var el = list.querySelector('[data-i="' + Math.min(at, lines.length - 1) + '"]');
         if (el) el.focus();
         say(r.Words > 1 ? f(T.edDoneAll, { n: r.Words }) : r.Words === 1 ? T.edDoneAllOne : T.edDone);
-      }, function (e) {
-        b.disabled = false;
-        if (e && e.status === 409) { load().then(function () { open = -1; draw(); say(T.edChanged, true); }); return; }
-        say(f(T.edFail, { m: e && e.status === 500 ? T.edPerm : (e && (e.status || e.message)) || '' }), true);
-      });
+      }, failed(function () { b.disabled = false; }));
     }
     dlg.addEventListener('click', function (e) {
       if (e.target === dlg) { if (open < 0) close(); return; }
       var b = e.target.closest('[data-b]'), a = b && b.getAttribute('data-b');
       if (a === 'close') { close(); return; }
       if (a === 'undo') { hush(); open = -1; var top = list.scrollTop; draw(); list.scrollTop = top; return; }
-      if (a === 'play' || a === 'wide') { play(lines[open], a === 'wide' ? 4 : 0.4); return; }
+      if (a === 'play' || a === 'wide') { play(lines[open], a === 'wide' ? 4 : 0.4, list.querySelector('.open .player')); return; }
+      if (a === 'check') { checking = !checking; open = -1; hush(); say(''); draw(); list.scrollTop = 0; return; }
+      var asked = b && b.closest('.askrow'), which = asked && +asked.getAttribute('data-i');
+      if (a === 'hear') { play(lines[which], 0.8, asked.querySelector('.player')); return; }
+      if (a === 'keep') { settle(which, lines[which].Text, asked); return; }
+      if (a === 'take') { settle(which, other(lines[which], lines[which].Ask[0]), asked); return; }
       if (a === 'save') { save(b); return; }
-      var ln = e.target.closest('.ln');
+      var ln = a === 'fix' ? asked : e.target.closest('.ln');
       if (!ln) return;
       var scroll = list.scrollTop;
       hush();
       open = +ln.getAttribute('data-i');
+      about = a === 'fix' ? lines[open].Ask[0].From : null;
       say('');
       draw(open);
       list.scrollTop = scroll;

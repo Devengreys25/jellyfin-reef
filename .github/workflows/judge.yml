@@ -30,6 +30,17 @@ jobs:
           W=(${{ matrix.what }})
           cd s && python3 ../.github/scripts/scribe-judge.py hear "${W[0]}" "${W[1]}" "$(find "$PWD/../e" -name whisper-cli -type f | head -1)" ../e/turbo.bin "$(ls -d ../e/sherpa-onnx-nemo*)"
           echo "N=${W[0]}${W[1]}" >> "$GITHUB_ENV"
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Scribe's own way, whole windows or only where they differ
+        run: |
+          curl -sSfL --retry 4 --retry-all-errors "https://github.com/${{ github.repository }}/releases/download/engine-parakeet-$(tr -d '[:space:]' < engine/parakeet.version)/parakeet-linux-x64.tar.gz" | tar xz -C e
+          curl -sSfL --retry 4 --retry-all-errors -o e/it.phrases "https://github.com/${{ github.repository }}/releases/download/phrases-1/phrases-it.bin"
+          words=$(grep -oE 'https://raw.githubusercontent.com/hermitdave[^"]+' plugins/Scribe/Jellyfin.Plugin.Scribe/Engines/EngineFiles.cs)
+          curl -sSfL --retry 4 --retry-all-errors -o e/it.txt "${words}it/it_full.txt"
+          dotnet publish plugins/Scribe/tests/ScribeProbe -c Release -o probe -v quiet
+          dotnet probe/ScribeProbe.dll again "$(find e -name 'sherpa-onnx-offline' -type f | head -1)" "$(ls -d e/sherpa-onnx-nemo*)" "s/film-$N.wav" "s/film-$N.json" e/it.txt || true
       - uses: actions/upload-artifact@v7
         with:
           name: hear-${{ env.N }}

@@ -110,6 +110,12 @@ jobs:
         run: cd film && dotnet ../probe/ScribeProbe.dll silences ../e low.wav it low.json words=../e/it.txt
       - name: Voices at the sides of the sound
         run: cd film && dotnet ../probe/ScribeProbe.dll silences ../e sides.wav it sides.json words=../e/it.txt
+      - name: The same with the second engine beside Whisper
+        run: |
+          B="https://github.com/${{ github.repository }}/releases/download/engine-parakeet-$(tr -d '[:space:]' < engine/parakeet.version)"
+          mkdir p && curl -sSfL --retry 4 --retry-all-errors "$B/parakeet-linux-x64.tar.gz" | tar xz -C p && curl -sSfL --retry 4 --retry-all-errors "$B/parakeet-tdt-0.6b-v3-int8.tar.gz" | tar xz -C p
+          EAR="$(find "$PWD/p" -name sherpa-onnx-offline -type f | head -1),$(dirname "$(find "$PWD/p" -name 'encoder.int8.onnx' | head -1)")"
+          cd film && for f in whispers low sides; do dotnet ../probe/ScribeProbe.dll silences ../e $f.wav it $f.json words=../e/it.txt "ear=$EAR"; done
 
   # An Italian film of eight minutes: talk, an invented language with Italian in between, a battle, another language,
   # a lone line in a minute of loud music, low voices, whispers under a chant. Every line must come out, and only the other languages may be

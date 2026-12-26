@@ -52,6 +52,58 @@ public static class Ears
         return same && heard.TrueForAll(h => h.Words.Count > 0);
     }
 
+    /// <summary>
+    /// again &lt;sherpa-onnx-offline&gt; &lt;model&gt; &lt;film.wav&gt; &lt;film.json&gt; &lt;words.txt&gt;: a film whose text is known, heard by Whisper already,
+    /// heard by the second engine as Scribe does: once, and twice more where the two differ, whole windows or only those seconds.
+    /// </summary>
+    /// <param name="a">The arguments.</param>
+    /// <returns>Whether only those seconds are as good, in less time.</returns>
+    public static async Task<bool> AgainAsync(string[] a)
+    {
+        var (program, model, wav) = (a[1], a[2], Path.GetFullPath(a[3]));
+        var film = JsonDocument.Parse(await File.ReadAllTextAsync(a[4])).RootElement;
+        var windows = film.GetProperty("windows").EnumerateArray().Select(w => new List<Stretch> { new(w[0].GetDouble(), w[1].GetDouble()) }).ToList();
+        var first = film.GetProperty("turbo").EnumerateArray().Select(x => new Word(x[2].GetDouble(), x[2].GetDouble() + 0.4, x[0].GetString()!, x[1].GetDouble())).ToList();
+        first = first.Select((w, i) => i + 1 < first.Count ? w with { End = Math.Clamp(first[i + 1].Start, w.Start + 0.05, w.End) } : w).ToList();
+        var right = Plain(film.GetProperty("said").GetString()!);
+        var vocabulary = new Vocabulary(SpellFix.Load(a[5]));
+        var table = Path.ChangeExtension(a[5], ".phrases");
+        var phrases = File.Exists(table) ? Phrases.Load(table) : null;
+        var ear = new ParakeetEngine(program, model, 0);
+        var work = Path.Combine(Path.GetTempPath(), "again-" + Guid.NewGuid().ToString("N")[..8]);
+        async Task<(List<Word> Words, double Seconds)> Hear(List<List<Stretch>> what, Change? change)
+        {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            var said = await FilmVoices.ListenAsync(new WhisperCppEngine("none", "none", null, 0, "balanced", "cpu") { Instead = ear.With(change) }, wav, what, work, "it", string.Empty, false, null, CancellationToken.None);
+            return (said.Words, watch.Elapsed.TotalSeconds);
+        }
+
+        var (second, once) = await Hear(windows, null);
+        var spots = TwoEars.Again(first, second, WavAudio.Read(wav).Seconds);
+        Console.WriteLine($"{windows.Count} windows, heard in {once:0} s; to hear again {spots.Count} windows, {spots.Sum(w => w.Sum(s => s.Length)) / windows.Sum(w => w.Sum(s => s.Length)):P0} of it");
+        int Errors(IEnumerable<Word> words) => Wrong(right, Plain(Text(words)));
+        Console.WriteLine($"of {right.Count} words wrong: Whisper {Errors(first)}, Parakeet {Errors(second)}, together {Errors(TwoEars.Join(first, second, vocabulary, null, phrases).Words)}");
+        var results = new List<int>();
+        foreach (var (name, what) in new[] { ("whole windows", windows), ("only those seconds", spots) })
+        {
+            var again = new List<IReadOnlyList<Word>>();
+            double took = 0;
+            foreach (var change in ParakeetEngine.Changes)
+            {
+                var (said, seconds) = await Hear(what, change);
+                again.Add(said);
+                took += seconds;
+            }
+
+            var log = new List<string>();
+            var joined = TwoEars.Join(first, second, vocabulary, log.Add, phrases, again);
+            results.Add(Errors(joined.Words));
+            Console.WriteLine($"  heard again, {name}: {results[^1]} wrong, {took:0} s more; places with an answer {log.Count(l => l.Contains(" of 2)", StringComparison.Ordinal))}, with one of the two {log.Count(l => l.Contains(" of 1)", StringComparison.Ordinal))}, without {log.Count(l => !l.Contains(" of ", StringComparison.Ordinal))}");
+        }
+
+        return results[1] <= results[0] + Math.Max(3, results[0] * 0.05);
+    }
+
     /// <summary>Runs it.</summary>
     /// <param name="list">The list of words of the language.</param>
     /// <param name="files">Files with DATA lines.</param>
