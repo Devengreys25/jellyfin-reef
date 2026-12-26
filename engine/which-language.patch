@@ -1,0 +1,39 @@
+diff --git a/examples/cli/cli.cpp b/examples/cli/cli.cpp
+index b015319..c5d5658 100644
+--- a/examples/cli/cli.cpp
++++ b/examples/cli/cli.cpp
+@@ -733,7 +733,33 @@ static void output_json(
+             value_b("translate", params.translate, true);
+         end_obj(false);
+         start_obj("result");
+-            value_s("language", whisper_lang_str(whisper_full_lang_id(ctx)), true);
++            // which language is in the last window heard, whatever the one it was asked to write: what was read of the sound is
++            // still there, and this takes one step of the decoder
++            const bool tell = full && whisper_is_multilingual(ctx) && whisper_n_len(ctx) >= 100;
++            value_s("language", whisper_lang_str(whisper_full_lang_id(ctx)), !tell);
++            if (tell) {
++                const whisper_token sot = whisper_token_sot(ctx);
++                int   best   = whisper_full_lang_id(ctx);
++                float best_p = 0.0f;
++                if (whisper_decode(ctx, &sot, 1, 0, params.n_threads) == 0) {
++                    const float * logits = whisper_get_logits(ctx);
++                    float most = -INFINITY;
++                    for (int id = 0; id <= whisper_lang_max_id(); id++) {
++                        most = std::max(most, logits[whisper_token_lang(ctx, id)]);
++                    }
++                    float sum = 0.0f;
++                    for (int id = 0; id <= whisper_lang_max_id(); id++) {
++                        const float p = expf(logits[whisper_token_lang(ctx, id)] - most);
++                        sum += p;
++                        if (p >= 1.0f) {
++                            best = id;
++                        }
++                    }
++                    best_p = std::isfinite(sum) ? 1.0f/sum : 0.0f;
++                }
++                value_s("heard", whisper_lang_str(best), false);
++                value_f("heard_p", best_p, true);
++            }
+         end_obj(false);
+         start_arr("transcription");
+ 

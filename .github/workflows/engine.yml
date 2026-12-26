@@ -57,9 +57,9 @@ jobs:
         shell: bash
         run: |
           git -c core.autocrlf=false clone --depth 1 --branch "v${V%%-r*}" https://github.com/ggml-org/whisper.cpp src
-          # One change: when each word is said, with flash attention too (whisper.cpp gives it only without, an eighth slower).
-          tr -d '\r' < engine/when-said.patch > when-said.patch
-          git -C src apply ../when-said.patch
+          # Two changes: when each word is said, with flash attention too (whisper.cpp gives it only without, an eighth slower); and
+          # which language is heard in what it has just written, without reading the sound a second time.
+          for p in when-said which-language; do tr -d '\r' < engine/$p.patch > $p.patch && git -C src apply ../$p.patch; done
       - name: Build (Linux)
         if: runner.os == 'Linux'
         run: |
@@ -136,6 +136,17 @@ jobs:
           last = [t[0] for w, t in words if w.lower().startswith("country")][-1]
           assert len(words) > 15 and all(t >= 0 for _, l in words for t in l) and ends == sorted(ends) and 9.8 < last < 10.9, last
           EOF
+          echo "--- which language is heard, asked to write Italian: the same as when it is only asked that"
+          $B -m tiny.bin -f jfk.wav -l it -t 2 -ojf -of heard -ml 1 -sow -np -bs 2 -bo 2 -dtw tiny
+          $B -m tiny.bin -f jfk.wav -dl -t 2 2> asked.txt || true
+          grep "auto-detected" asked.txt
+          "$(command -v python3 || command -v python)" - <<'EOF'
+          import json, re
+          said = json.load(open("heard.json", encoding="utf-8", errors="replace"))["result"]
+          print(said)
+          asked = re.search(r"auto-detected language: (\w+) \(p = ([\d.]+)\)", open("asked.txt", encoding="utf-8", errors="replace").read())
+          assert said["heard"] == asked[1] == "en" and abs(said["heard_p"] - float(asked[2])) < 0.05, (said, asked[0])
+          EOF
           echo "--- logs (device)"
           $B -m tiny.bin -f jfk.wav -l en -t 2 -of logs 2>&1 | grep -iE "vulkan|gpu|backend|device|cpu" | head -20 || true
 
@@ -157,7 +168,7 @@ jobs:
           V=$(tr -d '[:space:]' < engine/whispercpp.version)
           TAG="engine-whispercpp-$V"
           TITLE="Scribe engine: whisper.cpp $V"
-          NOTES="whisper.cpp $V (MIT) built for Scribe, with one change (engine/when-said.patch: when each word is said, at no cost): Linux x64 (AVX2), Linux ARM64, Windows x64, and Vulkan builds for graphics cards on Linux x64 and Windows x64. Scribe downloads it by itself and checks it; nothing to do here."
+          NOTES="whisper.cpp $V (MIT) built for Scribe, with two small changes (engine/when-said.patch: when each word is said; engine/which-language.patch: which language is heard; both at no cost): Linux x64 (AVX2), Linux ARM64, Windows x64, and Vulkan builds for graphics cards on Linux x64 and Windows x64. Scribe downloads it by itself and checks it; nothing to do here."
           if gh release view "$TAG" > /dev/null 2>&1; then
             echo "$TAG is already published: its files stay as they are."
             gh release edit "$TAG" --title "$TITLE" --notes "$NOTES"
