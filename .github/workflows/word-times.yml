@@ -1,0 +1,31 @@
+# A measure, not a check: how far from the voice is the word that lights up. Runs only when its script changes.
+name: Word times
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/scripts/scribe-word-times.py', '.github/workflows/word-times.yml']
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Engines and models
+        run: |
+          V=$(tr -d '[:space:]' < engine/whispercpp.version)
+          mkdir e s && cd e
+          curl -sSfL --retry 4 --retry-all-errors "https://github.com/${{ github.repository }}/releases/download/engine-whispercpp-$V/whisper-cli-linux-x64.tar.gz" | tar xz
+          curl -sSfL --retry 4 --retry-all-errors -o turbo.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin
+          curl -sSfL --retry 4 --retry-all-errors https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2 | tar xj
+          pip install -q numpy scipy soundfile sherpa-onnx
+          pip install -q torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+      - name: The true times
+        run: cd s && python3 ../.github/scripts/scribe-word-times.py make
+      - name: The times each gives
+        run: cd s && python3 ../.github/scripts/scribe-word-times.py hear "$(find "$PWD/../e" -name whisper-cli -type f | head -1)" ../e/turbo.bin "$(ls -d ../e/sherpa-onnx-nemo*)"
