@@ -119,7 +119,7 @@ with sync_playwright() as p:
         page.locator("[data-l=word]").check()
         page.locator("[data-l=wordColor]").fill("#12d4a0")
         lit = set()
-        for _ in range(12):
+        for _ in range(30):
             page.wait_for_timeout(60)
             lit |= set(page.evaluate("[...document.querySelectorAll('.pv i')].filter(x => x.style.color === 'rgb(18, 212, 160)').map(x => x.textContent)"))
         page.locator("[data-a=savelook]").click()
