@@ -2,16 +2,30 @@
 """A three-minute test film with two real voices for scribe-e2e.py: the default audio track in English (Kennedy's
 line, three times), the second in Italian (sentences from FLEURS, CC-BY), over a quiet noise.
 Usage: scribe-e2e-voices.py <film.mkv> <what-is-said.json>"""
-import csv, io, json, os, subprocess, sys, tarfile, tempfile, urllib.request
+import csv, io, json, os, subprocess, sys, tarfile, tempfile, time, urllib.request
 
 film, said = sys.argv[1], sys.argv[2]
 os.makedirs(os.path.dirname(film), exist_ok=True)
 work = tempfile.mkdtemp()
 base = "https://huggingface.co/datasets/google/fleurs/resolve/main/data/it_it/"
-rows = {r[1]: r[2] for r in csv.reader(io.StringIO(urllib.request.urlopen(base + "dev.tsv", timeout=120).read().decode()), delimiter="\t", quoting=csv.QUOTE_NONE)}
+
+
+def opened(url):
+    """A site too busy for a moment is no failure of ours."""
+    for wait in (10, 30, 60, 0):
+        try:
+            return urllib.request.urlopen(url, timeout=120)
+        except OSError as e:
+            if not wait:
+                raise
+            print("again:", e)
+            time.sleep(wait)
+
+
+rows = {r[1]: r[2] for r in csv.reader(io.StringIO(opened(base + "dev.tsv").read().decode()), delimiter="\t", quoting=csv.QUOTE_NONE)}
 lines = []
 # Read as a stream and left after a few sentences: the whole set is hundreds of megabytes.
-with tarfile.open(fileobj=urllib.request.urlopen(base + "audio/dev.tar.gz", timeout=120), mode="r|gz") as tar:
+with tarfile.open(fileobj=opened(base + "audio/dev.tar.gz"), mode="r|gz") as tar:
     for m in tar:
         name = os.path.basename(m.name)
         if m.isfile() and name in rows and not any(c.isdigit() for c in rows[name]) and rows[name] not in [t for _, t in lines]:
@@ -21,7 +35,7 @@ with tarfile.open(fileobj=urllib.request.urlopen(base + "audio/dev.tar.gz", time
         if len(lines) == 6:
             break
 jfk = os.path.join(work, "jfk.wav")
-urllib.request.urlretrieve("https://raw.githubusercontent.com/ggml-org/whisper.cpp/master/samples/jfk.wav", jfk)
+open(jfk, "wb").write(opened("https://raw.githubusercontent.com/ggml-org/whisper.cpp/master/samples/jfk.wav").read())
 
 
 def track(files, step, out):

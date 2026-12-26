@@ -23,6 +23,7 @@ def get(url, path):
             return
         except OSError as e:
             print("again:", e)
+            time.sleep(10 * (i + 1))
     raise SystemExit("not downloaded: " + url)
 
 
@@ -62,6 +63,7 @@ def make():
         return out.astype(np.float32)
 
     spare = [lines.pop() for _ in range(8)]
+    once = list(reversed(lines))  # the third scene says some of the lines again
     def faster(a, by):
         sf.write("slow.wav", a, RATE, subtype="FLOAT")
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", "slow.wav", "-af", f"atempo={by}", "-c:a", "pcm_f32le", "fast.wav"], check=True)
@@ -70,7 +72,7 @@ def make():
     for name, snr, much in (("table", 22, 0.45), ("battle", 2, 0.15), ("crowd", 14, 0.45)):
         sound, ref, t = np.zeros((int(600 * RATE), 2), np.float32), [], 1.0
         for k in range(40):
-            a, text = lines.pop()
+            a, text = lines.pop() if lines else once.pop()
             a = faster(a, 1.25) if name == "crowd" else a
             s = int(t * RATE)
             sound[s:s + len(a)] += room(a, 10 * k, much)
