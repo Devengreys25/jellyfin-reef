@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 using Jellyfin.Plugin.Scribe.Configuration;
 using Jellyfin.Plugin.Scribe.Text;

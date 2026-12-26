@@ -866,7 +866,12 @@ public class ScribeController : ControllerBase
         }
 
         var cues = _pipeline.Spoken(item, index);
-        return cues.Count == 0 ? NoContent() : new
+        if (cues.Count == 0)
+        {
+            return NoContent();
+        }
+
+        return new
         {
             Color = color,
             Cues = cues.Select(x => new { S = x.Start, E = x.End, T = string.Join('\n', x.Lines), W = (Moments.Lit(x) ?? []).SelectMany(m => new[] { Math.Round(m.Start, 2), Math.Round(m.End, 2) }) }),
