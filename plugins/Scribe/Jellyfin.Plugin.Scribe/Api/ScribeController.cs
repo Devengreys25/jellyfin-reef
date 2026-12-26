@@ -616,8 +616,27 @@ public class ScribeController : ControllerBase
             cts.CancelAfter(TimeSpan.FromMinutes(5));
             var listen = Stopwatch.StartNew();
             await engine.TranscribeAsync(file, "en", string.Empty, false, null, cts.Token).ConfigureAwait(false);
+            var listened = listen.ElapsedMilliseconds;
+
+            // The second engine too, when it is chosen: better to know here than after an hour of film.
+            long? ear = null;
+            string? earNote = EngineSetup.WantsParakeet(c) && !_setup.ParakeetReady ? "not_ready" : null;
+            if (_setup.Second(c) is { } second)
+            {
+                try
+                {
+                    listen.Restart();
+                    await second.HearAsync(_setup.Temp, [Path.GetFileName(file)], "en", null, null, cts.Token).ConfigureAwait(false);
+                    ear = listen.ElapsedMilliseconds;
+                }
+                catch (InvalidOperationException e)
+                {
+                    earNote = e.Message;
+                }
+            }
+
             System.IO.File.Delete(file);
-            return new { Ok = true, Ms = watch.ElapsedMilliseconds, ListenMs = listen.ElapsedMilliseconds, CheckMs = probed, engine.Device, GpuNote = _setup.GpuNote };
+            return new { Ok = true, Ms = watch.ElapsedMilliseconds, ListenMs = listened, CheckMs = probed, engine.Device, GpuNote = _setup.GpuNote, EarMs = ear, EarNote = earNote };
         }
         catch (Exception e) when (e is InvalidOperationException or HttpRequestException or IOException or System.ComponentModel.Win32Exception or OperationCanceledException or System.Text.Json.JsonException or UnauthorizedAccessException)
         {

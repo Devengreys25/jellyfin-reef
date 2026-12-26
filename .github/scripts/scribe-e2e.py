@@ -227,12 +227,14 @@ if os.path.exists(voices):
 
     # The word being said lights up: the server tells the player when each word of Scribe's track is said, and nothing when
     # it is off, about others' tracks, or to who can't see the title.
-    track = lambda end: next((x["Index"] for x in call("GET", f"/Users/{server.user}/Items/{vid}")["MediaStreams"] if x["Type"] == "Subtitle" and (x.get("Path") or "").endswith(end)), None)
-    index = wait("the subtitles among the film's tracks", lambda: track(".scribe.srt"), 60)
+    streams = lambda: call("GET", f"/Items?Ids={vid}&Fields=MediaStreams,Path")["Items"][0]["MediaStreams"]
+    print("tracks:", json.dumps([{k: x.get(k) for k in ("Index", "Type", "Language", "Title", "Codec", "IsExternal", "Path")} for x in streams()]))
+    index = str(wait("the subtitles among the film's tracks", lambda: next(({"at": x["Index"]} for x in streams() if x["Type"] == "Subtitle" and x["IsExternal"] and (x.get("Language") or "")[:2] == "it"), None), 60)["at"])
+    others = next(str(x["Index"]) for x in streams() if x["Type"] == "Subtitle" and not x["IsExternal"])
     off = server.raw("GET", f"/Scribe/Words/{vid}/{index}")[0]
     call("POST", "/Scribe/Look", {"Preset": "netflix", "Highlight": True, "HighlightColor": "#12D4A0"})
     lit = call("GET", f"/Scribe/Words/{vid}/{index}")
-    apart = [server.raw("GET", f"/Scribe/Words/{vid}/0")[0], anna.raw("GET", f"/Scribe/Words/{vid}/{index}")[0], Server(BASE).raw("GET", f"/Scribe/Words/{vid}/{index}")[0]]
+    apart = [server.raw("GET", f"/Scribe/Words/{vid}/{others}")[0], anna.raw("GET", f"/Scribe/Words/{vid}/{index}")[0], Server(BASE).raw("GET", f"/Scribe/Words/{vid}/{index}")[0]]
     expect("the word being said: only when on, only Scribe's track, only to who sees the title", off == 204 and lit["Color"] == "#12D4A0" and apart[:2] == [204, 404] and apart[2] in (401, 403), f'{off} {lit["Color"]} {apart}')
     bare = lambda t: "".join(c for c in t.lower() if c.isalnum())
     events = call("GET", f"/Videos/{vid}/{vid.replace('-', '')}/Subtitles/{index}/0/Stream.js")["TrackEvents"]
@@ -247,6 +249,8 @@ if os.path.exists(voices):
     engine = wait("the second engine", lambda: (lambda e: e if e.get("Parakeet") and not e.get("Downloading") else None)(call("GET", "/Scribe/Status")["Engine"]), 600)
     expect("the second engine installed", engine["EarsWanted"] and not engine.get("DownloadError"), str(engine.get("DownloadError")))
     share = lambda t: sum(w in set(plain(t)) for w in wanted if w != word.lower()) / max(1, sum(w != word.lower() for w in wanted))
+    tried = call("POST", "/Scribe/Engine/Test", {})
+    expect("the test on the page tries both", tried["Ok"] and (tried.get("EarMs") or 0) > 0 and not tried.get("EarNote"), json.dumps(tried)[:300])
     two = redo()
     report = server.raw("GET", f'/Scribe/History/{two["Id"]}/Report')[1].decode("utf-8", "replace")
     print("\n".join(x for x in report.splitlines() if " -> the " in x or "words the same" in x))
@@ -268,6 +272,8 @@ if os.path.exists(voices):
     # Broken, it takes nothing away: Whisper goes on alone, and the job says so.
     broken = "/config/data/scribe/engine-parakeet/sherpa-onnx-offline"
     subprocess.run(["docker", "exec", "-u", "root", "jellyfin", "sh", "-c", f"mv {broken} {broken}.ok && printf '#!/bin/sh\nexit 3\n' > {broken} && chmod 755 {broken}"], check=True)
+    tried = call("POST", "/Scribe/Engine/Test", {})
+    expect("the test on the page says when the second one doesn't start", tried["Ok"] and bool(tried.get("EarNote")), json.dumps(tried)[:300])
     for ears in ("parakeet", "both"):
         call("POST", scribe, call("GET", scribe) | {"Ears": ears})
         alone = redo(Fresh=ears == "parakeet")
