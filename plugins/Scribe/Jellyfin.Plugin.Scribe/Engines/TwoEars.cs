@@ -359,8 +359,10 @@ public static class TwoEars
     // what it heard without being asked (in an older version, or translating) has times by guess.
     private static Word Timed(Word x, Word y) => x.Exact ? x : x with { Start = y.Start, End = Math.Max(y.End, y.Start + 0.08), Exact = true };
 
+    private static bool Paused(string text) => text.TrimEnd('"', '»', '”', ')') is { Length: > 0 } t && t[^1] is '.' or ',' or '!' or '?' or ';' or ':' or '…';
+
     // Words only the first engine has, with times by guess, between two whose time is known: said between them, each for as long
-    // as its letters take. Where there is more room than that, as near as can be to where it guessed.
+    // as its letters take. Where there is more room than that, beside the word they go on from or lead to: a mark tells which.
     private static void Settle(List<Said> words)
     {
         const double Letter = 0.065;
@@ -388,7 +390,9 @@ public static class TwoEars
                 var needed = run.Sum(Takes);
                 var room = Math.Max(0.05 * run.Count, until - from);
                 var each = Math.Min(1, room / needed);
-                var at = Math.Clamp(run[0].Start, from, Math.Max(from, until - (needed * each)));
+                var last = Math.Max(from, until - (needed * each));
+                var (before, after) = (Paused(words[i - 1].Word.Text), Paused(run[^1].Text));
+                var at = before == after ? Math.Clamp(run[0].Start, from, last) : before ? last : from;
                 for (var k = 0; k < run.Count; k++)
                 {
                     var end = at + (Takes(run[k]) * each);

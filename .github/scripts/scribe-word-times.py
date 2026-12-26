@@ -110,7 +110,7 @@ def parakeet(folder, files):
     return out
 
 
-LATE = {"tiny": 0.09, "medium": 0.105, "large.v3": -0.085}
+LATE = {"tiny": 0.13, "base": 0.02, "medium": 0.14, "large.v3": -0.085}
 
 
 def by_attention(words, late=0):

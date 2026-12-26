@@ -168,12 +168,12 @@ if os.path.exists(voices):
     # Every sentence starts where it is said.
     starts = [int(h) * 3600 + int(m) * 60 + int(s) + int(ms) / 1000 for h, m, s, ms in re.findall(r"(\d+):(\d+):(\d+),(\d+) -->", text["it"])]
     off = [min((abs(x - s["start"]) for x in starts), default=99) for s in said]
-    expect("lines start where they are said", max(off) < 1.5, ", ".join(f"{o:.2f}" for o in off))
+    expect("lines start where they are said", max(off) < 0.6, ", ".join(f"{o:.2f}" for o in off))
     # The report of the job: only for administrators, with what was heard and decided; gone with its entry.
     done = next(h for h in call("GET", "/Scribe/Status")["History"] if h["ItemId"] == vid)
     status, raw = server.raw("GET", f'/Scribe/History/{done["Id"]}/Report')
     report = raw.decode("utf-8", "replace")
-    print(report[:3000])
+    print(report[:3000], "\n…\n", report[report.find("== Listening, it =="):][:6000])
     expect("the job has a report", done.get("Report") is True and status == 200 and all(x in report for x in ("== Listening, it ==", "== Doubtful lines, it ==", "== Heard the first time, it", "names, from", "== Time ==", "listen: ")), str(status))
     # To watch with meanwhile: written after the first listen, gone when the finished ones are there.
     expect("a draft was there until the finished subtitles", "draft written after the first listen" in report and not glob.glob(os.path.join(folder, "*.scribe-*")), f"seen in the window: {sorted(drafts)}")
@@ -298,7 +298,7 @@ if os.path.exists(voices):
         call("POST", scribe, call("GET", scribe) | {"Ears": ears})
         alone = redo(Fresh=ears == "parakeet")
         expect(f"the second engine broken ({ears}): Whisper alone, and it is said", alone["Ok"] and alone["Ears"] == "" and bool(alone["EarNote"]) and share(open(path, encoding="utf-8").read()) >= 0.9, f'{alone["Ears"]} {alone["EarNote"]}')
-    said = subprocess.run(["docker", "exec", "jellyfin", "sh", "-c", f"cat {bin_}/version; ls {bin_} {bin_}.new"], capture_output=True, text=True).stdout
+    said = subprocess.run(["docker", "exec", "jellyfin", "sh", "-c", f"cat {bin_}/version; echo; ls {bin_} {bin_}.new"], capture_output=True, text=True).stdout
     expect("an older engine is replaced before the job", said.split()[0] == open("engine/whispercpp.version").read().strip() and "whisper-cli" in said, said)
     call("POST", scribe, call("GET", scribe) | {"Ears": "whisper", "HighlightWord": False})
 

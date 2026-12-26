@@ -346,6 +346,11 @@ public static class TextChecks
         Is("a word heard again doesn't outvote two engines", Text(Hearings.Vote(both, Say(0, "Vieni, mamma, mi aiuto qui?"), Say(0, "Vieni, mamma, mi aiuto qui?"), v, out var votes)), "Vieni, mamma, mi aiuti qui?");
         var odd = Say(0, "Ho visto una mattizzata ieri sera.", 0.95);
         Expect("nor is a word both wrote asked about, even one that doesn't exist", LanguageCheck.Questions(odd, "it", v, 60).Count == 1 && LanguageCheck.Questions(odd.Select(w => w with { Both = true }).ToList(), "it", v, 60).Count == 0 && votes == 0);
+        List<Word> chant = [.. Say(0, "Hanno offerto ai piedi di", 0.95), .. Say(3.3, "Shri Shiam Ibaian,", 0.6), .. Say(6, "ovvero dei canti di devozione.", 0.95)];
+        var more = new Vocabulary(words.Concat(new[] { "hanno", "offerto", "ai", "piedi", "di", "ovvero", "dei", "canti", "devozione" }.Where(w => !words.ContainsKey(w)).Select(w => KeyValuePair.Create(w, 50_000))).ToDictionary(), []);
+        var name = LanguageCheck.Questions(chant, "it", more, 60).Find(q => q.Words[0].Text == "Shri")!;
+        Expect("a name nobody lists in the middle of a sentence is not taken out", LanguageCheck.Inside(name, chant)
+            && !LanguageCheck.Inside(name, chant.ConvertAll(w => w.Text == "di" && w.Start < 3 ? w with { Text = "Dio." } : w)) && !LanguageCheck.Inside(name, chant.ConvertAll(w => w.Start < 3 ? w with { P = 0.5 } : w)));
         Expect("a verb with two pronouns is a word", v.Strange("presentacela") == 0 && v.Strange("zumpacela") == 1);
 
         // A word of the film put in the place of one that doesn't exist, only where people say it.
@@ -415,14 +420,16 @@ public static class TextChecks
         Expect("a mark on its own keeps its place", words.Zip(words.Skip(1)).All(z => z.First.Start < z.Second.Start && z.First.End <= z.Second.End), Times(words));
         Expect("they stay with the words when kept", System.Text.Json.JsonSerializer.Deserialize<List<Word>>(System.Text.Json.JsonSerializer.Serialize(words))!.All(w => w.Exact)
             && !System.Text.Json.JsonSerializer.Serialize(new Word(1, 2, "sì")).Contains("Exact", StringComparison.Ordinal));
-        Expect("the name of each model", string.Join(' ', new[] { "ggml-large-v3-turbo-q5_0.bin", "ggml-large-v3-q5_0.bin", "ggml-medium-q5_0.bin", "ggml-small-q5_1.bin", "ggml-base.bin", "ggml-tiny.en.bin", "ggml-distil-large-v3.bin", "mio.bin" }.Select(m => WhisperCppEngine.Follows("/a/" + m) ?? "-"))
-            == "large.v3.turbo large.v3 medium small base tiny.en - -");
+        Expect("the name of each model", string.Join(' ', new[] { "ggml-large-v3-turbo-q5_0.bin", "ggml-large-v3-q5_0.bin", "ggml-medium-q5_0.bin", "ggml-small-q5_1.bin", "ggml-base.bin", "ggml-tiny.en.bin", "ggml-distil-large-v3.bin", "mio.bin", "turbo.bin" }.Select(m => WhisperCppEngine.Follows("/a/" + m) ?? "-"))
+            == "large.v3.turbo large.v3 medium small base tiny.en - - large.v3.turbo");
 
         // Two engines: words only Whisper has, timed by guess, go between the ones around them.
         List<Word> first = [new(1, 2, "Non", 0.9), new(2, 3, "so", 0.9), new(3.2, 3.4, "proprio", 0.9), new(3.4, 4, "cosa", 0.9), new(4, 5, "dire", 0.9)];
         List<Word> second = [new(1.5, 1.7, "Non", 0.9), new(1.8, 2, "so", 0.9), new(2.6, 2.9, "cosa", 0.9), new(3, 3.4, "dire", 0.9)];
         var joined = TwoEars.Join(first, second, null).Words;
         Expect("a word only one has goes between the ones around it", Hears(joined, "Non so proprio cosa dire") && joined[2] is { Start: >= 2, End: <= 2.61 } && joined[3].Start == 2.6, Times(joined));
+        joined = TwoEars.Join([new(1, 1.3, "Euro,", 0.9), new(1.3, 1.5, "io", 0.9), new(1.5, 1.6, "li", 0.9), new(1.6, 2, "voglio.", 0.9)], [new(1, 1.4, "Euro,", 0.9), new(4, 4.4, "voglio.", 0.9)], null).Words;
+        Expect("beside the word it leads to", Hears(joined, "Euro, io li voglio.") && joined[1].Start > 3.5 && joined[2].End <= 4.01, Times(joined));
         joined = TwoEars.Join(first.ConvertAll(w => w with { Exact = true }), second, null).Words;
         Expect("times from the sound stay", joined[3].Start == 3.4 && joined[0].Start == 1, Times(joined));
         static bool Hears(List<Word> l, string text) => string.Join(' ', l.Select(w => w.Text)) == text;

@@ -90,7 +90,7 @@ public sealed class WhisperCppEngine : ISpeechEngine
     public Func<double, string, int> Reads { get; set; } = (seconds, model) => seconds <= 12 && (model.Contains("turbo", StringComparison.OrdinalIgnoreCase) || model.Contains("large-v3", StringComparison.OrdinalIgnoreCase)) ? 1024 : 1500;
 
     // How much after the voice a model looks at a word, in seconds: measured, each its own.
-    private static double Late(string? follows) => follows switch { "tiny" or "tiny.en" => 0.09, "medium" or "medium.en" => 0.105, "large.v3" => -0.085, _ => 0 };
+    private static double Late(string? follows) => follows switch { "tiny" or "tiny.en" => 0.13, "base" or "base.en" => 0.02, "medium" or "medium.en" => 0.14, "large.v3" => -0.085, _ => 0 };
 
     // Engines that say when only the slower way (whisper.cpp as it is; Scribe's own has engine/when-said.patch).
     private static readonly ConcurrentDictionary<string, bool> Slower = new(StringComparer.Ordinal);
@@ -108,17 +108,18 @@ public sealed class WhisperCppEngine : ISpeechEngine
     public static string? Follows(string model)
     {
         var name = Path.GetFileName(model).ToLowerInvariant();
+        name = name.StartsWith("ggml-", StringComparison.Ordinal) ? name[5..] : name;
         if (name.Contains("distil", StringComparison.Ordinal))
         {
             return null;
         }
 
         var english = name.Contains(".en", StringComparison.Ordinal) ? ".en" : string.Empty;
-        return name.Contains("large-v3-turbo", StringComparison.Ordinal) ? "large.v3.turbo"
+        return name.Contains("turbo", StringComparison.Ordinal) ? "large.v3.turbo"
             : name.Contains("large-v3", StringComparison.Ordinal) ? "large.v3"
             : name.Contains("large-v2", StringComparison.Ordinal) ? "large.v2"
             : name.Contains("large-v1", StringComparison.Ordinal) ? "large.v1"
-            : new[] { "medium", "small", "base", "tiny" }.FirstOrDefault(m => name.StartsWith("ggml-" + m, StringComparison.Ordinal)) is { } known ? known + english : null;
+            : new[] { "medium", "small", "base", "tiny" }.FirstOrDefault(m => name.StartsWith(m, StringComparison.Ordinal)) is { } known ? known + english : null;
     }
 
     /// <summary>Gets or sets what was heard in the clips of this film in earlier jobs, if anything is kept.</summary>

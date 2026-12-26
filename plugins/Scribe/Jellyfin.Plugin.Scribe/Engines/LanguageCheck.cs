@@ -222,6 +222,21 @@ public static class LanguageCheck
         return ours[^1].Text.EndsWith(',') ? [.. ours.SkipLast(1), ours[^1] with { Text = ours[^1].Text.TrimEnd(',') + "." }] : ours;
     }
 
+    /// <summary>Whether a few words are the middle of a sentence heard well: the words before them lead to them with no mark ("ai piedi
+    /// di" … "ovvero dei canti"). Without them the sentence would have a hole.</summary>
+    /// <param name="q">The words in doubt.</param>
+    /// <param name="film">The words of the film.</param>
+    /// <returns>True if so.</returns>
+    public static bool Inside(Question q, IReadOnlyList<Word> film)
+    {
+        const double Longest = 3;
+        var before = film.Where(w => w.Start < q.From - 0.01).TakeLast(4).ToList();
+        var after = film.Where(w => w.Start > q.To - 0.01 && !Within(w, q.From, q.To)).Take(3).ToList();
+        return q.Words.Count is >= 1 and <= 4 && before.Count >= 3 && after.Count >= 2 && char.IsLetter(before[^1].Text[^1])
+            && q.From - before[^1].End < Longest && after[0].Start - q.To < Longest && char.IsLower(after[0].Text.FirstOrDefault(char.IsLetter)) && !SentenceMarks.Ends(q.Words[^1].Text)
+            && before.TakeLast(3).Average(w => w.P) >= ClearlyHeard && after.Average(w => w.P) >= ClearlyHeard;
+    }
+
     // The first words of a stretch in another language that end the sentence before it ("Sono Paul Muad'Dib" … "Atreides,
     // Duca di Arrakis, eru di dina"): three or more up to a comma, all real ones, with a name of the film, clearly heard.
     private static List<Word> GoesOn(Question q, List<Word> film, Vocabulary? vocabulary)
@@ -324,8 +339,9 @@ public static class LanguageCheck
             var why = string.Empty;
             if (verdict == Verdict.Foreign && vocabulary is not null && TextLanguage.Knows(written) && !others && !Scene(i))
             {
-                // Alone: the title of a song said in passing stays as it is, and so does a line all right but for a word.
-                verdict = Quote(i) || (q.P >= 0.6 && q.Words.Count >= 4 && p < SureLanguage && Unlisted(q.Words) <= 1 && vocabulary.Strangeness(q.Words.Select(w => w.Text)) <= HalfStrange) ? Verdict.Keep : Verdict.Drop;
+                // Alone: the title of a song said in passing stays as it is, and so does a line all right but for a word, or a name
+                // nobody lists in the middle of a sentence.
+                verdict = Quote(i) || Inside(q, keep) || (q.P >= 0.6 && q.Words.Count >= 4 && p < SureLanguage && Unlisted(q.Words) <= 1 && vocabulary.Strangeness(q.Words.Select(w => w.Text)) <= HalfStrange) ? Verdict.Keep : Verdict.Drop;
                 why = " (no other language near)";
             }
 

@@ -241,7 +241,7 @@ def score():
     failures = []
     for step in ("listen", "gaps", "final"):
         words = out["steps"][step]
-        kinds, used = {}, set()
+        kinds, used, late = {}, set(), []
         for r in ref:
             near = [i for i, w in enumerate(words) if r["start"] - 1 <= (w[0] + w[1]) / 2 <= r["end"] + 1]
             got = plain(" ".join(words[i][2] for i in near))
@@ -257,11 +257,16 @@ def score():
             share = common(want, got) / len(want)
             kinds.setdefault(r["kind"], []).append(share)
             used.update(near)
+            # Whether its first and last words are when they are said: the clip has a little silence at both ends.
+            if share >= 0.9 and near:
+                late.append((words[near[0]][0] - r["start"], words[near[-1]][1] - r["end"]))
             if step == "final" and share < 0.75:
                 taken = [l for l in labels if l[0] < r["end"] and l[1] > r["start"]]
                 print(f'{r["kind"]:16s} {r["start"]:6.1f}  {share:.0%}  "{r["text"]}"  got "{" ".join(words[i][2] for i in near)}"' + (f"  LABEL {taken[0][2]}" if taken else ""))
         nobody = [w[2] for i, w in enumerate(words) if i not in used]
         print(f"== {step:7s}", ", ".join(f"{k}: {sum(v)} words" if k in ("invented", "foreign") else f"{k}: {sum(v) / len(v):.0%}" for k, v in kinds.items()), f"| said by nobody: {len(nobody)} {' '.join(nobody)[:200]}")
+        middle = lambda l: f"{sorted(l)[len(l) // 2]:+.2f} s in the middle, 9 in 10 within {sorted(abs(x - sorted(l)[len(l) // 2]) for x in l)[len(l) * 9 // 10]:.2f} s of that"
+        print(f"   lines start {middle([a for a, _ in late])}; end {middle([b for _, b in late])} ({len(late)} lines)")
         if step == "final":
             for kind, least in (("talk", 0.88), ("beside invented", 0.8), ("battle", 0.7), ("beside foreign", 0.75), ("low", 0.75), ("whispered", 0.5)):
                 share = sum(kinds[kind]) / len(kinds[kind])

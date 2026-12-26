@@ -3,7 +3,7 @@
 line, three times), the second in Italian (sentences from FLEURS, CC-BY), over a quiet noise. The sentences are kept in
 $KEPT, when it is set: a test doesn't depend on a busy site each time.
 Usage: scribe-e2e-voices.py <film.mkv> <what-is-said.json>"""
-import csv, io, json, os, subprocess, sys, tarfile, tempfile, time, urllib.request
+import array, csv, io, json, os, subprocess, sys, tarfile, tempfile, time, urllib.request
 
 film, said = sys.argv[1], sys.argv[2]
 os.makedirs(os.path.dirname(film), exist_ok=True)
@@ -56,6 +56,15 @@ def track(files, step, out):
     subprocess.run(args + ["-filter_complex", f"{delays}[0]{mix}amix=inputs={len(files) + 1}:duration=first:normalize=0", "-ac", "2", out], check=True)
 
 
+def silence(f):
+    """How long before somebody speaks: these recordings begin with a second or two of nothing."""
+    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", f, "-ac", "1", "-ar", "16000", "-f", "s16le", "-"], check=True, capture_output=True).stdout
+    a = array.array("h", raw[:len(raw) // 2 * 2])
+    loud = [sum(x * x for x in a[i:i + 320]) ** 0.5 for i in range(0, len(a) - 320, 320)]
+    level = sorted(loud)[len(loud) * 9 // 10] * 0.1
+    return next(i for i in range(len(loud) - 5) if min(loud[i:i + 4]) > level) * 0.02
+
+
 track([jfk] * 3, 55, os.path.join(work, "en.wav"))
 track([f for f, _ in lines], 28, os.path.join(work, "it.wav"))
 # Spanish subtitles inside the film, in time with the Italian voices: Scribe looks only at when they come and go.
@@ -71,5 +80,5 @@ subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "test
                 "-i", os.path.join(work, "en.wav"), "-i", os.path.join(work, "it.wav"), "-i", os.path.join(work, "es.srt"), "-map", "0:v", "-map", "1:a", "-map", "2:a", "-map", "3:s", "-c:s", "srt", "-metadata:s:s:0", "language=spa",
                 "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", "-metadata:s:a:0", "language=eng", "-metadata:s:a:1", "language=ita",
                 "-disposition:a:0", "default", "-disposition:a:1", "0", film], check=True)
-json.dump([{"start": 8 + 28 * k, "text": t} for k, (_, t) in enumerate(lines)], open(said, "w"), ensure_ascii=False)
+json.dump([{"start": round(8 + 28 * k + silence(f), 2), "text": t} for k, (f, t) in enumerate(lines)], open(said, "w"), ensure_ascii=False)
 print("\n".join(t for _, t in lines))
