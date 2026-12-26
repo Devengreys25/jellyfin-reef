@@ -2,6 +2,7 @@
 """Does the filter that pulls the voices out of a stereo mix help Whisper, or harm it? Two scenes in stereo, with real
 Italian sentences (FLEURS, CC-BY) in the middle: "table", people around a table in a room, now and then two at once, with
 hardly any music, and "battle", the music and effects of a real film (Sintel, CC-BY, Blender Foundation) as loud as they are.
+A third one, "crowd", is for scribe-second-ear.py: the same table, talking a quarter faster and over each other.
 Whisper hears each with every filter, and the words it gets wrong are counted.
   scribe-stereo.py make                   builds table.wav, battle.wav (stereo) and their .json
   scribe-stereo.py score cli model [way]  prepares the sound with ffmpeg, cuts it in windows as Scribe does, runs
@@ -61,17 +62,27 @@ def make():
         return out.astype(np.float32)
 
     spare = [lines.pop() for _ in range(8)]
-    for name, snr, much in (("table", 22, 0.45), ("battle", 2, 0.15)):
+    def faster(a, by):
+        sf.write("slow.wav", a, RATE, subtype="FLOAT")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", "slow.wav", "-af", f"atempo={by}", "-c:a", "pcm_f32le", "fast.wav"], check=True)
+        return sf.read("fast.wav", dtype="float32")[0]
+
+    for name, snr, much in (("table", 22, 0.45), ("battle", 2, 0.15), ("crowd", 14, 0.45)):
         sound, ref, t = np.zeros((int(600 * RATE), 2), np.float32), [], 1.0
         for k in range(40):
             a, text = lines.pop()
+            a = faster(a, 1.25) if name == "crowd" else a
             s = int(t * RATE)
             sound[s:s + len(a)] += room(a, 10 * k, much)
+            if name == "crowd":
+                b = spare[k % len(spare)][0][:int(4 * RATE)] * 0.5  # half as loud, over the middle of every line
+                b = b[:max(0, len(a) - RATE // 2)]
+                sound[s + RATE // 2:s + RATE // 2 + len(b)] += room(b, 900 + k, much) * np.array([1.0, 0.45] if k % 2 else [0.45, 1.0], np.float32)
             if name == "table" and k % 3 == 1:
                 b = spare[k % len(spare)][0][:int(2.5 * RATE)] * 0.3  # somebody else, lower and to one side, over it
                 sound[s + RATE:s + RATE + len(b)] += room(b, 500 + k, much) * np.array([1.0, 0.45] if k % 2 else [0.45, 1.0], np.float32)
             ref.append((round(t, 2), round(t + len(a) / RATE, 2), text))
-            t += len(a) / RATE + random.uniform(0.2, 0.9)
+            t += len(a) / RATE + (random.uniform(0.2, 0.9) if name != "crowd" else 0.1)
         sound = sound[:int(t * RATE)]
         part = bed[:len(sound)]
         level = np.sort([np.sqrt((part[k:k + 1600] ** 2).mean()) for k in range(0, len(part) - 1600, 1600)])
@@ -133,4 +144,5 @@ def score(cli, model, ways):
     sys.exit(1 if worse else 0)
 
 
-make() if sys.argv[1] == "make" else score(sys.argv[2], sys.argv[3], sys.argv[4:] or ["mix", "scribe"])
+if __name__ == "__main__":
+    make() if sys.argv[1] == "make" else score(sys.argv[2], sys.argv[3], sys.argv[4:] or ["mix", "scribe"])

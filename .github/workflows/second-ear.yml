@@ -1,0 +1,29 @@
+# A measure, not a check: Whisper beside another engine on the same Italian scenes. Runs only when its script changes.
+name: Second ear
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/scripts/scribe-second-ear.py', '.github/workflows/second-ear.yml']
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - name: Engines and models
+        run: |
+          V=$(tr -d '[:space:]' < engine/whispercpp.version)
+          mkdir e && cd e
+          curl -sSfL --retry 4 --retry-all-errors "https://github.com/${{ github.repository }}/releases/download/engine-whispercpp-$V/whisper-cli-linux-x64.tar.gz" | tar xz
+          curl -sSfL --retry 4 --retry-all-errors -o turbo.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin
+          curl -sSfL --retry 4 --retry-all-errors -o large.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-q5_0.bin
+          curl -sSfL --retry 4 --retry-all-errors https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2 | tar xj
+          pip install -q numpy scipy soundfile sherpa-onnx
+          command -v ffmpeg > /dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg; } > /dev/null
+      - name: Three scenes
+        run: mkdir scenes && cd scenes && python3 ../.github/scripts/scribe-stereo.py make
+      - name: Heard by each
+        run: cd scenes && python3 ../.github/scripts/scribe-second-ear.py "$(find "$PWD/../e" -name whisper-cli -type f | head -1)" ../e/turbo.bin ../e/large.bin "$(ls -d ../e/sherpa-onnx-nemo*)"

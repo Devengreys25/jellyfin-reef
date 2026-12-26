@@ -16,7 +16,7 @@ plugins = call("GET", "/Plugins")
 expect("Scribe is loaded", any(p["Name"] == "Scribe" and p.get("Status") == "Active" for p in plugins), ", ".join(f'{p["Name"]}:{p.get("Status")}' for p in plugins))
 version = next((p["Version"] for p in plugins if p["Name"] == "Scribe"), "")
 state = call("GET", "/Scribe/Status")
-expect("the page says which version is at work", bool(state["Running"]) and version.startswith(state["Running"]) and state["Waiting"] is None, f'{state["Running"]} {state["Waiting"]}')
+expect("the page says which version is at work", bool(state.get("Running")) and version.startswith(state["Running"]) and not state.get("Waiting"), f'{version} {state.get("Running")} {state.get("Waiting")}')
 
 call("POST", "/Library/VirtualFolders?name=Films&collectionType=movies&refreshLibrary=true", {"LibraryOptions": {"PathInfos": [{"Path": "/media"}]}})
 # A first scan sometimes doesn't start or misses the file: ask for one again every 45 s while waiting.
