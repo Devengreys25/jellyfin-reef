@@ -19,12 +19,12 @@ public static class TwoEars
 
     // With a table of which words go together, what each clue is worth: how much surer it is, that its words exist, that they make
     // sense where they are (each word more makes a line less likely by about Each: a longer one is not worse for that). Measured on
-    // 640 places where the two differ in a film, read one by one: taking the second engine's words was right 187 times and wrong 86
-    // by sureness alone, right 186 and wrong 69 like this.
+    // 640 places of a film where the two differ, read one by one: by sureness alone the second engine's words were taken rightly
+    // 187 times and wrongly 86, like this 163 and 47; and less than that where it is asked again.
     private const double ByEar = 5.7;
     private const double Real = 0.8;
-    private const double Sense = 0.15;
-    private const double Each = 4.3;
+    private const double Sense = 0.12;
+    private const double Each = 5.5;
     private const double Added = 9.3;
     private const double Doubt = 1;
 

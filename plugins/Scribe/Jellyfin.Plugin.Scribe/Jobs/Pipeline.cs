@@ -1432,7 +1432,7 @@ public sealed class Pipeline
 
             return (times[0], times.Skip(1).ToList(), null);
         }
-        catch (InvalidOperationException e)
+        catch (Exception e) when (e is InvalidOperationException || (times.Count > 0 && e is (IOException or InvalidDataException)))
         {
             _logger.LogWarning("Scribe: the second engine failed ({Message}); {Rest}", e.Message, times.Count > 0 ? "what it had heard is used" : "Whisper's words stay as they are");
             return times.Count > 0 ? (times[0], times.Skip(1).ToList(), null) : (null, null, e.Message);
