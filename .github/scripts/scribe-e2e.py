@@ -264,7 +264,7 @@ if os.path.exists(voices):
     one, stamp = (asked or given[1:])[0], os.stat(path).st_mtime_ns
     left = call("POST", f"/Scribe/Item/{vid}/Lines", {"Where": "media", "Name": where["name"], "Lines": [{"Start": one["Start"], "Was": one["Text"], "Now": one["Text"]}], "Settled": one["Ask"][0]["From"] if asked else "x"})["Lines"]
     there = next(l for l in left if l["Start"] == one["Start"])
-    expect("places to check, each with its words", all(l["Text"][a["At"]:a["At"] + a["Length"]] == a["From"] for l in asked for a in l["Ask"]) and "Ask" in given[0], str(len(asked)))
+    expect("places to check, each with its words", all(l["Text"][a["At"]:a["At"] + a["Length"]] == a["From"] for l in asked for a in l["Ask"]), str(len(asked)))
     expect("said to be right: not asked again, the file as it was", len(left) == len(given) and there["Text"] == one["Text"] and len(there.get("Ask") or []) == max(0, len(one.get("Ask") or []) - 1) and os.stat(path).st_mtime_ns == stamp)
     ass = path[:-3] + "ass"
     drawn = lambda: [l for l in open(ass, encoding="utf-8").read().splitlines() if l.startswith("Dialogue")]

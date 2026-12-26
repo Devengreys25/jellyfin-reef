@@ -48,6 +48,7 @@ public static class TextChecks
         SecondEar();
         Together();
         ToCheck();
+        WhenSaid();
         LitWords();
         Breath();
         ByHand();
@@ -406,6 +407,37 @@ public static class TextChecks
 
         // In a silence: what two engines write is said.
         Expect("a line both engines hear in a silence", GapFill.Told(Say(0, "Perché non mi hai detto nulla?", 0.5), Say(0.2, "perché non mi ha detto nulla", 0.6)) && !GapFill.Told(Say(0, "Grazie a tutti", 0.9), Say(0, "vieni qui", 0.9)) && !GapFill.Told(Say(0, "Sì.", 0.9), Say(0, "sì", 0.9)));
+    }
+
+    // When each word is said: from where Whisper's attention goes, and not from its guess.
+    private static void WhenSaid()
+    {
+        static string Seg(double from, double to, params (string Text, double At)[] pieces) => $$"""{"text":"{{string.Concat(pieces.Select(p => p.Text))}}","offsets":{"from":{{from * 1000:0}},"to":{{to * 1000:0}}},"tokens":[{{string.Join(",", pieces.Select(p => $$"""{"text":"{{p.Text}}","p":0.9,"t_dtw":{{(p.At < 0 ? "-1" : (p.At * 100).ToString("0", System.Globalization.CultureInfo.InvariantCulture))}}}"""))}}]}""";
+        static string Json(params string[] segs) => $$"""{"result":{"language":"it"},"transcription":[{{string.Join(",", segs)}}]}""";
+        static string Times(IEnumerable<Word> l) => string.Join(' ', l.Select(w => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{w.Start:0.00}-{w.End:0.00}")));
+
+        // "Vieni qui." said from 5 s, "Subito" after a pause; guessed from the start.
+        var said = Json(Seg(0, 1.2, (" V", 5.1), ("ieni", 5.4)), Seg(1.2, 2, (" qui", 5.65), (".", 7.9)), Seg(2, 6, (" Sub", 8.3), ("ito", 8.6)));
+        var words = WhisperCppEngine.Parse(said).Words;
+        Expect("each word when it is said, the marks left out", Times(words) == "5.04-5.40 5.47-5.65 8.16-8.60" && words.All(w => w.Exact), Times(words));
+        Expect("a model that looks later, by as much", Times(WhisperCppEngine.Parse(said, 0.1).Words) == "4.94-5.30 5.37-5.55 8.06-8.50");
+        words = WhisperCppEngine.Parse(Json(Seg(0, 1.2, (" Vieni", -1)), Seg(1.2, 2, (" qui", -1)))).Words;
+        Expect("not asked for: as it guesses", Times(words) == "0.00-1.20 1.20-2.00" && !words.Any(w => w.Exact), Times(words));
+        words = WhisperCppEngine.Parse(Json(Seg(0, 1, (" Vieni", 5.4)), Seg(1, 1.1, (" -", 5.6)), Seg(1.2, 2, (" qui", 5.9)))).Words;
+        Expect("a mark on its own keeps its place", words.Zip(words.Skip(1)).All(z => z.First.Start < z.Second.Start && z.First.End <= z.Second.End), Times(words));
+        Expect("they stay with the words when kept", System.Text.Json.JsonSerializer.Deserialize<List<Word>>(System.Text.Json.JsonSerializer.Serialize(words))!.All(w => w.Exact)
+            && !System.Text.Json.JsonSerializer.Serialize(new Word(1, 2, "sì")).Contains("Exact", StringComparison.Ordinal));
+        Expect("the name of each model", string.Join(' ', new[] { "ggml-large-v3-turbo-q5_0.bin", "ggml-large-v3-q5_0.bin", "ggml-medium-q5_0.bin", "ggml-small-q5_1.bin", "ggml-base.bin", "ggml-tiny.en.bin", "ggml-distil-large-v3.bin", "mio.bin" }.Select(m => WhisperCppEngine.Follows("/a/" + m) ?? "-"))
+            == "large.v3.turbo large.v3 medium small base tiny.en - -");
+
+        // Two engines: words only Whisper has, timed by guess, go between the ones around them.
+        List<Word> first = [new(1, 2, "Non", 0.9), new(2, 3, "so", 0.9), new(3.2, 3.4, "proprio", 0.9), new(3.4, 4, "cosa", 0.9), new(4, 5, "dire", 0.9)];
+        List<Word> second = [new(1.5, 1.7, "Non", 0.9), new(1.8, 2, "so", 0.9), new(2.6, 2.9, "cosa", 0.9), new(3, 3.4, "dire", 0.9)];
+        var joined = TwoEars.Join(first, second, null).Words;
+        Expect("a word only one has goes between the ones around it", Hears(joined, "Non so proprio cosa dire") && joined[2] is { Start: >= 2, End: <= 2.61 } && joined[3].Start == 2.6, Times(joined));
+        joined = TwoEars.Join(first.ConvertAll(w => w with { Exact = true }), second, null).Words;
+        Expect("times from the sound stay", joined[3].Start == 3.4 && joined[0].Start == 1, Times(joined));
+        static bool Hears(List<Word> l, string text) => string.Join(' ', l.Select(w => w.Text)) == text;
     }
 
     // The word being said: its time follows it wherever it goes.

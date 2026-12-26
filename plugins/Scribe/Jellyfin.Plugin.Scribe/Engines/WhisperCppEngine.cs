@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
@@ -88,6 +89,38 @@ public sealed class WhisperCppEngine : ISpeechEngine
     /// </summary>
     public Func<double, string, int> Reads { get; set; } = (seconds, model) => seconds <= 12 && (model.Contains("turbo", StringComparison.OrdinalIgnoreCase) || model.Contains("large-v3", StringComparison.OrdinalIgnoreCase)) ? 1024 : 1500;
 
+    // How much after the voice a model looks at a word, in seconds: measured, each its own.
+    private static double Late(string? follows) => follows switch { "tiny" or "tiny.en" => 0.09, "medium" or "medium.en" => 0.105, "large.v3" => -0.085, _ => 0 };
+
+    // Engines that say when only the slower way (whisper.cpp as it is; Scribe's own has engine/when-said.patch).
+    private static readonly ConcurrentDictionary<string, bool> Slower = new(StringComparer.Ordinal);
+
+    // Runs that ended badly with the times asked for, and went well without: after two of them they aren't asked for any more.
+    private int[] _trouble = [0];
+
+    /// <summary>
+    /// Whisper only guesses when it says a word: four words in ten are more than half a second away from the voice. Some parts of
+    /// it follow the voice while it writes, and from where they look whisper.cpp tells when each word ends, within a few
+    /// hundredths of a second. It has to be told which parts they are, by the name of the model.
+    /// </summary>
+    /// <param name="model">File name of the model.</param>
+    /// <returns>The name whisper.cpp knows them by, or null for a model it doesn't know.</returns>
+    public static string? Follows(string model)
+    {
+        var name = Path.GetFileName(model).ToLowerInvariant();
+        if (name.Contains("distil", StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var english = name.Contains(".en", StringComparison.Ordinal) ? ".en" : string.Empty;
+        return name.Contains("large-v3-turbo", StringComparison.Ordinal) ? "large.v3.turbo"
+            : name.Contains("large-v3", StringComparison.Ordinal) ? "large.v3"
+            : name.Contains("large-v2", StringComparison.Ordinal) ? "large.v2"
+            : name.Contains("large-v1", StringComparison.Ordinal) ? "large.v1"
+            : new[] { "medium", "small", "base", "tiny" }.FirstOrDefault(m => name.StartsWith("ggml-" + m, StringComparison.Ordinal)) is { } known ? known + english : null;
+    }
+
     /// <summary>Gets or sets what was heard in the clips of this film in earlier jobs, if anything is kept.</summary>
     public ClipMemory? Memory { get; set; }
 
@@ -105,7 +138,7 @@ public sealed class WhisperCppEngine : ISpeechEngine
     /// <summary>The same engine with another number of threads.</summary>
     /// <param name="threads">Threads.</param>
     /// <returns>The engine.</returns>
-    public WhisperCppEngine WithThreads(int threads) => new(_binary, _model, _vadModel, Math.Max(1, threads), _speed, Device, _translateModel, _accurateModel) { Reads = Reads, Memory = Memory, Instead = Instead?.WithThreads(threads), AskSeconds = AskSeconds };
+    public WhisperCppEngine WithThreads(int threads) => new(_binary, _model, _vadModel, Math.Max(1, threads), _speed, Device, _translateModel, _accurateModel) { Reads = Reads, Memory = Memory, _trouble = _trouble, Instead = Instead?.WithThreads(threads), AskSeconds = AskSeconds };
 
     /// <summary>
     /// How hard Whisper tries again on a sentence it isn't sure of (music, noise). It can repeat a sentence up to five
@@ -312,7 +345,10 @@ public sealed class WhisperCppEngine : ISpeechEngine
             progress?.Report((double)finished / files.Count);
         }
 
-        foreach (var group in Enumerable.Range(0, files.Count).Where(i => result[i] is null).GroupBy(i => reads[i]).SelectMany(g => g.Chunk(MostFiles)))
+        var follows = toEnglish ? null : Follows(ModelFor(toEnglish, fresh));
+        var runs = new Queue<int[]>(Enumerable.Range(0, files.Count).Where(i => result[i] is null).GroupBy(i => reads[i]).SelectMany(g => g.Chunk(MostFiles)));
+        var plain = false;
+        while (runs.TryDequeue(out var group))
         {
             var beam = (fresh ? 5 : _beam).ToString(CultureInfo.InvariantCulture);
             var args = new List<string> { "-m", Path.GetFullPath(ModelFor(toEnglish, fresh)), "-l", string.IsNullOrEmpty(language) ? "auto" : language, "-t", _threads.ToString(CultureInfo.InvariantCulture), "-ojf", "-ml", "1", "-sow", "-sns", "-np", "-bs", beam, "-bo", beam };
@@ -324,6 +360,12 @@ public sealed class WhisperCppEngine : ISpeechEngine
             if (reads[group[0]] < 1500)
             {
                 args.AddRange(["-ac", reads[group[0]].ToString(CultureInfo.InvariantCulture)]);
+            }
+
+            var timed = follows is not null && !plain && _trouble[0] < 2;
+            if (timed)
+            {
+                args.AddRange(["-dtw", follows!, .. Slower.ContainsKey(_binary) ? new[] { "-nfa" } : []]);
             }
 
             if (!_gpu)
@@ -356,8 +398,8 @@ public sealed class WhisperCppEngine : ISpeechEngine
                 }
             }
 
-            // What is written so far counts even if the job is stopped here.
-            void Take()
+            // What is written so far counts even if the job is stopped here, but for one half written.
+            void Take(bool stopped = false)
             {
                 foreach (var i in group)
                 {
@@ -367,7 +409,15 @@ public sealed class WhisperCppEngine : ISpeechEngine
                         continue;
                     }
 
-                    result[i] = Parse(File.ReadAllText(json));
+                    try
+                    {
+                        result[i] = Parse(File.ReadAllText(json), timed ? Late(follows) : 0);
+                    }
+                    catch (Exception e) when (stopped && (e is IOException or JsonException or KeyNotFoundException or InvalidOperationException))
+                    {
+                        continue;
+                    }
+
                     File.Delete(json);
                     if (keys is not null)
                     {
@@ -389,26 +439,43 @@ public sealed class WhisperCppEngine : ISpeechEngine
             }
             catch (OperationCanceledException) when (keys is not null)
             {
-                try
-                {
-                    Take();
-                }
-                catch (Exception e) when (e is IOException or JsonException or KeyNotFoundException or InvalidOperationException)
-                {
-                    // The last one was half written.
-                    Memory!.Save();
-                }
-
+                Take(true);
                 throw;
             }
 
-            if (code != 0)
+            if (code != 0 && timed)
+            {
+                // It may be the times: what is heard so far stays, and the rest is heard without asking for them.
+                Take(true);
+                var left = group.Where(i => result[i] is null).ToArray();
+                finished += group.Length - left.Length;
+                plain = true;
+                if (left.Length > 0)
+                {
+                    runs = new Queue<int[]>(runs.Prepend(left));
+                    continue;
+                }
+            }
+            else if (code != 0)
             {
                 throw new InvalidOperationException("whisper.cpp failed (" + code + "): " + Last(log));
             }
+            else
+            {
+                Take();
+                finished += group.Length;
+                if (timed && !Slower.ContainsKey(_binary) && group.Any(i => result[i]?.Words.Count > 0) && !group.Any(i => result[i]?.Words.Any(w => w.Exact) == true))
+                {
+                    Slower[_binary] = true;
+                }
 
-            Take();
-            finished += group.Length;
+                if (plain)
+                {
+                    plain = false;
+                    _trouble[0]++;
+                }
+            }
+
             foreach (var i in group)
             {
                 result[i] ??= new Transcript(string.Empty, new List<Word>());
@@ -610,13 +677,17 @@ public sealed class WhisperCppEngine : ISpeechEngine
 
     /// <summary>Reads whisper.cpp's JSON output (one segment per word, with -ml 1 -sow).</summary>
     /// <param name="json">The JSON.</param>
+    /// <param name="late">How much after the voice this model looks at a word, in seconds.</param>
     /// <returns>The transcript.</returns>
-    public static Transcript Parse(string json)
+    public static Transcript Parse(string json, double late = 0)
     {
         using var doc = JsonDocument.Parse(json);
         var root = doc.RootElement;
         var lang = root.TryGetProperty("result", out var r) && r.TryGetProperty("language", out var l) ? l.GetString() : null;
         var words = new List<Word>();
+
+        // When the last word ended, if the sound told.
+        double? before = null;
         if (root.TryGetProperty("transcription", out var tr))
         {
             foreach (var seg in tr.EnumerateArray())
@@ -637,6 +708,7 @@ public sealed class WhisperCppEngine : ISpeechEngine
                 // How sure Whisper is of the word: the mean of its text tokens (special ones like [_BEG_] left out).
                 double sum = 0;
                 var count = 0;
+                var pieces = new List<(int Letters, double Until)>();
                 if (seg.TryGetProperty("tokens", out var tokens) && tokens.ValueKind == JsonValueKind.Array)
                 {
                     foreach (var tk in tokens.EnumerateArray())
@@ -649,10 +721,29 @@ public sealed class WhisperCppEngine : ISpeechEngine
 
                         sum += pv.GetDouble();
                         count++;
+                        if (tk.TryGetProperty("t_dtw", out var u) && u.ValueKind == JsonValueKind.Number && u.GetDouble() >= 0)
+                        {
+                            pieces.Add((tt.Count(char.IsLetterOrDigit), Math.Max(0, (u.GetDouble() / 100) - late)));
+                        }
                     }
                 }
 
-                words.Add(new Word(from, to, text.Trim(), count > 0 ? sum / count : 1));
+                // The attention tells when each piece of a word ends. The next word starts there, but after a pause: then a little
+                // before its first piece ends, the more the longer the piece is. Measured on 1,667 words whose time is known.
+                // The marks after a word are pieces too, and take the silence after it: they don't count, but for one on its own.
+                var exact = pieces.Count > 0;
+                if (exact)
+                {
+                    pieces = pieces.Exists(x => x.Letters > 0) ? pieces.FindAll(x => x.Letters > 0) : pieces;
+                    to = pieces[^1].Until;
+                    var alone = pieces[0].Until - 0.02 - (0.04 * Math.Min(8, pieces[0].Letters));
+                    from = Math.Max(0, before is { } end && alone - end < 0.12 ? end + 0.07 : alone);
+                    from = Math.Min(from, Math.Max(0, to - 0.05));
+                    to = Math.Max(to, from + 0.05);
+                }
+
+                before = exact ? to : null;
+                words.Add(new Word(from, to, text.Trim(), count > 0 ? sum / count : 1) { Exact = exact });
             }
         }
 

@@ -1,0 +1,45 @@
+diff --git a/src/whisper.cpp b/src/whisper.cpp
+index 1675f33..4afac90 100644
+--- a/src/whisper.cpp
++++ b/src/whisper.cpp
+@@ -2758,6 +2758,28 @@ static struct ggml_cgraph * whisper_build_graph_decoder(
+                 cur = ggml_flash_attn_ext(ctx0, Q, Kcross, Vcross, nullptr, KQscale, 0.0f, 0.0f);
+ 
+                 cur = ggml_reshape_2d(ctx0, cur, n_state, n_tokens);
++
++                // [EXPERIMENTAL] Token-level timestamps with DTW: flash attention doesn't give its weights, so in the one
++                // pass that needs them they are computed beside it, for the layers with alignment heads
++                if (wctx.params.dtw_token_timestamps && save_alignment_heads_QKs && wstate.aheads_masks.m[il] != nullptr) {
++                    struct ggml_tensor * Kaheads =
++                        ggml_view_3d(ctx0, wstate.kv_cross.k,
++                                n_state_head, n_audio_ctx, n_head,
++                                ggml_element_size(wstate.kv_cross.k)*n_state,
++                                ggml_element_size(wstate.kv_cross.k)*n_state_head,
++                                ggml_element_size(wstate.kv_cross.k)*n_state*n_audio_ctx_pad*il);
++
++                    struct ggml_tensor * KQ_soft_max = ggml_soft_max_ext(ctx0, ggml_mul_mat(ctx0, Kaheads, Q), nullptr, KQscale, 0.0f);
++
++                    struct ggml_tensor * aheads_KQs = ggml_reshape_2d(ctx0, KQ_soft_max, KQ_soft_max->ne[0] * KQ_soft_max->ne[1], KQ_soft_max->ne[2]);
++                    aheads_KQs = ggml_transpose(ctx0, aheads_KQs);
++                    aheads_KQs = ggml_cont(ctx0, aheads_KQs);
++                    aheads_KQs = ggml_mul_mat(ctx0, wstate.aheads_masks.m[il], aheads_KQs);
++                    aheads_KQs = ggml_transpose(ctx0, aheads_KQs);
++                    aheads_KQs = ggml_cont(ctx0, aheads_KQs);
++                    aheads_KQs = ggml_reshape_3d(ctx0, aheads_KQs, KQ_soft_max->ne[0], KQ_soft_max->ne[1], wstate.aheads_masks.m[il]->ne[1]);
++                    aheads_cross_QKs = aheads_cross_QKs == NULL ? aheads_KQs : ggml_concat(ctx0, aheads_cross_QKs, aheads_KQs, 2);
++                }
+             } else {
+                 struct ggml_tensor * Kcross =
+                     ggml_view_3d(ctx0, wstate.kv_cross.k,
+@@ -3814,11 +3836,6 @@ struct whisper_context * whisper_init_from_buffer_with_params_no_state(void * bu
+ struct whisper_context * whisper_init_with_params_no_state(struct whisper_model_loader * loader, struct whisper_context_params params) {
+     ggml_time_init();
+ 
+-    if (params.flash_attn && params.dtw_token_timestamps) {
+-        WHISPER_LOG_WARN("%s: dtw_token_timestamps is not supported with flash_attn - disabling\n", __func__);
+-        params.dtw_token_timestamps = false;
+-    }
+-
+     WHISPER_LOG_INFO("%s: use gpu    = %d\n", __func__, params.use_gpu);
+     WHISPER_LOG_INFO("%s: flash attn = %d\n", __func__, params.flash_attn);
+     WHISPER_LOG_INFO("%s: gpu_device = %d\n", __func__, params.gpu_device);

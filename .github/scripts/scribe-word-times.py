@@ -146,7 +146,7 @@ def hear(cli, model, preset, most):
         heard = parakeet(model, files)
         show("Parakeet", far(ref, heard))
     else:
-        heard = whisper(cli, model, files, ["-dtw", preset, "-nfa"])
+        heard = whisper(cli, model, files, ["-dtw", preset])
         show(preset + ", its own times", far(ref, heard))
         show(preset + ", by attention", far(ref, [by_attention(w) for w in heard]))
     for k, said in enumerate(ref):
@@ -156,7 +156,7 @@ def hear(cli, model, preset, most):
 def cost(cli, model, preset, most):
     files = [f"t{k}.wav" for k in range(int(most))]
     plain = None
-    for name, more in (("as now", []), ("without flash attention", ["-nfa"]), ("with the times", ["-dtw", preset, "-nfa"]), ("as now, again", [])):
+    for name, more in (("as now", []), ("with the times", ["-dtw", preset]), ("with the times, whisper.cpp's own way", ["-dtw", preset, "-nfa"]), ("as now, again", [])):
         t = time.time()
         words = [[x[0] for x in w] for w in whisper(cli, model, files, more)]
         plain = plain or words

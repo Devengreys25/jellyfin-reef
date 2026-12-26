@@ -13,6 +13,10 @@ public sealed record Word(double Start, double End, string Text, double P = 1)
     /// <summary>Gets a value indicating whether two engines wrote it the same: hardly ever wrong.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public bool Both { get; init; }
+
+    /// <summary>Gets a value indicating whether its time comes from the sound, and not from a guess.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Exact { get; init; }
 }
 
 /// <summary>One subtitle on screen.</summary>

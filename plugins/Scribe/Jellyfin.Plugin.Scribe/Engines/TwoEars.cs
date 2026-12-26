@@ -88,7 +88,7 @@ public static class TwoEars
             var (both, had, other) = parts[k];
             if (both)
             {
-                // Both: the first one's writing, the surer of the two, and the second one's time, which it takes from the sound.
+                // Both: the first one's writing, the surer of the two, and its time if it takes it from the sound.
                 var (x, y) = (had[0], other[0]);
                 words.Add(new Said(Timed(x, y) with { P = Math.Max(Math.Max(x.P, y.P), SpellFix.UnsureBelow), Both = true }, false, k, y.Text));
                 same++;
@@ -124,6 +124,8 @@ public static class TwoEars
 
             words.AddRange((takes ? other : had).Select(w => new Said(w, takes, k, null)));
         }
+
+        Settle(words);
 
         // Where the words pass from one engine to the other, the capital follows the marks now before it.
         var list = new List<Word>();
@@ -504,8 +506,51 @@ public static class TwoEars
         private static string Bare(string text) => new(text.SkipWhile(c => !char.IsLetter(c)).TakeWhile(char.IsLetter).ToArray());
     }
 
-    // Whisper gives its words times by guess, the second engine by the sound: where both have the word, the second's.
-    private static Word Timed(Word x, Word y) => x with { Start = y.Start, End = Math.Max(y.End, y.Start + 0.08) };
+    // The second engine takes the times of its words from the sound. Whisper does too, and even closer, when it is asked to;
+    // what it heard without being asked (in an older version, or translating) has times by guess.
+    private static Word Timed(Word x, Word y) => x.Exact ? x : x with { Start = y.Start, End = Math.Max(y.End, y.Start + 0.08), Exact = true };
+
+    // Words only the first engine has, with times by guess, between two whose time is known: said between them, each for as long
+    // as its letters take. Where there is more room than that, as near as can be to where it guessed.
+    private static void Settle(List<Said> words)
+    {
+        const double Letter = 0.065;
+        static double Takes(Word w) => 0.06 + (Letter * Math.Max(1, w.Text.Count(char.IsLetterOrDigit)));
+        for (var i = 0; i < words.Count; i++)
+        {
+            if (words[i].Second || words[i].Word.Exact)
+            {
+                continue;
+            }
+
+            var to = i;
+            while (to < words.Count && !words[to].Second && !words[to].Word.Exact)
+            {
+                to++;
+            }
+
+            var run = words.GetRange(i, to - i).ConvertAll(w => w.Word);
+            var from = i > 0 ? words[i - 1].Word.End : double.MinValue;
+            var until = to < words.Count ? words[to].Word.Start : double.MaxValue;
+
+            // Only the words between two others: a whole line has its own pauses, and where it is said nobody else knows.
+            if (i > 0 && to < words.Count && until - from < 4 && run.Count <= 8)
+            {
+                var needed = run.Sum(Takes);
+                var room = Math.Max(0.05 * run.Count, until - from);
+                var each = Math.Min(1, room / needed);
+                var at = Math.Clamp(run[0].Start, from, Math.Max(from, until - (needed * each)));
+                for (var k = 0; k < run.Count; k++)
+                {
+                    var end = at + (Takes(run[k]) * each);
+                    words[i + k] = words[i + k] with { Word = run[k] with { Start = at, End = end } };
+                    at = end;
+                }
+            }
+
+            i = to - 1;
+        }
+    }
 
     // The film in pieces short enough to compare word by word: from a silence in both to the next.
     private static IEnumerable<(List<Word> A, List<Word> B)> Pieces(IReadOnlyList<Word> first, IReadOnlyList<Word> second, double silence = Silence)
