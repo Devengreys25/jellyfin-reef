@@ -54,6 +54,7 @@ jobs:
 
   release:
     needs: count
+    if: always() && needs.count.result != 'cancelled'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -73,6 +74,10 @@ jobs:
               --notes "For each language, how often two or three words are said in a row in film subtitles: counts only, no text. Counted from the OpenSubtitles v2018 corpus of OPUS (https://opus.nlpl.eu), made from http://www.opensubtitles.org. Scribe downloads the one it needs by itself, and checks it; nothing to do here."
           fi
           for F in dist/*.bin; do
-            gh release upload "$TAG" "$F" --clobber
+            if gh release view "$TAG" --json assets --jq '.assets[].name' | grep -qx "$(basename "$F")"; then
+              echo "$(basename "$F") is already there: it stays as it is"
+            else
+              gh release upload "$TAG" "$F"
+            fi
           done
           gh release view "$TAG" --json assets --jq '.assets[] | "\(.name) \(.digest)"'
