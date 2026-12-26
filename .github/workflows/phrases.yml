@@ -42,9 +42,9 @@ jobs:
           ls -la text.gz; df -h . /mnt | cat
           text() { gzip -dc text.gz | head -n 60000000; }
           text 2> /dev/null | head -n 5
-          time text | ./phrases count > words.txt
+          time text | ./phrases count $L > words.txt
           wc -l words.txt; head -n 12 words.txt | tr '\n' ' '
-          time text | ./phrases build words.txt "phrases-$L.bin" 9000000
+          time text | ./phrases build words.txt "phrases-$L.bin" 9000000 $L
           ls -la "phrases-$L.bin"; sha256sum "phrases-$L.bin"
       - uses: actions/upload-artifact@v7
         with:
@@ -73,6 +73,6 @@ jobs:
               --notes "For each language, how often two or three words are said in a row in film subtitles: counts only, no text. Counted from the OpenSubtitles v2018 corpus of OPUS (https://opus.nlpl.eu), made from http://www.opensubtitles.org. Scribe downloads the one it needs by itself, and checks it; nothing to do here."
           fi
           for F in dist/*.bin; do
-            gh release view "$TAG" --json assets --jq '.assets[].name' | grep -qx "$(basename "$F")" && echo "$F is already there: it stays as it is" || gh release upload "$TAG" "$F"
+            gh release upload "$TAG" "$F" --clobber
           done
           gh release view "$TAG" --json assets --jq '.assets[] | "\(.name) \(.digest)"'

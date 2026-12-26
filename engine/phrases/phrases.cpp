@@ -1,7 +1,7 @@
 // Which words go together in film subtitles: how many times each pair and each three words in a row are said, for one
 // language. Reads text (one sentence a line) twice and writes a table small enough to download, that Phrases.cs reads.
-//   phrases count  < text > words.txt                      every word and how many times it is said
-//   phrases build words.txt out.bin <most entries> < text
+//   phrases count <language> < text > words.txt                      every word and how many times it is said
+//   phrases build words.txt out.bin <most entries> <language> < text
 // A table: "PHR1", the words read (8 bytes), the slots (4 bytes), then a slot of 4 bytes for each entry: 24 bits that
 // tell it from the others and 8 for how many times, on a scale of eighths of a power of two. Where an entry goes, and its
 // 24 bits, come from its words: no list of words is needed.
@@ -30,6 +30,18 @@ static void put(string& o, u32 c) {
     else { o += char(0xf0 | c >> 18); o += char(0x80 | (c >> 12 & 63)); o += char(0x80 | (c >> 6 & 63)); o += char(0x80 | (c & 63)); }
 }
 
+// Italian subtitles often write an accent as an apostrophe: "e'" is "è", "perche'" "perché", "citta'" "città". Not "po'" or "sta'".
+static bool italian = false;
+static string accented(const string& w) {
+    static const unordered_map<string, string> small = {{"e", "è"}, {"piu", "più"}, {"puo", "può"}, {"gia", "già"}, {"cio", "ciò"}, {"giu", "giù"}, {"si", "sì"}, {"la", "là"}, {"li", "lì"}, {"ne", "né"}};
+    if (w.size() < 4) { auto f = small.find(w); return f == small.end() ? w + "'" : f->second; }
+    string stem = w.substr(0, w.size() - 1);
+    switch (w.back()) {
+        case 'a': return stem + "à"; case 'i': return stem + "ì"; case 'o': return stem + "ò"; case 'u': return stem + "ù";
+        case 'e': return stem + (w.size() > 4 && w.compare(w.size() - 3, 3, "che") == 0 ? "é" : "è"); default: return w + "'";
+    }
+}
+
 // The words of a line: letters in lower case, an apostrophe closing its word ("l'" "ha"), any number as "#", the end of a
 // sentence as ".". The same rules as Phrases.Words.
 template <class F> static void words(const string& l, F each) {
@@ -43,7 +55,7 @@ template <class F> static void words(const string& l, F each) {
         i += n;
         if (c >= '0' && c <= '9') { if (!w.empty() && !number) close(); number = true; w += '#'; }
         else if (c < 128 ? (c | 32) >= 'a' && (c | 32) <= 'z' : iswalpha(c)) { if (number) close(); put(w, towlower(c)); }
-        else if (c == '\'' || c == 0x2019) { if (!w.empty() && !number) { w += '\''; } close(); }
+        else if (c == '\'' || c == 0x2019) { if (!w.empty() && !number) { bool in = i < l.size() && (isalpha((unsigned char)l[i]) || (unsigned char)l[i] >= 0xc3); w = italian && !in ? accented(w) : w + "'"; } close(); }
         else { close(); if ((c == '.' || c == '!' || c == '?' || c == 0x2026 || c == ';' || c == ':') && !ended) { each(string(".")); ended = true; } }
     }
     close(); if (!ended) each(string("."));
@@ -51,7 +63,7 @@ template <class F> static void words(const string& l, F each) {
 
 int main(int argc, char** argv) {
     ios::sync_with_stdio(false); if (!setlocale(LC_ALL, "C.UTF-8")) { cerr << "no locale\n"; return 1; }
-    string mode = argc > 1 ? argv[1] : "", l;
+    string mode = argc > 1 ? argv[1] : "", l; italian = argc > 2 && string(argv[argc - 1]) == "it";
     if (mode == "count") {
         unordered_map<string, u32> n; n.reserve(1 << 23);
         while (getline(cin, l)) words(l, [&](const string& w) { n[w]++; });
@@ -60,7 +72,7 @@ int main(int argc, char** argv) {
         for (auto& x : v) cout << x.first << ' ' << x.second << '\n';
         return 0;
     }
-    if (mode != "build" || argc < 5) return 1;
+    if (mode != "build" || argc < 6) return 1;
     unordered_map<string, u32> id; vector<pair<u64, u32>> known(1); id.reserve(1 << 19);
     { ifstream f(argv[2]); u32 c; string w; while (f >> c >> w) { id[w] = known.size(); known.push_back({word(w), c}); } }
     size_t most = strtoull(argv[4], 0, 10); u64 total = 0;
