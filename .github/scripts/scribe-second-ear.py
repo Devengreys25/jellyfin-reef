@@ -2,7 +2,7 @@
 """Is there an engine that hears Italian as well as Whisper in a tenth of the time, or whose mistakes are others, so that
 where the two agree a line is right? The three scenes of scribe-stereo.py, in the same windows, heard by whisper.cpp and by
 NVIDIA's Parakeet TDT 0.6B v3 (CC-BY 4.0) on the processor alone.
-  scribe-second-ear.py whisper-cli turbo.bin large.bin parakeet-folder
+  scribe-second-ear.py whisper-cli turbo.bin large.bin parakeet-folder [turbo|large|parakeet ...]
 Every word with how sure it is goes to the log ("DATA"), to try ways of putting the two together."""
 import importlib.util, json, os, subprocess, sys, time
 import soundfile as sf
@@ -54,7 +54,8 @@ def parakeet(files):
     return out
 
 
-ears = {"turbo": whisper(turbo, 3), "large": whisper(large, 5), "parakeet": parakeet}
+ears = {"turbo": whisper(turbo, 3), "large": whisper(large, 3), "parakeet": parakeet}
+ears = {k: v for k, v in ears.items() if k in (sys.argv[5:] or ears)}
 for scene in ("table", "battle", "crowd"):
     ref = json.load(open(scene + ".json", encoding="utf-8"))
     windows = [[]]

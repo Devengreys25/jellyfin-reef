@@ -11,6 +11,10 @@ jobs:
   measure:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        ear: [ turbo, large, parakeet ]
     steps:
       - uses: actions/checkout@v7
       - name: Engines and models
@@ -26,4 +30,4 @@ jobs:
       - name: Three scenes
         run: mkdir scenes && cd scenes && python3 ../.github/scripts/scribe-stereo.py make
       - name: Heard by each
-        run: cd scenes && python3 ../.github/scripts/scribe-second-ear.py "$(find "$PWD/../e" -name whisper-cli -type f | head -1)" ../e/turbo.bin ../e/large.bin "$(ls -d ../e/sherpa-onnx-nemo*)"
+        run: cd scenes && python3 ../.github/scripts/scribe-second-ear.py "$(find "$PWD/../e" -name whisper-cli -type f | head -1)" ../e/turbo.bin ../e/large.bin "$(ls -d ../e/sherpa-onnx-nemo*)" ${{ matrix.ear }}
