@@ -56,8 +56,9 @@ public static partial class SpellFix
     /// <param name="keep">Names and terms never to change.</param>
     /// <param name="fixes">How many words were changed.</param>
     /// <param name="log">Optional log of each change.</param>
+    /// <param name="phrases">Which words go together in the language, if there is a table.</param>
     /// <returns>The words.</returns>
-    public static List<Word> Fix(IReadOnlyList<Word> words, IReadOnlyDictionary<string, int> counts, IEnumerable<string> keep, out int fixes, Action<string>? log = null)
+    public static List<Word> Fix(IReadOnlyList<Word> words, IReadOnlyDictionary<string, int> counts, IEnumerable<string> keep, out int fixes, Action<string>? log = null, Phrases? phrases = null)
     {
         fixes = 0;
         var protectedWords = new HashSet<string>(keep.SelectMany(t => t.Split([' ', '-', '\''], StringSplitOptions.RemoveEmptyEntries)).Select(w => w.ToLowerInvariant()), StringComparer.Ordinal);
@@ -156,7 +157,8 @@ public static partial class SpellFix
             var best = Voiced(lower, counts) ?? Best(lower, counts);
 
             // "Dentarle" is a verb and who it is said to: a word of another kind ("dentale") is not what was said.
-            if (best is not null && Clitic().Match(lower) is { Success: true } joined && !best.EndsWith("r" + joined.Groups["who"].Value, StringComparison.Ordinal))
+            if (best is not null && ((Clitic().Match(lower) is { Success: true } joined && !best.EndsWith("r" + joined.Groups["who"].Value, StringComparison.Ordinal))
+                || (FilmWords.Pronouns().Match(lower) is { Success: true, Index: >= 3 } two && !best.EndsWith(two.Value, StringComparison.Ordinal))))
             {
                 continue;
             }
@@ -180,6 +182,12 @@ public static partial class SpellFix
                     i++;
                 }
 
+                continue;
+            }
+
+            // Nor is a word nobody says beside the ones around it.
+            if (phrases?.Never(i > 0 ? list[i - 1].Text : null, text[..start] + best + text[end..], i + 1 < list.Count ? list[i + 1].Text : null) == true)
+            {
                 continue;
             }
 

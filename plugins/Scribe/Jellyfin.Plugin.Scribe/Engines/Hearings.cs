@@ -51,7 +51,13 @@ public static class Hearings
                 continue;
             }
 
+            // Two engines wrote it, and it is a word: once more by one of them doesn't outvote both.
             var strange = had.Count(char.IsLetter) >= 4 ? vocabulary.Strange(had) : 0;
+            if (line[i].Both && strange < 1)
+            {
+                continue;
+            }
+
             Word? better = null;
             if (x is not null && y is not null && KeyOf(x) == KeyOf(y))
             {
@@ -59,7 +65,7 @@ public static class Hearings
                 better = Likeness(had, x.Text) >= AlikeTwice && had.Count(char.IsLetter) >= 4 && (now < 1 || (strange >= 1 && Likeness(had, x.Text) >= 0.8)) && now <= strange && !Tripled(x.Text) ? x : null;
             }
 
-            if (better is null && strange >= 1 && !vocabulary.IsName(had))
+            if (better is null && strange >= 1 && !line[i].Both && !vocabulary.IsName(had))
             {
                 better = new[] { x, y }.Where(w => w is not null && w.Text.Count(char.IsLetter) >= 3 && vocabulary.Strange(Core(w.Text)) <= 0 && Likeness(had, w.Text) >= Alike && Prefix(w.Text) == Prefix(had))
                     .OrderByDescending(w => w!.P + Likeness(had, w.Text)).FirstOrDefault();

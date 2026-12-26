@@ -21,6 +21,7 @@ It also contains, or downloads when needed, the following work by others.
 | [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (runs Parakeet) | Apache License 2.0 | the same releases, from the official builds |
 | [ONNX Runtime](https://github.com/microsoft/onnxruntime), part of sherpa-onnx | MIT | the same releases |
 | [FrequencyWords](https://github.com/hermitdave/FrequencyWords) word lists, built from OpenSubtitles | content CC BY-SA 4.0 | GitHub, the first time a language is needed |
+| Which words go together: counts of two and three words in a row in the [OpenSubtitles v2018](https://opus.nlpl.eu/OpenSubtitles-v2018.php) corpus of OPUS (P. Lison and J. Tiedemann, 2016), made from [opensubtitles.org](http://www.opensubtitles.org/). Counts only, no text | made by this repository (`engine/phrases`) | this repository's `phrases` releases, the first time a language is needed |
 
 ## In the pictures and on the website
 

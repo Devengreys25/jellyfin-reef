@@ -10,7 +10,7 @@ using Jellyfin.Plugin.Scribe.Engines;
 using Jellyfin.Plugin.Scribe.Text;
 
 /// <summary>Two engines on the same scenes ("DATA" lines of scribe-second-ear.py), alone and put together as Scribe does:
-/// "ScribeProbe ears words.txt data..." counts the words each gets wrong. Together they must get fewer wrong than either.</summary>
+/// "ScribeProbe ears words.txt data..." counts the words each gets wrong ("words.phrases" beside the list: which words go together). Together they must get fewer wrong than either.</summary>
 public static class Ears
 {
     /// <summary>The second engine as Scribe runs it, on real files; the second time from what it remembers.</summary>
@@ -35,7 +35,20 @@ public static class Ears
         var again = await engine.HearAsync(folder, files, "it", new ClipMemory(kept), null, CancellationToken.None);
         File.Delete(kept);
         var same = heard.Zip(again).All(x => x.First.Words.Select(w => w.Text).SequenceEqual(x.Second.Words.Select(w => w.Text)));
-        Console.WriteLine(same && watch.Elapsed.TotalSeconds < 1 ? "HEAR OK" : "HEAR FAILED");
+        same &= watch.Elapsed.TotalSeconds < 1;
+
+        // The sound a little changed: much the same words, at the times they have in the file.
+        foreach (var change in ParakeetEngine.Changes)
+        {
+            var other = await engine.With(change).HearAsync(folder, files, "it", null, null, CancellationToken.None);
+            var joined = heard.Zip(other).Select(x => TwoEars.Join(x.First.Words, x.Second.Words, null)).ToList();
+            var share = (double)joined.Sum(j => j.Same) / Math.Max(1, heard.Sum(h => h.Words.Count));
+            var apart = heard.Zip(joined).SelectMany(x => x.First.Words.Zip(x.Second.Words).Where(w => w.First.Text == w.Second.Text)).Select(w => Math.Abs(w.First.Start - w.Second.Start)).DefaultIfEmpty(9).Average();
+            Console.WriteLine($"  {change.Name}: {share:P0} the same words, {apart:0.00} s apart");
+            same &= share > 0.5 && apart < 0.3 && files.TrueForAll(f => !File.Exists(Path.Combine(folder, change.Name + "-" + f)));
+        }
+
+        Console.WriteLine(same ? "HEAR OK" : "HEAR FAILED");
         return same && heard.TrueForAll(h => h.Words.Count > 0);
     }
 
@@ -59,6 +72,8 @@ public static class Ears
         }
 
         var vocabulary = new Vocabulary(SpellFix.Load(list));
+        var table = Path.ChangeExtension(list, ".phrases");
+        var phrases = File.Exists(table) ? Phrases.Load(table) : null;
         var ok = true;
         foreach (var engine in new[] { "turbo", "large" })
         {
@@ -80,7 +95,8 @@ public static class Ears
 
                 var a = Of(engine);
                 var b = Of("parakeet");
-                var joined = TwoEars.Join(a, b, vocabulary, log ? s => Console.WriteLine("   " + key + " " + s) : null);
+                var again = w.Keys.Where(k => k.StartsWith("parakeet-", StringComparison.Ordinal)).Select(k => (IReadOnlyList<Word>)Of(k)).ToList();
+                var joined = TwoEars.Join(a, b, vocabulary, log ? s => Console.WriteLine("   " + key + " " + s) : null, phrases, again);
                 var right = Plain(w["said"].GetString()!);
                 said += right.Count;
                 one += Wrong(right, Plain(Text(a)));

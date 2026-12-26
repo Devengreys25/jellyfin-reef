@@ -255,7 +255,7 @@ if os.path.exists(voices):
     report = server.raw("GET", f'/Scribe/History/{two["Id"]}/Report')[1].decode("utf-8", "replace")
     print("\n".join(x for x in report.splitlines() if " -> the " in x or "words the same" in x))
     text_now = open(path, encoding="utf-8").read()
-    expect("both engines, without Whisper listening again", two["Ok"] and two["Ears"] == "both" and not two["EarNote"] and two["Resumed"] > 0.99 and "== Where the two engines differ, it ==" in report and "== Heard by the second engine, it" in report, f'{two["Seconds"]:.0f} s, {two["Resumed"]:.0%} heard before, {two["EarFixes"]} put right, {two["EarNote"]}')
+    expect("both engines, without Whisper listening again", two["Ok"] and two["Ears"] == "both" and not two["EarNote"] and two["Resumed"] > 0.99 and "== Where the two engines differ, it ==" in report and "== Heard by the second engine, it" in report and "told also by which words go together" in report, f'{two["Seconds"]:.0f} s, {two["Resumed"]:.0%} heard before, {two["EarFixes"]} put right, {two["EarNote"]}')
     expect("and the words are right", share(text_now) >= 0.9 and "Zanzibar" in text_now, f"{share(text_now):.0%}")
     ass = path[:-3] + "ass"
     drawn = lambda: [l for l in open(ass, encoding="utf-8").read().splitlines() if l.startswith("Dialogue")]

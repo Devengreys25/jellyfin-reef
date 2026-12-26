@@ -29,6 +29,12 @@ public static class EngineFiles
     /// <summary>The second engine's model.</summary>
     public const string ParakeetModel = "parakeet-tdt-0.6b-v3-int8.tar.gz";
 
+    /// <summary>The version of the tables of which words go together.</summary>
+    public const string PhrasesVersion = "1";
+
+    /// <summary>Where they are published.</summary>
+    public const string Phrases = "https://github.com/Devengreys25/jellyfin-reef/releases/download/phrases-" + PhrasesVersion + "/";
+
     /// <summary>Whisper's models, at a fixed revision.</summary>
     public const string Models = "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/";
 
@@ -49,6 +55,28 @@ public static class EngineFiles
         ["parakeet-linux-x64.tar.gz"] = "fd3f92deda6768a57776d2bf8ed1126b5b548f09b8fd2bc52f5030c293ea1ba6",
         ["parakeet-windows-x64.zip"] = "535eab49df4644419cf1852df30c3c6d5f8d3fd7b9074135a9d8709d5274600e",
         ["parakeet-tdt-0.6b-v3-int8.tar.gz"] = "a721361015f061d64b72551418fd4271341e377174e04c2bf9f13a689c02372c",
+        // Not Latvian, Lithuanian and Ukrainian: too few subtitles were counted to tell what makes sense.
+        ["phrases-bg.bin"] = "2cdbf9e9d0e5a3c9cb782c5b7184899f0263338feb97cae6158782c0d00722ca",
+        ["phrases-cs.bin"] = "71cc0cacc7e32181bfad7c6ccfb4ca0ceb2c2d35430131a52efad4c16c90b05b",
+        ["phrases-da.bin"] = "fb40dfb1d6944839fc38b0d379a19050313322dbeef804ac74954f2eb40757c8",
+        ["phrases-de.bin"] = "7401a75613aafd14fc9f678b6c1bd1c1ed833ea6ed670c2952b938aca4a8d782",
+        ["phrases-el.bin"] = "a0f37d1f16c4b969d8d62b4f0715f672876eaa1815b6577b51f7b7d90519acbb",
+        ["phrases-en.bin"] = "d6132393231bf2f81248fe58853e2aee63d024f83d6c2c13c44d24a29695da66",
+        ["phrases-es.bin"] = "12c7c3461032f1788a47933b46a54bd9da99889fb7b4fd6bfc6daf67cb0fc0f9",
+        ["phrases-et.bin"] = "da1ec537c48ec7bbe10cb1cfb82dcde74bcbdb47b16495fa4bec93d292005f90",
+        ["phrases-fi.bin"] = "713a3b8b3c00967e09762c23788c683f62fdb5ef36ff8757166c48594fa69f4a",
+        ["phrases-fr.bin"] = "706218758ea3b1cecdd9cf67c48faa7e946af124e9eeba845285564a9ddd52e2",
+        ["phrases-hr.bin"] = "8cfd45d7eb20dbb469a438d0155a230dfa0a5fc48037a257f61e1b3eac77ac83",
+        ["phrases-hu.bin"] = "8e5ab2b8733325aac764cae86564954276d0088f2c9025da3000da356a465286",
+        ["phrases-it.bin"] = "3baf7112f40598bc1653c6ed934dfba7347c3beffc1d5100d42f525fdd2405cd",
+        ["phrases-nl.bin"] = "5f491b221003c0b1a1a2ace3f20d18129ec2732cde22835798116a88489464bd",
+        ["phrases-pl.bin"] = "998270001d0d4699b13829c96c075317be287b17446d033f5c4f9ed606b76377",
+        ["phrases-pt.bin"] = "660412360530323e84b174baee6891071ed0fa8809e563c18f551d2a01ef63fe",
+        ["phrases-ro.bin"] = "5da0541d92770b89ede27f114e71903444bae2ac55a8f1ebde8d598c46f8a4cd",
+        ["phrases-ru.bin"] = "095ddbe56d64aacad64e8876b62a67f777b4e5f47cbb6ded6672923918521deb",
+        ["phrases-sk.bin"] = "4c91d75487f8eb55749bd3a21c27957d769b787fd50c4234513756032f6a904d",
+        ["phrases-sl.bin"] = "41473dafa40fec701b95dadae773dc7837c3888d3571eaa9a310970c34464e2a",
+        ["phrases-sv.bin"] = "f6604a0c41a1d79863b673aea7b7417120a8cdb44106918e68349f2eb839f91e",
         ["ggml-silero-v5.1.2.bin"] = "29940d98d42b91fbd05ce489f3ecf7c72f0a42f027e4875919a28fb4c04ea2cf",
         ["ggml-tiny.bin"] = "be07e048e1e599ad46341c8d2a135645097a538221678b7acdd1b1919c6e1b21",
         ["ggml-base.bin"] = "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe",
@@ -62,6 +90,11 @@ public static class EngineFiles
         ["ggml-large-v3-turbo-q5_0.bin"] = "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2",
         ["ggml-large-v3-turbo-q8_0.bin"] = "317eb69c11673c9de1e1f0d459b253999804ec71ac4c23c17ecf5fbe24e259a1",
     };
+
+    /// <summary>Whether Scribe knows a file.</summary>
+    /// <param name="name">File name.</param>
+    /// <returns>True if so.</returns>
+    public static bool Has(string name) => Fingerprints.ContainsKey(name);
 
     /// <summary>The fingerprint a file must have.</summary>
     /// <param name="name">File name.</param>

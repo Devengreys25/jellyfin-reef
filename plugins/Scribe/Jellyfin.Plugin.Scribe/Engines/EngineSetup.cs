@@ -684,6 +684,56 @@ public sealed class EngineSetup
         }
     }
 
+    /// <summary>
+    /// Which words go together in a language (40 MB), downloaded the first time it is needed: it tells which of two hearings
+    /// makes sense, and stops a spelling fix that doesn't. Read again for each film, not kept in memory between one and the next.
+    /// </summary>
+    /// <param name="lang">ISO 639-1 code.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>The table, or null when there is none or it couldn't be downloaded: Scribe goes on without.</returns>
+    public async Task<Text.Phrases?> PhrasesAsync(string lang, CancellationToken ct)
+    {
+        var name = "phrases-" + lang + ".bin";
+        if (!EngineFiles.Has(name))
+        {
+            return null;
+        }
+
+        await _wordsGate.WaitAsync(ct).ConfigureAwait(false);
+        var path = Path.Combine(Root, "models", EngineFiles.PhrasesVersion + "-" + name);
+        try
+        {
+            if (!File.Exists(path))
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                foreach (var old in Directory.EnumerateFiles(Path.GetDirectoryName(path)!, "*-" + name))
+                {
+                    File.Delete(old);
+                }
+
+                await FetchAsync(EngineFiles.Phrases, name, path, "phrases " + lang, ct).ConfigureAwait(false);
+            }
+
+            return Text.Phrases.Load(path);
+        }
+        catch (InvalidDataException e)
+        {
+            _logger.LogWarning("Scribe: {Message}", e.Message);
+            File.Delete(path);
+            return null;
+        }
+        catch (Exception e) when (e is HttpRequestException or IOException or UnauthorizedAccessException || (e is TaskCanceledException && !ct.IsCancellationRequested))
+        {
+            _logger.LogInformation("Scribe: which words go together in {Lang} is not available ({Message}); going on without", lang, e.Message);
+            return null;
+        }
+        finally
+        {
+            Downloading = null;
+            _wordsGate.Release();
+        }
+    }
+
     // Downloads a file Scribe knows and keeps it only if its fingerprint is the expected one.
     private async Task FetchAsync(string folder, string name, string target, string what, CancellationToken ct)
     {

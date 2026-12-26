@@ -14,7 +14,7 @@ public static partial class FilmWords
 {
     // A verb with two pronouns at its end ("presentacela", "diccelo"): no list has them all, and each letter of theirs counts.
     [System.Text.RegularExpressions.GeneratedRegex("(me|te|ce|ve|se|glie)(lo|la|li|le|ne)$")]
-    private static partial System.Text.RegularExpressions.Regex Pronouns();
+    internal static partial System.Text.RegularExpressions.Regex Pronouns();
 
     // Letters two words must share at their start to be two endings of the same one.
     private const int Stem = 7;
@@ -28,8 +28,9 @@ public static partial class FilmWords
     /// <param name="counts">How often each word appears in dialogue of that language.</param>
     /// <param name="fixes">How many words were changed.</param>
     /// <param name="log">Optional log of each change.</param>
+    /// <param name="phrases">Which words go together in the language, if there is a table.</param>
     /// <returns>New words; the ones given are not changed.</returns>
-    public static List<Word> Fix(IReadOnlyList<Word> words, Vocabulary vocabulary, IReadOnlyDictionary<string, int> counts, out int fixes, Action<string>? log = null)
+    public static List<Word> Fix(IReadOnlyList<Word> words, Vocabulary vocabulary, IReadOnlyDictionary<string, int> counts, out int fixes, Action<string>? log = null, Phrases? phrases = null)
     {
         fixes = 0;
         var cores = words.Select(w => Core(w.Text)).ToList();
@@ -56,6 +57,9 @@ public static partial class FilmWords
             if (!change.TryGetValue(key, out var right))
             {
                 right = char.IsUpper(core[0]) ? Name(core, names, cores.Count(c => c == core)) : Common(core, said, stems, counts);
+
+                // One that nobody says beside that word is not what was said: "al cerceo" is not "al cerco".
+                right = right is not null && char.IsLower(core[0]) && phrases?.Never(i > 0 ? result[i - 1].Text : null, result[i].Text.Replace(core, right, StringComparison.Ordinal), i + 1 < result.Count ? result[i + 1].Text : null) == true ? null : right;
                 change[key] = right;
                 if (right is not null)
                 {

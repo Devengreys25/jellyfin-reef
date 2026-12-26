@@ -46,6 +46,7 @@ public static class TextChecks
         OwnWords();
         Updates();
         SecondEar();
+        Together();
         LitWords();
         Breath();
         ByHand();
@@ -265,6 +266,8 @@ public static class TextChecks
         Expect("what Parakeet writes becomes words", Text(heard) == "Ciao, come va?", Text(heard));
         Expect("with their times", Math.Abs(heard[0].Start - 0.4) < 0.01 && Math.Abs(heard[0].End - 0.72) < 0.01 && Math.Abs(heard[2].Start - 1.2) < 0.01, string.Join(' ', heard.Select(w => w.Start + "-" + w.End)));
         Expect("and how sure it is, marks aside", Math.Abs(heard[0].P - ((Math.Exp(-0.1) + Math.Exp(-0.2)) / 2)) < 0.01 && Math.Abs(heard[2].P - Math.Exp(-0.7)) < 0.01, string.Join(' ', heard.Select(w => w.P.ToString("0.00"))));
+        var number = ParakeetEngine.Parse("""{"text":" Alle 10?","timestamps":[0.4,0.64,0.72,0.8,0.9],"durations":[0.2,0.05,0.08,0.08,0.05],"tokens":["\u2581Alle","\u2581","1","0","?"],"ys_log_probs":[-0.1,-0.1,-0.1,-0.1,-0.1]}""");
+        Expect("a number is a word of its own", number.Count == 2 && Text(number) == "Alle 10?", Text(number));
         Expect("silence is no words", ParakeetEngine.Parse("""{"text":"","timestamps":[],"tokens":[]}""").Count == 0);
         Expect("the languages it knows", ParakeetEngine.Knows("it") && ParakeetEngine.Knows("uk") && !ParakeetEngine.Knows("ja") && !ParakeetEngine.Knows("tr") && !ParakeetEngine.Knows(null));
 
@@ -281,6 +284,74 @@ public static class TextChecks
         var joined = TwoEars.Join(Sure(1, ("Vado", 0.5), ("a", 0.5), ("casa.", 0.5)), Sure(3, ("Vado", 0.6), ("a", 0.6), ("casa.", 0.6)), v);
         Expect("words both heard take the second one's time", joined.Same == 3 && Math.Abs(joined.Words[0].Start - 3) < 0.01, joined.Same + " " + joined.Words[0].Start);
         Expect("and nobody doubts them again", joined.Words.TrueForAll(w => w.P >= 0.72));
+    }
+
+    // Which words go together in five made-up sentences said 800 times each ("Grazie per la cena.", "La scena è bella.", "Vado al
+    // mare.", "Ti cerco.", "Mi aiuti o no?"), as engine/phrases/phrases.cpp writes them.
+    private const string Five = "UEhSMcBEAAAAAAAASQAAAE7cV+ZOCF5PTqouiE4GCPVOzRRTTqQEeE7vVNdORKXXTvXzv04OPDFOsvXQTmoNvE6S+sxOTVYDTv+LNU7LmUJOQxApTrcDUk4XVEFOX6uSTlyn8U43n49OH9tpThukpk5ojQtOgIuyTrSBrAAAAABOlIysTlKFxQAAAABOPgAsYXXoIk4AavpOeGbTAAAAAE7h0GEAAAAAAAAAAE4Lca1O5A39TlBEdE5O4LJO2q0uAAAAAAAAAABO6kr7Tt08X06/e7lO5xZ+AAAAAE7moLsAAAAATnKx8U7BdeROdl+eTh5saQAAAAAAAAAAVsG1L068VPZOZyb4ToGink6JYvoAAAAATvfctk5gfzJOW3UeTjTLW06BVEpO8FBVTnheBk7Vvec=";
+
+    // Two hearings put together: what a real film with both engines taught.
+    private static void Together()
+    {
+        var file = Path.Combine(Path.GetTempPath(), "scribe-phrases-" + Guid.NewGuid().ToString("N") + ".bin");
+        File.WriteAllBytes(file, Convert.FromBase64String(Five));
+        var phrases = Phrases.Load(file);
+        File.WriteAllBytes(file, [1, 2, 3]);
+        var refused = false;
+        try
+        {
+            Phrases.Load(file);
+        }
+        catch (Exception e) when (e is InvalidDataException or EndOfStreamException)
+        {
+            refused = true;
+        }
+
+        File.Delete(file);
+        Expect("a table of phrases, read as it was written", Math.Abs(phrases.Times("cena") - 800) < 40 && Math.Abs(phrases.Times("per", "la", "cena") - 800) < 40 && phrases.Times("la", "mare") == 0 && refused, phrases.Times("cena") + " " + phrases.Times("per", "la", "cena"));
+        Expect("the words it is asked about", string.Join('|', Phrases.Words("L'ho detto: 10,5 euro! È perché...")) == "l'|ho|detto|.|#|#|euro|.|è|perché|.", string.Join('|', Phrases.Words("L'ho detto: 10,5 euro! È perché...")));
+        Expect("what nobody says", phrases.Never("al", "cerco,", "quanti") && !phrases.Never("al", "mare", null) && !phrases.Never("Ti", "cerco", null) && !phrases.Never(null, "cerco", null) && !phrases.Never("al", "capperi", null) && !phrases.Never("bella.", "Ti", "cerco"));
+
+        var words = new Dictionary<string, int>(Italian) { ["per"] = 1_500_000, ["cena"] = 30_000, ["scena"] = 25_000, ["mi"] = 2_000_000, ["aiuti"] = 9000, ["o"] = 400_000, ["ti"] = 1_500_000, ["mamma"] = 90_000, ["al"] = 600_000, ["cerco"] = 9000, ["ma"] = 900_000, ["dici"] = 60_000, ["oh"] = 90_000, ["palle"] = 9000, ["una"] = 900_000, ["presenta"] = 2000, ["glielo"] = 26_000, ["casa"] = 200_000, ["leggere"] = 9000, ["deve"] = 90_000, ["basi"] = 900, ["sulla"] = 90_000, ["confezione"] = 300 };
+        var v = new Vocabulary(words, ["Lele", "Eva"]);
+        List<Word> Said(double t, double p, string text) => Say(t, text, p);
+        string Two(List<Word> a, List<Word> b, Phrases? table = null, params List<Word>[] again) => Text(TwoEars.Join(a, b, v, null, table, again).Words);
+        void Is(string what, string got, string right) => Expect(what, got == right, got);
+
+        var supper = Said(0, 0.7, "Grazie per la cena.");
+        var scene = supper.Select(w => w.Text == "cena." ? w with { Text = "scena.", P = 0.85 } : w).ToList();
+        Is("the surer one, when nothing says which makes sense", Two(supper, scene), "Grazie per la scena.");
+        Is("the one that makes sense", Two(supper, scene, phrases), "Grazie per la cena.");
+        Is("not when it was hardly heard", Two(supper.Select(w => w.Text == "cena." ? w with { P = 0.1 } : w).ToList(), scene.Select(w => w.Text == "scena." ? w with { P = 0.99 } : w).ToList(), phrases), "Grazie per la scena.");
+        Is("nor one the other engine doesn't write every time", Two(supper, scene, null, scene, supper), "Grazie per la cena.");
+        Is("one it writes every time", Two(supper, scene, null, scene, scene), "Grazie per la scena.");
+        var more = supper.Append(new Word(2, 2.4, "Lele.", 0.95)).ToList();
+        Is("words only the second heard, and heard again", Two(supper, more, null, more, supper), "Grazie per la cena. Lele.");
+        Is("not when never again", Two(supper, more, null, supper, supper), "Grazie per la cena.");
+        Is("a name of the film is not lost for a common word", Two([.. Said(0, 0.75, "Senti"), new Word(0.5, 0.8, "Lele,", 0.8), .. Said(1, 0.9, "vieni qui.")], [.. Said(0, 0.75, "Senti"), new Word(0.5, 0.8, "lei", 0.95), .. Said(1, 0.9, "vieni qui.")], phrases), "Senti Lele, vieni qui.");
+
+        // Marks and capitals where the words pass from one to the other.
+        Is("no capital after a word put before", Two(Said(0.4, 0.9, "Che palle!"), [new Word(0, 0.3, "Oh,", 0.95), .. Said(0.4, 0.9, "che palle!")]), "Oh, che palle!");
+        Is("nor a full stop in the middle", Two([new Word(0, 0.3, "Vero.", 0.9), .. Said(0.8, 0.9, "Che dici?")], [new Word(0, 0.3, "Vero.", 0.9), new Word(0.4, 0.7, "Ma", 0.95), .. Said(0.8, 0.9, "che dici?")]), "Vero. Ma che dici?");
+        Is("a name keeps its capital", Two(Said(0.4, 0.9, "Eva vieni qui."), [new Word(0, 0.3, "Oh,", 0.95), .. Said(0.4, 0.9, "Eva vieni qui.")]), "Oh, Eva vieni qui.");
+        Is("a word cut short is no better than the whole one", Two(Said(0, 0.5, "Così mi dici?"), Said(0, 0.99, "Cos mi dici?")), "Così mi dici?");
+        Is("nor is a letter on its own a word", Two(Said(0.4, 0.9, "Le cose."), [new Word(0, 0.3, "S", 0.99), .. Said(0.4, 0.9, "le cose.")]), "Le cose.");
+        Is("a word said once is not written twice", Two(Said(0, 0.9, "è una cosa."), [new Word(0, 0.1, "è", 0.9), new Word(0.15, 0.3, "è", 0.9), new Word(0.4, 0.6, "una", 0.9), new Word(0.8, 1, "cosa.", 0.9)]), "è una cosa.");
+        var late = TwoEars.Join([.. Say(2, "Deve leggere le basi", 0.8), .. Say(94, "sulla confezione. Che cosa?")], [.. Say(92.4, "Deve leggere le basi sulla confezione. Che cosa?")], v);
+        Expect("a line written a minute and a half early, once and in its place", Text(late.Words) == "Deve leggere le basi sulla confezione. Che cosa?" && late.Words[0].Start > 90 && late.Added == 0, Text(late.Words) + " " + late.Words[0].Start);
+
+        // What both wrote is not doubted, nor lost when a line is heard once more.
+        var both = Say(0, "Vieni, mamma, mi aiuti qui?").Select(w => w with { Both = true }).ToList();
+        Is("words both wrote stay", Text(TwoEars.Keep(both.Select((w, i) => i == 1 ? w with { Both = false } : w).ToList(), Say(0, "Vieni, Lele, ti aiuti lì?"))), "Vieni, Lele, mi aiuti qui?");
+        Is("with one engine the new line is taken whole", Text(TwoEars.Keep(Say(0, "Vieni, mamma."), Say(0, "Vieni, Lele."))), "Vieni, Lele.");
+        Is("a word heard again doesn't outvote two engines", Text(Hearings.Vote(both, Say(0, "Vieni, mamma, mi aiuto qui?"), Say(0, "Vieni, mamma, mi aiuto qui?"), v, out var votes)), "Vieni, mamma, mi aiuti qui?");
+        var odd = Say(0, "Ho visto una mattizzata ieri sera.", 0.95);
+        Expect("nor is a word both wrote asked about, even one that doesn't exist", LanguageCheck.Questions(odd, "it", v, 60).Count == 1 && LanguageCheck.Questions(odd.Select(w => w with { Both = true }).ToList(), "it", v, 60).Count == 0 && votes == 0);
+        Expect("a verb with two pronouns is a word", v.Strange("presentacela") == 0 && v.Strange("zumpacela") == 1);
+
+        // A word of the film put in the place of one that doesn't exist, only where people say it.
+        Is("not a word nobody says there", Text(FilmWords.Fix([.. Say(0, "Ti cerco qui."), .. Say(9, "Vieni al cerceo")], v, words, out _, null, phrases)), "Ti cerco qui. Vieni al cerceo");
+        Is("the verb to give has its accent", Text(Accents.Fix(Say(0, "Mi da la cosa da fare."), "it", out _)), "Mi dà la cosa da fare.");
     }
 
     // The word being said: its time follows it wherever it goes.

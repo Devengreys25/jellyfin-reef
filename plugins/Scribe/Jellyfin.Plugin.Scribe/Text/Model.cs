@@ -8,7 +8,12 @@ namespace Jellyfin.Plugin.Scribe.Text;
 /// <param name="End">End, in seconds.</param>
 /// <param name="Text">The word, with the punctuation attached to it.</param>
 /// <param name="P">How sure the engine is of it, 0 to 1 (1 when the engine doesn't say).</param>
-public sealed record Word(double Start, double End, string Text, double P = 1);
+public sealed record Word(double Start, double End, string Text, double P = 1)
+{
+    /// <summary>Gets a value indicating whether two engines wrote it the same: hardly ever wrong.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool Both { get; init; }
+}
 
 /// <summary>One subtitle on screen.</summary>
 public sealed class Cue

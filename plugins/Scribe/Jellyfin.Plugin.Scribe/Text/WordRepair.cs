@@ -22,8 +22,9 @@ public static class WordRepair
     /// <param name="moved">How many words were put back where they were said.</param>
     /// <param name="names">How many names were put right.</param>
     /// <param name="log">Optional log of each change.</param>
+    /// <param name="phrases">Which words go together in the language, if there is a table.</param>
     /// <returns>The words.</returns>
-    public static List<Word> Before(IReadOnlyList<Word> words, float[] energy, string lang, IReadOnlyCollection<string> terms, IReadOnlyDictionary<string, int>? known, out int moved, out int names, Action<string>? log = null)
+    public static List<Word> Before(IReadOnlyList<Word> words, float[] energy, string lang, IReadOnlyCollection<string> terms, IReadOnlyDictionary<string, int>? known, out int moved, out int names, Action<string>? log = null, Phrases? phrases = null)
     {
         var vocabulary = known is null ? null : new Vocabulary(known, terms);
         var list = WordPlacement.Fix(SentenceMarks.Fix(words, lang, vocabulary), energy, out moved);
@@ -33,7 +34,7 @@ public static class WordRepair
             return list;
         }
 
-        list = FilmWords.Fix(list, vocabulary, known, out var own, log);
+        list = FilmWords.Fix(list, vocabulary, known, out var own, log, phrases);
         names += own;
 
         var result = new List<Word>();
@@ -43,7 +44,7 @@ public static class WordRepair
             // Two words heard as one say enough by themselves ("Daremai ascolto ai Jin").
             var strange = cur.Where(w => vocabulary.Strange(w.Text) >= 1).ToList();
             bool Glued(string text) => SpellFix.Split(new string(text.Where(char.IsLetter).ToArray()).ToLowerInvariant(), known) is not null;
-            result.AddRange(strange.Count == 1 && (cur.Count >= LongEnough || (cur.Count >= 3 && Glued(strange[0].Text))) ? SpellFix.Fix(cur, known, terms, out _, log) : cur);
+            result.AddRange(strange.Count == 1 && (cur.Count >= LongEnough || (cur.Count >= 3 && Glued(strange[0].Text))) ? SpellFix.Fix(cur, known, terms, out _, log, phrases) : cur);
             cur.Clear();
         }
 
@@ -73,8 +74,9 @@ public static class WordRepair
     /// <param name="names">How many names were put right.</param>
     /// <param name="spelt">How many words were.</param>
     /// <param name="log">Optional log of each change.</param>
+    /// <param name="phrases">Which words go together in the language, if there is a table.</param>
     /// <returns>The words.</returns>
-    public static List<Word> After(IReadOnlyList<Word> words, string lang, IReadOnlyCollection<string> terms, IReadOnlyDictionary<string, int>? known, out int names, out int spelt, Action<string>? log = null)
+    public static List<Word> After(IReadOnlyList<Word> words, string lang, IReadOnlyCollection<string> terms, IReadOnlyDictionary<string, int>? known, out int names, out int spelt, Action<string>? log = null, Phrases? phrases = null)
     {
         spelt = 0;
         var vocabulary = known is null ? null : new Vocabulary(known, terms);
@@ -82,9 +84,9 @@ public static class WordRepair
         if (known is not null && vocabulary is not null)
         {
             list = GlossaryFixer.Unify(list, vocabulary, out var same, log);
-            list = FilmWords.Fix(list, vocabulary, known, out var own, log);
+            list = FilmWords.Fix(list, vocabulary, known, out var own, log, phrases);
             names += same + own;
-            list = SpellFix.Fix(list, known, terms, out spelt, log);
+            list = SpellFix.Fix(list, known, terms, out spelt, log, phrases);
             list = TextLanguage.Knows(lang) ? Casing.Unify(list, lang, vocabulary, log) : list;
         }
 

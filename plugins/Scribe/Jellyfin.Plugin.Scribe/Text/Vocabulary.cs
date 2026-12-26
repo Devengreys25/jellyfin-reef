@@ -9,7 +9,7 @@ namespace Jellyfin.Plugin.Scribe.Text;
 /// of this title. Tells a real sentence from the made-up words Whisper writes over a language it doesn't know
 /// ("Ki rassi astilgoi zuluto"), which can hold a real little word by chance.
 /// </summary>
-public sealed class Vocabulary
+public sealed partial class Vocabulary
 {
     private readonly IReadOnlyDictionary<string, int> _known;
     private readonly HashSet<string> _names;
@@ -89,14 +89,28 @@ public sealed class Vocabulary
             return parts.Length == 0 ? 0 : parts.Average(Strange);
         }
 
-        if (!_known.TryGetValue(w, out var n))
+        if (!_known.TryGetValue(w, out var n) || n < _ordinary)
         {
-            return 1;
+            // A verb with two pronouns at its end ("presentacela", "restituirglielo"): no list has them all.
+            if (Pronouns().Match(w) is { Success: true, Index: >= 4 } two && _known.ContainsKey("glielo") && (Often(w[..two.Index]) || Often(w[..two.Index] + "e")))
+            {
+                return 0;
+            }
+
+            if (n == 0)
+            {
+                return 1;
+            }
         }
 
         // Two or three letters match something by chance ("ki", "zim"): they must be really frequent to count.
         return n >= (w.Length <= 3 ? _frequent : _ordinary) ? 0 : 0.5;
     }
+
+    private bool Often(string word) => _known.GetValueOrDefault(word) >= _ordinary;
+
+    [System.Text.RegularExpressions.GeneratedRegex("(me|te|ce|ve|se|glie)(lo|la|li|le|ne)$")]
+    private static partial System.Text.RegularExpressions.Regex Pronouns();
 
     /// <summary>Whether a sentence holds a word no dialogue of the language has, names of the film aside.</summary>
     /// <param name="words">The words.</param>
@@ -115,6 +129,11 @@ public sealed class Vocabulary
     /// <param name="word">The word, with or without punctuation.</param>
     /// <returns>True if so.</returns>
     public bool English(string word) => Bare(word) is var w && LittleEnglish.Contains(w) && !_names.Contains(w) && _known.GetValueOrDefault(w) < Total * 4e-4;
+
+    /// <summary>Whether a single letter is a word of the language ("a", "e", "o" in Italian), and not a piece of one.</summary>
+    /// <param name="word">The letter, with or without punctuation.</param>
+    /// <returns>True if so.</returns>
+    public bool Letter(string word) => _known.GetValueOrDefault(new string(word.Where(char.IsLetter).ToArray()).ToLowerInvariant()) >= Total * 4e-4;
 
     /// <summary>Whether a word is in no dialogue of the language, name of the film or not.</summary>
     /// <param name="word">The word, with or without punctuation.</param>

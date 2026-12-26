@@ -13,6 +13,9 @@ public static partial class Accents
     [System.Text.RegularExpressions.GeneratedRegex("^.+[cg](?<i>i)er(ò|à|ai|emo|ete|anno|ei|esti|ebbe|emmo|este|ebbero)$")]
     private static partial System.Text.RegularExpressions.Regex Useless();
 
+    [System.Text.RegularExpressions.GeneratedRegex("^(mi|ti|gli|ci|vi|si)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+    private static partial System.Text.RegularExpressions.Regex Giver();
+
     private static readonly Dictionary<string, string> Italian = new(StringComparer.Ordinal)
     {
         ["e'"] = "è", ["cos'e'"] = "cos'è", ["c'e'"] = "c'è", ["dov'e'"] = "dov'è", ["com'e'"] = "com'è", ["cioe"] = "cioè", ["cioe'"] = "cioè",
@@ -66,6 +69,11 @@ public static partial class Accents
             if (Italian.TryGetValue(lower, out var known) && !Quoted(list, i, lower))
             {
                 right = char.IsUpper(core[0]) ? char.ToUpperInvariant(known[0]) + known[1..] : known;
+            }
+            else if (lower == "da" && i > 0 && Giver().IsMatch(list[i - 1].Text))
+            {
+                // "Mi da fastidio", "gli da retta": after those it is always the verb.
+                right = "dà";
             }
             else if (Useless().Match(lower) is { Success: true } verb && !lower.StartsWith("scier", StringComparison.Ordinal))
             {

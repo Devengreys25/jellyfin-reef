@@ -352,6 +352,12 @@ public static class LanguageCheck
                     fresh = voted;
                 }
 
+                // Words both engines wrote stay also when the rest of the line is taken from the other time.
+                if (verdict == Verdict.Replace && fresh is { Count: > 0 } && !ReferenceEquals(fresh, voted))
+                {
+                    fresh = TwoEars.Keep(q.Words, fresh);
+                }
+
                 fresh = verdict == Verdict.Keep ? null : fresh;
 
                 // A word that doesn't exist, and what the other times say it is.
@@ -529,6 +535,11 @@ public static class LanguageCheck
         bool Odd(List<Word> unit, int i)
         {
             var w = unit[i];
+            if (w.Both)
+            {
+                return false; // two engines heard it so: a third time says the same
+            }
+
             var first = i == 0 && !w.Text.Skip(1).Any(char.IsUpper);
             if (w.Text.Count(char.IsLetter) < 5 || w.Text.Trim('.', ',', '!', '?', ';', ':', '"', '«', '»', '…', '“', '”', '(', ')').Any(c => !char.IsLetter(c) && c is not ('\'' or '’')) || (!first && w.Text.Any(char.IsUpper)) || vocabulary.Strange(w.Text) < 1 || vocabulary.Ending(w.Text))
             {
@@ -1232,7 +1243,7 @@ public static class LanguageCheck
             // A word that doesn't exist in a line heard so and so ("Gliate una Bene Gesserit", "Adam Rishia Zanta"): the
             // second time often says it right.
             var p = unit.Average(w => w.P);
-            var unknown = vocabulary is null || !textCheck ? 0 : unit.Count(w => w.Text.Count(char.IsLetter) >= 4 && vocabulary.Strange(w.Text) >= 1);
+            var unknown = vocabulary is null || !textCheck ? 0 : unit.Count(w => !w.Both && w.Text.Count(char.IsLetter) >= 4 && vocabulary.Strange(w.Text) >= 1);
             unsure |= unit.Count >= 2 && unknown >= 1 && p < DoubtBelow;
             var nonsense = alien[i] || TextLanguage.LooksForeign(text, written, vocabulary, unit.Average(w => w.P) < SureName) || (textCheck && Half(unit, vocabulary));
 

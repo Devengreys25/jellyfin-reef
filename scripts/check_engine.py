@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Compares the fingerprints Scribe checks its downloads against (EngineFiles.cs) with those of the published files:
-both engines on this repository's releases and the models on Hugging Face. A difference would stop every new install.
+both engines and the tables of phrases on this repository's releases, and the models on Hugging Face. A difference would stop every new install.
 Usage: check_engine.py  (GH_TOKEN optional, for GitHub's limits)"""
 import json, os, re, sys, urllib.error, urllib.request
 
@@ -16,6 +16,10 @@ second = re.search(r'ParakeetVersion = "([^"]+)"', text).group(1)
 built = open("engine/parakeet.version", encoding="utf-8").read().strip()
 if second != built:
     errors.append(f"EngineFiles.ParakeetVersion is {second}, engine/parakeet.version is {built}")
+phrases = re.search(r'PhrasesVersion = "([^"]+)"', text).group(1)
+built = open("engine/phrases/version", encoding="utf-8").read().strip()
+if phrases != built:
+    errors.append(f"EngineFiles.PhrasesVersion is {phrases}, engine/phrases/version is {built}")
 
 
 def get(url, headers=None):
@@ -34,7 +38,7 @@ def compare(where, published, wanted):
 
 token = os.environ.get("GH_TOKEN")
 repo = re.search(r"github\.com/([^/]+/[^/]+)/releases", text).group(1)
-for tag, files in ((f"engine-whispercpp-{version}", "whisper-cli-"), (f"engine-parakeet-{second}", "parakeet-")):
+for tag, files in ((f"engine-whispercpp-{version}", "whisper-cli-"), (f"engine-parakeet-{second}", "parakeet-"), (f"phrases-{phrases}", "phrases-")):
     release = get(f"https://api.github.com/repos/{repo}/releases/tags/{tag}", {"Authorization": f"Bearer {token}"} if token else None)
     compare(tag, {a["name"]: (a.get("digest") or "").removeprefix("sha256:") for a in release["assets"]}, [n for n in known if n.startswith(files)])
 

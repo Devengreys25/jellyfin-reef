@@ -35,8 +35,8 @@ def whisper(model, beam):
 # The same clip a little otherwise: later, slower or faster (as a tape: the voice goes down or up with it). What the engine
 # writes every time is surer than what it says it is sure of. On 48 windows, 26 December 2026: where the two engines differ and
 # Scribe takes Parakeet's words it was right 30 times and wrong 15; without the places where one of two more times it wrote
-# what Whisper had, right 30 times and wrong 10.
-WAYS = {"later": (0.34, 1), "slower": (0, 0.94), "faster": (0, 1.06), "slower-later": (0.34, 0.94), "slowest": (0, 0.9)}
+# what Whisper had, right 30 times and wrong 9 ("later" and "slower").
+WAYS = {"later": (0.34, 1), "slower": (0, 0.9)}
 
 
 def changed(f, way):
@@ -54,6 +54,7 @@ def parakeet(files, way=""):
     import math
     import sherpa_onnx
     files = [changed(f, way) for f in files]
+    later, speed = WAYS.get(way, (0, 1))
     r = sherpa_onnx.OfflineRecognizer.from_transducer(encoder=folder + "/encoder.int8.onnx", decoder=folder + "/decoder.int8.onnx", joiner=folder + "/joiner.int8.onnx", tokens=folder + "/tokens.txt", num_threads=os.cpu_count(), model_type="nemo_transducer")
     out = []
     for f in files:
@@ -65,7 +66,7 @@ def parakeet(files, way=""):
         logs = list(s.result.ys_log_probs) or [0.0] * len(s.result.tokens)
         for token, at, p in zip(s.result.tokens, s.result.timestamps, logs):
             if token.startswith((" ", "\u2581")) or not words:
-                words.append([token.strip(" \u2581"), [], round(at, 2)])
+                words.append([token.strip(" \u2581"), [], round(max(0, (at - later) * speed), 2)])
             else:
                 words[-1][0] += token
             words[-1][1].append(math.exp(p))
