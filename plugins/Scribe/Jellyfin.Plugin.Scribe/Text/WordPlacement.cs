@@ -123,6 +123,12 @@ public static class WordPlacement
                 continue;
             }
 
+            // Both where the sound says, and somebody speaks in both places: a pause like that is the actor's.
+            if (voice is not null && list[i - 1].Exact && list[i].Exact && headVoice >= 0.2 && tailVoice >= 0.2)
+            {
+                continue;
+            }
+
             // The music of the logos is as loud as a voice: a minute or more before, it says nothing either.
             var tailLost = tailVoice < 0.2 && headVoice >= 0.5 && !(logos && gap > Longest);
             if (!headLost && tail <= 2 && tail < head && (Mark(list[last].Text) || last + 1 == list.Count))

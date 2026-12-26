@@ -26,13 +26,6 @@ if (args.Length > 3 && args[0] == "hear")
     return await Ears.HearAsync(args[1], args[2], args.Skip(3).ToList()) ? 0 : 1;
 }
 
-if (args.Length > 5 && args[0] == "again")
-{
-    var again = await Ears.AgainAsync(args);
-    Console.WriteLine(again ? "AGAIN OK" : "AGAIN FAILED");
-    return again ? 0 : 1;
-}
-
 if (args.Length > 0 && args[0] == "film")
 {
     return await Film.RunAsync(args);

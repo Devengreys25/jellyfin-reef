@@ -317,7 +317,7 @@ public static class TextChecks
         var words = new Dictionary<string, int>(Italian) { ["per"] = 1_500_000, ["cena"] = 30_000, ["scena"] = 25_000, ["mi"] = 2_000_000, ["aiuti"] = 9000, ["o"] = 400_000, ["ti"] = 1_500_000, ["mamma"] = 90_000, ["al"] = 600_000, ["cerco"] = 9000, ["ma"] = 900_000, ["dici"] = 60_000, ["oh"] = 90_000, ["palle"] = 9000, ["una"] = 900_000, ["presenta"] = 2000, ["glielo"] = 26_000, ["casa"] = 200_000, ["leggere"] = 9000, ["deve"] = 90_000, ["basi"] = 900, ["sulla"] = 90_000, ["confezione"] = 300 };
         var v = new Vocabulary(words, ["Lele", "Eva"]);
         List<Word> Said(double t, double p, string text) => Say(t, text, p);
-        string Two(List<Word> a, List<Word> b, Phrases? table = null, params List<Word>[] again) => Text(TwoEars.Join(a, b, v, null, table, again).Words);
+        string Two(List<Word> a, List<Word> b, Phrases? table = null) => Text(TwoEars.Join(a, b, v, null, table).Words);
         void Is(string what, string got, string right) => Expect(what, got == right, got);
 
         var supper = Said(0, 0.7, "Grazie per la cena.");
@@ -325,11 +325,8 @@ public static class TextChecks
         Is("the surer one, when nothing says which makes sense", Two(supper, scene), "Grazie per la scena.");
         Is("the one that makes sense", Two(supper, scene, phrases), "Grazie per la cena.");
         Is("not when it was hardly heard", Two(supper.Select(w => w.Text == "cena." ? w with { P = 0.1 } : w).ToList(), scene.Select(w => w.Text == "scena." ? w with { P = 0.99 } : w).ToList(), phrases), "Grazie per la scena.");
-        Is("nor one the other engine doesn't write every time", Two(supper, scene, null, scene, supper), "Grazie per la cena.");
-        Is("one it writes every time", Two(supper, scene, null, scene, scene), "Grazie per la scena.");
-        var more = supper.Append(new Word(2, 2.4, "Lele.", 0.95)).ToList();
-        Is("words only the second heard, and heard again", Two(supper, more, null, more, supper), "Grazie per la cena. Lele.");
-        Is("not when never again", Two(supper, more, null, supper, supper), "Grazie per la cena.");
+        Is("a long line heard well is not lost for a little doubt on each word", Two(Said(0, 0.6, "L'app."), Said(0, 0.97, "Buongiorno, volevo fare un'operazione dal telefono, mi esce un messaggio e poi si ferma tutto."), phrases), "Buongiorno, volevo fare un'operazione dal telefono, mi esce un messaggio e poi si ferma tutto.");
+        Is("words only the second heard", Two(supper, [.. supper, new Word(2, 2.4, "Lele.", 0.95)]), "Grazie per la cena. Lele.");
         Is("a name of the film is not lost for a common word", Two([.. Said(0, 0.75, "Senti"), new Word(0.5, 0.8, "Lele,", 0.8), .. Said(1, 0.9, "vieni qui.")], [.. Said(0, 0.75, "Senti"), new Word(0.5, 0.8, "lei", 0.95), .. Said(1, 0.9, "vieni qui.")], phrases), "Senti Lele, vieni qui.");
 
         // Marks and capitals where the words pass from one to the other.
@@ -395,15 +392,6 @@ public static class TextChecks
         words.Fill(title, "it", read);
         Directory.Delete(folder, true);
         Is("kept beside the times of the words", Asked(read) + " " + read[0].Moments?.Count, "scena>cena | Grazie>? 4");
-
-        // What the second engine hears again: only where the two differ, with a few words around, cut in the pauses.
-        List<Word> Film(string odd) => [.. Say(10, "Questa è una battuta di prova che dice"), .. Say(14, odd + " e poi va avanti ancora un po' da sola"), .. Say(60, "Qui sono tutti d'accordo su ogni parola")];
-        var spots = TwoEars.Again(Film("bene"), Film("pene"), 100);
-        Expect("only the seconds where they differ are heard again", spots is [[{ Start: > 10 and < 13.5, End: > 15.5 and < 18.5 }]], string.Join(' ', spots.SelectMany(w => w)));
-        Expect("nothing when they agree", TwoEars.Again(Film("bene"), Film("bene"), 100).Count == 0);
-        var apart = Enumerable.Range(0, 60).SelectMany(i => Say(i * 3, i % 2 == 0 ? "uno due tre quattro cinque sei" : "sette otto nove dieci undici dodici")).ToList();
-        var most = TwoEars.Again(apart, apart.Select((w, i) => i % 4 == 0 ? w with { Text = "altro", P = 0.95 } : w).ToList(), 200);
-        Expect("in windows no longer than Whisper's, in order", most.Count > 5 && most.TrueForAll(w => w.Sum(s => s.Length) + w.Count - 1 <= 28.6) && most.SelectMany(w => w).Zip(most.SelectMany(w => w).Skip(1)).All(z => z.Second.Start >= z.First.End - 0.01), string.Join(' ', most.Select(w => w.Sum(s => s.Length).ToString("0"))));
 
         // In a silence: what two engines write is said.
         Expect("a line both engines hear in a silence", GapFill.Told(Say(0, "Perché non mi hai detto nulla?", 0.5), Say(0.2, "perché non mi ha detto nulla", 0.6)) && !GapFill.Told(Say(0, "Grazie a tutti", 0.9), Say(0, "vieni qui", 0.9)) && !GapFill.Told(Say(0, "Sì.", 0.9), Say(0, "sì", 0.9)));
@@ -940,6 +928,11 @@ public static class TextChecks
         var spoken = Enumerable.Range(0, 200).Select(f => f is >= 89 and < 140 ? 0.2f : 0.001f).ToArray();
         var early = WordPlacement.Fix(Say(0, "Non appena usciti").Concat(Say(8.9, "dalla corrente, tornare a nuoto non è difficile.")).ToList(), spoken, out _);
         Expect("words written before anybody speaks go where they are said", early[0].Start > 7 && early[3].Start is > 8.8 and < 9 && early.Zip(early.Skip(1)).All(p => p.First.Start <= p.Second.Start), $"{early[0].Start:0.0}, {early[3].Start:0.0}");
+
+        // A long pause in the middle of a sentence, each word where the sound says and a voice in both places: the actor's.
+        List<Word> pause = [.. Say(10, "Tu sei"), .. Say(15, "mio figlio.")];
+        var two = Enumerable.Range(0, 300).Select(f => f is (>= 100 and < 108) or (>= 150 and < 158) ? 0.2f : 0.001f).ToArray();
+        Expect("a pause in the middle of a sentence is left, when the sound tells it", WordPlacement.Fix(pause.ConvertAll(w => w with { Exact = true }), two, out var none)[2].Start == 15 && none == 0 && WordPlacement.Fix(pause, two, out var some)[1].End > 14 && some == 2);
 
         // Two hundred short holes among the lines and one long loud scene with no line: both get their turn.
         var words = new List<Word>();

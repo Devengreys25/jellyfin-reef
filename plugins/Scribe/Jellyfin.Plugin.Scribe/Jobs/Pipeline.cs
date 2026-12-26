@@ -817,7 +817,7 @@ public sealed class Pipeline
     /// <param name="Resumed">How much was already heard before an earlier stop, 0 to 1.</param>
     /// <param name="Skipped">Seconds of intro and credits not listened to.</param>
     /// <param name="Engine">The engine that finished the work (the processor if the graphics card failed).</param>
-    private sealed record Heard(string Lang, List<Word> Words, double Seconds, double Resumed, double Skipped, ISpeechEngine Engine, string AudioPath, string Folder, IReadOnlyList<Stretch>? Voices = null, IReadOnlyList<Stretch>? Lines = null, List<Word>? Second = null, IReadOnlyList<List<Word>>? Again = null, string? EarNote = null);
+    private sealed record Heard(string Lang, List<Word> Words, double Seconds, double Resumed, double Skipped, ISpeechEngine Engine, string AudioPath, string Folder, IReadOnlyList<Stretch>? Voices = null, IReadOnlyList<Stretch>? Lines = null, List<Word>? Second = null, string? EarNote = null);
 
     /// <summary>
     /// The audio of the whole film (16 kHz mono: about 115 MB an hour, twice that with its sides), read once and kept while the job lasts, so
@@ -1363,15 +1363,22 @@ public sealed class Pipeline
 
         var words = heard.SelectMany(h => h ?? new List<Word>()).ToList();
         await File.WriteAllTextAsync(Path.Combine(dir, Whole), Stamp(item, c, instead), ct).ConfigureAwait(false);
-        var (second, again, earNote) = voices is not null && !toEnglish && c.Ears == "both" && engine is WhisperCppEngine both && _setup.Second(c) is { } ear && ParakeetEngine.Knows(detected)
-            ? await SecondAsync(both, ear, full, plan, words, dir, work, detected!, key, progress, c, ct).ConfigureAwait(false)
-            : (null, null, instead && engine is WhisperCppEngine { Instead: null } ? failed : null);
-        return new Heard(detected ?? string.Empty, Segmenter.Clean(words), wav.Seconds, resumed, skipped, engine, full, dir, voices?.Stretches, lines, second, again, earNote);
+        var (second, earNote) = voices is not null && !toEnglish && c.Ears == "both" && engine is WhisperCppEngine both && _setup.Second(c) is { } ear && ParakeetEngine.Knows(detected)
+            ? await SecondAsync(both, ear, full, plan, dir, work, detected!, key, progress, c, ct).ConfigureAwait(false)
+            : (null, instead && engine is WhisperCppEngine { Instead: null } ? failed : null);
+        return new Heard(detected ?? string.Empty, Segmenter.Clean(words), wav.Seconds, resumed, skipped, engine, full, dir, voices?.Stretches, lines, second, earNote);
     }
 
-    /// <summary>Downloads the second engine when a job needs it for the first time; without it Whisper works alone, and the notes say so.</summary>
+    /// <summary>Downloads the second engine when a job needs it for the first time; without it Whisper works alone, and the notes say so.
+    /// And Whisper's own when the one here is an older Scribe's.</summary>
     private async Task SecondReadyAsync(PluginConfiguration c, HistoryEntry entry, JobReport report, IProgress<JobProgress> progress, CancellationToken ct)
     {
+        if (_setup.Outdated(c))
+        {
+            progress.Report(new JobProgress("getting_engine", string.Empty, 0.01));
+            await _setup.RenewAsync(c, ct).ConfigureAwait(false);
+        }
+
         if (EngineSetup.WantsParakeet(c) && !_setup.ParakeetReady)
         {
             progress.Report(new JobProgress("getting_engine", string.Empty, 0.01));
@@ -1385,64 +1392,46 @@ public sealed class Pipeline
 
     /// <summary>
     /// The same windows heard by the second engine, a few minutes for a film. Kept beside what Whisper heard: neither is
-    /// asked twice for the same film. Then once more for each small change of the sound, only the seconds where the two differ
-    /// and it may be the right one: a word it writes every time is worth more. Null when it doesn't work here.
+    /// asked twice for the same film. Null when it doesn't work here.
     /// </summary>
-    private async Task<(List<Word>? Words, List<List<Word>>? Again, string? Note)> SecondAsync(WhisperCppEngine whisper, ParakeetEngine ear, string audio, List<Piece> plan, List<Word> first, string dir, string work, string language, string key, IProgress<JobProgress> progress, PluginConfiguration c, CancellationToken ct)
+    private async Task<(List<Word>? Words, string? Note)> SecondAsync(WhisperCppEngine whisper, ParakeetEngine ear, string audio, List<Piece> plan, string dir, string work, string language, string key, IProgress<JobProgress> progress, PluginConfiguration c, CancellationToken ct)
     {
-        var times = new List<List<Word>>();
-        double film = Math.Max(1, plan.Sum(p => p.Run!.Count)), total = film * JobClock.EarTimes, done = 0;
-        async Task<List<Word>> Hear(IReadOnlyList<List<Stretch>> windows, string name, Change? change)
-        {
-            var before = done;
-            var tell = new Straight<double>(p =>
-            {
-                var at = Math.Min(1, (before + (windows.Count * p)) / total);
-                _clock.At("ear" + key, at);
-                progress.Report(new JobProgress("second_ear", Percent(at, 1), 0.66));
-            });
-            tell.Report(0);
-            done += windows.Count;
-            var saved = Path.Combine(dir, name + ".json");
-            if (File.Exists(saved))
-            {
-                return JsonSerializer.Deserialize<List<Word>>(await File.ReadAllTextAsync(saved, ct).ConfigureAwait(false)) ?? [];
-            }
-
-            if (windows.Count == 0)
-            {
-                return [];
-            }
-
-            var use = whisper.WithThreads(whisper.Threads);
-            use.Instead = (Busy(c) ? ear.WithThreads(Math.Max(1, ear.Threads / 2)) : ear).With(change);
-            var said = (await FilmVoices.ListenAsync(use, audio, windows, Path.Combine(work, name), language, string.Empty, false, tell, ct).ConfigureAwait(false)).Words;
-            await File.WriteAllTextAsync(saved, JsonSerializer.Serialize(said), ct).ConfigureAwait(false);
-            return said;
-        }
-
+        double total = Math.Max(1, plan.Sum(p => p.Run!.Count)), done = 0;
         try
         {
             var words = new List<Word>();
             foreach (var (piece, i) in plan.Select((p, i) => (p, i)))
             {
-                words.AddRange(await Hear(piece.Run!, FormattableString.Invariant($"parakeet{i}"), null).ConfigureAwait(false));
+                var before = done;
+                var tell = new Straight<double>(p =>
+                {
+                    var at = Math.Min(1, (before + (piece.Run!.Count * p)) / total);
+                    _clock.At("ear" + key, at);
+                    progress.Report(new JobProgress("second_ear", Percent(at, 1), 0.66));
+                });
+                tell.Report(0);
+                done += piece.Run!.Count;
+                var name = FormattableString.Invariant($"parakeet{i}");
+                var saved = Path.Combine(dir, name + ".json");
+                if (File.Exists(saved))
+                {
+                    words.AddRange(JsonSerializer.Deserialize<List<Word>>(await File.ReadAllTextAsync(saved, ct).ConfigureAwait(false)) ?? []);
+                    continue;
+                }
+
+                var use = whisper.WithThreads(whisper.Threads);
+                use.Instead = Busy(c) ? ear.WithThreads(Math.Max(1, ear.Threads / 2)) : ear;
+                var said = (await FilmVoices.ListenAsync(use, audio, piece.Run!, Path.Combine(work, name), language, string.Empty, false, tell, ct).ConfigureAwait(false)).Words;
+                await File.WriteAllTextAsync(saved, JsonSerializer.Serialize(said), ct).ConfigureAwait(false);
+                words.AddRange(said);
             }
 
-            times.Add(words);
-            var again = TwoEars.Again(Segmenter.Clean(first), words, WavAudio.Read(audio).Seconds);
-            total = film + (again.Count * ParakeetEngine.Changes.Count);
-            foreach (var change in ParakeetEngine.Changes)
-            {
-                times.Add(await Hear(again, "parakeet-again-" + change.Name, change).ConfigureAwait(false));
-            }
-
-            return (times[0], times.Skip(1).ToList(), null);
+            return (words, null);
         }
-        catch (Exception e) when (e is InvalidOperationException || (times.Count > 0 && e is (IOException or InvalidDataException)))
+        catch (InvalidOperationException e)
         {
-            _logger.LogWarning("Scribe: the second engine failed ({Message}); {Rest}", e.Message, times.Count > 0 ? "what it had heard is used" : "Whisper's words stay as they are");
-            return times.Count > 0 ? (times[0], times.Skip(1).ToList(), null) : (null, null, e.Message);
+            _logger.LogWarning("Scribe: the second engine failed ({Message}); Whisper's words stay as they are", e.Message);
+            return (null, e.Message);
         }
     }
 
@@ -1505,12 +1494,10 @@ public sealed class Pipeline
             // Two engines on the same film: what both say stays, where they differ the surer one is taken.
             report?.Part("Where the two engines differ, " + written);
             report?.Add(phrases is null ? "no table of which words go together" : "told also by which words go together");
-            report?.Add("in brackets: of the other times the second engine heard it, how many it wrote the first one's words, and how many its own");
             // Misheard names put right in each first, so that the two agree on them.
             words = GlossaryFixer.Fix(words, terms, out _, names);
             second = GlossaryFixer.Fix(Segmenter.Clean(second), terms, out _, names);
-            var again = heard.Again?.Select(a => (IReadOnlyList<Word>)GlossaryFixer.Fix(Segmenter.Clean(a), terms, out _, names)).ToList();
-            var joined = TwoEars.Join(words, second, names, report is null ? null : report.Add, phrases, again);
+            var joined = TwoEars.Join(words, second, names, report is null ? null : report.Add, phrases);
             report?.Add($"{joined.Same} words the same in both, {joined.Changed} places put right, {joined.Added} words only the second heard");
             words = joined.Words;
             doubts?.AddRange(joined.Doubts);

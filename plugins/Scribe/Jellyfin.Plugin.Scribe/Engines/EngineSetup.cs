@@ -94,6 +94,43 @@ public sealed class EngineSetup
     /// <summary>Gets the path of the bundled whisper-cli built with Vulkan, for graphics cards.</summary>
     public string VulkanBinary => Path.Combine(Root, "engine-vulkan", RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "whisper-cli.exe" : "whisper-cli");
 
+    // Beside the program, which version it is.
+    private static string Mark(string binary) => Path.Combine(Path.GetDirectoryName(binary)!, "version");
+
+    // Here, but of another version than this Scribe's: a newer one takes its place, and if it can't be had this one goes on.
+    private static bool Outdated(string binary)
+    {
+        try
+        {
+            return File.Exists(binary) && !(File.Exists(Mark(binary)) && File.ReadAllText(Mark(binary)).Trim() == WhisperVersion);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Whether the engine installed by an older Scribe should be replaced with this one's.</summary>
+    /// <param name="c">Settings.</param>
+    /// <returns>True if so.</returns>
+    public bool Outdated(PluginConfiguration c) => c.Engine == "bundled" && Platform is not null && (Outdated(BundledBinary) || (c.Gpu != "off" && VulkanPlatform is not null && Outdated(VulkanBinary)));
+
+    /// <summary>Replaces an engine installed by an older Scribe, before a job; when it can't, the old one works as ever.</summary>
+    /// <param name="c">Settings.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>A task.</returns>
+    public async Task RenewAsync(PluginConfiguration c, CancellationToken ct)
+    {
+        if (Outdated(c))
+        {
+            StartDownload(c);
+            if (_download is { } going)
+            {
+                await going.WaitAsync(ct).ConfigureAwait(false);
+            }
+        }
+    }
+
     /// <summary>Gets the path of the program that runs the second engine.</summary>
     public string ParakeetBinary => Path.Combine(Root, "engine-parakeet", RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "sherpa-onnx-offline.exe" : "sherpa-onnx-offline");
 
@@ -203,23 +240,31 @@ public sealed class EngineSetup
     {
         try
         {
-            if (c.Engine == "bundled" && !File.Exists(BundledBinary))
+            var (old, oldCard) = (Outdated(BundledBinary), Outdated(VulkanBinary));
+            if (c.Engine == "bundled" && (old || !File.Exists(BundledBinary)))
             {
                 var platform = Platform ?? throw new InvalidOperationException("No ready-made whisper.cpp for this system: install whisper.cpp yourself (\"already installed\") or use a speech server.");
-                await InstallAsync(EngineFiles.Engine, "whisper-cli-" + platform + Packed(platform), BundledBinary, "whisper.cpp " + WhisperVersion, ct).ConfigureAwait(false);
+                try
+                {
+                    await InstallAsync(EngineFiles.Engine, "whisper-cli-" + platform + Packed(platform), BundledBinary, "whisper.cpp " + WhisperVersion, ct, WhisperVersion).ConfigureAwait(false);
+                }
+                catch (Exception e) when (old && e is (HttpRequestException or IOException or InvalidOperationException or InvalidDataException or UnauthorizedAccessException))
+                {
+                    _logger.LogWarning("Scribe: the new engine was not installed ({Message}); going on with the one here", e.Message);
+                }
             }
 
-            if (c.Engine == "bundled" && c.Gpu != "off" && VulkanPlatform is { } vulkan && !File.Exists(VulkanBinary))
+            if (c.Engine == "bundled" && c.Gpu != "off" && VulkanPlatform is { } vulkan && (oldCard || !File.Exists(VulkanBinary)))
             {
                 try
                 {
-                    await InstallAsync(EngineFiles.Engine, "whisper-cli-" + vulkan + Packed(vulkan), VulkanBinary, "whisper.cpp " + WhisperVersion + " (graphics card)", ct).ConfigureAwait(false);
+                    await InstallAsync(EngineFiles.Engine, "whisper-cli-" + vulkan + Packed(vulkan), VulkanBinary, "whisper.cpp " + WhisperVersion + " (graphics card)", ct, WhisperVersion).ConfigureAwait(false);
                     ForgetGpu();
                 }
                 catch (Exception e) when (e is HttpRequestException or IOException or InvalidOperationException or InvalidDataException or UnauthorizedAccessException)
                 {
-                    GpuNote = e.Message;
-                    _logger.LogWarning("Scribe: graphics card build not downloaded ({Message}); using the processor", e.Message);
+                    GpuNote = oldCard ? GpuNote : e.Message;
+                    _logger.LogWarning("Scribe: graphics card build not downloaded ({Message}); {Rest}", e.Message, oldCard ? "going on with the one here" : "using the processor");
                 }
             }
 
@@ -573,29 +618,43 @@ public sealed class EngineSetup
 
     private static string Packed(string platform) => platform.StartsWith("windows", StringComparison.Ordinal) ? ".zip" : ".tar.gz";
 
-    private async Task InstallAsync(string from, string name, string binary, string what, CancellationToken ct)
+    private async Task InstallAsync(string from, string name, string binary, string what, CancellationToken ct, string? version = null)
     {
         var folder = Path.GetDirectoryName(binary)!;
         Directory.CreateDirectory(folder);
         var archive = Path.Combine(Temp, "engine-" + name);
         await FetchAsync(from, name, archive, what, ct).ConfigureAwait(false);
-        Unpack(archive, folder);
-        File.Delete(archive);
-        if (!File.Exists(binary))
-        {
-            var found = Directory.GetFiles(folder, Path.GetFileName(binary), SearchOption.AllDirectories).FirstOrDefault()
-                ?? throw new InvalidOperationException(Path.GetFileName(binary) + " not found in the download.");
 
-            // Windows zips keep the program and its DLLs in a folder: bring them up next to each other.
-            foreach (var f in Directory.GetFiles(Path.GetDirectoryName(found)!))
-            {
-                File.Move(f, Path.Combine(folder, Path.GetFileName(f)), true);
-            }
+        // Unpacked beside, and moved in its place when it is whole.
+        var fresh = folder + ".new";
+        if (Directory.Exists(fresh))
+        {
+            Directory.Delete(fresh, true);
         }
 
+        Directory.CreateDirectory(fresh);
+        Unpack(archive, fresh);
+        File.Delete(archive);
+
+        // Windows zips keep the program and its DLLs in a folder: from there on, all that is with it.
+        var home = Path.GetDirectoryName(Directory.GetFiles(fresh, Path.GetFileName(binary), SearchOption.AllDirectories).OrderBy(f => f.Length).FirstOrDefault()
+            ?? throw new InvalidOperationException(Path.GetFileName(binary) + " not found in the download."))!;
+        foreach (var f in Directory.GetFiles(home, "*", SearchOption.AllDirectories))
+        {
+            var target = Path.Combine(folder, Path.GetRelativePath(home, f));
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Move(f, target, true);
+        }
+
+        Directory.Delete(fresh, true);
         if (!OperatingSystem.IsWindows())
         {
             File.SetUnixFileMode(binary, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
+        }
+
+        if (version is not null)
+        {
+            await File.WriteAllTextAsync(Mark(binary), version, ct).ConfigureAwait(false);
         }
     }
 

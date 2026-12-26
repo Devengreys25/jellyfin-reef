@@ -339,43 +339,6 @@ public static class WavAudio
         }
     }
 
-    /// <summary>The same audio a little changed: after some silence, or slower, as a tape is (the voice goes down with it).</summary>
-    /// <param name="source">The audio.</param>
-    /// <param name="target">The new file.</param>
-    /// <param name="later">Silence before it, in seconds.</param>
-    /// <param name="speed">How fast it goes: 1 as it is.</param>
-    public static void WriteChanged(string source, string target, double later, double speed)
-    {
-        var w = Read(source);
-        var data = new byte[w.DataLength];
-        using (var src = File.OpenRead(source))
-        {
-            src.Position = w.DataOffset;
-            src.ReadExactly(data);
-        }
-
-        var samples = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, short>(data);
-        var frames = samples.Length / w.Channels;
-        var before = (int)(later * w.SampleRate);
-        var after = (int)(Math.Max(0, frames - 1) / speed);
-        var changed = new short[(before + after) * w.Channels];
-        for (var i = 0; i < after; i++)
-        {
-            // Between two samples, a little of both.
-            var at = i * speed;
-            var k = Math.Min((int)at, frames - 2);
-            var part = at - k;
-            for (var c = 0; c < w.Channels; c++)
-            {
-                changed[((before + i) * w.Channels) + c] = (short)Math.Round((samples[(k * w.Channels) + c] * (1 - part)) + (samples[((k + 1) * w.Channels) + c] * part));
-            }
-        }
-
-        using var dst = File.Create(target);
-        WriteHeader(dst, changed.Length * 2L, w.SampleRate, w.Channels);
-        dst.Write(System.Runtime.InteropServices.MemoryMarshal.AsBytes(changed.AsSpan()));
-    }
-
     /// <summary>Replaces a stretch of the audio with silence, in place (the times of everything else stay the same).</summary>
     /// <param name="path">The file.</param>
     /// <param name="w">Its header.</param>

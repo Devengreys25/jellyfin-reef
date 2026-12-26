@@ -3,6 +3,8 @@
 better than how surely each was heard and which words go together? A measure to decide with, on Italian people really say:
 customers on the phone (MInDS-14, CC-BY 4.0) and books read aloud (Multilingual LibriSpeech, CC-BY 4.0), under the music and
 effects of a real film (Sintel, CC-BY, Blender Foundation).
+On 7,390 words, 26 December 2026: 1,196 wrong with Whisper, 1,181 with Parakeet, 1,114 with Scribe's choice, 888 if it always chose
+the right one. Qwen3-1.7B would put about 30 more right, for a gigabyte to download and two seconds and a half a place: not worth it.
   scribe-judge.py hear phone|book part whisper-cli turbo.bin parakeet-folder    prints and writes hear-*.json: what each heard
   scribe-judge.py judge model revision hear-*.json                             how likely the model finds each of the two"""
 import difflib, importlib.util, io, json, os, random, sys, time
@@ -65,24 +67,13 @@ def hear(kind, part, cli, turbo, folder):
         sf.write(files[-1], np.clip(sound + under, -0.99, 0.99), rate, subtype="PCM_16")
         data.append({"scene": f"{kind}{part}", "window": k, "said": " ".join(t for _, t in w)})
     print(len(windows), "windows,", sum(len(stereo.plain(d["said"])) for d in data), "words", flush=True)
-    for name, how in {"turbo": ear.whisper(turbo, 3), "parakeet": ear.parakeet, "parakeet-later": lambda f: ear.parakeet(f, "later"), "parakeet-slower": lambda f: ear.parakeet(f, "slower")}.items():
+    for name, how in {"turbo": ear.whisper(turbo, 3), "parakeet": ear.parakeet}.items():
         start = time.time()
         heard = how(files)
         for d, h in zip(data, heard):
             d[name] = h
         wrong = sum(stereo.wrong(stereo.plain(d["said"]), stereo.plain(" ".join(x[0] for x in d[name])))[0] for d in data)
         print(f"== {kind}{part} {name}: {wrong} words wrong, {time.time() - start:.0f} s", flush=True)
-    # The windows one after the other, for Scribe's own code ("ScribeProbe again").
-    film, spans, words, at = [], [], [], 1.0
-    film.append(np.zeros(rate, np.float32))
-    for f, d in zip(files, data):
-        a, _ = sf.read(f, dtype="float32")
-        spans.append([round(at, 3), round(at + len(a) / rate, 3)])
-        words += [[w, p, round(at + t, 2)] for w, p, t in d["turbo"]]
-        film += [a, np.zeros(2 * rate, np.float32)]
-        at += len(a) / rate + 2
-    sf.write(f"film-{kind}{part}.wav", np.concatenate(film), rate, subtype="PCM_16")
-    json.dump({"windows": spans, "said": " ".join(d["said"] for d in data), "turbo": words}, open(f"film-{kind}{part}.json", "w", encoding="utf-8"), ensure_ascii=False)
     json.dump(data, open(f"hear-{kind}{part}.json", "w", encoding="utf-8"), ensure_ascii=False)
     for d in data:
         print("DATA " + json.dumps(d, ensure_ascii=False))

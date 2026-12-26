@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/scripts/scribe-word-times.py', '.github/workflows/word-times.yml', 'engine/when-said.patch']
+    paths: ['.github/scripts/scribe-word-times.py', '.github/workflows/word-times.yml']
 permissions:
   contents: read
 jobs:
@@ -27,11 +27,8 @@ jobs:
       - name: Engine and model
         run: |
           V=$(tr -d '[:space:]' < engine/whispercpp.version)
-          git clone -q --depth 1 --branch "v${V%%-r*}" https://github.com/ggml-org/whisper.cpp src
-          git -C src apply "$PWD/engine/when-said.patch"
-          cmake -S src -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF -DGGML_OPENMP=OFF -DWHISPER_BUILD_TESTS=OFF -DWHISPER_SDL2=OFF -DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON > /dev/null
-          cmake --build build -j 4 --target whisper-cli > /dev/null
-          mkdir e s && cp build/bin/whisper-cli e/ && cd e
+          mkdir e s && cd e
+          curl -sSfL --retry 4 --retry-all-errors "https://github.com/${{ github.repository }}/releases/download/engine-whispercpp-$V/whisper-cli-linux-x64.tar.gz" | tar xz
           curl -sSfL --retry 4 --retry-all-errors -o model.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/${{ matrix.model }}
           pip install -q numpy scipy soundfile
           pip install -q torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu

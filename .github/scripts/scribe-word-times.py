@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """How far from the voice is the word that lights up? Real Italian sentences (FLEURS, CC-BY 4.0) whose words are first put in their
 place on the clean recording by a forced aligner that is given the right text (MMS, right within a few hundredths of a
-second), then heard under the music and effects of a real film (Sintel, CC-BY, Blender Foundation) by both engines.
+second), then heard under the music and effects of a real film (Sintel, CC-BY, Blender Foundation).
+On 1,580 words with turbo, 26 December 2026: by its own guess 28% start within a tenth of a second from the voice and 41% are more
+than half a second away; from where its attention goes, 94% and none, for 2% more time. Parakeet: 74% and one in a thousand.
   scribe-word-times.py make                                      builds the windows and the true times
   scribe-word-times.py hear whisper-cli model.bin preset how-many   what Whisper heard with its times ("TIMES"), and how far off
   scribe-word-times.py cost whisper-cli model.bin preset how-many   how much longer it takes when it also says when"""
@@ -108,18 +110,23 @@ def parakeet(folder, files):
     return out
 
 
-def by_attention(words):
-    """When each word starts and ends: a piece ends where the attention leaves it, and the next one starts there, but after a pause."""
-    out, last = [], None
+LATE = {"tiny": 0.09, "medium": 0.105, "large.v3": -0.085}
+
+
+def by_attention(words, late=0):
+    """When each word starts and ends, as WhisperCppEngine.Parse does: a piece ends where the attention leaves it, and the next
+    word starts there; after a pause, a little before the end of its first piece."""
+    out, before = [], None
     for text, start, end, pieces in words:
         said = [p for p in pieces if any(c.isalnum() for c in p[0])] or pieces
         if not said or said[0][1] < 0:
             out.append([text, start, end])
+            before = None
             continue
-        first = said[0][1]
-        begin = first - 0.12 if last is None or first - last > 0.4 else last + 0.07
-        out.append([text, round(begin, 2), said[-1][1]])
-        last = pieces[-1][1]
+        end = said[-1][1] - late
+        alone = said[0][1] - late - 0.02 - 0.04 * min(8, sum(c.isalnum() for c in said[0][0]))
+        out.append([text, round(min(alone if before is None or alone - before >= 0.12 else before + 0.07, end - 0.05), 2), end])
+        before = end
     return out
 
 
@@ -148,7 +155,7 @@ def hear(cli, model, preset, most):
     else:
         heard = whisper(cli, model, files, ["-dtw", preset])
         show(preset + ", its own times", far(ref, heard))
-        show(preset + ", by attention", far(ref, [by_attention(w) for w in heard]))
+        show(preset + ", by attention", far(ref, [by_attention(w, LATE.get(preset, 0)) for w in heard]))
     for k, said in enumerate(ref):
         print("TIMES " + json.dumps({"window": k, "said": said, "by": preset, "heard": heard[k]}, ensure_ascii=False))
 

@@ -291,10 +291,15 @@ if os.path.exists(voices):
     subprocess.run(["docker", "exec", "-u", "root", "jellyfin", "sh", "-c", f"mv {broken} {broken}.ok && printf '#!/bin/sh\nexit 3\n' > {broken} && chmod 755 {broken}"], check=True)
     tried = call("POST", "/Scribe/Engine/Test", {})
     expect("the test on the page says when the second one doesn't start", tried["Ok"] and bool(tried.get("EarNote")), json.dumps(tried)[:300])
+    # Whisper's own engine from an older Scribe, one that doesn't even start: the job replaces it before it listens.
+    bin_ = "/config/data/scribe/engine"
+    subprocess.run(["docker", "exec", "-u", "root", "jellyfin", "sh", "-c", f"cat {bin_}/version && printf '#!/bin/sh\nexit 3\n' > {bin_}/whisper-cli && echo 1.0 > {bin_}/version"], check=True)
     for ears in ("parakeet", "both"):
         call("POST", scribe, call("GET", scribe) | {"Ears": ears})
         alone = redo(Fresh=ears == "parakeet")
         expect(f"the second engine broken ({ears}): Whisper alone, and it is said", alone["Ok"] and alone["Ears"] == "" and bool(alone["EarNote"]) and share(open(path, encoding="utf-8").read()) >= 0.9, f'{alone["Ears"]} {alone["EarNote"]}')
+    said = subprocess.run(["docker", "exec", "jellyfin", "sh", "-c", f"cat {bin_}/version; ls {bin_} {bin_}.new"], capture_output=True, text=True).stdout
+    expect("an older engine is replaced before the job", said.split()[0] == open("engine/whispercpp.version").read().strip() and "whisper-cli" in said, said)
     call("POST", scribe, call("GET", scribe) | {"Ears": "whisper", "HighlightWord": False})
 
     # Health Check, installed next to it, finds the titles without subtitles in a language and hands them over

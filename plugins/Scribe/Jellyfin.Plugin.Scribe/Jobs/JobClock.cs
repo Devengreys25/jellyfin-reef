@@ -43,10 +43,6 @@ public sealed class JobClock
     /// <summary>The second engine, on the processor: from one and a half to four seconds for half a minute of film.</summary>
     public const double EarSeconds = 3;
 
-    /// <summary>How much of the film the second engine beside Whisper hears, more or less: all of it, and twice the places where the
-    /// two differ, up to half of a film that is all talk.</summary>
-    public const double EarTimes = 1.9;
-
     private const double UsualAgain = 1.25;
     private const double UsualExtra = 0.5;
     private const double UsualRead = 0.012;
@@ -139,7 +135,7 @@ public sealed class JobClock
             _steps.Add(new Step("listen" + key, Kind.First, windows));
             if (ear)
             {
-                _steps.Add(new Step("ear" + key, Kind.Plain, windows * EarSeconds * EarTimes));
+                _steps.Add(new Step("ear" + key, Kind.Plain, windows * EarSeconds));
             }
 
             if (gaps)
