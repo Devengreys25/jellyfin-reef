@@ -97,8 +97,9 @@ public static class LanguageCheck
     /// <param name="vocabulary">Optional words of the written language and names of the film, so real lines are never
     /// taken for made-up ones, and made-up ones are found.</param>
     /// <param name="work">Told how many windows are heard, and how many there are in all.</param>
+    /// <param name="ear">Optional: what the second engine heard in the film. Where it wrote nothing readable either, once more is enough.</param>
     /// <returns>What was found.</returns>
-    public static async Task<LanguageCheckResult> RunAsync(WhisperCppEngine engine, string audio, List<Word> words, string spoken, string written, bool mark, string slices, CancellationToken ct, Action<string>? log = null, Vocabulary? vocabulary = null, Action<double, double>? work = null)
+    public static async Task<LanguageCheckResult> RunAsync(WhisperCppEngine engine, string audio, List<Word> words, string spoken, string written, bool mark, string slices, CancellationToken ct, Action<string>? log = null, Vocabulary? vocabulary = null, Action<double, double>? work = null, IReadOnlyList<Word>? ear = null)
     {
         var wav = WavAudio.Read(audio);
         var keep = words.OrderBy(w => w.Start).ToList();
@@ -127,6 +128,11 @@ public static class LanguageCheck
             return new LanguageCheckResult(keep, new List<ForeignStretch>(), 0);
         }
 
+        foreach (var q in ear is null ? [] : questions)
+        {
+            q.Deaf = !Readable(ear!.Where(w => w.End > q.From - 0.5 && w.Start < q.HearTo + 0.5).ToList(), written, vocabulary);
+        }
+
         // All questions together: whisper.cpp loads its model once, not once for each.
         var folder = Path.Combine(slices, "check-" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(folder);
@@ -138,7 +144,10 @@ public static class LanguageCheck
                 WavAudio.WriteSlice(audio, wav, Math.Max(0, questions[i].From - Pad), Math.Min(wav.Seconds, questions[i].HearTo + Pad), Path.Combine(folder, Name(i, false)));
             }
 
-            double total = questions.Count * (JobClock.Doubt - JobClock.Ask + engine.AskCost), done = 0;
+            // A line heard again also says which language it is in, at no cost: asking first is worth it only where the words are
+            // clearly another one's, which are not heard again, or when the engine that hears can't tell.
+            var ask = Enumerable.Range(0, questions.Count).Where(i => !questions[i].Clearly && (engine.Instead is not null || Other(questions[i], written))).ToList();
+            double total = (ask.Count * engine.AskCost) + (questions.Count * JobClock.Doubt), done = 0;
             IProgress<double>? Part(double cost)
             {
                 var before = done;
@@ -148,30 +157,52 @@ public static class LanguageCheck
 
             work?.Invoke(0, total);
 
-            // A line heard clearly but for a word is in the film's language: no need to ask.
-            var ask = Enumerable.Range(0, questions.Count).Where(i => !questions[i].Clearly).ToList();
-            var told = ask.Count == 0 ? [] : await engine.DetectManyAsync(folder, ask.Select(i => Name(i, false)).ToList(), ct, Part(ask.Count * engine.AskCost)).ConfigureAwait(false);
+            // A line heard clearly but for a word is taken to be in the film's language, unless what is heard says otherwise.
             var detected = questions.Select(_ => (Code: spoken, P: 1.0)).ToList();
-            for (var k = 0; k < ask.Count; k++)
+            async Task Ask(List<int> which)
             {
-                detected[ask[k]] = told[k];
+                var told = which.Count == 0 ? [] : await engine.DetectManyAsync(folder, which.Select(i => Name(i, false)).ToList(), ct, Part(which.Count * engine.AskCost)).ConfigureAwait(false);
+                for (var k = 0; k < which.Count; k++)
+                {
+                    detected[which[k]] = told[k];
+                }
             }
 
+            await Ask(ask).ConfigureAwait(false);
+
             // The words heard again in some of the stretches, with their times in the film.
-            async Task<Dictionary<int, List<Word>>> Again(List<int> which, bool wide)
+            async Task<Dictionary<int, List<Word>>> Again(List<int> which, bool wide, Action<int, (string Code, double P)?>? says = null)
             {
                 var heard = which.Count == 0 ? new List<Transcript>() : await engine.TranscribeManyAsync(folder, which.Select(i => Name(i, wide)).ToList(), spoken, string.Empty, written != spoken, true, Part(which.Count), ct).ConfigureAwait(false);
+                for (var n = 0; n < which.Count; n++)
+                {
+                    says?.Invoke(which[n], heard[n].Spoken);
+                }
+
                 return which.Select((i, n) => (i, Words: Segmenter.Clean(heard[n].Words.Select(w => w with { Start = w.Start + Math.Max(0, questions[i].From - (wide ? WidePad : Pad)), End = w.End + Math.Max(0, questions[i].From - (wide ? WidePad : Pad)) }).ToList())))
                     .ToDictionary(x => x.i, x => Fit(x.Words, questions[x.i], keep));
             }
 
             // Written in the very language heard there: nothing to listen to. No answer: left as it is.
-            var listen = Enumerable.Range(0, questions.Count).Where(i => detected[i].Code.Length > 0 && !Clear(questions[i], detected[i], spoken) && !Plain(questions[i], detected[i], spoken, written, vocabulary)).ToList();
-            total = done + (listen.Count * (JobClock.Doubt - JobClock.Ask));
-            var first = await Again(listen, false).ConfigureAwait(false);
+            var listen = Enumerable.Range(0, questions.Count).Where(i => detected[i].Code.Length > 0 && !Clear(questions[i], detected[i], spoken) && !(ask.Contains(i) && Plain(questions[i], detected[i], spoken, written, vocabulary))).ToList();
+            total = done + (listen.Count * JobClock.Doubt);
+            var silent = new List<int>();
+            var first = await Again(listen, false, (i, says) =>
+            {
+                if (says is { } known)
+                {
+                    detected[i] = ask.Contains(i) ? detected[i] : known;
+                }
+                else if (!ask.Contains(i) && !questions[i].Clearly)
+                {
+                    silent.Add(i);
+                }
+            }).ConfigureAwait(false);
+            await Ask(silent).ConfigureAwait(false);
 
             // Settled by the first time, or once more, cut differently.
-            var open = first.Keys.Where(i => Settle(questions[i], detected[i].Code == spoken, detected[i].P, first[i], null, written, vocabulary) is null).ToList();
+            var open = first.Keys.Where(i => detected[i].Code.Length > 0 && !Clear(questions[i], detected[i], spoken) && !Plain(questions[i], detected[i], spoken, written, vocabulary)
+                && Settle(questions[i], detected[i].Code == spoken, detected[i].P, first[i], null, written, vocabulary) is null).ToList();
             foreach (var i in open)
             {
                 WavAudio.WriteSlice(audio, wav, Math.Max(0, questions[i].From - WidePad), Math.Min(wav.Seconds, questions[i].HearTo + WidePad), Path.Combine(folder, Name(i, true)));
@@ -187,6 +218,16 @@ public static class LanguageCheck
             Directory.Delete(folder, true);
         }
     }
+
+    /// <summary>Whether there is a line of the language in what an engine heard: real words, one that means something, and in no
+    /// other language. Over one it doesn't know, or noise, an engine writes English or words that don't exist.</summary>
+    /// <param name="heard">What it heard.</param>
+    /// <param name="written">The language it should be in.</param>
+    /// <param name="vocabulary">Words of the language and names, if there is a list.</param>
+    /// <returns>True if so.</returns>
+    public static bool Readable(IReadOnlyList<Word> heard, string written, Vocabulary? vocabulary)
+        => Sentences(heard).Any(s => s.Average(w => w.P) >= (s.Count >= 2 ? UnsureBelow : QuoteFrom) && s.Sum(w => w.Text.Count(char.IsLetter)) >= 4 && ReadsAs(s, written, vocabulary)
+            && (vocabulary is null || (vocabulary.Strangeness(s.Select(w => w.Text)) < HalfStrange && vocabulary.HasContent(s.Select(w => w.Text)) && !s.Exists(w => vocabulary.English(w.Text)))));
 
     // Without a part between commas in another language, or that means nothing, when the rest is right ("Sussurrano di
     // notte, I wish not see God").
@@ -250,6 +291,13 @@ public static class LanguageCheck
             return [];
         }
 
+        // The word it ends with ("C'è della spezia nel" … "cibo.").
+        var last = q.Words.FindIndex(w => SentenceMarks.Ends(w.Text)) + 1;
+        if (last is 1 or 2 && last < q.Words.Count && char.IsLower(q.Words[0].Text.FirstOrDefault(char.IsLetter)) && q.Words.Take(last).All(w => vocabulary.Strange(w.Text) == 0 && w.P >= DoubtBelow))
+        {
+            return q.Words.Take(last).ToList();
+        }
+
         for (var n = q.Words.Count - 1; n >= 3; n--)
         {
             var part = q.Words.Take(n).ToList();
@@ -261,6 +309,20 @@ public static class LanguageCheck
         }
 
         return [];
+    }
+
+    // The other way round: the start of the other language, written as the end of the sentence before it ("Sono Paul Atreides, Duca
+    // di Arrakis, eru di dina" … "Eshidani malaruk"): a few words after a comma, with no mark at their end and one that doesn't exist.
+    private static List<Word> Leading(Question q, List<Word> film, Vocabulary? vocabulary)
+    {
+        var before = film.Where(w => w.Start < q.From - 0.01).TakeLast(8).ToList();
+        if (vocabulary is null || before.Count < 4 || !char.IsLetter(before[^1].Text[^1]) || q.From - before[^1].End > SameScene / 2)
+        {
+            return [];
+        }
+
+        var part = before.Skip(before.FindLastIndex(w => !char.IsLetterOrDigit(w.Text[^1])) + 1).ToList();
+        return part.Count <= 4 && part.Count <= before.Count - 2 && before[^(part.Count + 1)].Text.EndsWith(',') && part.Exists(w => w.Text.Count(char.IsLetter) >= 3 && vocabulary.Strange(w.Text) >= 1) ? part : [];
     }
 
     // A line heard again, ready to take the place of the other: the clip may start a moment late and lose the first
@@ -285,6 +347,9 @@ public static class LanguageCheck
     private static bool Plain(Question q, (string Code, double P) heard, string spoken, string written, Vocabulary? vocabulary)
         => vocabulary is not null && TextLanguage.Knows(written) && heard.Code.Length > 0 && heard.Code != spoken && heard.P >= SureLanguage && q.Words.Count >= 3
             && Sentences(q.Words).All(s => vocabulary.Strangeness(s.Select(w => w.Text)) >= 0.5);
+
+    // The words are those of another language that can be told from its text.
+    private static bool Other(Question q, string written) => q.Language.Length > 0 && q.Language != written;
 
     // Written in the very language heard there: nothing to listen to.
     private static bool Clear(Question q, (string Code, double P) heard, string spoken) => heard.Code != spoken && heard.P >= 0.5 && q.Language == heard.Code;
@@ -360,6 +425,11 @@ public static class LanguageCheck
             {
                 var voted = Hearings.Vote(q.Words, one, two, vocabulary, out var changed);
                 var cut = fresh is { Count: > 0 } && Hearings.Cut(q.Words, fresh, written);
+                if (verdict == Verdict.Replace && OurPart(voted, written, vocabulary) is var ours && ours.Count < voted.Count)
+                {
+                    voted = ours;
+                }
+
                 if (verdict == Verdict.Keep)
                 {
                     fresh = voted;
@@ -391,7 +461,7 @@ public static class LanguageCheck
             }
 
             // The last words of a stretch in another language ("km².", a name) can't tell by themselves.
-            var goesOn = heard != spoken && p >= 0.5 && foreign.Count > 0 && foreign[^1].Language == heard && q.From - foreign[^1].End < 1;
+            var goesOn = !q.Clearly && heard != spoken && p >= 0.5 && foreign.Count > 0 && foreign[^1].Language == heard && q.From - foreign[^1].End < 1;
             if (goesOn && verdict == Verdict.Keep)
             {
                 verdict = Verdict.Foreign;
@@ -427,6 +497,14 @@ public static class LanguageCheck
                 // Named only when the words themselves are in that language, or go on from a stretch that was:
                 // on invented languages and shouts the audio alone says English, Korean or anything else.
                 var ours = GoesOn(q, keep, vocabulary);
+                if (ours.Count == 0 && Leading(q, keep, vocabulary) is { Count: > 0 } start)
+                {
+                    log?.Invoke("      with it: " + Show(start));
+                    var closed = keep.FindIndex(w => w.Start >= start[0].Start - 0.001) - 1;
+                    keep.RemoveAll(start.Contains);
+                    keep[closed] = keep[closed] with { Text = keep[closed].Text.TrimEnd(',') + "." };
+                }
+
                 Replace(ref keep, q.From, q.To, ours.Count > 0 ? ours : null);
                 if (ours.Count > 0)
                 {
@@ -576,7 +654,7 @@ public static class LanguageCheck
 
     // A line heard clearly but for a word that doesn't exist: the other times say it if that word is a real one, and the
     // rest is still there. Otherwise it stays: it may be a rare word, or one the film made up.
-    private static (Verdict Verdict, List<Word>? Words)? SettleMisheard(Question q, List<Word> one, List<Word>? two, string written, Vocabulary? vocabulary)
+    private static (Verdict Verdict, List<Word>? Words)? SettleMisheard(Question q, bool ours, double p, List<Word> one, List<Word>? two, string written, Vocabulary? vocabulary)
     {
         if (vocabulary is null)
         {
@@ -603,7 +681,14 @@ public static class LanguageCheck
             return Same(q.Words, one) && Unknown(one) >= Unknown(q.Words) && GapFill.Agreement(q.Words, one) >= 0.99 ? (Verdict.Keep, null) : null;
         }
 
-        return Right(two) && (sure || (Right(one) && Same(one, two))) ? (Verdict.Replace, two) : (Verdict.Keep, null);
+        if (Right(two) && (sure || (Right(one) && Same(one, two))))
+        {
+            return (Verdict.Replace, two);
+        }
+
+        // Something else every time, and the audio doesn't say the film's language: nobody says it ("Mi nasi ho fischle").
+        bool Unlike(List<Word> l) => Math.Max(GapFill.Agreement(q.Words, l), l.Count == 0 ? 0 : GapFill.Agreement(l, q.Words)) < 0.4;
+        return !ours && Unlike(one) && Unlike(two) && !Same(one, two) ? (Verdict.Foreign, null) : (Verdict.Keep, null);
     }
 
     // How much of the film around a stretch goes in its slice, the first time and the second.
@@ -624,7 +709,7 @@ public static class LanguageCheck
     {
         if (q.Clearly)
         {
-            return SettleMisheard(q, one, two, written, vocabulary);
+            return SettleMisheard(q, ours, p, one, two, written, vocabulary);
         }
 
         if (q.Alien && q.OnlyUnsure && vocabulary is not null)
@@ -669,7 +754,7 @@ public static class LanguageCheck
         if (two is null)
         {
             // Made-up words, another language in the audio and nothing readable this time: once more changes nothing.
-            return made && !ours && q.Words.Count >= 3 && (spun || one.Count > 0) && !Sentences(one).Any(l => Real(l)) ? (Verdict.Foreign, null) : null;
+            return made && (!ours || (q.Deaf && !confirmed)) && q.Words.Count >= 3 && (spun || one.Count > 0 || q.Deaf) && !Sentences(one).Any(l => Real(l)) ? (Verdict.Foreign, null) : null;
         }
 
         if (!made)
@@ -741,12 +826,13 @@ public static class LanguageCheck
         // Made-up words or another language: every line of the film's language that comes out twice is real, also when
         // the rest of the stretch isn't.
         bool Unknown(Word w) => vocabulary is not null && vocabulary.Strange(w.Text) >= 1;
-        var lines = Twice(one, two.Concat(q.Words).ToList(), enough, Real, Unknown, confirmed ? null : vocabulary);
+        bool Hangs(Word w) => Hearings.Hangs(w.Text, written);
+        var lines = Twice(one, two.Concat(q.Words).ToList(), enough, Real, Unknown, Hangs, confirmed ? null : vocabulary);
         if (lines.Count == 0)
         {
-            lines = Twice(two, q.Words, enough, Real, Unknown, confirmed ? null : vocabulary);
+            lines = Twice(two, q.Words, enough, Real, Unknown, Hangs, confirmed ? null : vocabulary);
         }
-        else if (Twice(two, one.Concat(q.Words).ToList(), enough, Real, Unknown, confirmed ? null : vocabulary) is { Count: > 0 } other
+        else if (Twice(two, one.Concat(q.Words).ToList(), enough, Real, Unknown, Hangs, confirmed ? null : vocabulary) is { Count: > 0 } other
             && Same(lines, other) && Sure(other) > Sure(lines) + 0.05 && Unheard(other) <= Unheard(lines))
         {
             // The same line both times, much clearer the second.
@@ -807,7 +893,7 @@ public static class LanguageCheck
 
         // The film's language, and among the words that don't exist a line that does ("Zehla. Che cos'è? Bevele."): that one.
         if (ours && p >= 0.5 && !Same(q.Words, one) && !Same(q.Words, two)
-            && Twice(one, two, TwiceFrom, Real, w => vocabulary.Strange(w.Text) >= 1, vocabulary) is { Count: > 0 } real)
+            && Twice(one, two, TwiceFrom, Real, w => vocabulary.Strange(w.Text) >= 1, w => Hearings.Hangs(w.Text, written), vocabulary) is { Count: > 0 } real)
         {
             return (Verdict.Replace, real);
         }
@@ -901,7 +987,7 @@ public static class LanguageCheck
     // Words that don't exist at either end of one, heard only this time, are left out ("Voi state con me, raffrezzate").
     // When the audio doesn't say the film's language (then <paramref name="doubt"/> is given), neither is a line with a word
     // that doesn't exist and is no name ("L'uco era lì"), nor two or three little words between two lines of nonsense.
-    private static List<Word> Twice(List<Word> heard, List<Word> other, double sure, Func<List<Word>, bool> real, Func<Word, bool> unknown, Vocabulary? doubt = null)
+    private static List<Word> Twice(List<Word> heard, List<Word> other, double sure, Func<List<Word>, bool> real, Func<Word, bool> unknown, Func<Word, bool> hangs, Vocabulary? doubt = null)
     {
         var also = other.Select(w => Hallucinations.Key(w.Text)).ToHashSet(StringComparer.Ordinal);
         bool Odd(Word w) => unknown(w) && !also.Contains(Hallucinations.Key(w.Text));
@@ -911,7 +997,11 @@ public static class LanguageCheck
             .Where((l, i) => doubt is null || l.Count > 3 || !Nonsense(i - 1) || !Nonsense(i + 1))
             .Where(l => l.Average(w => w.P) >= (l.Count <= 2 ? TwiceShortFrom : sure) && l.Sum(w => w.Text.Count(char.IsLetter)) >= 3)
             .Where(l => real(l) && GapFill.Agreement(l, other) >= SameFrom)
-            .Select(l => l.SkipWhile(Odd).Reverse().SkipWhile(Odd).Reverse().ToList())
+            .Select(l => (Whole: l, Left: l.SkipWhile(Odd).Reverse().SkipWhile(Odd).Reverse().ToList()))
+
+            // Without the words that don't exist it must still be a line: "Non è vero che si" is not one.
+            .Where(x => x.Left.Count == x.Whole.Count || (x.Left.Count > 0 && ((x.Left[^1] == x.Whole[^1] || !char.IsLetterOrDigit(x.Left[^1].Text[^1])) || (doubt is null && !hangs(x.Left[^1])))))
+            .Select(x => x.Left)
             .Where(l => l.Count > 0 && (doubt is null || !l.Any(w => unknown(w) && !(char.IsUpper(w.Text.FirstOrDefault(char.IsLetter)) && w.Text.Count(char.IsLetter) >= 4 && !w.Text.Contains('\'')))))
             .SelectMany(l => SentenceMarks.Close(l, null, null))
             .ToList();
@@ -1158,6 +1248,9 @@ public static class LanguageCheck
 
         /// <summary>Gets a value indicating whether many of its words, though not most, are out of place.</summary>
         public bool Half { get; }
+
+        /// <summary>Gets or sets a value indicating whether the second engine wrote nothing of the language there either.</summary>
+        public bool Deaf { get; set; }
 
         /// <summary>Gets a value indicating whether it was heard clearly, all but a word that doesn't exist.</summary>
         public bool Clearly { get; init; }

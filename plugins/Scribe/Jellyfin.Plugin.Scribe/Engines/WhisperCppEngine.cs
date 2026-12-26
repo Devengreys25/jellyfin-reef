@@ -748,7 +748,10 @@ public sealed class WhisperCppEngine : ISpeechEngine
             }
         }
 
-        return new Transcript(EngineText.Code(lang), words);
+        // Scribe's own whisper.cpp says it at no cost (engine/which-language.patch): what it read of the sound is still there.
+        (string Code, double P)? spoken = root.TryGetProperty("result", out var told) && told.TryGetProperty("heard", out var h) && told.TryGetProperty("heard_p", out var hp) && hp.ValueKind == JsonValueKind.Number && h.GetString() is { Length: > 0 } code && hp.GetDouble() > 0
+            ? (code, hp.GetDouble()) : null;
+        return new Transcript(EngineText.Code(lang), words) { Spoken = spoken };
     }
 
     private static string Last(string s)

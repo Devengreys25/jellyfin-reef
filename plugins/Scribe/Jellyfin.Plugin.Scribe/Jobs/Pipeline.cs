@@ -1083,7 +1083,7 @@ public sealed class Pipeline
     /// How much there will be to hear again, from the part of the film heard so far, for the time left. Now and then,
     /// beside the listening, and only a forecast: whatever goes wrong here changes nothing in the subtitles.
     /// </summary>
-    private void Foresee(JobClock clock, string key, string audio, WhisperCppEngine engine, List<Word> words, double heard, string written, IReadOnlyCollection<string> terms, bool gaps, GapMemory? memory, double seconds, IReadOnlyList<Stretch>? voices, IReadOnlyList<Stretch>? lines, string folder)
+    private void Foresee(JobClock clock, string key, string audio, WhisperCppEngine engine, List<Word> words, double heard, string written, IReadOnlyCollection<string> terms, bool gaps, GapMemory? memory, double seconds, IReadOnlyList<Stretch>? voices, IReadOnlyList<Stretch>? lines, string folder, bool scouted)
     {
         if (Interlocked.CompareExchange(ref _foreseeing, 1, 0) != 0)
         {
@@ -1099,10 +1099,10 @@ public sealed class Pipeline
                 var names = known is null ? null : new Vocabulary(known, terms);
                 var silences = !gaps ? 0
                     : memory is { Done: true } ? (int)Math.Round(memory.Hits.Count * heard)
-                    : GapFill.Gaps(words, GapFill.Loudness(audio), most: lines is null ? int.MaxValue : GapFill.Most(engine), voices: voices, told: Told(lines, words), whispers: GapFill.WhispersIn(audio)).Count;
+                    : GapFill.Gaps(words, GapFill.Loudness(audio), most: lines is null || scouted ? int.MaxValue : GapFill.Most(engine), voices: voices, told: Told(lines, words), whispers: GapFill.WhispersIn(audio)).Count;
                 words = GlossaryFixer.Fix(words, terms, out _, names);
                 var doubts = LanguageCheck.Questions(words.OrderBy(w => w.Start).ToList(), written, TextLanguage.Knows(written) ? names : null, seconds, LanguageCheck.MostMisheard(engine)).Count;
-                clock.Forecast(key, heard, silences, doubts, GapFill.Most(engine), LanguageCheck.Most(engine), new ClipMemory(Path.Combine(folder, Clips)).Count, File.Exists(SidesPath(audio)) && memory is not { Done: true } ? GapFill.MostBeside(engine) : 0);
+                clock.Forecast(key, heard, silences, doubts, GapFill.Most(engine), LanguageCheck.Most(engine), new ClipMemory(Path.Combine(folder, Clips)).Count, File.Exists(SidesPath(audio)) && memory is not { Done: true } && !scouted ? GapFill.MostBeside(engine) : 0, scouted && memory is not { Done: true });
             }
             catch (Exception e)
             {
@@ -1218,7 +1218,7 @@ public sealed class Pipeline
             var ready = heard.TakeWhile(h => h is not null).ToList();
             if (engine is WhisperCppEngine whisper && ready.Count > 0 && !string.IsNullOrEmpty(detected))
             {
-                Foresee(_clock, key, full, whisper, ready.SelectMany(h => h!).ToList(), plan.Take(ready.Count).Sum(p => p.Weight) / total, written ?? detected, terms, c.FillGaps, memory, wav.Seconds, voices?.Stretches, lines, dir);
+                Foresee(_clock, key, full, whisper, ready.SelectMany(h => h!).ToList(), plan.Take(ready.Count).Sum(p => p.Weight) / total, written ?? detected, terms, c.FillGaps, memory, wav.Seconds, voices?.Stretches, lines, dir, voices is not null && !toEnglish && c.Ears == "both" && ParakeetEngine.Knows(detected) && _setup.Second(c) is not null);
             }
         }
 
@@ -1561,7 +1561,7 @@ public sealed class Pipeline
         try
         {
             report?.Part("Doubtful lines, " + written);
-            var r = await LanguageCheck.RunAsync(whisper, full, words, spoken, written, c.MarkForeign, work, ct, report is null ? null : report.Add, vocabulary, Work("check", "checking_languages")).ConfigureAwait(false);
+            var r = await LanguageCheck.RunAsync(whisper, full, words, spoken, written, c.MarkForeign, work, ct, report is null ? null : report.Add, vocabulary, Work("check", "checking_languages"), spoken == written ? heard.Second : null).ConfigureAwait(false);
             if (entry is not null)
             {
                 entry.Foreign = r.Foreign.Count;

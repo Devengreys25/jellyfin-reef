@@ -18,6 +18,9 @@ public static class Hearings
     // And when both other times agree on something else.
     private const double AlikeTwice = 0.7;
 
+    // Or, when the word doesn't exist and the ones beside it are the same every time.
+    private const double AlikeInPlace = 0.4;
+
     /// <summary>Puts right, word by word, what the other times say better: a word that doesn't exist where another time there is
     /// one that does and sounds like it, and a word both other times say another way.</summary>
     /// <param name="line">The line as written.</param>
@@ -29,8 +32,8 @@ public static class Hearings
     public static List<Word> Vote(IReadOnlyList<Word> line, IReadOnlyList<Word>? one, IReadOnlyList<Word>? two, Vocabulary vocabulary, out int changed)
     {
         changed = 0;
-        var a = Beside(line, one ?? []);
-        var b = Beside(line, two ?? []);
+        var a = Beside(line, one ?? [], out var acrossA);
+        var b = Beside(line, two ?? [], out var acrossB);
         var result = line.ToList();
         for (var i = 0; i < line.Count; i++)
         {
@@ -38,7 +41,23 @@ public static class Hearings
             var key = Hallucinations.Key(had);
             var x = a[i];
             var y = b[i];
-            if (had.Length == 0 || (x is null && y is null))
+            if (had.Length == 0)
+            {
+                continue;
+            }
+
+            // A word that doesn't exist, and in its place, with the same word beside it, both other times the same real one ("Gliate
+            // una" and "Siete una"): that one, though it doesn't sound much like it.
+            var inPlace = false;
+            if (key.Length >= 4 && !line[i].Both && vocabulary.Strange(had) >= 1 && !vocabulary.IsName(had) && acrossA[i] is { } p && acrossB[i] is { } q && Hallucinations.Key(p.Text) == Hallucinations.Key(q.Text)
+                && vocabulary.Strange(Core(p.Text)) <= 0 && Core(p.Text).Length >= 3 && Likeness(had, p.Text) >= AlikeInPlace && Anchored(i))
+            {
+                (x, y, inPlace) = (p, q, true);
+            }
+
+            // Whether a word next to it is the same all three times.
+            bool Anchored(int n) => new[] { n - 1, n + 1 }.Any(k => k >= 0 && k < line.Count && acrossA[k] is { } u && acrossB[k] is { } v && Hallucinations.Key(line[k].Text) is var w && Hallucinations.Key(u.Text) == w && Hallucinations.Key(v.Text) == w);
+            if (x is null && y is null)
             {
                 continue;
             }
@@ -62,7 +81,7 @@ public static class Hearings
             if (x is not null && y is not null && KeyOf(x) == KeyOf(y))
             {
                 var now = vocabulary.Strange(Core(x.Text));
-                better = Likeness(had, x.Text) >= AlikeTwice && had.Count(char.IsLetter) >= 4 && (now < 1 || (strange >= 1 && Likeness(had, x.Text) >= 0.8)) && now <= strange && !Tripled(x.Text) ? x : null;
+                better = inPlace ? x : Likeness(had, x.Text) >= AlikeTwice && had.Count(char.IsLetter) >= 4 && (now < 1 || (strange >= 1 && Likeness(had, x.Text) >= 0.8)) && now <= strange && !Tripled(x.Text) ? x : null;
             }
 
             if (better is null && strange >= 1 && !line[i].Both && !vocabulary.IsName(had))
@@ -97,17 +116,24 @@ public static class Hearings
             return false;
         }
 
-        bool Hangs(string text) => Core(text) is var c && (Languages.IsWeakEnd(lang, c) || Languages.IsGoodStart(lang, c));
-        return Hangs(again[^1].Text) && !Hangs(line[^1].Text);
+        return Hangs(again[^1].Text, lang) && !Hangs(line[^1].Text, lang);
     }
 
+    /// <summary>Whether a sentence can't end with a word: an article, a conjunction.</summary>
+    /// <param name="text">The word.</param>
+    /// <param name="lang">The language written.</param>
+    /// <returns>True if so.</returns>
+    public static bool Hangs(string text, string lang) => Core(text) is var c && (Languages.IsWeakEnd(lang, c) || Languages.IsGoodStart(lang, c));
+
     // For each word of the line the one beside it in the other hearing, if there is one that sounds at all like it.
-    private static Word?[] Beside(IReadOnlyList<Word> line, IReadOnlyList<Word> other)
+    // And what is in its place, like it or not.
+    private static Word?[] Beside(IReadOnlyList<Word> line, IReadOnlyList<Word> other, out Word?[] across)
     {
         const double Gap = 0.55;
         var n = line.Count;
         var m = other.Count;
         var beside = new Word?[n];
+        across = new Word?[n];
         if (m == 0)
         {
             return beside;
@@ -140,6 +166,7 @@ public static class Hearings
                 i--;
                 j--;
                 beside[i] = Sub(i, j) <= 0.5 ? other[j] : null;
+                across[i] = other[j];
             }
             else if (Math.Abs(cost[i, j] - (cost[i - 1, j] + Gap)) < 1e-9)
             {

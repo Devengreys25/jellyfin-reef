@@ -46,6 +46,7 @@ public static class TextChecks
         OwnWords();
         Updates();
         SecondEar();
+        NoSense();
         Together();
         ToCheck();
         WhenSaid();
@@ -158,6 +159,9 @@ public static class TextChecks
 
         Is("the end of a sentence before another language stays", After("Sono Paul Muad'Dib@0.97", "Atreides, Duca di Arrakis, Eru di Dina Zhashidkiib Malaruk@0.84", string.Empty, "en", 0.7, "però di Dina Heshi Dani@0.8", "di Dina Heshi Naga@0.8", out _), "Sono Paul Muad'Dib Atreides, Duca di Arrakis. +1");
         Is("not when the sentence before is over", After("Sono Paul Muad'Dib.@0.97", "Atreides, Duca di Arrakis, Eru di Dina Zhashidkiib Malaruk@0.84", string.Empty, "en", 0.7, "però di Dina Heshi Dani@0.8", "di Dina Heshi Naga@0.8", out _), "Sono Paul Muad'Dib. +1");
+        Is("nor the start of the other language, written as its end", After("Sono Paul Muad'Dib, Duca di Arrakis, Eru di Dina@0.86", "Zhashidkiib Malaruk Eshidani zhuvara nikolek@0.84", string.Empty, "en", 0.7, "però di Heshi Dani@0.8", "di Heshi Naga@0.8", out _), "Sono Paul Muad'Dib, Duca di Arrakis. +1");
+        Is("the last word of the sentence before stays", After("Mio padre ama la@0.95", "preda.@0.95|Sai, zuhura hijilaha fada ejiamis.@0.7", string.Empty, "en", 0.7, "però di Heshi Dani@0.8", "di Heshi Naga@0.8", out _), "Mio padre ama la preda. +1");
+        Is("what is left of a line must be one", After("Vieni qui.@0.9", "Zhevla ledu shistilga nahista.@0.4", string.Empty, "he", 0.3, "Sì, non è vero che si stirghza.@0.9", "Sì, non è vero che si stiazh.@0.78", out _), "Vieni qui. +1");
         Is("a tail in another language goes", After("Vieni qui.@0.9", "Sussurrano di notte.@0.9|I wish not they go.@0.64", "Ti senti bene?@0.9", "it", 0.91, "Sussurrano di notte, I wish not see God.@0.67", "Sussurrano di notte, I wish not@0.75", out _).Replace(" +1", string.Empty, StringComparison.Ordinal), "Vieni qui. Sussurrano di notte. Ti senti bene?");
         var film = Lines(80, "Vieni qui.@0.9|Gimbalan Harkonnen raccolto.@0.5|Mio signore, vieni.@0.9");
         var line = new LanguageCheck.Question(film[2].Start, film[4].End, film, "it", v, 500);
@@ -291,6 +295,48 @@ public static class TextChecks
     // Which words go together in five made-up sentences said 800 times each ("Grazie per la cena.", "La scena è bella.", "Vado al
     // mare.", "Ti cerco.", "Mi aiuti o no?"), as engine/phrases/phrases.cpp writes them.
     private const string Five = "UEhSMcBEAAAAAAAASQAAAE7cV+ZOCF5PTqouiE4GCPVOzRRTTqQEeE7vVNdORKXXTvXzv04OPDFOsvXQTmoNvE6S+sxOTVYDTv+LNU7LmUJOQxApTrcDUk4XVEFOX6uSTlyn8U43n49OH9tpThukpk5ojQtOgIuyTrSBrAAAAABOlIysTlKFxQAAAABOPgAsYXXoIk4AavpOeGbTAAAAAE7h0GEAAAAAAAAAAE4Lca1O5A39TlBEdE5O4LJO2q0uAAAAAAAAAABO6kr7Tt08X06/e7lO5xZ+AAAAAE7moLsAAAAATnKx8U7BdeROdl+eTh5saQAAAAAAAAAAVsG1L068VPZOZyb4ToGink6JYvoAAAAATvfctk5gfzJOW3UeTjTLW06BVEpO8FBVTnheBk7Vvec=";
+
+    // A film where another language is spoken for minutes, heard by both engines: neither knows it, and each writes its own nonsense.
+    private static void NoSense()
+    {
+        var words = new Dictionary<string, int>(Italian) { ["grazie"] = 90_000, ["cibo"] = 9000, ["spezia"] = 900, ["della"] = 300_000, ["nel"] = 300_000, ["c'"] = 900_000, ["sono"] = 900_000, ["un"] = 2_000_000, ["del"] = 500_000, ["ritardo"] = 9000, ["perché"] = 900_000, ["il"] = 2_000_000, ["chiede"] = 9000, ["chiedere"] = 9000, ["trentotto"] = 900, ["milioni"] = 9000, ["di"] = 3_000_000, ["ho"] = 900_000, ["trovato"] = 90_000, ["la"] = 2_000_000, ["mia"] = 500_000, ["via"] = 300_000, ["una"] = 900_000, ["siete"] = 200_000, ["bella"] = 90_000, ["manda"] = 90_000, ["messaggio"] = 20_000, ["cosa"] = 900_000, ["erediterà"] = 900, ["che"] = 3_000_000, ["tornerà"] = 9000, ["presto"] = 90_000, ["sta"] = 200_000, ["tranquilla"] = 20_000, ["destra"] = 20_000, ["dell'"] = 90_000, ["ultimo"] = 40_000, ["raccolto"] = 900, ["abbiamo"] = 300_000, ["perso"] = 60_000, ["qui"] = 900_000, ["vieni"] = 200_000, ["l'"] = 900_000 };
+        var v = new Vocabulary(words, ["Sietch Tabr", "Sietch", "Tabr", "Arrakis", "Bene", "Gesserit"]);
+        List<Word> Said(double t, double p, string text) => Say(t, text, p);
+        string Two(List<Word> a, List<Word> b) => Text(TwoEars.Join(a, b, v).Words);
+        void Is(string what, string got, string right) => Expect(what, got == right, got);
+
+        // Where the two differ and nothing can be read in either, the first one's stays whole: it goes as another language.
+        Is("nonsense for nonsense", Two([.. Said(0, 0.9, "Vieni qui."), .. Said(3, 0.5, "Roshashyaka! Roshbujjaka!")], [.. Said(0, 0.9, "Vieni qui."), .. Said(3, 0.8, "Rushaka! Ospuiaka!")]), "Vieni qui. Roshashyaka! Roshbujjaka!");
+        Is("English for nonsense", Two([.. Said(0, 0.9, "Vieni qui."), .. Said(3, 0.4, "Tecanne netteche kuninnees")], [.. Said(0, 0.9, "Vieni qui."), .. Said(3, 0.8, "The kind of nation")]), "Vieni qui. Tecanne netteche kuninnees");
+        Is("a word for a whole speech", Two([.. Said(0, 0.9, "Vieni qui."), .. Said(3, 0.4, "Biim nokin zegzumak junju huishi azulathak")], [.. Said(0, 0.9, "Vieni qui."), .. Said(3, 0.8, "Cosa")]), "Vieni qui. Biim nokin zegzumak junju huishi azulathak");
+        Is("a real line in the place of nonsense is taken", Two([.. Said(0, 0.9, "Vieni qui."), .. Said(3, 0.4, "Gimbalan zniperat froome")], [.. Said(0, 0.9, "Vieni qui."), .. Said(3, 0.95, "Abbiamo perso l'ultimo raccolto")]), "Vieni qui. Abbiamo perso l'ultimo raccolto");
+
+        // Names.
+        Is("a name isn't lost for words that sound like it", Two(Said(0, 0.7, "Sono del Sietch Tabr."), Said(0, 0.97, "Sono del Sit Tab.")), "Sono del Sietch Tabr.");
+        Is("nor does it get a vowel before it", Two([.. Said(0, 0.9, "Che erediterà"), new Word(1.2, 1.6, "Arrakis.", 0.9)], [.. Said(0, 0.9, "Che erediterà"), new Word(0.9, 1, "a", 0.97), new Word(1.2, 1.6, "Arrakis.", 0.9)]), "Che erediterà Arrakis.");
+
+        // Once what is said once.
+        var early = TwoEars.Join([.. Said(0, 0.8, "Ho trovato la mia via."), .. Said(50, 0.9, "Vieni qui.")], [.. Said(30, 0.95, "ho trovato la mia via."), .. Said(50, 0.9, "Vieni qui.")], v);
+        Expect("a line with a time by guess, heard by the other half a minute later", Text(early.Words) == "Ho trovato la mia via. Vieni qui." && early.Words[0].Start > 29, Text(early.Words) + " " + early.Words[0].Start);
+        Is("a sentence the first says again at once and the second hears once", Two(Said(0, 0.85, "Chiede il perché del ritardo. Chiedere il perché del ritardo."), [Said(0, 0.9, "Chiede")[0], .. Said(2.4, 0.9, "il perché del ritardo.")]), "Chiede il perché del ritardo.");
+        Is("a sentence that starts from nothing gets its first word", Two([.. Said(0, 0.9, "Vieni qui."), .. Said(20, 0.9, "milioni di")], [.. Said(0, 0.9, "Vieni qui."), new Word(19.6, 19.9, "Trentotto", 0.93), .. Said(20, 0.9, "milioni di")]), "Vieni qui. Trentotto milioni di");
+        Is("an accent no word has", Two(Said(0, 0.95, "Mandà un messaggio."), Said(0, 0.95, "Manda un messaggio.")), "Manda un messaggio.");
+
+        // A word that doesn't exist, and the same real one in its place both other times.
+        Is("the same word in its place, though it sounds unlike it", Text(Hearings.Vote(Said(0, 0.67, "Gliate una Bene Gesserit."), Said(0, 0.8, "Siete una bella Gesserit."), Said(0, 0.65, "Siete una bella già salita."), v, out _)), "Siete una Bene Gesserit.");
+        Is("not when the two don't agree", Text(Hearings.Vote(Said(0, 0.67, "Gliate una Bene Gesserit."), Said(0, 0.8, "Siete una bella Gesserit."), Said(0, 0.65, "Grazie una bella già salita."), v, out _)), "Gliate una Bene Gesserit.");
+
+        // In the silences: what the second engine wrote decides where Whisper listens.
+        Expect("a line of the language", LanguageCheck.Readable(Said(0, 0.6, "Sate strangoli tornerà presto. Sta tranquilla."), "it", v) && LanguageCheck.Readable(Said(0, 0.9, "Cosa c'è?"), "it", v));
+        Expect("not English, nor nonsense, nor a sigh", !LanguageCheck.Readable(Said(0, 0.6, "So you can't get the shast."), "it", v) && !LanguageCheck.Readable(Said(0, 0.7, "Kruchali jak wtorysza."), "it", v) && !LanguageCheck.Readable(Said(0, 0.87, "Mm-hmm."), "it", v) && !LanguageCheck.Readable([], "it", v));
+        Is("the part both wrote", Text(GapFill.Shared(Said(0, 0.63, "se la destra con il freno tornerà presto sta tranquilla"), Said(0, 0.86, "Sate strangoli tornerà presto. Sta tranquilla."))), "tornerà presto sta tranquilla");
+        Is("a short line both wrote just so", Text(GapFill.Shared(Said(0, 0.71, "Cosa c'è?"), Said(0, 0.88, "Cosa c'è?"))) + "|" + Text(GapFill.Shared(Said(0, 0.9, "Sì."), Said(0, 0.9, "Sì."))) + "|" + Text(GapFill.Shared(Said(0, 0.9, "Vieni qui."), Said(0, 0.9, "Vieni."))), "Cosa c'è?||");
+        Is("a line found in its place, and the one written by guess before it goes", Text(GapFill.Together([.. Said(0, 0.95, "Grazie a te.").ConvertAll(w => w with { Text = w.Text }), .. Said(60, 0.9, "Vieni qui.").ConvertAll(w => w with { Exact = true })], [Said(30, 0.9, "Grazie a te.")])), "Grazie a te. Vieni qui.");
+
+        // The language comes with what is heard, from Scribe's own whisper.cpp.
+        const string Json = """{"result":{"language":"it","heard":"haw","heard_p":0.71},"transcription":[{"text":" ciao","offsets":{"from":0,"to":400},"tokens":[{"text":" ciao","p":0.9}]}]}""";
+        Expect("which language is in the sound", WhisperCppEngine.Parse(Json).Spoken is ("haw", > 0.7) && WhisperCppEngine.Parse(Json.Replace(",\"heard\":\"haw\",\"heard_p\":0.71", string.Empty)).Spoken is null);
+    }
 
     // Two hearings put together: what a real film with both engines taught.
     private static void Together()

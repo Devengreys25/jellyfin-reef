@@ -16,6 +16,7 @@ on:
       - 'plugins/Scribe/Jellyfin.Plugin.Scribe/Engines/WhisperCppEngine.cs'
       - 'plugins/Scribe/Jellyfin.Plugin.Scribe/Engines/LanguageCheck.cs'
       - 'plugins/Scribe/Jellyfin.Plugin.Scribe/Engines/Hearings.cs'
+      - 'plugins/Scribe/Jellyfin.Plugin.Scribe/Engines/TwoEars.cs'
       - 'plugins/Scribe/Jellyfin.Plugin.Scribe/Engines/GapFill.cs'
       - 'plugins/Scribe/Jellyfin.Plugin.Scribe/Engines/FilmVoices.cs'
       - 'plugins/Scribe/Jellyfin.Plugin.Scribe/Engines/EngineFiles.cs'
@@ -127,6 +128,10 @@ jobs:
   film:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        ears: [ whisper, both ]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -145,10 +150,17 @@ jobs:
         run: |
           pip install -q numpy scipy soundfile
           mkdir film && cd film && python3 ../.github/scripts/scribe-film.py make
+      - name: The second engine and the table of phrases
+        if: matrix.ears == 'both'
+        run: |
+          R="https://github.com/${{ github.repository }}/releases/download"; B="$R/engine-parakeet-$(tr -d '[:space:]' < engine/parakeet.version)"
+          mkdir p && curl -sSfL --retry 4 --retry-all-errors "$B/parakeet-linux-x64.tar.gz" | tar xz -C p && curl -sSfL --retry 4 --retry-all-errors "$B/parakeet-tdt-0.6b-v3-int8.tar.gz" | tar xz -C p
+          curl -sSfL --retry 4 --retry-all-errors -o p/it.bin "$R/phrases-$(tr -d '[:space:]' < engine/phrases/version)/phrases-it.bin"
+          echo "EAR=ear=$(find "$PWD/p" -name sherpa-onnx-offline -type f | head -1),$(dirname "$(find "$PWD/p" -name 'encoder.int8.onnx' | head -1)") phrases=$PWD/p/it.bin" >> "$GITHUB_ENV"
       - name: Listen to it with Scribe's own code
         run: |
           dotnet publish plugins/Scribe/tests/ScribeProbe -c Release -o probe -v quiet
-          cd film && dotnet ../probe/ScribeProbe.dll film ../e film.wav it "" out.json balanced words=../e/it.txt
+          cd film && dotnet ../probe/ScribeProbe.dll film ../e film.wav it "" out.json balanced words=../e/it.txt $EAR
       - name: What came out
         run: cd film && python3 ../.github/scripts/scribe-film.py score
 

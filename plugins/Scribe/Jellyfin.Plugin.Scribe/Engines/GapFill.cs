@@ -57,6 +57,9 @@ public static class GapFill
     private const int MostOnGpu = 135;
     private const int OnceMore = 5;
 
+    // With the second engine: how many of the silences where it wrote no line Whisper hears all the same.
+    private const int Others = 9;
+
     // The deep sounds go when they are most of what is heard, or the second time would be the same as the first.
     private const double MostlyDeep = 0.6;
 
@@ -293,12 +296,11 @@ public static class GapFill
 
         var nothing = new List<(double Start, double End)>();
         var whispers = known ? [] : WhispersIn(audio);
-        var slices = known ? memory!.Hits.Select(h => (h.Start, h.End)).ToList() : Gaps(words, energy, most: Most(engine), voices: voices, log: log, told: told, nothing: nothing, whispers: whispers);
-
-        // For the report: what made a silence worth hearing again.
-        bool Has(IReadOnlyList<Stretch> there, (double Start, double End) g) => there.Sum(v => Math.Max(0, Math.Min(v.End, g.End) - Math.Max(v.Start, g.Start))) >= ShortestSound;
-        string Why((double Start, double End) g) => known ? string.Empty : voices is not null && Has(voices, g) ? " (a voice)" : Has(whispers, g) ? " (a whisper?)" : string.Empty;
-        double total = (slices.Count + (sides is not null && !known ? JobClock.Beside(slices.Count, MostBeside(engine)) : 0)) * JobClock.Gap, done = 0;
+        var silences = known ? [] : Gaps(words, energy, most: ear is null ? Most(engine) : int.MaxValue, voices: voices, log: log, told: told, nothing: nothing, whispers: whispers);
+        var slices = known ? memory!.Hits.Select(h => (h.Start, h.End)).ToList() : silences.ToList();
+        double Away((double Start, double End) g) => Math.Min(g.Start - (sorted.LastOrDefault(w => w.Start <= g.Start)?.End ?? 0), (sorted.FirstOrDefault(w => w.Start >= g.End)?.Start ?? wav.Seconds) - g.End);
+        bool Written((double Start, double End) g) => told?.Any(l => l.Start < g.End && l.End > g.Start) ?? false;
+        double total = ear is null ? silences.Count * JobClock.Gap : silences.Count * JobClock.Scouted, done = 0;
         IProgress<double>? Part(double cost)
         {
             var before = done;
@@ -307,9 +309,33 @@ public static class GapFill
         }
 
         work?.Invoke(0, total);
+        List<List<Word>>? other = null;
+        if (ear is not null)
+        {
+            // The second engine hears every silence, in the time Whisper takes for ten: Whisper goes where it wrote a line of the
+            // language, and to a few of the others. Of a hundred and thirty silences of a film Whisper alone gave none that was said.
+            var all = await HearAsync(engine, audio, sides, silences, _ => GapWay.Middle, language, false, folder, Part(silences.Count * JobClock.Scout), ct, ear).ConfigureAwait(false);
+            var likely = Enumerable.Range(0, silences.Count).Where(i => LanguageCheck.Readable(all[i], language, vocabulary)).ToHashSet();
+            var few = Enumerable.Range(0, silences.Count).Where(i => !likely.Contains(i))
+                .OrderByDescending(i => Written(silences[i])).ThenByDescending(i => all[i].Sum(w => w.Text.Count(char.IsLetter)) >= 4).ThenBy(i => Away(silences[i])).Take(Math.Max(1, Most(engine) / Others)).ToList();
+            var chosen = likely.Concat(few).Order().ToList();
+            log?.Invoke($"the second engine heard {silences.Count} silences and wrote a line in {likely.Count}: Whisper hears those, and {few.Count} more");
+            foreach (var i in Enumerable.Range(0, silences.Count).Except(chosen).Where(i => all[i].Count > 0))
+            {
+                log?.Invoke($"{Clock(silences[i].Start)}-{Clock(silences[i].End)}: left alone / second engine: {Show(all[i])}");
+            }
+
+            slices = chosen.ConvertAll(i => silences[i]);
+            other = chosen.ConvertAll(i => all[i]);
+        }
+
+        // For the report: what made a silence worth hearing again.
+        bool Has(IReadOnlyList<Stretch> there, (double Start, double End) g) => there.Sum(v => Math.Max(0, Math.Min(v.End, g.End) - Math.Max(v.Start, g.Start))) >= ShortestSound;
+        string Why((double Start, double End) g) => known ? string.Empty : voices is not null && Has(voices, g) ? " (a voice)" : Has(whispers, g) ? " (a whisper?)" : string.Empty;
+        total = done + ((slices.Count + (sides is not null && !known ? ear is null ? JobClock.Beside(slices.Count, MostBeside(engine)) : 2 : 0)) * JobClock.Gap);
+        work?.Invoke(done, total);
         GapWay Way(int i) => !known ? GapWay.Middle : memory!.Hits[i].Way == GapWay.Sides && sides is null ? GapWay.Middle : memory.Hits[i].Way;
         var first = await HearAsync(engine, audio, sides, slices, Way, language, toEnglish, folder, Part(slices.Count), ct).ConfigureAwait(false);
-        var other = ear is null ? null : await HearAsync(engine, audio, sides, slices, Way, language, false, folder, null, ct, ear).ConfigureAwait(false);
 
         // What Whisper heard somewhere, and the second engine if there is one: a line both wrote needs nothing else.
         List<List<Word>> Take(int gap, GapWay way, List<Word> said, List<Word>? also)
@@ -320,6 +346,10 @@ public static class GapFill
                 if (also is not null && Told(line, also))
                 {
                     both.Add((gap, way, TwoEars.Join(line, also.Where(w => w.End > line[0].Start - 0.5 && w.Start < line[^1].End + 0.5).ToList(), vocabulary).Words));
+                }
+                else if (also is not null && Shared(line, also) is { Count: > 0 } part)
+                {
+                    both.Add((gap, way, part));
                 }
                 else if (line.Average(w => w.P) >= (line.Count <= 2 ? ShortSureFrom : WorthAnotherListen))
                 {
@@ -355,36 +385,44 @@ public static class GapFill
             }
 
             var also = await HearAsync(engine, audio, sides, places, _ => way, language, false, folder, null, ct, ear).ConfigureAwait(false);
-            var there = Enumerable.Range(0, places.Count).Where(i => also[i].Sum(w => w.Text.Count(char.IsLetter)) >= 4).ToList();
+            var there = Enumerable.Range(0, places.Count).Where(i => LanguageCheck.Readable(also[i], language, vocabulary)).ToList();
             if (there.Count < places.Count)
             {
-                log?.Invoke($"   {how}, the second engine hears nobody: {string.Join(", ", places.Where((_, i) => !there.Contains(i)).Select(g => Clock(g.Start) + "-" + Clock(g.End)))}");
+                log?.Invoke($"   {how}, the second engine hears no line: {string.Join(", ", places.Where((_, i) => !there.Contains(i)).Select(g => Clock(g.Start) + "-" + Clock(g.End)))}");
             }
 
             return (there.Select(i => places[i]).ToList(), there.Select(i => also[i]).ToList());
         }
 
-        // A voice, nothing understood, and deep sounds over it: once more without them, nearest to other lines first.
-        var under = known ? [] : Enumerable.Range(0, slices.Count)
-            .Where(i => Open(i) && (voices is null || (told?.Any(l => l.Start < slices[i].End && l.End > slices[i].Start) ?? false) || voices.Any(v => Math.Min(v.End, slices[i].End) - Math.Max(v.Start, slices[i].Start) >= ShortestSound) || Has(whispers, slices[i])))
-            .Where(i => WavAudio.Deep(audio, wav, slices[i].Start, slices[i].End, Frame) is var (deep, thin) && deep >= MostlyDeep && Voiced(thin.Select(e => e > Whispered).ToArray(), Frame, 0, slices[i].End - slices[i].Start) >= ShortestSound)
-            .OrderBy(i => Math.Min(slices[i].Start - (sorted.LastOrDefault(w => w.Start <= slices[i].Start)?.End ?? 0), (sorted.FirstOrDefault(w => w.Start >= slices[i].End)?.Start ?? wav.Seconds) - slices[i].End))
-            .Take(Math.Max(1, Most(engine) / OnceMore)).Order().ToList();
-        var (deaf, alsoThin) = await Scout(under.Select(i => slices[i]).ToList(), GapWay.Thin, "without the deep sounds").ConfigureAwait(false);
-        under = under.Where(i => deaf.Contains(slices[i])).ToList();
+        // A voice, nothing understood, and deep sounds over it: once more without them, nearest to other lines first. With the second
+        // engine, which listens first, all of these silences; Whisper alone tries as many as there is time for.
+        var most = Math.Max(1, Most(engine) / OnceMore);
+        var under = known ? [] : silences.Where(g => slices.IndexOf(g) is var i && (i < 0 || Open(i)))
+            .Where(g => voices is null || Written(g) || Has(voices, g) || Has(whispers, g))
+            .Where(g => WavAudio.Deep(audio, wav, g.Start, g.End, Frame) is var (deep, thin) && deep >= MostlyDeep && Voiced(thin.Select(e => e > Whispered).ToArray(), Frame, 0, g.End - g.Start) >= ShortestSound)
+            .OrderBy(Away).Take(ear is null ? most : int.MaxValue).OrderBy(g => g.Start).ToList();
+        (under, var alsoThin) = await Scout(under, GapWay.Thin, "without the deep sounds").ConfigureAwait(false);
+        (under, alsoThin) = (under.Take(most).ToList(), alsoThin?.Take(most).ToList());
         total = Math.Max(total, done + (under.Count * JobClock.Gap));
-        var thinly = await HearAsync(engine, audio, sides, under.Select(i => slices[i]).ToList(), _ => GapWay.Thin, language, toEnglish, folder, Part(under.Count), ct).ConfigureAwait(false);
+        var thinly = await HearAsync(engine, audio, sides, under, _ => GapWay.Thin, language, toEnglish, folder, Part(under.Count), ct).ConfigureAwait(false);
         for (var k = 0; k < under.Count; k++)
         {
-            var kept = Take(under[k], GapWay.Thin, thinly[k], alsoThin?[k]);
-            log?.Invoke($"   without the deep sounds {Clock(slices[under[k]].Start)}-{Clock(slices[under[k]].End)}: " + Heard(under[k], GapWay.Thin, kept, thinly[k], alsoThin?[k]));
-            heardLines.AddRange(kept.Select(l => (under[k], GapWay.Thin, l)));
+            var at = slices.IndexOf(under[k]);
+            if (at < 0)
+            {
+                at = slices.Count;
+                slices.Add(under[k]);
+            }
+
+            var kept = Take(at, GapWay.Thin, thinly[k], alsoThin?[k]);
+            log?.Invoke($"   without the deep sounds {Clock(under[k].Start)}-{Clock(under[k].End)}: " + Heard(at, GapWay.Thin, kept, thinly[k], alsoThin?[k]));
+            heardLines.AddRange(kept.Select(l => (at, GapWay.Thin, l)));
         }
 
         // Nothing in the middle of the sound, or nothing to understand: is there a voice at its sides?
         if (sides is not null && !known)
         {
-            var open = nothing.Concat(slices.Where((_, i) => Open(i))).OrderBy(g => g.Start).ToList();
+            var open = nothing.Concat(silences.Where(g => slices.IndexOf(g) is var i && (i < 0 || Open(i)))).OrderBy(g => g.Start).ToList();
             var (beside, alsoBeside) = await Scout(await BesideAsync(engine, sides, open, sorted, MostBeside(engine), folder, log, ct).ConfigureAwait(false), GapWay.Sides, "at the sides").ConfigureAwait(false);
             total = Math.Max(total, done + (beside.Count * JobClock.Gap));
             var aside = await HearAsync(engine, audio, sides, beside, _ => GapWay.Sides, language, toEnglish, folder, Part(beside.Count), ct).ConfigureAwait(false);
@@ -651,6 +689,38 @@ public static class GapFill
         => line.Count >= 2 && Agreement(line, also) >= SameFrom && line.Where(w => also.Any(o => Hallucinations.Key(o.Text) == Hallucinations.Key(w.Text))).ToList() is var same
             && same.Count >= 2 && same.Sum(w => w.Text.Count(char.IsLetter)) >= (same.Count == 2 ? 8 : 7) && also.Average(w => w.P) >= HardlySure;
 
+    /// <summary>The part of a line the second engine wrote too, word for word, up to the end of it or to a mark: four words or more in
+    /// a row ("Se la destra con il freno tornerà presto, sta tranquilla" and "Sate strangoli tornerà presto. Sta tranquilla"). Or all
+    /// of a short one, when that is all it wrote ("Cosa c'è?").</summary>
+    /// <param name="line">The line.</param>
+    /// <param name="also">What the second engine heard there.</param>
+    /// <returns>The words, or none.</returns>
+    public static List<Word> Shared(List<Word> line, List<Word> also)
+    {
+        var a = line.ConvertAll(w => Hallucinations.Key(w.Text));
+        var b = also.ConvertAll(w => Hallucinations.Key(w.Text));
+        int Letters(IEnumerable<string> l) => l.Sum(t => t.Count(char.IsLetter));
+        if (a.SequenceEqual(b))
+        {
+            return Letters(a) >= 5 && !Hallucinations.IsNoise(string.Join(' ', a)) && (line.Average(w => w.P) + also.Average(w => w.P)) / 2 >= WorthAnotherListen ? line : [];
+        }
+
+        for (var n = Math.Min(a.Count, b.Count); n >= 4; n--)
+        {
+            for (var i = a.Count - n; i >= 0; i--)
+            {
+                var part = line.GetRange(i, n);
+                if ((i + n == a.Count || !char.IsLetterOrDigit(part[^1].Text[^1])) && Letters(a.GetRange(i, n)) >= 15
+                    && Enumerable.Range(0, b.Count - n + 1).Any(j => a.GetRange(i, n).SequenceEqual(b.GetRange(j, n))))
+                {
+                    return part;
+                }
+            }
+        }
+
+        return [];
+    }
+
     /// <summary>How much of a line was also heard the first time, in the same order.</summary>
     /// <param name="line">The line, as heard the second time.</param>
     /// <param name="before">The words heard the first time.</param>
@@ -891,6 +961,11 @@ public static class GapFill
     {
         var film = words.OrderBy(w => w.Start).ToList();
         var found = new List<List<Word>>();
+
+        // Words with a time by guess, among others whose time is known: only Whisper wrote them, and it may be far off.
+        var timed = film.Exists(w => w.Exact);
+        bool Guessed(List<Word> l) => timed && !l.Exists(w => w.Exact);
+        static string Sound(List<Word> l) => GlossaryFixer.Sound(Hallucinations.Key(string.Join(' ', l.Select(w => w.Text)))).Replace(" ", string.Empty, StringComparison.Ordinal);
         foreach (var line in lines.Where(l => l.Count > 0).OrderBy(l => l[0].Start))
         {
             var twice = false;
@@ -906,8 +981,9 @@ public static class GapFill
                 var sure = near.Average(w => w.P);
                 var better = line.Average(w => w.P) > sure;
                 var equal = inside >= 0.99 && Agreement(line, near) >= 0.99;
-                if (equal ? near.Count >= 2 && sure < ClearlyThere && away < 60
-                    : (inside >= 0.99 && line.Count > near.Count && (near.Count >= 2 || sure < 0.5) && away < 10) || (inside >= SameFrom && near.Count >= 3 && better && sure < ClearlyThere && away < 10))
+                var alike = near.Count >= 2 && away < 40 && Guessed(near) && Sound(near) is { Length: >= 10 } x && Sound(line) is var y && y.Length >= x.Length && GlossaryFixer.Similarity(x, y[^x.Length..]) >= SoundsTheSame;
+                if (alike || (equal ? near.Count >= 2 && (sure < ClearlyThere || Guessed(near)) && away < 60
+                    : (inside >= 0.99 && line.Count > near.Count && (near.Count >= 2 || sure < 0.5) && away < 10) || (inside >= SameFrom && near.Count >= 3 && better && sure < ClearlyThere && away < 10)))
                 {
                     // With the words of it that Whisper had put further back, on their own ("38" … "milioni di decalitri.").
                     var first = film.IndexOf(near[0]);
@@ -939,6 +1015,9 @@ public static class GapFill
 
     // Heard at least this clearly, a line is where it was said, also when it is said again.
     private const double ClearlyThere = 0.85;
+
+    // Two lines this much alike by ear are one heard twice ("Tutto bene, Atreides" and "Ti sei battuto bene, Atreides").
+    private const double SoundsTheSame = 0.7;
 
     // The sentence that ends before a moment, and the one that starts after it.
     private static List<Word> Before(List<Word> film, double time)

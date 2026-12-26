@@ -10,7 +10,12 @@ namespace Jellyfin.Plugin.Scribe.Engines;
 /// <summary>What a speech engine heard in a piece of audio.</summary>
 /// <param name="Language">The language it heard (ISO 639-1), or empty.</param>
 /// <param name="Words">The words with their times, from the start of the piece.</param>
-public sealed record Transcript(string Language, List<Word> Words);
+public sealed record Transcript(string Language, List<Word> Words)
+{
+    /// <summary>Gets which language is in the sound, whatever the one it was asked to write, and how sure the engine is; null when it
+    /// doesn't say.</summary>
+    public (string Code, double P)? Spoken { get; init; }
+}
 
 /// <summary>Turns speech into timed words.</summary>
 public interface ISpeechEngine

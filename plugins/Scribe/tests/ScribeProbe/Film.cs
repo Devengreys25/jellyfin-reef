@@ -143,7 +143,8 @@ public static class Film
 
     private sealed record Said(double Start, double End, string Kind, string Text);
 
-    /// <summary>film &lt;folder&gt; &lt;audio.wav&gt; &lt;language&gt; &lt;names&gt; &lt;out.json&gt; [speed] [translate] [words=&lt;list&gt;].</summary>
+    /// <summary>film &lt;folder&gt; &lt;audio.wav&gt; &lt;language&gt; &lt;names&gt; &lt;out.json&gt; [speed] [translate] [words=&lt;list&gt;] [ear=&lt;program&gt;,&lt;model&gt;] [phrases=&lt;table&gt;]:
+    /// with the second engine, as on a server with both.</summary>
     public static async Task<int> RunAsync(string[] a)
     {
         var dir = Path.GetFullPath(a[1]);
@@ -171,13 +172,31 @@ public static class Film
         var known = list is null ? null : SpellFix.Load(list[6..]);
         var vocabulary = known is null ? null : new Vocabulary(known, terms);
         var steps = new Dictionary<string, List<Word>> { ["listen"] = words };
-        var (filled, found) = await GapFill.RunAsync(engine, audio, words, language, toEnglish, work, CancellationToken.None, m => Console.WriteLine("    gap " + m), vocabulary, voices: Voices);
+        var beside = a.FirstOrDefault(x => x.StartsWith("ear=", StringComparison.Ordinal))?[4..].Split(',');
+        var ear = beside is null || toEnglish ? null : new ParakeetEngine(beside[0], beside[1], 0);
+        List<Word>? also = null;
+        if (ear is not null)
+        {
+            var other = engine.WithThreads(engine.Threads);
+            other.Instead = ear;
+            also = (await ListenAsync(other, audio, language, string.Empty, work)).Words;
+            Step($"heard {also.Count} words by the second engine");
+            var table = a.FirstOrDefault(x => x.StartsWith("phrases=", StringComparison.Ordinal));
+            var joined = TwoEars.Join(GlossaryFixer.Fix(words, terms, out _, vocabulary), GlossaryFixer.Fix(Segmenter.Clean(also), terms, out _, vocabulary), vocabulary, m => Console.WriteLine("    join " + m), table is null ? null : Phrases.Load(table[8..]));
+            words = joined.Words;
+            Step($"{joined.Same} words the same in both, {joined.Changed} places put right, {joined.Added} words only the second heard");
+        }
+
+        double windows = 0;
+        var (filled, found) = await GapFill.RunAsync(engine, audio, words, language, toEnglish, work, CancellationToken.None, m => Console.WriteLine("    gap " + m), vocabulary, voices: Voices, work: (done, _) => windows = done, ear: ear);
+        Step($"windows for the silences: {windows:0.0}");
         words = filled;
         steps["gaps"] = words;
         Step($"silences heard again: {found} lines");
         words = WordRepair.Before(words, WavAudio.Energy(audio, WavAudio.Read(audio)), written, terms, known, out var moved, out _, m => Console.WriteLine("    before " + m));
         Step($"words put back: {moved}");
-        var check = await LanguageCheck.RunAsync(engine, audio, words, language, written, true, work, CancellationToken.None, m => Console.WriteLine("    check " + m), vocabulary);
+        var check = await LanguageCheck.RunAsync(engine, audio, words, language, written, true, work, CancellationToken.None, m => Console.WriteLine("    check " + m), vocabulary, (done, _) => windows = done, also);
+        Step($"windows for the doubtful lines: {windows:0.0}");
         Step($"heard again {check.Recovered}, other languages: " + string.Join(", ", check.Foreign.Select(f => $"{f.Start:0.0}-{f.End:0.0} '{f.Language}'")));
         words = WordRepair.After(check.Words, written, terms, known, out _, out _, m => Console.WriteLine("    after " + m));
         steps["final"] = words;

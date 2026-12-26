@@ -37,8 +37,13 @@ public static class TwoEars
     // A call closer than this may as well have gone the other way.
     private const double Unclear = 0.3;
 
+    // From this share of words that don't exist on, nothing in it can be read; and how many fewer the other must have.
+    private const double Unreadable = 0.5;
+    private const double Better = 0.3;
+
     // Something only the second engine heard must be clear.
     private const double Alone = 0.7;
+    private const double Certain = 0.85;
 
     // Whisper can write the first words of a line seconds before they are said. Farther than this it is another word, in
     // seconds; and each second apart counts a little against it.
@@ -78,6 +83,7 @@ public static class TwoEars
             }
         }
 
+        Reunite(parts, log);
         var judge = new Judge(vocabulary, phrases, parts.Where(p => p.Same).Select(p => p.A[0].Text), [.. first, .. second]);
         var words = new List<Said>();
         var doubts = new List<Doubt>();
@@ -89,13 +95,25 @@ public static class TwoEars
             {
                 // Both: the first one's writing, the surer of the two, and its time if it takes it from the sound.
                 var (x, y) = (had[0], other[0]);
+
+                // One of them with an accent no word has ("Mandà" and "Manda").
+                x = vocabulary is not null && x.Text != y.Text && vocabulary.Strange(x.Text) >= 0.5 && vocabulary.Strange(y.Text) <= 0 ? x with { Text = Marked(char.IsUpper(x.Text.FirstOrDefault(char.IsLetter)) ? Cased(y.Text, true, false) : y.Text, x.Text) } : x;
                 words.Add(new Said(Timed(x, y) with { P = Math.Max(Math.Max(x.P, y.P), SpellFix.UnsureBelow), Both = true }, false, k, y.Text));
                 same++;
                 continue;
             }
 
+            // The sentence before it again, or the one after it before its time, and the second engine heard it once ("Chiede il perché
+            // del ritardo. Chiedere il perché del ritardo."): once.
+            if (other.Count == 0 && Again(had, words, parts.Skip(k + 1).TakeWhile(p => p.Same).Take(had.Count).Select(p => p.A[0]).ToList()))
+            {
+                log?.Invoke($"{Clock(had[0].Start)} {Show(had)} | (nothing) -> said once");
+                continue;
+            }
+
             var after = parts.Skip(k + 1).Take(3).SelectMany(p => p.A).Take(2).Select(w => w.Text).ToList();
-            var takes = judge.Takes(words.TakeLast(3).Select(w => w.Word.Text).ToList(), had, other, after);
+            var alone = words.Count == 0 || SentenceMarks.Ends(words[^1].Word.Text) || (other.Count > 0 && other[0].Start - words[^1].Word.End > LongestBreath);
+            var takes = judge.Takes(words.TakeLast(3).Select(w => w.Word.Text).ToList(), had, other, after, alone);
             log?.Invoke($"{Clock((had.Count > 0 ? had[0] : other[0]).Start)} {Show(had)} | {Show(other)} -> {(takes ? "the second" : "the first")}");
             if (judge.Close is { } close && close < Unclear && (had.Count > 0 || takes))
             {
@@ -177,6 +195,21 @@ public static class TwoEars
         return words;
     }
 
+    // Whether some words only the first engine has are the ones after them, or before, written once more: four or more, the same but
+    // for the first or the last.
+    private static bool Again(List<Word> had, List<Said> before, List<Word> after)
+    {
+        var a = had.ConvertAll(w => Hallucinations.Key(w.Text));
+        bool Same(List<string> other) => a.Zip(other).Count(p => p.First == p.Second) is var same && other.Count >= a.Count - 1 && same >= Math.Max(LongEnough, a.Count - 1) && a.Sum(t => t.Length) >= 14;
+        return a.Count >= LongEnough && (Same(after.ConvertAll(w => Hallucinations.Key(w.Text)))
+            || (before.Count >= a.Count && before.TakeLast(a.Count).All(w => w.Other is not null) && Same(before.TakeLast(a.Count).Select(w => Hallucinations.Key(w.Word.Text)).ToList())));
+    }
+
+    private const int LongEnough = 4;
+
+    // After a silence as long as this a new sentence starts, mark or not.
+    private const double LongestBreath = 3;
+
     private static string Key(List<Word> l) => string.Join(' ', l.Select(w => Hallucinations.Key(w.Text)));
 
     // A word as it goes into the subtitles: whose it is, the part of the film it comes from, and how the second engine wrote it
@@ -231,6 +264,44 @@ public static class TwoEars
         }
 
         return list;
+    }
+
+    // A sentence the first engine wrote with times by guess, in a silence of the second, which heard the same one a little before or
+    // after, where the first has nothing: said once, there.
+    private static void Reunite(List<(bool Same, List<Word> A, List<Word> B)> parts, Action<string>? log)
+    {
+        const double Near = 45;
+        const double Most = 0.75;
+        for (var k = 0; k < parts.Count; k++)
+        {
+            var (same, had, beside) = parts[k];
+            if (same || had.Count < 2 || had.Exists(w => w.Exact) || had.Sum(w => w.Text.Count(char.IsLetter)) < 6)
+            {
+                continue;
+            }
+
+            bool Said(int i)
+            {
+                var (both, mine, other) = parts[i];
+                return !both && mine.Count == 0 && other.Count == had.Count && Math.Abs(other[0].Start - had[0].Start) <= Near
+                    && had.Zip(other).Count(p => Hallucinations.Key(p.First.Text) == Hallucinations.Key(p.Second.Text)) >= Math.Max(2, had.Count * Most);
+            }
+
+            var at = Enumerable.Range(1, 60).SelectMany(d => new[] { k + d, k - d }).Where(i => i >= 0 && i < parts.Count).Cast<int?>().FirstOrDefault(i => Said(i!.Value));
+            if (at is not { } there)
+            {
+                continue;
+            }
+
+            log?.Invoke($"{Clock(had[0].Start)} {Show(had)} is the line heard at {Clock(parts[there].B[0].Start)}, written once");
+            var words = had.Zip(parts[there].B).Select(p => (true, new List<Word> { Timed(p.First, p.Second) }, new List<Word> { p.Second })).ToList();
+            parts[k] = (false, [], beside);
+            parts.RemoveAt(there);
+            parts.InsertRange(there, words);
+            k += there < k ? words.Count - 1 : 0;
+        }
+
+        parts.RemoveAll(p => p.A.Count == 0 && p.B.Count == 0);
     }
 
     // A word with the mark another writing of it has at its end.
@@ -288,13 +359,20 @@ public static class TwoEars
         // How close the last call was, as a difference in how surely the two were heard; null when it wasn't one.
         public double? Close { get; private set; }
 
-        public bool Proper(string text) => _nouns || _vocabulary?.IsName(text) == true || _proper.Contains(Bare(text).ToLowerInvariant());
+        public bool Proper(string text) => _nouns || IsName(text) || _proper.Contains(Bare(text).ToLowerInvariant());
 
         // Whether what the second engine heard takes the place of the first one's words.
-        public bool Takes(List<string> before, List<Word> had, List<Word> other, List<string> after)
+        public bool Takes(List<string> before, List<Word> had, List<Word> other, List<string> after, bool starts = false)
         {
             Close = null;
             if (other.Count == 0 || other.All(Broken))
+            {
+                return false;
+            }
+
+            // Another language, written by ear by both: no version is the right one, and with a word of the second in its middle
+            // it would no longer look like what it is.
+            if (Nonsense(had, other))
             {
                 return false;
             }
@@ -306,6 +384,20 @@ public static class TwoEars
                 if (keys.SequenceEqual(before.TakeLast(keys.Count).Select(Hallucinations.Key)) || keys.SequenceEqual(after.Take(keys.Count).Select(Hallucinations.Key)))
                 {
                     return false;
+                }
+
+                // Beside a name of the film, which the second engine was not told: a vowel it heard as a word of its own ("a Rakis").
+                if (other is [{ Text: var one }] && one.Count(char.IsLetter) <= 1 && (IsName(before.LastOrDefault()) || IsName(after.FirstOrDefault())))
+                {
+                    return false;
+                }
+
+                // The words after it go on in small letters from nothing: here is how the sentence starts ("Trentotto" … "milioni di").
+                if (other.Count <= 2 && Sure(other) >= Certain && Strange(other) <= 0 && char.IsUpper(other[0].Text[0]) && starts
+                    && after.FirstOrDefault() is { Length: > 1 } next && char.IsLower(next[0]) && !SentenceMarks.Ends(other[^1].Text))
+                {
+                    Close = null;
+                    return true;
                 }
 
                 Close = Sure(other) - Alone;
@@ -322,8 +414,16 @@ public static class TwoEars
             }
 
             // Whisper was told the names of the film, the other wasn't: one it wrote is not lost easily.
-            bool Named(List<Word> l) => l.Exists(w => char.IsUpper(w.Text.FirstOrDefault(char.IsLetter)) && _vocabulary?.IsName(w.Text) == true);
+            bool Named(List<Word> l) => l.Exists(w => char.IsUpper(w.Text.FirstOrDefault(char.IsLetter)) && IsName(w.Text));
             var name = Named(had) && !Named(other) ? Lost : 0;
+
+            // Words that sound like a name no list has, and are none: the name, as well as the other could write it ("Sietch Tabr"
+            // and "Sit Tab").
+            if (name > 0 && had.SelectMany(w => w.Text.Split(' ')).All(t => _vocabulary!.IsName(t) && _vocabulary.Unlisted(t)) && GlossaryFixer.Similarity(GlossaryFixer.Sound(x), GlossaryFixer.Sound(y)) >= 0.5)
+            {
+                return false;
+            }
+
             if (_phrases is null)
             {
                 var surer = Sure(other) - (NoWord * Strange(other)) - Sure(had) + (NoWord * Strange(had)) - Margin - name;
@@ -334,6 +434,27 @@ public static class TwoEars
             var better = (ByEar * (Sure(other) - Sure(had))) + (Real * (Strange(had) - Strange(other))) + (Sense * Math.Clamp(Fits(before, other, after, Each) - Fits(before, had, after, Each), -Enough, Enough)) - Doubt - (ByEar * name);
             Close = Math.Abs(better) / ByEar;
             return better > 0;
+        }
+
+        // A name put right is one word with spaces inside ("Sietch Tabr").
+        private bool IsName(string? text) => text is { Length: > 0 } && text.Split(' ').All(t => _vocabulary?.IsName(t) == true);
+
+        // Whether the first one's words are mostly ones that don't exist, and the second one's no better: as strange, English, or
+        // a word or two in the place of many.
+        private bool Nonsense(List<Word> had, List<Word> other)
+        {
+            if (_vocabulary is null || had.Count == 0)
+            {
+                return false;
+            }
+
+            var (first, second) = (Strange(had), Strange(other));
+            if (other.Count(w => _vocabulary.English(w.Text)) is var english && (english >= 2 || (english == 1 && other.Count <= 3)) && !had.Exists(w => _vocabulary.English(w.Text)))
+            {
+                return true;
+            }
+
+            return had.Count >= 2 && first >= (had.Count == 2 ? Unreadable * 1.5 : Unreadable) && (second > (first >= 0.7 ? 0.2 : Math.Min(first - Better, Unreadable * 0.7)) || (had.Count >= 4 && (other.Count < 3 || second > 0.2) && Letters(other).Length < Letters(had).Length * 0.5));
         }
 
         // How well some words go with those around them: each word counts for what it is worth more than any would.

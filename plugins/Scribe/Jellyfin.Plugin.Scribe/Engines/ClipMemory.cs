@@ -64,7 +64,7 @@ public sealed class ClipMemory
     /// <summary>What was heard in a clip.</summary>
     /// <param name="key">Its name.</param>
     /// <returns>The words, or null when it was never heard like this.</returns>
-    public Transcript? Heard(string key) => Get(key) is { Words: { } words } k ? new Transcript(k.Language, words.ToList()) : null;
+    public Transcript? Heard(string key) => Get(key) is { Words: { } words } k ? new Transcript(k.Language, words.ToList()) { Spoken = k.Spoken is null ? null : (k.Spoken, k.P) } : null;
 
     /// <summary>The language of a clip.</summary>
     /// <param name="key">Its name.</param>
@@ -74,7 +74,7 @@ public sealed class ClipMemory
     /// <summary>Keeps what was heard in a clip.</summary>
     /// <param name="key">Its name.</param>
     /// <param name="heard">The words.</param>
-    public void Put(string key, Transcript heard) => Put(key, new Kept(heard.Language, heard.Words, 0));
+    public void Put(string key, Transcript heard) => Put(key, new Kept(heard.Language, heard.Words, heard.Spoken?.P ?? 0, heard.Spoken?.Code));
 
     /// <summary>Keeps the language of a clip.</summary>
     /// <param name="key">Its name.</param>
@@ -143,5 +143,5 @@ public sealed class ClipMemory
     /// <param name="Language">The language written, or the one heard.</param>
     /// <param name="Words">The words; null when only the language was asked.</param>
     /// <param name="P">How sure Whisper was of the language.</param>
-    private sealed record Kept(string Language, List<Word>? Words, double P);
+    private sealed record Kept(string Language, List<Word>? Words, double P, string? Spoken = null);
 }

@@ -14,8 +14,8 @@ namespace Jellyfin.Plugin.Scribe.Engines;
 /// </summary>
 public static class EngineFiles
 {
-    /// <summary>The whisper.cpp version Scribe downloads, with one change of ours (engine/when-said.patch).</summary>
-    public const string WhisperVersion = "1.9.5-r2";
+    /// <summary>The whisper.cpp version Scribe downloads, with two small changes of ours (engine/when-said.patch, engine/which-language.patch).</summary>
+    public const string WhisperVersion = "1.9.5-r3";
 
     /// <summary>Where the engine is published.</summary>
     public const string Engine = "https://github.com/Devengreys25/jellyfin-reef/releases/download/engine-whispercpp-" + WhisperVersion + "/";
@@ -46,11 +46,11 @@ public static class EngineFiles
 
     private static readonly Dictionary<string, string> Fingerprints = new(StringComparer.Ordinal)
     {
-        ["whisper-cli-linux-arm64.tar.gz"] = "a12dfbefe985153a3aaac9c6b40c4e6bfb16fc2dfba2525ca5ac6c581887f68d",
-        ["whisper-cli-linux-x64.tar.gz"] = "34d1e12d5b451d6942e86e746ccb9809605985a357c3772790c7dcd1428abda5",
-        ["whisper-cli-linux-x64-vulkan.tar.gz"] = "c661b05a7aede56df3f10db43f829f25a79ea0e11a82277968fb63b32a2cf380",
-        ["whisper-cli-windows-x64.zip"] = "423eaceb0244d7ad5be8eee81b2236840a2516a30e0763fbfb10c5d9681f30f1",
-        ["whisper-cli-windows-x64-vulkan.zip"] = "5d9c3882a54ae1a7606d71f115a956938af4f6c21a27dd03a3ccba9d90fdcba7",
+        ["whisper-cli-linux-arm64.tar.gz"] = "a26c3a092de758bfc85a44cb88309a9a360b7bd220800faec28ac6caae1df11f",
+        ["whisper-cli-linux-x64.tar.gz"] = "3025ad9979dbf4d8ed89edc727cf447e9eb0b089002f7e637332f4651d5860f7",
+        ["whisper-cli-linux-x64-vulkan.tar.gz"] = "08e0ed38ead1c50f664a5639b5966bd5a3795a0481975f24a076e06b0733e782",
+        ["whisper-cli-windows-x64.zip"] = "7f6173d00cb079cd5663996dd01479ac288fcc59de1805b337bd348a64153587",
+        ["whisper-cli-windows-x64-vulkan.zip"] = "87cefbae7c289484a75ddc2fadca2ee0b70e0a06bf0a02458f66f45f07bf2251",
         ["parakeet-linux-arm64.tar.gz"] = "33bb86bcb6c0647418966bbddb6c2277b1f5e6908355a33ef990401a55cd6920",
         ["parakeet-linux-x64.tar.gz"] = "fd3f92deda6768a57776d2bf8ed1126b5b548f09b8fd2bc52f5030c293ea1ba6",
         ["parakeet-windows-x64.zip"] = "535eab49df4644419cf1852df30c3c6d5f8d3fd7b9074135a9d8709d5274600e",

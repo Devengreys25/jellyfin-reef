@@ -16,7 +16,7 @@ var pace = Run(usual with { Name = "the same server, second job" }, null, 0.12, 
 Run(new Film("another film, with what the first one taught", 9900, 290, 19, Gaps: 55, Checks: 60), pace, 0.12, 0.05);
 Run(new Film("a hard film, first job ever", 9900, 300, 20, Gaps: 60, Checks: 100), null, 0.12, 0.05);
 Run(new Film("a hard film, after an easy one", 9900, 300, 20, Gaps: 60, Checks: 100), pace, 0.12, 0.05);
-Run(new Film("an easy film, after a hard one", 5400, 150, 18, Gaps: 5, Checks: 3), new Pace { Window = 18, Again = 1.3, Extra = 0.9, Read = 0.02 }, 0.25, 0.05);
+Run(new Film("an easy film, after a hard one", 5400, 150, 18, Gaps: 5, Checks: 3), new Pace { Window = 18, Again = 1.3, Extra = 0.72, Read = 0.02 }, 0.25, 0.05);
 Run(new Film("someone starts watching halfway", 7200, 200, 18, Gaps: 40, Checks: 40, SlowFrom: 100), pace, 0.3, 0.2);
 Run(new Film("on a graphics card", 7200, 200, 1.2, Gaps: 60, Checks: 60), null, 0.2, 0.05);
 Run(new Film("stopped and asked again", 7200, 200, 18, Gaps: 40, Checks: 40, Resumed: 140), pace, 0.12, 0.05);
@@ -110,7 +110,7 @@ Pace? Run(Film f, Pace? before, double farthest, double climb)
 
     // What is already heard says how much there is to hear again: asked after every run of twelve windows.
     int gaps = f.Gaps * f.Resumed / f.Windows, doubts = f.Checks * f.Resumed / f.Windows;
-    var ready = (int)(((f.Gaps * 1.1) + (f.Checks * 2.9)) * f.Known);
+    var ready = (int)(((f.Gaps * 1.1) + (f.Checks * 1.9)) * f.Known);
     clock.At("listen", f.Resumed, f.Windows, f.Resumed);
     if (f.Resumed > 0)
     {
@@ -130,7 +130,7 @@ Pace? Run(Film f, Pace? before, double farthest, double climb)
         }
     }
 
-    foreach (var (name, count, most) in new[] { ("gaps", f.Gaps, 1.55), ("check", f.Checks, 1.9) })
+    foreach (var (name, count, most) in new[] { ("gaps", f.Gaps, 1.55), ("check", f.Checks, 1.5) })
     {
         // Known at first: how many stretches; how many need another listen only later.
         old = name == "gaps" ? 0.75 : 0.76;

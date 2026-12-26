@@ -37,8 +37,14 @@ public sealed class JobClock
     /// <summary>What a silence costs in all, in windows: heard again, some without the deep sounds, and once more where something is found.</summary>
     public const double Gap = 1.4;
 
-    /// <summary>What a doubtful line costs in all, in windows: its language, heard again, often twice.</summary>
-    public const double Doubt = 2.2;
+    /// <summary>What a silence costs when the second engine hears it first: that, and Whisper in one of five.</summary>
+    public const double Scouted = 0.35;
+
+    /// <summary>What it costs the second engine alone.</summary>
+    public const double Scout = 0.07;
+
+    /// <summary>What a doubtful line costs in all, in windows: heard again, often twice, which also tells its language.</summary>
+    public const double Doubt = 1.6;
 
     /// <summary>The second engine, on the processor: from one and a half to four seconds for half a minute of film.</summary>
     public const double EarSeconds = 3;
@@ -261,7 +267,8 @@ public sealed class JobClock
     /// <param name="mostDoubts">Most doubtful lines checked in a film.</param>
     /// <param name="ready">Clips already heard again in an earlier job: they take no time.</param>
     /// <param name="mostBeside">Most silences heard at the sides of the sound too; 0 when there are no sides.</param>
-    public void Forecast(string key, double heard, int gaps, int doubts, int mostGaps, int mostDoubts, int ready = 0, int mostBeside = 0)
+    /// <param name="scouted">Whether the second engine hears every silence first, and Whisper only where there is something.</param>
+    public void Forecast(string key, double heard, int gaps, int doubts, int mostGaps, int mostDoubts, int ready = 0, int mostBeside = 0, bool scouted = false)
     {
         lock (_lock)
         {
@@ -269,13 +276,13 @@ public sealed class JobClock
             _foreseen = true;
 
             // Some of the silences are looked for at the sides of the sound too.
-            var silences = Math.Min(mostGaps, gaps / Math.Max(heard, 0.01));
+            var silences = scouted ? gaps / Math.Max(heard, 0.01) * Scouted / Gap : Math.Min(mostGaps, gaps / Math.Max(heard, 0.01));
             var beside = Beside(silences, mostBeside);
 
-            // A silence is a clip, now and then two; a doubtful line one for its language and about two to hear it.
-            var clips = ((silences + beside) * 1.1) + (Math.Min(mostDoubts, doubts / Math.Max(heard, 0.01)) * 2.9);
+            // A silence is a clip, now and then two; a doubtful line about two.
+            var clips = ((silences + beside) * 1.1) + (Math.Min(mostDoubts, doubts / Math.Max(heard, 0.01)) * 1.9);
             var spared = clips > 0 ? Math.Min(0.97, ready / clips) : 0;
-            foreach (var (name, count, cost) in new[] { ("gaps", silences + beside, Gap), ("check", Math.Min(mostDoubts, doubts / Math.Max(heard, 0.01)), Doubt - Ask + AskCost) })
+            foreach (var (name, count, cost) in new[] { ("gaps", silences + beside, Gap), ("check", Math.Min(mostDoubts, doubts / Math.Max(heard, 0.01)), AskCost > Ask ? Doubt + AskCost : Doubt) })
             {
                 if (heard > 0 && _steps.Find(s => s.Name == name + key) is { Over: false, Share: 0 } step)
                 {
