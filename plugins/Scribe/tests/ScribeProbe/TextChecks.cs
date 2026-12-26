@@ -307,10 +307,17 @@ public static class TextChecks
         var talk = new Cue { Start = 1, End = 5, Lines = ["- Andiamo?", "- Sì"], Moments = [new(1, 1), new(1, 1.6), new(1.6, 1.6), new(1.8, 2.2)] };
         Expect("a word stays lit to the next, a dash never is", Times(Moments.Lit(talk)) == "1.0-1.0 1.0-1.8 1.6-1.6 1.8-2.55", Times(Moments.Lit(talk)));
 
-        var ass = SubtitleWriter.Ass([talk], new SubtitleStyle(), "Film", "#FFD23F");
+        var ass = SubtitleWriter.Ass([talk], new SubtitleStyle(), "Film", new WordLight("#FFD23F"));
         var line = ass.Split('\n').First(l => l.StartsWith("Dialogue", StringComparison.Ordinal));
         Expect("in an .ass file each word changes colour when it is said", line.EndsWith(@"{\1c&HFFFFFF&}- {\1c&H3FD2FF&\t(800,801,\1c&HFFFFFF&)}Andiamo?\N{\1c&HFFFFFF&}- {\1c&HFFFFFF&\t(800,801,\1c&H3FD2FF&)\t(1550,1551,\1c&HFFFFFF&)}Sì", StringComparison.Ordinal), line);
         Expect("and reads back as it was", string.Join('|', SubtitleWriter.ReadAss(ass)[0].Lines) == "- Andiamo?|- Sì", string.Join('|', SubtitleWriter.ReadAss(ass)[0].Lines));
+        var boxed = SubtitleWriter.Ass([talk, one], new SubtitleStyle(), "Film", new WordLight("#FFD23F", true, "#111111"));
+        var pieces = boxed.Split('\n').Where(l => l.StartsWith("Dialogue", StringComparison.Ordinal)).ToList();
+        Expect("or it gets a box: the line written again for each word, one after the other", pieces.Count == 7 && pieces[0] == @"Dialogue: 0,0:00:01.00,0:00:01.80,Default,,0,0,0,,- {\rWord}Andiamo?{\r}\N- Sì" && pieces[1] == @"Dialogue: 0,0:00:01.80,0:00:02.55,Default,,0,0,0,,- Andiamo?\N- {\rWord}Sì{\r}" && pieces[2] == @"Dialogue: 0,0:00:02.55,0:00:05.00,Default,,0,0,0,,- Andiamo?\N- Sì", string.Join(" | ", pieces));
+        Expect("with the look of the word beside the other", boxed.Contains("Style: Word,Arial,49.68,&H00111111,&H000000FF,&H003FD2FF,&H003FD2FF,0,0,0,0,100,100,0,0,3,3.24,0,2,", StringComparison.Ordinal), boxed.Split('\n').First(l => l.StartsWith("Style: Word", StringComparison.Ordinal)));
+        var again = SubtitleWriter.ReadAss(boxed);
+        Expect("read back it is one subtitle, not a piece for each word", again.Count == 2 && again[0].Start == 1 && Math.Abs(again[0].End - 5) < 0.01 && again[1].Text == one.Text && Math.Abs(again[1].End - 4) < 0.01, string.Join(" | ", again.Select(c => c.Start + "-" + c.End + " " + c.Text)));
+        Expect("two lines with the same words and a gap stay two", SubtitleWriter.Whole([new Cue { Start = 1, End = 2, Lines = ["Sì"] }, new Cue { Start = 2.08, End = 3, Lines = ["Sì"] }]).Count == 2);
         Expect("not when it isn't asked for", !SubtitleWriter.Ass([talk], new SubtitleStyle(), "Film").Contains(@"\1c", StringComparison.Ordinal));
 
         var folder = Path.Combine(Path.GetTempPath(), "scribe-words-" + Guid.NewGuid().ToString("N"));

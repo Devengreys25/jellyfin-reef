@@ -31,26 +31,42 @@ public static class StylePresets
         _ => null,
     };
 
-    /// <summary>The colour of the word being said: the one chosen, or white (or yellow) when it can't be told from the text's.</summary>
+    /// <summary>How the word being said lights up: in the colour chosen, or in one that can be told from what is around it.</summary>
     /// <param name="c">Settings.</param>
-    /// <returns>The colour (#RRGGBB), or null when no word lights up.</returns>
-    public static string? Highlight(PluginConfiguration c) => c.HighlightWord ? Highlight(c.HighlightColor, c.StylePreset == "off" ? "#FFFFFF" : Resolve(c).Color) : null;
-
-    /// <summary>A colour that stands out from the text's.</summary>
-    /// <param name="wanted">The colour chosen.</param>
-    /// <param name="text">The colour of the text.</param>
-    /// <returns>The colour (#RRGGBB).</returns>
-    public static string Highlight(string wanted, string text)
+    /// <returns>The light, or null when no word lights up.</returns>
+    public static WordLight? Highlight(PluginConfiguration c)
     {
-        static int[]? Parts(string hex)
+        if (!c.HighlightWord)
         {
-            hex = hex.TrimStart('#');
-            return hex.Length == 6 && int.TryParse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var v) ? [v >> 16, (v >> 8) & 255, v & 255] : null;
+            return null;
         }
 
-        bool Alike(string a, string b) => Parts(a) is { } x && Parts(b) is { } y && x.Zip(y, (p, q) => Math.Abs(p - q)).Sum() < 120;
+        var look = c.StylePreset == "off" ? new SubtitleStyle() : Resolve(c);
+        var box = c.HighlightStyle == "box";
+        var color = Apart(c.HighlightColor, box ? (look.Box ? look.BoxColor : null) : look.Color);
+        return new WordLight(color, box, Ink(color));
+    }
+
+    /// <summary>A colour that stands out from another.</summary>
+    /// <param name="wanted">The colour chosen.</param>
+    /// <param name="from">The colour it must be told from, if any.</param>
+    /// <returns>The colour (#RRGGBB).</returns>
+    public static string Apart(string wanted, string? from)
+    {
+        bool Alike(string a) => Parts(a) is { } x && Parts(from) is { } y && x.Zip(y, (p, q) => Math.Abs(p - q)).Sum() < 120;
         var color = Parts(wanted) is null ? "#FFD23F" : "#" + wanted.TrimStart('#');
-        return !Alike(color, text) ? color : !Alike("#FFFFFF", text) ? "#FFFFFF" : "#FFD23F";
+        return !Alike(color) ? color : !Alike("#FFFFFF") ? "#FFFFFF" : "#FFD23F";
+    }
+
+    /// <summary>Black or white, whichever reads better over a colour.</summary>
+    /// <param name="color">The colour.</param>
+    /// <returns>The colour of the text (#RRGGBB).</returns>
+    public static string Ink(string color) => Parts(color) is { } c && ((299 * c[0]) + (587 * c[1]) + (114 * c[2])) / 1000 < 140 ? "#FFFFFF" : "#111111";
+
+    private static int[]? Parts(string? hex)
+    {
+        hex = hex?.TrimStart('#');
+        return hex?.Length == 6 && int.TryParse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var v) ? [v >> 16, (v >> 8) & 255, v & 255] : null;
     }
 
     /// <summary>CSS for Jellyfin's web player (browser, desktop apps, Jellyfin Media Player).</summary>

@@ -1870,6 +1870,11 @@ public sealed class Pipeline
         {
             try
             {
+                if (IsScribes(s) && s.Path!.EndsWith(".scribe.ass", StringComparison.OrdinalIgnoreCase))
+                {
+                    return SubtitleWriter.ReadAss(await File.ReadAllTextAsync(s.Path, ct).ConfigureAwait(false));
+                }
+
                 string srt;
                 if (s.IsExternal && !string.IsNullOrEmpty(s.Path) && s.Path.EndsWith(".srt", StringComparison.OrdinalIgnoreCase))
                 {
@@ -1942,7 +1947,7 @@ public sealed class Pipeline
 
             var output = Path.Combine(work, "downloaded-read.srt");
             await FfmpegAsync(new[] { "-i", input, "-f", "srt", output }, ct).ConfigureAwait(false);
-            var cues = SubtitleWriter.ReadSrt(await File.ReadAllTextAsync(output, ct).ConfigureAwait(false));
+            var cues = SubtitleWriter.Whole(SubtitleWriter.ReadSrt(await File.ReadAllTextAsync(output, ct).ConfigureAwait(false)));
             File.Delete(output);
             return cues;
         }

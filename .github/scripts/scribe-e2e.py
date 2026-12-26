@@ -232,7 +232,7 @@ if os.path.exists(voices):
     index = str(wait("the subtitles among the film's tracks", lambda: next(({"at": x["Index"]} for x in streams() if x["Type"] == "Subtitle" and x["IsExternal"] and (x.get("Language") or "")[:2] == "it"), None), 60)["at"])
     others = next(str(x["Index"]) for x in streams() if x["Type"] == "Subtitle" and not x["IsExternal"])
     off = server.raw("GET", f"/Scribe/Words/{vid}/{index}")[0]
-    call("POST", "/Scribe/Look", {"Preset": "netflix", "Highlight": True, "HighlightColor": "#12D4A0"})
+    call("POST", "/Scribe/Look", {"Preset": "netflix", "Highlight": True, "HighlightColor": "#12D4A0", "HighlightStyle": "text"})
     lit = call("GET", f"/Scribe/Words/{vid}/{index}")
     apart = [server.raw("GET", f"/Scribe/Words/{vid}/{others}")[0], anna.raw("GET", f"/Scribe/Words/{vid}/{index}")[0], Server(BASE).raw("GET", f"/Scribe/Words/{vid}/{index}")[0]]
     expect("the word being said: only when on, only Scribe's track, only to who sees the title", off == 204 and lit["Color"] == "#12D4A0" and apart[:2] == [204, 404] and apart[2] in (401, 403), f'{off} {lit["Color"]} {apart}')
@@ -263,6 +263,14 @@ if os.path.exists(voices):
     first = call("GET", f"/Scribe/Item/{vid}/Lines?" + urllib.parse.urlencode(where))["Lines"][0]
     call("POST", f"/Scribe/Item/{vid}/Lines", {"Where": "media", "Name": where["name"], "Lines": [{"Start": first["Start"], "Was": first["Text"], "Now": first["Text"].replace("a mano", "di nuovo a mano")}]})
     expect("also a line put right by hand", all("&HA0D412&" in l for l in drawn()) and "nuovo" in drawn()[0] and "nuovo" in open(path, encoding="utf-8").read(), drawn()[0])
+    # The other way: a box behind the word. The .ass file has a piece for each word, and is still one subtitle for each line.
+    call("POST", "/Scribe/Look", {"Preset": "netflix", "HighlightStyle": "box"})
+    boxed = call("GET", f"/Scribe/Words/{vid}/{index}")
+    first = call("GET", f"/Scribe/Item/{vid}/Lines?" + urllib.parse.urlencode(where))["Lines"][0]
+    call("POST", f"/Scribe/Item/{vid}/Lines", {"Where": "media", "Name": where["name"], "Lines": [{"Start": first["Start"], "Was": first["Text"], "Now": first["Text"].replace("di nuovo", "ancora")}]})
+    said_ass = [l["Text"] for l in call("GET", f"/Scribe/Item/{vid}/Lines?" + urllib.parse.urlencode({"where": "media", "name": os.path.basename(ass)}))["Lines"]]
+    said_srt = [l["Text"] for l in call("GET", f"/Scribe/Item/{vid}/Lines?" + urllib.parse.urlencode(where))["Lines"]]
+    expect("or a box behind it, in the player and in the .ass file", boxed["Box"] is True and boxed["Ink"] == "#111111" and boxed["Color"] == "#12D4A0" and len(drawn()) > 5 * len(said_srt) and any("{\\rWord}ancora{\\r}" in l for l in drawn()) and said_ass == said_srt, f"{len(drawn())} pieces, {len(said_ass)} and {len(said_srt)} lines")
     # The second engine alone: a film heard from the start in less time.
     call("POST", scribe, call("GET", scribe) | {"Ears": "parakeet", "Format": "srt"})
     fast = redo(Fresh=True)

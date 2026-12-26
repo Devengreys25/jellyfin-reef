@@ -44,6 +44,12 @@ public sealed class SubtitleStyle
     public double BottomPercent { get; set; } = 7;
 }
 
+/// <summary>How the word being said lights up.</summary>
+/// <param name="Color">The colour (#RRGGBB): of the word, or of what is behind it.</param>
+/// <param name="Box">Whether it is behind the word.</param>
+/// <param name="Ink">The colour of the word over it (#RRGGBB).</param>
+public sealed record WordLight(string Color, bool Box = false, string Ink = "#111111");
+
 /// <summary>Writes subtitle files.</summary>
 public static partial class SubtitleWriter
 {
@@ -67,9 +73,9 @@ public static partial class SubtitleWriter
     /// <param name="cues">The subtitles.</param>
     /// <param name="style">The look.</param>
     /// <param name="title">Title of the file.</param>
-    /// <param name="highlight">Colour of the word being said (#RRGGBB), or null to light up none.</param>
+    /// <param name="light">How the word being said lights up, or null when none does.</param>
     /// <returns>The file text.</returns>
-    public static string Ass(IReadOnlyList<Cue> cues, SubtitleStyle style, string title, string? highlight = null)
+    public static string Ass(IReadOnlyList<Cue> cues, SubtitleStyle style, string title, WordLight? light = null)
     {
         const int H = 1080;
         string Num(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
@@ -81,15 +87,34 @@ public static partial class SubtitleWriter
         var sb = new StringBuilder();
         sb.Append("[Script Info]\nTitle: ").Append(title.Replace('\n', ' ')).Append("\nScriptType: v4.00+\nWrapStyle: 2\nScaledBorderAndShadow: yes\nPlayResX: 1920\nPlayResY: 1080\n\n");
         sb.Append("[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n");
-        sb.Append("Style: Default,").Append(style.Font).Append(',').Append(size).Append(',')
-            .Append(AssColor(style.Color, 100)).Append(",&H000000FF,")
-            .Append(style.Box ? back : AssColor(style.OutlineColor, 100)).Append(',').Append(back).Append(',')
-            .Append(style.Bold ? "-1" : "0").Append(",0,0,0,100,100,0,0,").Append(style.Box ? "3" : "1").Append(',')
-            .Append(style.Box ? Num(H * 0.006) : outline).Append(',').Append(style.Box ? "0" : shadow).Append(",2,120,120,").Append(margin).Append(",1\n\n");
+        void Style(string name, string color, string line, string behind, int border, string width, string soft) => sb.Append("Style: ").Append(name).Append(',').Append(style.Font).Append(',').Append(size).Append(',')
+            .Append(AssColor(color, 100)).Append(",&H000000FF,").Append(line).Append(',').Append(behind).Append(',')
+            .Append(style.Bold ? "-1" : "0").Append(",0,0,0,100,100,0,0,").Append(border).Append(',').Append(width).Append(',').Append(soft).Append(",2,120,120,").Append(margin).Append(",1\n");
+        Style("Default", style.Color, style.Box ? back : AssColor(style.OutlineColor, 100), back, style.Box ? 3 : 1, style.Box ? Num(H * 0.006) : outline, style.Box ? "0" : shadow);
+        if (light is { Box: true })
+        {
+            // The word being said, on its own box: as wide as its outline, and no layout changes around it.
+            Style("Word", light.Ink, AssColor(light.Color, 100), AssColor(light.Color, 100), 3, Num(H * Math.Max(0.003, style.SizePercent / 100 * 0.06)), "0");
+        }
+
+        sb.Append('\n');
         sb.Append("[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n");
         foreach (var c in cues)
         {
-            sb.Append("Dialogue: 0,").Append(AssTime(c.Start)).Append(',').Append(AssTime(c.End)).Append(",Default,,0,0,0,,").Append(highlight is not null && Moments.Lit(c) is { } lit ? Lit(c, lit, style.Color, highlight) : AssText(c.Lines)).Append('\n');
+            void Line(double from, double to, string text) => sb.Append("Dialogue: 0,").Append(AssTime(from)).Append(',').Append(AssTime(to)).Append(",Default,,0,0,0,,").Append(text).Append('\n');
+            var lit = light is null ? null : Moments.Lit(c);
+            if (lit is null)
+            {
+                Line(c.Start, c.End, AssText(c.Lines));
+            }
+            else if (!light!.Box)
+            {
+                Line(c.Start, c.End, Lit(c, lit, style.Color, light.Color));
+            }
+            else
+            {
+                Boxed(c, lit, Line);
+            }
         }
 
         return sb.ToString();
@@ -117,6 +142,61 @@ public static partial class SubtitleWriter
                 + (from == 0 ? string.Empty : string.Create(CultureInfo.InvariantCulture, $"\\t({from},{from + 1},\\1c&H{bright}&)"))
                 + string.Create(CultureInfo.InvariantCulture, $"\\t({to},{to + 1},\\1c&H{normal}&)") + "}" + text;
         }))));
+    }
+
+    // A box can't come and go inside a line: the subtitle is written again for each word, one right after the other, always
+    // in the same place. Read back, or by a player that only takes the text, they are one subtitle.
+    private static void Boxed(Cue cue, List<Moment> lit, Action<double, double, string> line)
+    {
+        static double Cut(double s) => Math.Floor(Math.Round(s * 1000) / 10) / 100;
+        string With(int now)
+        {
+            var i = 0;
+            return string.Join("\\N", cue.Lines.Select(l => string.Join(' ', Moments.Tokens([l]).Select(word => i++ == now ? "{\\rWord}" + AssText([word]) + "{\\r}" : AssText([word])))));
+        }
+
+        double at = Cut(cue.Start), end = Cut(cue.End);
+        for (var k = 0; k < lit.Count; k++)
+        {
+            double from = Math.Max(at, Cut(lit[k].Start)), to = Math.Min(end, Cut(lit[k].End));
+            if (to - from < 0.02)
+            {
+                continue;
+            }
+
+            if (from > at)
+            {
+                line(at, from, With(-1));
+            }
+
+            line(from, to, With(k));
+            at = to;
+        }
+
+        if (end > at)
+        {
+            line(at, end, With(-1));
+        }
+    }
+
+    /// <summary>Puts back together a subtitle written in pieces, one right after the other with the same words.</summary>
+    /// <param name="cues">The subtitles, in time order.</param>
+    /// <returns>The subtitles, each written once.</returns>
+    public static List<Cue> Whole(IEnumerable<Cue> cues)
+    {
+        var result = new List<Cue>();
+        foreach (var c in cues)
+        {
+            if (result.Count > 0 && result[^1] is var last && Math.Abs(c.Start - last.End) < 0.011 && last.Lines.SequenceEqual(c.Lines))
+            {
+                last.End = c.End;
+                continue;
+            }
+
+            result.Add(c);
+        }
+
+        return result;
     }
 
     // Subtitles made by others carry codes in their text: italics ("<i>") stay italics, a line at the top ("{\an8}") stays
@@ -186,7 +266,7 @@ public static partial class SubtitleWriter
             }
         }
 
-        return cues;
+        return Whole(cues);
     }
 
     private static bool TryTime(string s, out double seconds)

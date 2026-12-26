@@ -279,6 +279,7 @@ public class ScribeController : ControllerBase
             LookName = c.StylePreset,
             Highlight = c.HighlightWord,
             c.HighlightColor,
+            c.HighlightStyle,
             Files = episodes ? new List<object>() : ScribeFiles.Find(item).Select(f => (object)new { f.Name, f.Where, f.Language, f.Format, f.Kind, Modified = f.Modified.ToString("o", CultureInfo.InvariantCulture) }).ToList(),
 
             // Jellyfin still lists one of Scribe's tracks whose file is gone: its list needs reading again.
@@ -799,6 +800,9 @@ public class ScribeController : ControllerBase
 
         /// <summary>Gets or sets its colour (#RRGGBB); null leaves it as it is.</summary>
         public string? HighlightColor { get; set; }
+
+        /// <summary>Gets or sets what takes the colour, "text" or "box"; null leaves it as it is.</summary>
+        public string? HighlightStyle { get; set; }
     }
 
     /// <summary>The look of a preset, for the settings page.</summary>
@@ -835,6 +839,11 @@ public class ScribeController : ControllerBase
         if (body.HighlightColor is { Length: 7 } color && color[0] == '#' && color[1..].All(char.IsAsciiHexDigit))
         {
             plugin.Configuration.HighlightColor = color;
+        }
+
+        if (body.HighlightStyle is "text" or "box")
+        {
+            plugin.Configuration.HighlightStyle = body.HighlightStyle;
         }
 
         plugin.SaveConfiguration();
@@ -874,7 +883,7 @@ public class ScribeController : ControllerBase
     public ActionResult<object> Words([FromRoute] string itemId, [FromRoute] int index)
     {
         Response.Headers["Cache-Control"] = "no-cache";
-        if (StylePresets.Highlight(Config) is not { } color)
+        if (StylePresets.Highlight(Config) is not { } light)
         {
             return NoContent();
         }
@@ -892,7 +901,9 @@ public class ScribeController : ControllerBase
 
         return new
         {
-            Color = color,
+            light.Color,
+            light.Box,
+            light.Ink,
             Cues = cues.Select(x => new { S = x.Start, E = x.End, T = string.Join('\n', x.Lines), W = (Moments.Lit(x) ?? []).SelectMany(m => new[] { Math.Round(m.Start, 2), Math.Round(m.End, 2) }) }),
         };
     }

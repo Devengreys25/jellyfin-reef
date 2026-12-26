@@ -52,7 +52,7 @@
         #ScribeConfigPage #ecPrev { position: relative; aspect-ratio: 16 / 9; width: 100%; max-width: 760px; border-radius: 8px; overflow: hidden; background: #222 center / cover no-repeat; container-type: size; }
         #ScribeConfigPage #ecPrev::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.25), rgba(0,0,0,0) 40%); pointer-events: none; }
         #ScribeConfigPage #ecPrev .scribeSubs { position: absolute; left: 0; right: 0; bottom: 7cqh; text-align: center; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: .3em; }
-        #ScribeConfigPage #ecPrevMain i { font-style: normal; }
+        #ScribeConfigPage #ecPrevMain i { font-style: normal; border-radius: .12em; }
         #ScribeConfigPage #ecPrev .scribeSubInner, #ScribeConfigPage #ecPrev .scribeSecInner { display: inline-block; max-width: 86%; }
         #ScribeConfigPage .ec-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0 18px; }
         #ScribeConfigPage input[type=range] { width: 100%; }
@@ -452,6 +452,13 @@
                             <label class="emby-checkbox-label"><input is="emby-checkbox" type="checkbox" id="ecWord"><span data-ec="word"></span></label>
                             <div class="fieldDescription checkboxFieldDescription" data-ec="wordHelp"></div>
                         </div>
+                        <div class="selectContainer">
+                            <label class="selectLabel" for="ecWordStyle" data-ec="wordStyle"></label>
+                            <select is="emby-select" id="ecWordStyle">
+                                <option value="text" data-ec="wordText"></option>
+                                <option value="box" data-ec="wordBox"></option>
+                            </select>
+                        </div>
                         <div class="inputContainer">
                             <label class="ec-small" for="ecWordColor" data-ec="wordColor"></label><br>
                             <input type="color" id="ecWordColor">
@@ -644,7 +651,7 @@
                     rulesFixed: 'Sempre: almeno 5/6 di secondo a schermo, 2 fotogrammi tra una battuta e l\u2019altra, frasi brevi unite, nomi mai spezzati, mai una riga che finisce con un articolo.',
                     formatTitle: 'Formato del file', fmtSrt: 'SRT: funziona su tutti i dispositivi (consigliato)', fmtAss: 'ASS: con lo stile dentro il file', fmtBoth: 'Entrambi (due tracce)', draft: 'Bozza mentre finisce', draftHelp: 'Dopo il primo ascolto Scribe scrive subito dei sottotitoli provvisori, con \u00abbozza\u00bb nel nome, per guardare il film mentre riascolta silenzi e battute dubbie. Contengono solo le battute sicure. A lavoro finito li sostituisce. Con whisper.cpp.', noPeriod: 'Senza punto a fine riga', noPeriodHelp: 'Toglie il punto alla fine di ogni riga, come in molti sottotitoli: l\u2019andare a capo dice gi\u00e0 che la frase \u00e8 finita. Punti interrogativi, esclamativi e puntini restano.',
                     formatHelp: 'Con ASS lo stile si vede anche sulle app che lo supportano, ma alcune TV fanno \u00abstampare\u00bb i sottotitoli nel video al server.',
-                    wordTitle: 'La parola del momento', word: 'Evidenzia la parola che si sta dicendo', wordHelp: 'Come nei video di TikTok: ogni parola cambia colore nel momento in cui viene detta.', wordColor: 'Colore della parola', wordWhere: 'Vale per i sottotitoli che Scribe crea ascoltando il film, nella lingua parlata, dalla versione 1.0.28 in poi: per quelli fatti prima, apri \u00abSottotitoli\u00bb nella pagina del titolo e premi \u00abRifai anche quelle presenti\u00bb. Nel browser funziona sempre; sulle TV e nelle altre app solo con il formato .ass (scheda Sottotitoli), scritto dopo aver acceso questa opzione. Con due motori di ascolto il momento di ogni parola \u00e8 pi\u00f9 preciso. Se il colore si confonde con quello del testo, Scribe ne usa uno che si vede.', lookTitle: 'Stile a video', lookHelp: 'Come appaiono i sottotitoli nel lettore. L\u2019anteprima usa l\u2019immagine di un tuo titolo.',
+                    wordTitle: 'La parola del momento', word: 'Evidenzia la parola che si sta dicendo', wordHelp: 'Come nei video di TikTok: ogni parola si accende nel momento in cui viene detta.', wordStyle: 'Come', wordText: 'Colora la scritta', wordBox: 'Colora lo sfondo della parola', wordColor: 'Colore', wordWhere: 'Vale per i sottotitoli che Scribe crea ascoltando il film, nella lingua parlata, dalla versione 1.0.28 in poi: per quelli fatti prima, apri \u00abSottotitoli\u00bb nella pagina del titolo e premi \u00abRifai anche quelle presenti\u00bb. Nel browser funziona sempre; sulle TV e nelle altre app solo con il formato .ass (scheda Sottotitoli), scritto dopo aver acceso questa opzione. Con due motori di ascolto il momento di ogni parola \u00e8 pi\u00f9 preciso. Se il colore si confonde con quello che ha intorno, Scribe ne usa uno che si vede; sullo sfondo colorato la scritta diventa nera o bianca, come si legge meglio.', lookTitle: 'Stile a video', lookHelp: 'Come appaiono i sottotitoli nel lettore. L\u2019anteprima usa l\u2019immagine di un tuo titolo.',
                     pNetflix: 'Netflix', pNetflixD: 'Bianco, contorno sottile, nessun riquadro', pCinema: 'Cinema', pCinemaD: 'Pi\u00f9 grande, contorno deciso', pLarge: 'Grande', pLargeD: 'Su riquadro, leggibile dal divano', pContrast: 'Alto contrasto', pContrastD: 'Giallo su nero', pCustom: 'Personalizzato', pCustomD: 'Scegli tu ogni dettaglio', pOff: 'Spento', pOffD: 'Lo stile di Jellyfin',
                     prevDual: 'Mostra anche i sottotitoli doppi', prevImg: 'Cambia immagine',
                     prevLine1: 'Se partiamo stanotte, arriveremo', prevLine2: 'a Grande Inverno prima della neve.', prevSec: 'If we leave tonight, we\u2019ll reach Winterfell before the snow.',
@@ -726,7 +733,7 @@
                     rulesFixed: 'Always: at least 5/6 of a second on screen, 2 frames between subtitles, short sentences joined, names never split, never a line ending with an article.',
                     formatTitle: 'File format', fmtSrt: 'SRT: plays on every device (recommended)', fmtAss: 'ASS: with the look inside the file', fmtBoth: 'Both (two tracks)', draft: 'A draft while it finishes', draftHelp: 'After the first listen Scribe writes subtitles for the time being, with "draft" in the name, to watch the film while it hears silences and doubtful lines again. They have only the lines it is sure of. The finished ones take their place. With whisper.cpp.', noPeriod: 'No full stop at the end of lines', noPeriodHelp: 'Leaves out the full stop at the end of each line, as many subtitles do: the line break already says the sentence ended. Question marks, exclamation marks and dots stay.',
                     formatHelp: 'With ASS the look shows in apps that support it too, but some TVs make the server burn subtitles into the video.',
-                    wordTitle: 'The word of the moment', word: 'Light up the word being said', wordHelp: 'As in TikTok videos: each word changes colour the moment it is said.', wordColor: 'Colour of the word', wordWhere: 'For the subtitles Scribe makes by listening to the film, in the language spoken, from version 1.0.28 on: for those made before, open "Subtitles" on the title\u2019s page and press "Redo those present too". In the browser it always works; on TVs and in the other apps only with the .ass format (Subtitles tab), written after turning this on. With two engines listening, the moment of each word is more precise. If the colour can\u2019t be told from the text\u2019s, Scribe uses one that can.', lookTitle: 'On-screen look', lookHelp: 'How subtitles look in the player. The preview uses the picture of one of your titles.',
+                    wordTitle: 'The word of the moment', word: 'Light up the word being said', wordHelp: 'As in TikTok videos: each word lights up the moment it is said.', wordStyle: 'How', wordText: 'Colour the text', wordBox: 'Colour the background of the word', wordColor: 'Colour', wordWhere: 'For the subtitles Scribe makes by listening to the film, in the language spoken, from version 1.0.28 on: for those made before, open "Subtitles" on the title\u2019s page and press "Redo those present too". In the browser it always works; on TVs and in the other apps only with the .ass format (Subtitles tab), written after turning this on. With two engines listening, the moment of each word is more precise. If the colour can\u2019t be told from what is around it, Scribe uses one that can; over a coloured background the text turns black or white, whichever reads better.', lookTitle: 'On-screen look', lookHelp: 'How subtitles look in the player. The preview uses the picture of one of your titles.',
                     pNetflix: 'Netflix', pNetflixD: 'White, thin outline, no box', pCinema: 'Cinema', pCinemaD: 'Larger, strong outline', pLarge: 'Large', pLargeD: 'On a box, readable from the sofa', pContrast: 'High contrast', pContrastD: 'Yellow on black', pCustom: 'Custom', pCustomD: 'Choose every detail', pOff: 'Off', pOffD: 'Jellyfin\u2019s own look',
                     prevDual: 'Show dual subtitles too', prevImg: 'Change picture',
                     prevLine1: 'If we leave tonight, we\u2019ll reach', prevLine2: 'Winterfell before the snow.', prevSec: 'Se partiamo stanotte, arriveremo a Grande Inverno prima della neve.',
@@ -1189,18 +1196,28 @@
             page.querySelector('#ecPrevDual').addEventListener('change', preview);
             // The sample line with its words lit one at a time, as they will be with a film.
             function rgb(h) { return [1, 3, 5].map(function (i) { return parseInt(h.slice(i, i + 2), 16) || 0; }); }
-            function wordColor() {
-                var text = (getComputedStyle(page.querySelector('#ecPrevMain')).color.match(/[\d.]+/g) || [255, 255, 255]).map(Number);
-                var alike = function (h) { var c = rgb(h); return Math.abs(c[0] - text[0]) + Math.abs(c[1] - text[1]) + Math.abs(c[2] - text[2]) < 120; };
+            function wordColor(behind) {
+                var around = (getComputedStyle(page.querySelector('#ecPrevMain'))[behind ? 'backgroundColor' : 'color'].match(/[\d.]+/g) || [255, 255, 255]).map(Number);
+                var alike = function (h) { var c = rgb(h); return around[3] !== 0 && Math.abs(c[0] - around[0]) + Math.abs(c[1] - around[1]) + Math.abs(c[2] - around[2]) < 120; };
                 var wanted = page.querySelector('#ecWordColor').value;
                 return !alike(wanted) ? wanted : !alike('#FFFFFF') ? '#FFFFFF' : '#FFD23F';
             }
+            function inkOn(h) { h = rgb(h); return (299 * h[0] + 587 * h[1] + 114 * h[2]) / 1000 < 140 ? '#FFFFFF' : '#111111'; }
             setInterval(function () {
                 var words = page.querySelectorAll('#ecPrevMain i');
                 if (!words.length || !page.querySelector('#ecPrevMain').offsetParent) return;
-                var now = page.querySelector('#ecWord').checked ? Math.floor(Date.now() / 380) % (words.length + 2) : -1, color = now >= 0 ? wordColor() : '';
-                for (var i = 0; i < words.length; i++) words[i].style.color = i === now ? color : '';
+                var behind = page.querySelector('#ecWordStyle').value === 'box';
+                var now = page.querySelector('#ecWord').checked ? Math.floor(Date.now() / 380) % (words.length + 2) : -1, color = now >= 0 ? wordColor(behind) : '';
+                for (var i = 0; i < words.length; i++) {
+                    var st = words[i].style, on = i === now;
+                    st.color = !on ? '' : behind ? inkOn(color) : color;
+                    st.background = on && behind ? color : '';
+                    st.padding = on && behind ? '0 .1em' : '';
+                    st.margin = on && behind ? '0 -.1em' : '';
+                    st.textShadow = on && behind ? 'none' : '';
+                }
             }, 90);
+            page.querySelector('#ecWordStyle').addEventListener('change', function () { set('ecWord', true); });
             page.querySelector('#ecWordColor').addEventListener('input', function () { set('ecWord', true); });
             function previewImage() {
                 var box = page.querySelector('#ecPrev');
@@ -1243,7 +1260,7 @@
                     set('ecTranslator', c.Translator || 'none'); set('ecTrUrl', c.TranslatorUrl); set('ecTrKey', c.TranslatorKey); set('ecTrModel', c.TranslatorModel); set('ecFormality', c.Formality || 'auto');
                     set('ecTvMaze', c.UseTvMaze !== false); set('ecWiki', c.UseWikipedia !== false); set('ecTmdb', c.TmdbKey);
                     set('ecChars', c.MaxCharsPerLine || 42); set('ecCps', c.MaxCps || 17); set('ecMaxDur', c.MaxDuration || 7); set('ecFormat', c.Format || 'srt'); set('ecNoPeriod', c.DropFinalPeriod !== false);
-                    set('ecStyleWeb', c.StyleWeb !== false); set('ecWord', !!c.HighlightWord); set('ecWordColor', c.HighlightColor || '#FFD23F');
+                    set('ecStyleWeb', c.StyleWeb !== false); set('ecWord', !!c.HighlightWord); set('ecWordColor', c.HighlightColor || '#FFD23F'); set('ecWordStyle', c.HighlightStyle || 'text');
                     set('ecShowButton', c.ShowButton !== false); set('ecYield', c.YieldToPlayback !== false); set('ecSkipIntros', c.SkipIntros !== false);
                     set('ecNewsDone', c.NotifyDone !== false); set('ecNewsFailed', c.NotifyFailed !== false);
                     Object.keys(NEWS).forEach(function (id) { set(id, c[NEWS[id]] || ''); });
@@ -1276,7 +1293,7 @@
                     c.UseTvMaze = page.querySelector('#ecTvMaze').checked; c.UseWikipedia = page.querySelector('#ecWiki').checked; c.TmdbKey = page.querySelector('#ecTmdb').value.trim();
                     c.MaxCharsPerLine = Math.round(Math.min(60, Math.max(20, num('ecChars', 42)))); c.MaxCps = Math.min(30, Math.max(8, num('ecCps', 17))); c.MaxDuration = Math.min(12, Math.max(3, num('ecMaxDur', 7)));
                     c.Format = page.querySelector('#ecFormat').value; c.DropFinalPeriod = page.querySelector('#ecNoPeriod').checked;
-                    c.StylePreset = preset; c.Style = currentStyle(); c.StyleWeb = page.querySelector('#ecStyleWeb').checked; c.HighlightWord = page.querySelector('#ecWord').checked; c.HighlightColor = page.querySelector('#ecWordColor').value;
+                    c.StylePreset = preset; c.Style = currentStyle(); c.StyleWeb = page.querySelector('#ecStyleWeb').checked; c.HighlightWord = page.querySelector('#ecWord').checked; c.HighlightColor = page.querySelector('#ecWordColor').value; c.HighlightStyle = page.querySelector('#ecWordStyle').value;
                     c.ShowButton = page.querySelector('#ecShowButton').checked; c.YieldToPlayback = page.querySelector('#ecYield').checked; c.SkipIntros = page.querySelector('#ecSkipIntros').checked;
                     c.NotifyDone = page.querySelector('#ecNewsDone').checked; c.NotifyFailed = page.querySelector('#ecNewsFailed').checked; readNews(c);
                     if (page.querySelector('[data-user]')) c.AllowedUsers = [].slice.call(page.querySelectorAll('[data-user]')).filter(function (x) { return x.checked; }).map(function (x) { return x.getAttribute('data-user'); });

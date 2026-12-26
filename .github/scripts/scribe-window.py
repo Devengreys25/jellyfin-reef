@@ -53,7 +53,7 @@ class Server(http.server.BaseHTTPRequestHandler):
             self.send(503)
         elif "/Item/" in self.path:
             self.send(200, json.dumps({"ItemId": ID, "Name": "Film", "Kind": "Movie", "Button": True, "Episodes": 0, "Have": ["it"], "Defaults": ["it"], "Ready": True, "Translator": False,
-                                       "Working": now["working"], "Highlight": False, "HighlightColor": "#FFD23F", "Heard": now["heard"], "Queued": now["queued"], "Ahead": 0, "Last": None, "CanStop": True, "Look": LOOK, "LookName": "netflix", "Files": now["files"], "Stale": False}).encode(), "application/json")
+                                       "Working": now["working"], "Highlight": False, "HighlightColor": "#FFD23F", "HighlightStyle": "text", "Heard": now["heard"], "Queued": now["queued"], "Ahead": 0, "Last": None, "CanStop": True, "Look": LOOK, "LookName": "netflix", "Files": now["files"], "Stale": False}).encode(), "application/json")
         else:
             self.send(404)
 
@@ -122,11 +122,16 @@ with sync_playwright() as p:
         for _ in range(30):
             page.wait_for_timeout(60)
             lit |= set(page.evaluate("[...document.querySelectorAll('.pv i')].filter(x => x.style.color === 'rgb(18, 212, 160)').map(x => x.textContent)"))
+        page.locator("[data-l=wordStyle]").select_option("box")
+        behind = set()
+        for _ in range(30):
+            page.wait_for_timeout(60)
+            behind |= set(page.evaluate("[...document.querySelectorAll('.pv i')].filter(x => x.style.backgroundColor === 'rgb(18, 212, 160)' && x.style.color === 'rgb(17, 17, 17)').map(x => x.textContent)"))
         page.locator("[data-a=savelook]").click()
         page.wait_for_timeout(500)
         message = page.locator(".lookmsg").inner_text()
         expect(f"save the look, {what}", message.startswith("Salvato") == (answer == 204), message)
-        expect("the word being said, tried in the preview and saved with the look", plain == 0 and len(lit) >= 1 and now["look"]["Highlight"] is True and now["look"]["HighlightColor"] == "#12d4a0" and now["look"]["Preset"] == "netflix", f'{lit} {now["look"].get("HighlightColor")} {now["look"].get("Preset")}')
+        expect("the word being said, tried in the preview and saved with the look", plain == 0 and len(lit) >= 1 and len(behind) >= 1 and now["look"]["HighlightStyle"] == "box" and now["look"]["Highlight"] is True and now["look"]["HighlightColor"] == "#12d4a0" and now["look"]["Preset"] == "netflix", f'{lit} {now["look"].get("HighlightColor")} {now["look"].get("Preset")}')
     # What it says while Scribe works: how much is left as the server tells it, rounder when it is long.
     now.update(files=[])
     for stage, detail, left, timing, said in (

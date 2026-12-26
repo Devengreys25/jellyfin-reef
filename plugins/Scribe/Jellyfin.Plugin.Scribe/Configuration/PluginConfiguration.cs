@@ -194,4 +194,7 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Gets or sets its colour (#RRGGBB).</summary>
     public string HighlightColor { get; set; } = "#FFD23F";
+
+    /// <summary>Gets or sets what takes the colour: "text" (the word) or "box" (what is behind it).</summary>
+    public string HighlightStyle { get; set; } = "text";
 }

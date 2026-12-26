@@ -2,7 +2,7 @@
 """The word being said, lit in the player: a real browser, a real video, and subtitles drawn the two ways Jellyfin's web
 client does (its own element, written again at every "timeupdate", and the browser's own subtitles). At every look the lit
 word must be the one being said, or none in a silence. Usage: scribe-words.py [client.js]"""
-import base64, http.server, json, sys, threading, time
+import base64, http.server, json, os, sys, threading, time
 
 from playwright.sync_api import sync_playwright
 
@@ -32,7 +32,7 @@ CUES = [
     (4.6, 5.6, "S\u00ec", [(4.9, 5.5)]),
     (6.0, 8.0, "- Perch\u00e9? - Dell'amore & co.", [(6.0, 6.0), (6.0, 6.6), (6.6, 6.6), (6.9, 7.3), (7.3, 7.3), (7.3, 7.9)]),
 ]
-state = {"on": True, "asked": 0, "shift": 0.0}
+state = {"on": True, "asked": 0, "shift": 0.0, "box": False}
 PAGE = """<!doctype html><html lang="it"><meta charset="utf-8"><body><div class="player"></div><script>
 window.ApiClient = { getUrl: p => '/' + p, ajax: q => fetch(q.url, { method: q.type }).then(r => r.status >= 400 ? Promise.reject(r) : r) };
 </script><script src="/client.js"></script><script>
@@ -61,7 +61,7 @@ window.seen = function () {
   const v = document.querySelector('video'), line = document.querySelector('.videoSubtitlesInner');
   if (line) {
     const now = [...line.querySelectorAll('.scribeW.now')];
-    return { t: v.currentTime, text: line.classList.contains('hide') ? '' : line.innerText, lit: now.map(x => x.textContent), color: now[0] ? getComputedStyle(now[0]).color : '' };
+    return { t: v.currentTime, text: line.classList.contains('hide') ? '' : line.innerText, lit: now.map(x => x.textContent), color: now[0] ? getComputedStyle(now[0]).color : '', behind: now[0] ? getComputedStyle(now[0]).backgroundColor : '' };
   }
   const cue = [...v.textTracks[0].activeCues][0];
   return { t: v.currentTime, text: cue ? cue.text.replace(/<[^>]*>/g, '') : '', lit: cue ? [...cue.text.matchAll(/<c\\.scribenow>(.*?)<\\/c>/g)].map(x => x[1]) : [], left: [...v.textTracks[0].cues].filter(c => c !== cue && /<c/.test(c.text)).length };
@@ -85,7 +85,7 @@ class Server(http.server.BaseHTTPRequestHandler):
             code, body, kind = 200, json.dumps({"TrackEvents": [{"S": s + state["shift"], "E": e + state["shift"], "T": t} for s, e, t, _ in CUES]}).encode(), "application/json"
         elif path == f"/Scribe/Words/{ID}/3":
             state["asked"] += 1
-            code, body, kind = (200, json.dumps({"Color": "#12D4A0", "Cues": [{"S": s, "E": e, "T": t, "W": [x for w in ws for x in w]} for s, e, t, ws in CUES]}).encode(), "application/json") if state["on"] else (204, b"", None)
+            code, body, kind = (200, json.dumps({"Color": "#12D4A0", "Box": state["box"], "Ink": "#111111", "Cues": [{"S": s, "E": e, "T": t, "W": [x for w in ws for x in w]} for s, e, t, ws in CUES]}).encode(), "application/json") if state["on"] else (204, b"", None)
         elif path == "/Scribe/Style.css":
             code, body, kind = 200, b".videoSubtitlesInner{color:#fff !important}", "text/css"
         else:
@@ -127,8 +127,8 @@ def right(seen, shift, slack):
 with sync_playwright() as p:
     browser = p.chromium.launch(channel="chrome")
     for own, name in ((True, "Jellyfin's own subtitles"), (False, "the browser's own subtitles")):
-        for on, shift in ((True, 0.0), (True, 0.7), (False, 0.0)):
-            state.update(on=on, asked=0, shift=shift)
+        for on, shift, box in ((True, 0.0, False), (True, 0.7, True), (False, 0.0, False)):
+            state.update(on=on, asked=0, shift=shift, box=box)
             page = browser.new_page()
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))
@@ -152,9 +152,20 @@ with sync_playwright() as p:
             expect(f"{what}: every word has its moment", words == {"Se", "partiamo", "stanotte,", "arriveremo", "S\u00ec", "Perch\u00e9?", "Dell'amore", "co."}, words)
             expect(f"{what}: the text stays as it is", {"".join(x["text"].replace("\u200e", "").split()) for x in seen if x["text"]} == {"".join(t.split()) for _, _, t, _ in CUES}, {x["text"] for x in seen})
             if own:
-                expect(f"{what}: in the colour chosen", any(x["color"] == "rgb(18, 212, 160)" for x in lit), {x["color"] for x in lit})
+                green, black = "rgb(18, 212, 160)", "rgb(17, 17, 17)"
+                expect(f"{what}: in the colour chosen, " + ("behind it" if box else "itself"), any((x["behind"], x["color"]) == (green, black) if box else (x["behind"], x["color"]) == ("rgba(0, 0, 0, 0)", green) for x in lit), {(x["behind"], x["color"]) for x in lit})
             else:
                 expect(f"{what}: gone, a subtitle is as it was", not any(x["left"] for x in seen[-5:]), seen[-1])
+            if box:
+                # Behind the word, on screen: the colour chosen is there, and as wide as a word.
+                page.evaluate("start(%s)" % json.dumps(own))
+                page.wait_for_function("document.querySelector('video').currentTime > 1.7")
+                page.evaluate("document.querySelector('video').pause()")
+                page.wait_for_timeout(300)
+                picture = page.screenshot(path=os.environ.get("PICTURE", "") + ("own" if own else "browser") + ".png" if os.environ.get("PICTURE") else None)
+                wide = page.evaluate("""async b => { const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0);
+                    const d = x.getImageData(0, 0, c.width, c.height).data; const at = new Set(); for (let p = 0; p < d.length; p += 4) if (d[p] === 18 && d[p + 1] === 212 && d[p + 2] === 160) at.add(p / 4 % c.width); return at.size; }""", base64.b64encode(picture).decode())
+                expect(f"{what}: a box as wide as a word is drawn", 30 < wide < 160, wide)
             page.close()
     browser.close()
 raise SystemExit(f"{failed} checks failed" if failed else "WORDS OK" and 0)

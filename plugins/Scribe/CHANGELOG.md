@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.29
+
+- La parola che si sta dicendo si può evidenziare anche colorando lo sfondo invece della scritta. Si sceglie in «Stile a video», «La parola del momento», o dalla finestra Sottotitoli di un titolo. La scritta sopra diventa nera o bianca, come si legge meglio. Nel browser vale subito, anche per i sottotitoli già fatti con la 1.0.28; nei file .ass da quelli creati dopo la scelta.
+  The word being said can also light up with a coloured background instead of coloured text. Choose it in "On-screen look", "The word of the moment", or from a title's Subtitles window. The text over it turns black or white, whichever reads better. In the browser it works at once, also for subtitles already made with 1.0.28; in .ass files, from those made after the choice.
+
 ## 1.0.28
 
 - Un secondo motore di ascolto, a scelta: Parakeet di NVIDIA, che lavora sul processore e non ha bisogno di una scheda video. In «Motore», «Chi ascolta»: solo Whisper (come finora), Whisper e Parakeet insieme (nella prova 55 parole sbagliate su 2121 invece di 71), oppure solo Parakeet (molto più veloce, qualche errore in più). Per 25 lingue europee; le altre restano a Whisper. Se il film è già stato ascoltato, Whisper non lo riascolta.
