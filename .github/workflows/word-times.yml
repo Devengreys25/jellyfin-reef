@@ -9,23 +9,35 @@ permissions:
   contents: read
 jobs:
   measure:
+    name: ${{ matrix.what }} ${{ matrix.preset }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { what: hear, preset: large.v3.turbo, model: ggml-large-v3-turbo-q5_0.bin, most: 42 }
+          - { what: cost, preset: large.v3.turbo, model: ggml-large-v3-turbo-q5_0.bin, most: 8 }
+          - { what: cost, preset: small, model: ggml-small-q5_1.bin, most: 12 }
+          - { what: hear, preset: large.v3, model: ggml-large-v3-q5_0.bin, most: 10 }
+          - { what: hear, preset: medium, model: ggml-medium-q5_0.bin, most: 12 }
+          - { what: hear, preset: small, model: ggml-small-q5_1.bin, most: 42 }
+          - { what: hear, preset: base, model: ggml-base.bin, most: 42 }
+          - { what: hear, preset: tiny, model: ggml-tiny.bin, most: 42 }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - name: Engines and models
+      - name: Engine and model
         run: |
           V=$(tr -d '[:space:]' < engine/whispercpp.version)
           mkdir e s && cd e
           curl -sSfL --retry 4 --retry-all-errors "https://github.com/${{ github.repository }}/releases/download/engine-whispercpp-$V/whisper-cli-linux-x64.tar.gz" | tar xz
-          curl -sSfL --retry 4 --retry-all-errors -o turbo.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin
-          curl -sSfL --retry 4 --retry-all-errors https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2 | tar xj
-          pip install -q numpy scipy soundfile sherpa-onnx
+          curl -sSfL --retry 4 --retry-all-errors -o model.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/${{ matrix.model }}
+          pip install -q numpy scipy soundfile
           pip install -q torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
       - name: The true times
         run: cd s && python3 ../.github/scripts/scribe-word-times.py make
-      - name: The times each gives
-        run: cd s && python3 ../.github/scripts/scribe-word-times.py hear "$(find "$PWD/../e" -name whisper-cli -type f | head -1)" ../e/turbo.bin "$(ls -d ../e/sherpa-onnx-nemo*)"
+      - name: The times it gives
+        run: cd s && python3 ../.github/scripts/scribe-word-times.py ${{ matrix.what }} "$(find "$PWD/../e" -name whisper-cli -type f | head -1)" ../e/model.bin ${{ matrix.preset }} ${{ matrix.most }}

@@ -3,8 +3,9 @@
 place on the clean recording by a forced aligner that is given the right text (MMS, right within a few hundredths of a
 second), then heard under the music and effects of a real film (Sintel, CC-BY, Blender Foundation) by both engines.
   scribe-word-times.py make                                      builds the windows and the true times
-  scribe-word-times.py hear whisper-cli turbo.bin parakeet-folder   prints what each heard with its times ("TIMES"), and how far off"""
-import csv, glob, importlib.util, json, os, random, statistics, subprocess, sys, tarfile, unicodedata
+  scribe-word-times.py hear whisper-cli model.bin preset how-many   what Whisper heard with its times ("TIMES"), and how far off
+  scribe-word-times.py cost whisper-cli model.bin preset how-many   how much longer it takes when it also says when"""
+import csv, glob, importlib.util, json, os, random, statistics, subprocess, sys, tarfile, time, unicodedata
 
 spec = importlib.util.spec_from_file_location("stereo", os.path.join(os.path.dirname(__file__), "scribe-stereo.py"))
 stereo = importlib.util.module_from_spec(spec)
@@ -74,12 +75,9 @@ def whisper(cli, model, files, more):
     subprocess.run([cli, "-m", model, "-l", "it", "-t", str(os.cpu_count()), "-ojf", "-ml", "1", "-sow", "-sns", "-np", "-bs", "3", "-bo", "3", *more] + [x for f in files for x in ("-f", f, "-of", f)], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     out = []
     for f in files:
-        words = []
-        for x in json.load(open(f + ".json", encoding="utf-8", errors="replace"))["transcription"]:
-            if x["text"].strip():
-                dtw = [t["t_dtw"] / 100 for t in x["tokens"] if not t["text"].startswith("[_") and t.get("t_dtw", -1) >= 0]
-                words.append([x["text"].strip(), x["offsets"]["from"] / 1000, x["offsets"]["to"] / 1000] + ([min(dtw), max(dtw)] if dtw else []))
-        out.append(words)
+        # Each word, when it guesses it starts and ends, and each piece of it with when the attention leaves it.
+        out.append([[x["text"].strip(), x["offsets"]["from"] / 1000, x["offsets"]["to"] / 1000, [[t["text"], round(t.get("t_dtw", -1) / 100, 2), round(t["p"], 2)] for t in x["tokens"] if not t["text"].startswith("[_")]]
+                    for x in json.load(open(f + ".json", encoding="utf-8", errors="replace"))["transcription"] if x["text"].strip()])
     return out
 
 
@@ -110,6 +108,21 @@ def parakeet(folder, files):
     return out
 
 
+def by_attention(words):
+    """When each word starts and ends: a piece ends where the attention leaves it, and the next one starts there, but after a pause."""
+    out, last = [], None
+    for text, start, end, pieces in words:
+        said = [p for p in pieces if any(c.isalnum() for c in p[0])] or pieces
+        if not said or said[0][1] < 0:
+            out.append([text, start, end])
+            continue
+        first = said[0][1]
+        begin = first - 0.12 if last is None or first - last > 0.4 else last + 0.07
+        out.append([text, round(begin, 2), said[-1][1]])
+        last = pieces[-1][1]
+    return out
+
+
 def far(ref, heard, column=1):
     """How far each word starts from where it is said, for the words heard right."""
     import difflib
@@ -126,17 +139,29 @@ def show(name, d):
     print(f"== {name}: {len(d)} words; starts {statistics.median(d):+.2f} s off in the middle, half within {s[len(s) // 2]:.2f} s, 9 in 10 within {s[len(s) * 9 // 10]:.2f} s; within 0.1 s {sum(x <= 0.1 for x in s) / len(s):.0%}, 0.2 s {sum(x <= 0.2 for x in s) / len(s):.0%}, more than half a second {sum(x > 0.5 for x in s) / len(s):.1%}", flush=True)
 
 
-def hear(cli, model, folder):
-    ref = json.load(open("times.json", encoding="utf-8"))
+def hear(cli, model, preset, most):
+    ref = json.load(open("times.json", encoding="utf-8"))[:int(most)]
     files = [f"t{k}.wav" for k in range(len(ref))]
-    second = parakeet(folder, files)
-    show("Parakeet", far(ref, second))
-    first = whisper(cli, model, files, ["-dtw", "large.v3.turbo", "-nfa"])
-    show("Whisper, its own times", far(ref, first))
-    show("Whisper, by attention (DTW)", far(ref, first, 3))
+    if os.path.isdir(model):
+        heard = parakeet(model, files)
+        show("Parakeet", far(ref, heard))
+    else:
+        heard = whisper(cli, model, files, ["-dtw", preset, "-nfa"])
+        show(preset + ", its own times", far(ref, heard))
+        show(preset + ", by attention", far(ref, [by_attention(w) for w in heard]))
     for k, said in enumerate(ref):
-        print("TIMES " + json.dumps({"window": k, "said": said, "turbo": first[k], "parakeet": second[k]}, ensure_ascii=False))
+        print("TIMES " + json.dumps({"window": k, "said": said, "by": preset, "heard": heard[k]}, ensure_ascii=False))
+
+
+def cost(cli, model, preset, most):
+    files = [f"t{k}.wav" for k in range(int(most))]
+    plain = None
+    for name, more in (("as now", []), ("without flash attention", ["-nfa"]), ("with the times", ["-dtw", preset, "-nfa"]), ("as now, again", [])):
+        t = time.time()
+        words = [[x[0] for x in w] for w in whisper(cli, model, files, more)]
+        plain = plain or words
+        print(f"== {preset}, {name}: {(time.time() - t) / len(files):.1f} s a window, {sum(a == b for a, b in zip(words, plain))} of {len(files)} written the same", flush=True)
 
 
 if __name__ == "__main__":
-    make() if sys.argv[1] == "make" else hear(*sys.argv[2:5])
+    make() if sys.argv[1] == "make" else (cost if sys.argv[1] == "cost" else hear)(*sys.argv[2:6])
