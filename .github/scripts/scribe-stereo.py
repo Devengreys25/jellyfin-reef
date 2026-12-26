@@ -2,7 +2,8 @@
 """Does the filter that pulls the voices out of a stereo mix help Whisper, or harm it? Two scenes in stereo, with real
 Italian sentences (FLEURS, CC-BY) in the middle: "table", people around a table in a room, now and then two at once, with
 hardly any music, and "battle", the music and effects of a real film (Sintel, CC-BY, Blender Foundation) as loud as they are.
-A third one, "crowd", is for scribe-second-ear.py: the same table, talking a quarter faster and over each other.
+A third one, "crowd", is for scribe-second-ear.py: the same table, talking a quarter faster and over each other. The last,
+"uneven", is for scribe-before.py: a whisper after a shout, up to 24 dB apart, over a low sound.
 Whisper hears each with every filter, and the words it gets wrong are counted.
   scribe-stereo.py make                   builds table.wav, battle.wav (stereo) and their .json
   scribe-stereo.py score cli model [way]  prepares the sound with ffmpeg, cuts it in windows as Scribe does, runs
@@ -69,11 +70,12 @@ def make():
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", "slow.wav", "-af", f"atempo={by}", "-c:a", "pcm_f32le", "fast.wav"], check=True)
         return sf.read("fast.wav", dtype="float32")[0]
 
-    for name, snr, much in (("table", 22, 0.45), ("battle", 2, 0.15), ("crowd", 14, 0.45)):
+    for name, snr, much in (("table", 22, 0.45), ("battle", 2, 0.15), ("crowd", 14, 0.45), ("uneven", 32, 0.3)):
         sound, ref, t = np.zeros((int(600 * RATE), 2), np.float32), [], 1.0
         for k in range(40):
             a, text = lines.pop() if lines else once.pop()
             a = faster(a, 1.25) if name == "crowd" else a
+            a = a * 10 ** (-(0, 18, 6, 24, 12)[k % 5] / 20) if name == "uneven" else a
             s = int(t * RATE)
             sound[s:s + len(a)] += room(a, 10 * k, much)
             if name == "crowd":
