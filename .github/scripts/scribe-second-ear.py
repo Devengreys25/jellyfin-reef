@@ -32,9 +32,19 @@ def whisper(model, beam):
     return hear
 
 
-def parakeet(files):
+# The same clip a little otherwise: what the engine writes both times is surer than what it says it is sure of.
+def changed(f, way):
+    if not way:
+        return f
+    how = {"later": "adelay=340", "slow": "atempo=0.94", "fast": "atempo=1.06", "near": "highpass=f=120,lowpass=f=5000", "loud": "acompressor=threshold=-28dB:ratio=4:makeup=8dB"}[way]
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", f, "-af", how, "-ac", "1", "-ar", "16000", way + "-" + f], check=True)
+    return way + "-" + f
+
+
+def parakeet(files, way=""):
     import math
     import sherpa_onnx
+    files = [changed(f, way) for f in files]
     r = sherpa_onnx.OfflineRecognizer.from_transducer(encoder=folder + "/encoder.int8.onnx", decoder=folder + "/decoder.int8.onnx", joiner=folder + "/joiner.int8.onnx", tokens=folder + "/tokens.txt", num_threads=os.cpu_count(), model_type="nemo_transducer")
     out = []
     for f in files:
@@ -55,6 +65,7 @@ def parakeet(files):
 
 
 ears = {"turbo": whisper(turbo, 3), "large": whisper(large, 3), "parakeet": parakeet}
+ears.update({"parakeet-" + w: (lambda files, w=w: parakeet(files, w)) for w in ("later", "slow", "fast", "near", "loud")})
 ears = {k: v for k, v in ears.items() if k in (sys.argv[5:] or ears)}
 for scene in ("table", "battle", "crowd"):
     ref = json.load(open(scene + ".json", encoding="utf-8"))
