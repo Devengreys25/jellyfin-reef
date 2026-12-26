@@ -238,28 +238,32 @@ footer a{color:#e6efed}
     </table></div>
   </div>
   <h3 class="l-en">How fast</h3><h3 class="l-it">Quanto è veloce</h3>
+  <p class="l-en"><strong>It depends a lot on the computer you use</strong>: the same film can take a few minutes on one and several hours on another. Take these times as a rough guide.</p>
+  <p class="l-it"><strong>Dipende molto dal PC usato</strong>: lo stesso film può richiedere pochi minuti su uno e diverse ore su un altro. Prendi questi tempi come un'indicazione di massima.</p>
   <div class="scroll"><table class="stack">
     <thead><tr><th class="l-en">Situation</th><th class="l-it">Situazione</th><th class="l-en">A 2-hour film</th><th class="l-it">Un film di 2 ore</th></tr></thead>
     <tbody class="l-en">
       <tr><td>Subtitles in the spoken language already there</td><td>Under a minute: Scribe only translates them</td></tr>
-      <tr><td>Graphics card (Vulkan: NVIDIA, AMD, Intel Arc)</td><td>A few minutes</td></tr>
+      <tr><td>Separate graphics card (Vulkan: NVIDIA, AMD, Intel Arc)</td><td>A few minutes</td></tr>
+      <tr><td>Graphics built into the processor</td><td>From about an hour to 3–4 hours on the older ones</td></tr>
       <tr><td>Processor, <em>Fast</em> speed</td><td>About 40–90 minutes</td></tr>
       <tr><td>Processor, <em>Balanced</em> speed</td><td>About 1–2 hours</td></tr>
       <tr><td><em>Accurate</em> speed (large-v3)</td><td>About twice the times above</td></tr>
     </tbody>
     <tbody class="l-it">
       <tr><td>Sottotitoli nella lingua parlata già presenti</td><td>Meno di un minuto: Scribe li traduce e basta</td></tr>
-      <tr><td>Scheda video (Vulkan: NVIDIA, AMD, Intel Arc)</td><td>Pochi minuti</td></tr>
+      <tr><td>Scheda video separata (Vulkan: NVIDIA, AMD, Intel Arc)</td><td>Pochi minuti</td></tr>
+      <tr><td>Grafica integrata nel processore</td><td>Da un'ora circa a 3–4 ore su quelle più vecchie</td></tr>
       <tr><td>Processore, velocità <em>Veloce</em></td><td>Circa 40–90 minuti</td></tr>
       <tr><td>Processore, velocità <em>Equilibrata</em></td><td>Circa 1–2 ore</td></tr>
       <tr><td>Velocità <em>Precisa</em> (large-v3)</td><td>Circa il doppio dei tempi qui sopra</td></tr>
     </tbody>
   </table></div>
-  <p class="note l-en">Times with <em>large-v3-turbo</em> on a recent machine; they depend a lot on the hardware. Scribe reads the audio once, finds the voices, skips silence and most music, skips the intro and credits Jellyfin knows about, and keeps every piece it has heard: a job stopped, or cut short by a restart of Jellyfin, goes on from there.</p>
+  <p class="note l-en">Times with <em>large-v3-turbo</em> on a recent machine. Scribe reads the audio once, finds the voices, skips silence and most music, skips the intro and credits Jellyfin knows about, and keeps every piece it has heard: a job stopped, or cut short by a restart of Jellyfin, goes on from there.</p>
   <p class="note l-en">A graphics card inside the processor isn't always faster than the processor itself: Scribe measures both at the start of a job, about once a month, and uses the faster one. The times are in the <strong>Engine</strong> state.</p>
   <p class="note l-en">Loud scenes and invented languages take longer, because Scribe listens to them again. How much people talk counts too: with the graphics of an Intel processor of 2017 (HD 630), a film of an hour and a half that is all talk took a bit more than 3 hours, and Dune: Part Two took 4. While it works the page tells how much is left; it works that out in the first minutes, and gets better with every film your server does.</p>
   <p class="note l-en">After the first listen there is already a <strong>draft</strong> with the lines it is sure of, to watch the film meanwhile; the finished subtitles take its place. Making the subtitles of a film again takes much less: Scribe keeps what it heard for three months, unless you tick <strong>Listen again from the start</strong>.</p>
-  <p class="note l-it">Tempi con <em>large-v3-turbo</em> su un computer recente; dipendono molto dall'hardware. Scribe legge l'audio una volta sola, trova le voci, salta i silenzi e quasi tutta la musica, salta sigle e titoli di coda che Jellyfin conosce, e tiene ogni pezzo già ascoltato: un lavoro fermato, o interrotto da un riavvio di Jellyfin, riprende da lì.</p>
+  <p class="note l-it">Tempi con <em>large-v3-turbo</em> su un computer recente. Scribe legge l'audio una volta sola, trova le voci, salta i silenzi e quasi tutta la musica, salta sigle e titoli di coda che Jellyfin conosce, e tiene ogni pezzo già ascoltato: un lavoro fermato, o interrotto da un riavvio di Jellyfin, riprende da lì.</p>
   <p class="note l-it">Una scheda video integrata non è sempre più veloce del processore che la contiene: Scribe li misura all'inizio di un lavoro, circa una volta al mese, e usa il più veloce. I tempi sono nello stato del <strong>Motore</strong>.</p>
   <p class="note l-it">Le scene rumorose e le lingue inventate richiedono più tempo, perché Scribe le riascolta. Conta anche quanto si parla: con la grafica di un processore Intel del 2017 (HD 630), un film di un'ora e mezza tutto parlato ha richiesto poco più di 3 ore, e Dune - Parte due 4 ore. Mentre lavora la pagina dice quanto manca; lo calcola nei primi minuti, e lo calcola meglio a ogni film fatto dal tuo server.</p>
   <p class="note l-it">Dopo il primo ascolto trovi già una <strong>bozza</strong> con le battute sicure, per guardare il film intanto; i sottotitoli finiti la sostituiscono. Rifare i sottotitoli di un film richiede molto meno: Scribe conserva per tre mesi quello che ha sentito, a meno che non spunti <strong>Riascolta tutto da capo</strong>.</p>
@@ -294,6 +298,8 @@ footer a{color:#e6efed}
       </tbody>
     </table></div>
   </div>
+  <p class="note l-en">How long a film takes depends a lot on the computer: the times are a rough guide, and films with much talk or loud scenes take longer.</p>
+  <p class="note l-it">Quanto ci vuole per un film dipende molto dal PC usato: i tempi sono un'indicazione di massima, e i film con tanto dialogo o scene rumorose ne richiedono di più.</p>
   <p class="note l-en">If you have a graphics card, press <strong>Install</strong> first and then analyse: Scribe can only see whether it can use the card once its engine is there.</p>
   <p class="note l-it">Se hai una scheda video, premi prima <strong>Installa</strong> e poi analizza: Scribe può verificare se usa la scheda solo quando il suo motore è scaricato.</p>
 </div></section>

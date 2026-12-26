@@ -2,8 +2,8 @@
 
 ## 1.0.28
 
-- «Analizza il server» dà un tempo più vero per le schede video integrate: su quelle Intel più vecchie da 2 ore e mezza a 4 per film, non 20–60 minuti.
-  "Analyse the server" gives a truer time for graphics built into the processor: from 2 and a half to 4 hours a film on the older Intel ones, not 20–60 minutes.
+- «Analizza il server» dà un tempo più vero per le schede video integrate: su quelle Intel più vecchie da 2 ore e mezza a 4 per film, non 20–60 minuti. Dice anche che il tempo dipende molto dal PC usato.
+  "Analyse the server" gives a truer time for graphics built into the processor: from 2 and a half to 4 hours a film on the older Intel ones, not 20–60 minutes. It also says that the time depends a lot on the computer.
 
 ## 1.0.27
 

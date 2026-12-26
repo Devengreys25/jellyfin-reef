@@ -56,9 +56,11 @@ Repositories**, install **Scribe** from the Catalog and restart Jellyfin. Then o
 
 ## How long it takes
 
-For a 2-hour film with *large-v3-turbo*: under a minute when subtitles in the spoken language are already there (Scribe
-only translates them), a few minutes on a graphics card, about 40–90 minutes on a recent processor at *Fast* speed and
-1–2 hours at *Balanced*. Requests wait in line, one at a time, and survive a restart of Jellyfin.
+How long it takes depends a lot on the computer. As a rough guide, for a 2-hour film with *large-v3-turbo*: under a
+minute when subtitles in the spoken language are already there (Scribe only translates them), a few minutes on a
+separate graphics card, from about an hour to 3–4 hours on graphics built into the processor, about 40–90 minutes on a
+recent processor at *Fast* speed and 1–2 hours at *Balanced*. Requests wait in line, one at a time, and survive a
+restart of Jellyfin.
 With Telegram, Discord or ntfy filled in (*Requests → Notifications*), Scribe writes to you when the subtitles are ready
 or couldn't be made.
 
