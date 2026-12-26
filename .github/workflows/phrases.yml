@@ -1,0 +1,78 @@
+name: Phrases
+
+# For each language, which words go together in film subtitles: pairs and three words in a row, and how often. Scribe uses
+# it to choose between two hearings of the same words ("grazie per la cena", not "per la scena"). Counted from the
+# OpenSubtitles corpus of OPUS (https://opus.nlpl.eu/OpenSubtitles-v2018.php, made from http://www.opensubtitles.org):
+# only counts are kept, no text. Published as the release "phrases-<version>"; what is published is never replaced.
+on:
+  push:
+    branches: [ main ]
+    paths: [ 'engine/phrases/**', '.github/workflows/phrases.yml' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  languages:
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: list
+        run: echo "list=$(jq -Rnc '[inputs | select(length > 0)]' engine/phrases/languages)" >> "$GITHUB_OUTPUT"
+
+  count:
+    needs: languages
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        language: ${{ fromJson(needs.languages.outputs.list) }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Read the subtitles and count
+        run: |
+          L=${{ matrix.language }}
+          g++ -O2 -std=c++17 -o phrases engine/phrases/phrases.cpp
+          B=https://object.pouta.csc.fi/OPUS-OpenSubtitles/v2018/mono
+          for F in $L.txt.gz OpenSubtitles.raw.$L.gz; do curl -sSfL --retry 4 --retry-all-errors -o text.gz "$B/$F" && break; done
+          ls -la text.gz; df -h . /mnt | cat
+          text() { gzip -dc text.gz | head -n 60000000; }
+          text 2> /dev/null | head -n 5
+          time text | ./phrases count > words.txt
+          wc -l words.txt; head -n 12 words.txt | tr '\n' ' '
+          time text | ./phrases build words.txt "phrases-$L.bin" 9000000
+          ls -la "phrases-$L.bin"; sha256sum "phrases-$L.bin"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: phrases-${{ matrix.language }}
+          path: phrases-*.bin
+          compression-level: 0
+
+  release:
+    needs: count
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="phrases-$(tr -d '[:space:]' < engine/phrases/version)"
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
+            gh release create "$TAG" --target "$GITHUB_SHA" --latest=false --title "Which words go together, for Scribe" \
+              --notes "For each language, how often two or three words are said in a row in film subtitles: counts only, no text. Counted from the OpenSubtitles v2018 corpus of OPUS (https://opus.nlpl.eu), made from http://www.opensubtitles.org. Scribe downloads the one it needs by itself, and checks it; nothing to do here."
+          fi
+          for F in dist/*.bin; do
+            gh release view "$TAG" --json assets --jq '.assets[].name' | grep -qx "$(basename "$F")" && echo "$F is already there: it stays as it is" || gh release upload "$TAG" "$F"
+          done
+          gh release view "$TAG" --json assets --jq '.assets[] | "\(.name) \(.digest)"'
