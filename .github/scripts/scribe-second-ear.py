@@ -32,12 +32,21 @@ def whisper(model, beam):
     return hear
 
 
-# The same clip a little otherwise: what the engine writes both times is surer than what it says it is sure of.
+# The same clip a little otherwise: later, slower or faster (as a tape: the voice goes down or up with it). What the engine
+# writes every time is surer than what it says it is sure of. On 48 windows, 26 December 2026: where the two engines differ and
+# Scribe takes Parakeet's words it was right 30 times and wrong 15; without the places where one of two more times it wrote
+# what Whisper had, right 30 times and wrong 10.
+WAYS = {"later": (0.34, 1), "slower": (0, 0.94), "faster": (0, 1.06), "slower-later": (0.34, 0.94), "slowest": (0, 0.9)}
+
+
 def changed(f, way):
     if not way:
         return f
-    how = {"later": "adelay=340", "slow": "atempo=0.94", "fast": "atempo=1.06", "near": "highpass=f=120,lowpass=f=5000", "loud": "acompressor=threshold=-28dB:ratio=4:makeup=8dB"}[way]
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", f, "-af", how, "-ac", "1", "-ar", "16000", way + "-" + f], check=True)
+    import numpy as np
+    later, speed = WAYS[way]
+    a, _ = sf.read(f, dtype="float32")
+    a = np.interp(np.arange(0, len(a) - 1, speed), np.arange(len(a)), a) if speed != 1 else a
+    sf.write(way + "-" + f, np.concatenate([np.zeros(int(later * RATE)), a]), RATE, subtype="PCM_16")
     return way + "-" + f
 
 
@@ -65,7 +74,7 @@ def parakeet(files, way=""):
 
 
 ears = {"turbo": whisper(turbo, 3), "large": whisper(large, 3), "parakeet": parakeet}
-ears.update({"parakeet-" + w: (lambda files, w=w: parakeet(files, w)) for w in ("later", "slow", "fast", "near", "loud")})
+ears.update({"parakeet-" + w: (lambda files, w=w: parakeet(files, w)) for w in WAYS})
 ears = {k: v for k, v in ears.items() if k in (sys.argv[5:] or ears)}
 for scene in ("table", "battle", "crowd"):
     ref = json.load(open(scene + ".json", encoding="utf-8"))

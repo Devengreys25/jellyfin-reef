@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ear: [ "parakeet parakeet-later parakeet-slow parakeet-fast parakeet-near parakeet-loud" ]
+        ear: [ "parakeet parakeet-later parakeet-slower parakeet-faster parakeet-slower-later parakeet-slowest" ]
     steps:
       - uses: actions/checkout@v7
       - name: Engines and models
