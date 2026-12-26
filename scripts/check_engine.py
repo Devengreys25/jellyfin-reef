@@ -10,8 +10,7 @@ known = dict(re.findall(r'\["([^"]+)"\] = "([0-9a-f]{64})"', text))
 version = re.search(r'WhisperVersion = "([^"]+)"', text).group(1)
 built = open("engine/whispercpp.version", encoding="utf-8").read().strip()
 errors = []
-if version != built:
-    errors.append(f"EngineFiles.WhisperVersion is {version}, engine/whispercpp.version is {built}")
+newer = built if version != built else None
 second = re.search(r'ParakeetVersion = "([^"]+)"', text).group(1)
 built = open("engine/parakeet.version", encoding="utf-8").read().strip()
 if second != built:
@@ -38,6 +37,15 @@ def compare(where, published, wanted):
 
 token = os.environ.get("GH_TOKEN")
 repo = re.search(r"github\.com/([^/]+/[^/]+)/releases", text).group(1)
+if newer:
+    # A new engine is built first and used after: a mistake only once it is published.
+    try:
+        get(f"https://api.github.com/repos/{repo}/releases/tags/engine-whispercpp-{newer}", {"Authorization": f"Bearer {token}"} if token else None)
+        errors.append(f"EngineFiles.WhisperVersion is {version}, engine/whispercpp.version is {newer}")
+    except urllib.error.HTTPError as e:
+        if e.code != 404:
+            raise
+        print(f"engine {newer} is not published yet: Scribe still uses {version}")
 for tag, files in ((f"engine-whispercpp-{version}", "whisper-cli-"), (f"engine-parakeet-{second}", "parakeet-"), (f"phrases-{phrases}", "phrases-")):
     release = get(f"https://api.github.com/repos/{repo}/releases/tags/{tag}", {"Authorization": f"Bearer {token}"} if token else None)
     compare(tag, {a["name"]: (a.get("digest") or "").removeprefix("sha256:") for a in release["assets"]}, [n for n in known if n.startswith(files)])

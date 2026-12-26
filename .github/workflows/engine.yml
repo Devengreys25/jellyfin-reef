@@ -55,7 +55,11 @@ jobs:
         run: echo "V=$(tr -d '[:space:]' < engine/whispercpp.version)" >> "$GITHUB_ENV"
       - name: Get whisper.cpp
         shell: bash
-        run: git clone --depth 1 --branch "v${V%%-r*}" https://github.com/ggml-org/whisper.cpp src
+        run: |
+          git -c core.autocrlf=false clone --depth 1 --branch "v${V%%-r*}" https://github.com/ggml-org/whisper.cpp src
+          # One change: when each word is said, with flash attention too (whisper.cpp gives it only without, an eighth slower).
+          tr -d '\r' < engine/when-said.patch > when-said.patch
+          git -C src apply ../when-said.patch
       - name: Build (Linux)
         if: runner.os == 'Linux'
         run: |
@@ -122,6 +126,16 @@ jobs:
           echo "exit $code"; echo "--- stderr"; cat err.txt; echo "--- json"; head -c 1500 out.json; echo
           test $code -eq 0
           grep -qi "country" out.json
+          echo "--- when each word is said: the sentence ends at 10.4 s"
+          $B -m tiny.bin -f jfk.wav -l en -t 2 -ojf -of said -ml 1 -sow -np -bs 2 -bo 2 -dtw tiny
+          "$(command -v python3 || command -v python)" - <<'EOF'
+          import json
+          words = [(x["text"].strip(), [t["t_dtw"] / 100 for t in x["tokens"] if not t["text"].startswith("[_")]) for x in json.load(open("said.json", encoding="utf-8"))["transcription"] if x["text"].strip()]
+          print(words)
+          ends = [t[-1] for _, t in words if t]
+          last = [t[0] for w, t in words if w.lower().startswith("country")][-1]
+          assert len(words) > 15 and all(t >= 0 for _, l in words for t in l) and ends == sorted(ends) and 9.8 < last < 10.9, last
+          EOF
           echo "--- logs (device)"
           $B -m tiny.bin -f jfk.wav -l en -t 2 -of logs 2>&1 | grep -iE "vulkan|gpu|backend|device|cpu" | head -20 || true
 
@@ -143,7 +157,7 @@ jobs:
           V=$(tr -d '[:space:]' < engine/whispercpp.version)
           TAG="engine-whispercpp-$V"
           TITLE="Scribe engine: whisper.cpp $V"
-          NOTES="whisper.cpp $V (MIT) built for Scribe: Linux x64 (AVX2), Linux ARM64, Windows x64, and Vulkan builds for graphics cards on Linux x64 and Windows x64. Scribe downloads it by itself and checks it; nothing to do here."
+          NOTES="whisper.cpp $V (MIT) built for Scribe, with one change (engine/when-said.patch: when each word is said, at no cost): Linux x64 (AVX2), Linux ARM64, Windows x64, and Vulkan builds for graphics cards on Linux x64 and Windows x64. Scribe downloads it by itself and checks it; nothing to do here."
           if gh release view "$TAG" > /dev/null 2>&1; then
             echo "$TAG is already published: its files stay as they are."
             gh release edit "$TAG" --title "$TITLE" --notes "$NOTES"
