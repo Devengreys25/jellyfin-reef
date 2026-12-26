@@ -58,6 +58,15 @@ public sealed class HistoryEntry
     /// <summary>Gets or sets how much of the audio had already been heard before an earlier stop (0 to 1).</summary>
     public double Resumed { get; set; }
 
+    /// <summary>Gets or sets who listened, when it wasn't Whisper alone: "both" or "parakeet".</summary>
+    public string Ears { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets why the second engine wasn't used, when it was asked for.</summary>
+    public string EarNote { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets how many places the second engine put right.</summary>
+    public int EarFixes { get; set; }
+
     /// <summary>Gets or sets who asked for it.</summary>
     public string By { get; set; } = string.Empty;
 

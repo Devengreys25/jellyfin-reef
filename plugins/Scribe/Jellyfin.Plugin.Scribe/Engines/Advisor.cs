@@ -257,6 +257,12 @@ public static class Advisor
             a.Reasons.Add("lowRam");
         }
 
+        // The second engine is on the processor and takes up to 2 GB while it works.
+        if (hw.RamGb >= 4)
+        {
+            a.Reasons.Add("ears");
+        }
+
         a.Reasons.Add("reuse");
         return a;
     }

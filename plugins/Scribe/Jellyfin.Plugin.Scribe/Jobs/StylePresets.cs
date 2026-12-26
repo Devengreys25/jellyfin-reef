@@ -30,6 +30,28 @@ public static class StylePresets
         _ => null,
     };
 
+    /// <summary>The colour of the word being said: the one chosen, or white (or yellow) when it can't be told from the text's.</summary>
+    /// <param name="c">Settings.</param>
+    /// <returns>The colour (#RRGGBB), or null when no word lights up.</returns>
+    public static string? Highlight(PluginConfiguration c) => c.HighlightWord ? Highlight(c.HighlightColor, c.StylePreset == "off" ? "#FFFFFF" : Resolve(c).Color) : null;
+
+    /// <summary>A colour that stands out from the text's.</summary>
+    /// <param name="wanted">The colour chosen.</param>
+    /// <param name="text">The colour of the text.</param>
+    /// <returns>The colour (#RRGGBB).</returns>
+    public static string Highlight(string wanted, string text)
+    {
+        static int[]? Parts(string hex)
+        {
+            hex = hex.TrimStart('#');
+            return hex.Length == 6 && int.TryParse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var v) ? [v >> 16, (v >> 8) & 255, v & 255] : null;
+        }
+
+        bool Alike(string a, string b) => Parts(a) is { } x && Parts(b) is { } y && x.Zip(y, (p, q) => Math.Abs(p - q)).Sum() < 120;
+        var color = Parts(wanted) is null ? "#FFD23F" : "#" + wanted.TrimStart('#');
+        return !Alike(color, text) ? color : !Alike("#FFFFFF", text) ? "#FFFFFF" : "#FFD23F";
+    }
+
     /// <summary>CSS for Jellyfin's web player (browser, desktop apps, Jellyfin Media Player).</summary>
     /// <param name="c">Settings.</param>
     /// <returns>The CSS, or empty when the look is off.</returns>

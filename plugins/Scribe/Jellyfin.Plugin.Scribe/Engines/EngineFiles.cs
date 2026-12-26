@@ -20,6 +20,15 @@ public static class EngineFiles
     /// <summary>Where the engine is published.</summary>
     public const string Engine = "https://github.com/Devengreys25/jellyfin-reef/releases/download/engine-whispercpp-" + WhisperVersion + "/";
 
+    /// <summary>The version of the second engine Scribe downloads (sherpa-onnx, which runs Parakeet).</summary>
+    public const string ParakeetVersion = "2.0.4";
+
+    /// <summary>Where the second engine and its model are published.</summary>
+    public const string Parakeet = "https://github.com/Devengreys25/jellyfin-reef/releases/download/engine-parakeet-" + ParakeetVersion + "/";
+
+    /// <summary>The second engine's model.</summary>
+    public const string ParakeetModel = "parakeet-tdt-0.6b-v3-int8.tar.gz";
+
     /// <summary>Whisper's models, at a fixed revision.</summary>
     public const string Models = "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/";
 
@@ -36,6 +45,10 @@ public static class EngineFiles
         ["whisper-cli-linux-x64-vulkan.tar.gz"] = "7a1b0e2173302cb88df588e7b32d726fe2463c005a959d41fa8c732605d894f5",
         ["whisper-cli-windows-x64.zip"] = "78affd3464ce5d0a5001a6c16f96201789f1318fd088182829d424da0f96fc6f",
         ["whisper-cli-windows-x64-vulkan.zip"] = "1b4aeecdc88da6b76b4d2e4100b65ac08e74926472ab9fca2b516b75a93be2c1",
+        ["parakeet-linux-arm64.tar.gz"] = "33bb86bcb6c0647418966bbddb6c2277b1f5e6908355a33ef990401a55cd6920",
+        ["parakeet-linux-x64.tar.gz"] = "fd3f92deda6768a57776d2bf8ed1126b5b548f09b8fd2bc52f5030c293ea1ba6",
+        ["parakeet-windows-x64.zip"] = "535eab49df4644419cf1852df30c3c6d5f8d3fd7b9074135a9d8709d5274600e",
+        ["parakeet-tdt-0.6b-v3-int8.tar.gz"] = "a721361015f061d64b72551418fd4271341e377174e04c2bf9f13a689c02372c",
         ["ggml-silero-v5.1.2.bin"] = "29940d98d42b91fbd05ce489f3ecf7c72f0a42f027e4875919a28fb4c04ea2cf",
         ["ggml-tiny.bin"] = "be07e048e1e599ad46341c8d2a135645097a538221678b7acdd1b1919c6e1b21",
         ["ggml-base.bin"] = "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe",

@@ -40,6 +40,9 @@ public sealed class JobClock
     /// <summary>What a doubtful line costs in all, in windows: its language, heard again, often twice.</summary>
     public const double Doubt = 2.2;
 
+    /// <summary>The second engine, on the processor: from one and a half to four seconds for half a minute of film.</summary>
+    public const double EarSeconds = 3;
+
     private const double UsualAgain = 1.25;
     private const double UsualExtra = 0.5;
     private const double UsualRead = 0.012;
@@ -78,6 +81,9 @@ public sealed class JobClock
         Again,
     }
 
+    /// <summary>Gets or sets what asking for the language of a window costs in this job (see <see cref="Ask"/>).</summary>
+    public double AskCost { get; set; } = Ask;
+
     /// <summary>Gets a value indicating whether the steps of the job are known.</summary>
     public bool Known
     {
@@ -108,7 +114,8 @@ public sealed class JobClock
     /// <param name="read">Whether the audio is still to be read.</param>
     /// <param name="gaps">Whether the silences are heard again.</param>
     /// <param name="check">Whether doubtful lines are heard again.</param>
-    public void Listen(string key, double seconds, bool read, bool gaps, bool check)
+    /// <param name="ear">Whether the second engine hears the film too.</param>
+    public void Listen(string key, double seconds, bool read, bool gaps, bool check, bool ear = false)
     {
         lock (_lock)
         {
@@ -126,6 +133,11 @@ public sealed class JobClock
             }
 
             _steps.Add(new Step("listen" + key, Kind.First, windows));
+            if (ear)
+            {
+                _steps.Add(new Step("ear" + key, Kind.Plain, windows * EarSeconds));
+            }
+
             if (gaps)
             {
                 _steps.Add(new Step("gaps" + key, Kind.Again, extra / (check ? 2 : 1)));
@@ -263,7 +275,7 @@ public sealed class JobClock
             // A silence is a clip, now and then two; a doubtful line one for its language and about two to hear it.
             var clips = ((silences + beside) * 1.1) + (Math.Min(mostDoubts, doubts / Math.Max(heard, 0.01)) * 2.9);
             var spared = clips > 0 ? Math.Min(0.97, ready / clips) : 0;
-            foreach (var (name, count, cost) in new[] { ("gaps", silences + beside, Gap), ("check", Math.Min(mostDoubts, doubts / Math.Max(heard, 0.01)), Doubt) })
+            foreach (var (name, count, cost) in new[] { ("gaps", silences + beside, Gap), ("check", Math.Min(mostDoubts, doubts / Math.Max(heard, 0.01)), Doubt - Ask + AskCost) })
             {
                 if (heard > 0 && _steps.Find(s => s.Name == name + key) is { Over: false, Share: 0 } step)
                 {
@@ -304,7 +316,7 @@ public sealed class JobClock
             foreach (var s in _steps)
             {
                 var one = s.Kind == Kind.First ? per : s.Kind == Kind.Again ? again : 1;
-                var all = s.Kind == Kind.Plain ? (s.Windows > 0 ? s.Windows * Ask * per : s.Film > 0 && translator is { } speed ? s.Film * speed : s.Units) : s.Units * one;
+                var all = s.Kind == Kind.Plain ? (s.Windows > 0 ? s.Windows * AskCost * per : s.Film > 0 && translator is { } speed ? s.Film * speed : s.Units) : s.Units * one;
                 if (s.Over)
                 {
                     done += s.Seconds > 0 && s.Resumed <= 0 ? s.Seconds : all;

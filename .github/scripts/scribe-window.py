@@ -53,12 +53,14 @@ class Server(http.server.BaseHTTPRequestHandler):
             self.send(503)
         elif "/Item/" in self.path:
             self.send(200, json.dumps({"ItemId": ID, "Name": "Film", "Kind": "Movie", "Button": True, "Episodes": 0, "Have": ["it"], "Defaults": ["it"], "Ready": True, "Translator": False,
-                                       "Working": now["working"], "Heard": now["heard"], "Queued": now["queued"], "Ahead": 0, "Last": None, "CanStop": True, "Look": LOOK, "LookName": "netflix", "Files": now["files"], "Stale": False}).encode(), "application/json")
+                                       "Working": now["working"], "Highlight": False, "HighlightColor": "#FFD23F", "Heard": now["heard"], "Queued": now["queued"], "Ahead": 0, "Last": None, "CanStop": True, "Look": LOOK, "LookName": "netflix", "Files": now["files"], "Stale": False}).encode(), "application/json")
         else:
             self.send(404)
 
     def do_POST(self):
         body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        if self.path.endswith("/Look"):
+            now["look"] = json.loads(body)
         if self.path.endswith("/Queue"):
             now["asked"].append(json.loads(body))
         if self.path.endswith("/Lines"):
@@ -113,16 +115,25 @@ with sync_playwright() as p:
         files = page.locator("[data-a=delete]").count()
         expect(f"bin, {what}", len(said) == alerts and files == left and not errors, f"{len(said)} errors shown, {files} files listed {errors}")
         page.locator(".lookedit summary").click()
+        plain = page.locator(".pv [data-word]").count()
+        page.locator("[data-l=word]").check()
+        page.locator("[data-l=wordColor]").fill("#12d4a0")
+        lit = set()
+        for _ in range(12):
+            page.wait_for_timeout(60)
+            lit |= set(page.evaluate("[...document.querySelectorAll('.pv i')].filter(x => x.style.color === 'rgb(18, 212, 160)').map(x => x.textContent)"))
         page.locator("[data-a=savelook]").click()
         page.wait_for_timeout(500)
         message = page.locator(".lookmsg").inner_text()
         expect(f"save the look, {what}", message.startswith("Salvato") == (answer == 204), message)
+        expect("the word being said, tried in the preview and saved with the look", plain == 0 and len(lit) >= 1 and now["look"]["Highlight"] is True and now["look"]["HighlightColor"] == "#12d4a0" and now["look"]["Preset"] == "netflix", f'{lit} {now["look"].get("HighlightColor")} {now["look"].get("Preset")}')
     # What it says while Scribe works: how much is left as the server tells it, rounder when it is long.
     now.update(files=[])
     for stage, detail, left, timing, said in (
             ("dossier", "", None, False, "cerco trama e nomi \u00b7 12%"),
             ("reading_audio", "", None, True, "leggo l\u2019audio \u00b7 12% \u00b7 calcolo quanto manca\u2026"),
             ("listening", "3/25", 9130.0, False, "ascolto (3/25) \u00b7 12% \u00b7 mancano circa 2 h 30 min"),
+            ("second_ear", "40%", 400.0, False, "ascolto con il secondo motore (40%) \u00b7 12% \u00b7 mancano circa 7 min"),
             ("filling_gaps", "45%", 1750.0, False, "riascolto i silenzi (45%) \u00b7 12% \u00b7 mancano circa 30 min"),
             ("checking_languages", "90%", 170.0, False, "riascolto le battute dubbie (90%) \u00b7 12% \u00b7 mancano circa 3 min"),
             ("writing", "it", 5.0, False, "scrivo \u00b7 12% \u00b7 manca meno di un minuto")):

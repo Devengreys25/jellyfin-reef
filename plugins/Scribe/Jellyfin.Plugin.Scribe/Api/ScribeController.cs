@@ -155,6 +155,8 @@ public class ScribeController : ControllerBase
                 ModelPath = modelPath,
                 Vad = System.IO.File.Exists(_setup.VadModel),
                 EngineSetup.Platform,
+                EarsWanted = EngineSetup.WantsParakeet(c),
+                Parakeet = _setup.ParakeetReady,
                 Version = EngineSetup.WhisperVersion,
                 Downloading = _setup.Downloading,
                 DownloadProgress = _setup.Progress,
@@ -275,6 +277,8 @@ public class ScribeController : ControllerBase
             CanStop = User.IsInRole("Administrator"),
             Look = c.StylePreset == "off" ? null : StylePresets.Resolve(c),
             LookName = c.StylePreset,
+            Highlight = c.HighlightWord,
+            c.HighlightColor,
             Files = episodes ? new List<object>() : ScribeFiles.Find(item).Select(f => (object)new { f.Name, f.Where, f.Language, f.Format, f.Kind, Modified = f.Modified.ToString("o", CultureInfo.InvariantCulture) }).ToList(),
 
             // Jellyfin still lists one of Scribe's tracks whose file is gone: its list needs reading again.
@@ -770,6 +774,12 @@ public class ScribeController : ControllerBase
 
         /// <summary>Gets or sets the custom look.</summary>
         public SubtitleStyle Style { get; set; } = new();
+
+        /// <summary>Gets or sets whether the word being said lights up; null leaves it as it is.</summary>
+        public bool? Highlight { get; set; }
+
+        /// <summary>Gets or sets its colour (#RRGGBB); null leaves it as it is.</summary>
+        public string? HighlightColor { get; set; }
     }
 
     /// <summary>The look of a preset, for the settings page.</summary>
@@ -778,9 +788,6 @@ public class ScribeController : ControllerBase
     [HttpGet("Style/{preset}")]
     public ActionResult<object> Preset([FromRoute] string preset) => StylePresets.Get(preset) ?? Config.Style ?? new SubtitleStyle();
 
-    /// <summary>The CSS of a look, for the preview on the settings page.</summary>
-    /// <param name="body">The look.</param>
-    /// <returns>CSS.</returns>
     /// <summary>Saves the look chosen in a title's Subtitles window (administrators only).</summary>
     /// <param name="body">The preset and, for "custom", the look.</param>
     /// <returns>No content.</returns>
@@ -805,10 +812,19 @@ public class ScribeController : ControllerBase
             plugin.Configuration.Style = st;
         }
 
+        plugin.Configuration.HighlightWord = body.Highlight ?? plugin.Configuration.HighlightWord;
+        if (body.HighlightColor is { Length: 7 } color && color[0] == '#' && color[1..].All(char.IsAsciiHexDigit))
+        {
+            plugin.Configuration.HighlightColor = color;
+        }
+
         plugin.SaveConfiguration();
         return NoContent();
     }
 
+    /// <summary>The CSS of a look, for the preview on the settings page.</summary>
+    /// <param name="body">The look.</param>
+    /// <returns>CSS.</returns>
     [HttpPost("StylePreview")]
     public ActionResult StylePreview([FromBody] StyleBody body)
     {
@@ -825,6 +841,36 @@ public class ScribeController : ControllerBase
     {
         Response.Headers["Cache-Control"] = "no-cache";
         return Content(StylePresets.Css(Config), "text/css; charset=utf-8");
+    }
+
+    /// <summary>
+    /// When each word of a subtitle track is said, for the word that lights up in the web player. Whoever can watch a title
+    /// may ask: it says no more than the subtitles do.
+    /// </summary>
+    /// <param name="itemId">Film or episode.</param>
+    /// <param name="index">The track's number.</param>
+    /// <returns>The colour and the subtitles; no content when nothing lights up on this track.</returns>
+    [HttpGet("Words/{itemId}/{index}")]
+    [ScribeOpen]
+    public ActionResult<object> Words([FromRoute] string itemId, [FromRoute] int index)
+    {
+        Response.Headers["Cache-Control"] = "no-cache";
+        if (StylePresets.Highlight(Config) is not { } color)
+        {
+            return NoContent();
+        }
+
+        if (Title(itemId) is not { } item)
+        {
+            return NotFound();
+        }
+
+        var cues = _pipeline.Spoken(item, index);
+        return cues.Count == 0 ? NoContent() : new
+        {
+            Color = color,
+            Cues = cues.Select(x => new { S = x.Start, E = x.End, T = string.Join('\n', x.Lines), W = (Moments.Lit(x) ?? []).SelectMany(m => new[] { Math.Round(m.Start, 2), Math.Round(m.End, 2) }) }),
+        };
     }
 
     /// <summary>The script that loads the look in the web player.</summary>

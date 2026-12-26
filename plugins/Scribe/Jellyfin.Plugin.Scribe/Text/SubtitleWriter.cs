@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -66,8 +67,9 @@ public static partial class SubtitleWriter
     /// <param name="cues">The subtitles.</param>
     /// <param name="style">The look.</param>
     /// <param name="title">Title of the file.</param>
+    /// <param name="highlight">Colour of the word being said (#RRGGBB), or null to light up none.</param>
     /// <returns>The file text.</returns>
-    public static string Ass(IReadOnlyList<Cue> cues, SubtitleStyle style, string title)
+    public static string Ass(IReadOnlyList<Cue> cues, SubtitleStyle style, string title, string? highlight = null)
     {
         const int H = 1080;
         string Num(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
@@ -87,10 +89,34 @@ public static partial class SubtitleWriter
         sb.Append("[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n");
         foreach (var c in cues)
         {
-            sb.Append("Dialogue: 0,").Append(AssTime(c.Start)).Append(',').Append(AssTime(c.End)).Append(",Default,,0,0,0,,").Append(AssText(c.Lines)).Append('\n');
+            sb.Append("Dialogue: 0,").Append(AssTime(c.Start)).Append(',').Append(AssTime(c.End)).Append(",Default,,0,0,0,,").Append(highlight is not null && Moments.Lit(c) is { } lit ? Lit(c, lit, style.Color, highlight) : AssText(c.Lines)).Append('\n');
         }
 
         return sb.ToString();
+    }
+
+    // Each word in its own colour codes: the one of the look, the other while it is said. Times count from the start of the line.
+    private static string Lit(Cue cue, List<Moment> lit, string color, string highlight)
+    {
+        var normal = AssColor(color, 100)[4..];
+        var bright = AssColor(highlight, 100)[4..];
+        var i = 0;
+        return string.Join("\\N", cue.Lines.Select(line => string.Join(' ', Moments.Tokens([line]).Select(word =>
+        {
+            var m = lit[i++];
+            var text = AssText([word]);
+            if (m.End <= m.Start)
+            {
+                return "{\\1c&H" + normal + "&}" + text;
+            }
+
+            // Never 0 as the end of a change: players read it as "to the end of the line".
+            var from = Math.Max(0, (int)Math.Round((m.Start - cue.Start) * 1000));
+            var to = Math.Max(from + 2, (int)Math.Round((m.End - cue.Start) * 1000));
+            return "{\\1c&H" + (from == 0 ? bright : normal) + "&"
+                + (from == 0 ? string.Empty : string.Create(CultureInfo.InvariantCulture, $"\\t({from},{from + 1},\\1c&H{bright}&)"))
+                + string.Create(CultureInfo.InvariantCulture, $"\\t({to},{to + 1},\\1c&H{normal}&)") + "}" + text;
+        }))));
     }
 
     // Subtitles made by others carry codes in their text: italics ("<i>") stay italics, a line at the top ("{\an8}") stays

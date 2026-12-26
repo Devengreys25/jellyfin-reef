@@ -10,9 +10,20 @@ using Jellyfin.Plugin.Scribe.Text;
 //        ScribeProbe silences <folder with whisper-cli, turbo.bin, vad.bin> <audio.wav> <language> <lines.json> [words=<list>]
 //        ScribeProbe short <folder with whisper-cli, turbo.bin, vad.bin> <audio.wav> <language> <lines.json> <how much is read of each>
 //        ScribeProbe text
+//        ScribeProbe hear <sherpa-onnx-offline> <folder of the model> <folder with audio> <audio.wav>...
 if (args.Length > 0 && args[0] == "text")
 {
     return TextChecks.Run() ? 0 : 1;
+}
+
+if (args.Length > 2 && args[0] == "ears")
+{
+    return Ears.Run(args[1], args.Skip(2).Where(a => a != "log"), args.Contains("log")) ? 0 : 1;
+}
+
+if (args.Length > 3 && args[0] == "hear")
+{
+    return await Ears.HearAsync(args[1], args[2], args.Skip(3).ToList()) ? 0 : 1;
 }
 
 if (args.Length > 0 && args[0] == "film")

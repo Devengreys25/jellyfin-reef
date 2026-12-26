@@ -91,10 +91,21 @@ public sealed class WhisperCppEngine : ISpeechEngine
     /// <summary>Gets or sets what was heard in the clips of this film in earlier jobs, if anything is kept.</summary>
     public ClipMemory? Memory { get; set; }
 
+    /// <summary>Gets or sets the engine that listens in Whisper's place, in the languages it knows: Whisper is left with finding the
+    /// voices and telling languages apart.</summary>
+    public ParakeetEngine? Instead { get; set; }
+
+    /// <summary>Gets or sets how long it takes to say which language is spoken in a window, in seconds, where it is known.</summary>
+    public double? AskSeconds { get; set; }
+
+    /// <summary>Gets what asking for the language costs against hearing a window: less than hearing it with the same engine,
+    /// much more than hearing it with one ten times as fast.</summary>
+    public double AskCost => Instead is null ? Jobs.JobClock.Ask : Math.Clamp((AskSeconds ?? 10) / Jobs.JobClock.EarSeconds, Jobs.JobClock.Ask / 3, 12);
+
     /// <summary>The same engine with another number of threads.</summary>
     /// <param name="threads">Threads.</param>
     /// <returns>The engine.</returns>
-    public WhisperCppEngine WithThreads(int threads) => new(_binary, _model, _vadModel, Math.Max(1, threads), _speed, Device, _translateModel, _accurateModel) { Reads = Reads, Memory = Memory };
+    public WhisperCppEngine WithThreads(int threads) => new(_binary, _model, _vadModel, Math.Max(1, threads), _speed, Device, _translateModel, _accurateModel) { Reads = Reads, Memory = Memory, Instead = Instead?.WithThreads(threads), AskSeconds = AskSeconds };
 
     /// <summary>
     /// How hard Whisper tries again on a sentence it isn't sure of (music, noise). It can repeat a sentence up to five
@@ -275,6 +286,11 @@ public sealed class WhisperCppEngine : ISpeechEngine
     /// <returns>What was heard in each file, in order.</returns>
     public async Task<List<Transcript>> TranscribeManyAsync(string folder, IReadOnlyList<string> files, string? language, string prompt, bool toEnglish, bool fresh, IProgress<double>? progress, CancellationToken ct)
     {
+        if (Instead is { } other && !toEnglish && ParakeetEngine.Knows(language))
+        {
+            return await other.HearAsync(folder, files, language!, fresh ? Memory : null, progress, ct).ConfigureAwait(false);
+        }
+
         var result = new Transcript[files.Count];
         var finished = 0;
 

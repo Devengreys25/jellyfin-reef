@@ -45,6 +45,8 @@ public static class TextChecks
         Talk();
         OwnWords();
         Updates();
+        SecondEar();
+        LitWords();
         Breath();
         ByHand();
         Machine();
@@ -256,6 +258,80 @@ public static class TextChecks
     }
 
     // What the film says once well puts right what it says once badly.
+    // The second engine: what it writes is read right, and where the two differ no word is made up.
+    private static void SecondEar()
+    {
+        var heard = ParakeetEngine.Parse("""{"lang":"","text":" Ciao, come va?","timestamps":[0.4,0.64,0.72,0.96,1.2,1.36],"durations":[0.24,0.08,0.24,0.16,0.16,0.08],"tokens":["\u2581Ci","ao",",","\u2581come","\u2581va","?"],"ys_log_probs":[-0.1,-0.2,-2.0,-0.05,-0.7,-3.0]}""");
+        Expect("what Parakeet writes becomes words", Text(heard) == "Ciao, come va?", Text(heard));
+        Expect("with their times", Math.Abs(heard[0].Start - 0.4) < 0.01 && Math.Abs(heard[0].End - 0.72) < 0.01 && Math.Abs(heard[2].Start - 1.2) < 0.01, string.Join(' ', heard.Select(w => w.Start + "-" + w.End)));
+        Expect("and how sure it is, marks aside", Math.Abs(heard[0].P - ((Math.Exp(-0.1) + Math.Exp(-0.2)) / 2)) < 0.01 && Math.Abs(heard[2].P - Math.Exp(-0.7)) < 0.01, string.Join(' ', heard.Select(w => w.P.ToString("0.00"))));
+        Expect("silence is no words", ParakeetEngine.Parse("""{"text":"","timestamps":[],"tokens":[]}""").Count == 0);
+        Expect("the languages it knows", ParakeetEngine.Knows("it") && ParakeetEngine.Knows("uk") && !ParakeetEngine.Knows("ja") && !ParakeetEngine.Knows("tr") && !ParakeetEngine.Knows(null));
+
+        List<Word> Sure(double t, params (string Text, double P)[] w) => w.Select((x, i) => new Word(t + (i * 0.4), t + (i * 0.4) + 0.35, x.Text, x.P)).ToList();
+        var v = new Vocabulary(new Dictionary<string, int>(Italian), []);
+        string Two(List<Word> a, List<Word> b) => Text(TwoEars.Join(a, b, v).Words);
+        var one = Sure(1, ("Domani", 0.9), ("vado", 0.4), ("a", 0.9), ("casa.", 0.9));
+        Expect("where they differ, the surer one", Two(one, Sure(1.1, ("Domani", 0.9), ("torno", 0.95), ("a", 0.9), ("casa.", 0.9))) == "Domani torno a casa.", Two(one, Sure(1.1, ("Domani", 0.9), ("torno", 0.95), ("a", 0.9), ("casa.", 0.9))));
+        Expect("not the other one when it is no surer", Two(one, Sure(1.1, ("Domani", 0.9), ("torno", 0.45), ("a", 0.9), ("casa.", 0.9))) == "Domani vado a casa.");
+        Expect("a word only the second heard, clearly", Two(Sure(1, ("Vado", 0.9), ("casa.", 0.9)), Sure(1, ("Vado", 0.9), ("a", 0.95), ("casa.", 0.9))) == "Vado a casa.");
+        Expect("not when it wasn't sure", Two(Sure(1, ("Vado", 0.9), ("casa.", 0.9)), Sure(1, ("Vado", 0.9), ("a", 0.4), ("casa.", 0.9))) == "Vado casa.");
+        Expect("what only the first heard stays", Two(Sure(1, ("Vado", 0.9), ("a", 0.5), ("casa.", 0.9)), Sure(1, ("Vado", 0.9), ("casa.", 0.9))) == "Vado a casa.");
+        Expect("a silent second engine changes nothing", Two(one, []) == Text(one));
+        var joined = TwoEars.Join(Sure(1, ("Vado", 0.5), ("a", 0.5), ("casa.", 0.5)), Sure(3, ("Vado", 0.6), ("a", 0.6), ("casa.", 0.6)), v);
+        Expect("words both heard take the second one's time", joined.Same == 3 && Math.Abs(joined.Words[0].Start - 3) < 0.01, joined.Same + " " + joined.Words[0].Start);
+        Expect("and nobody doubts them again", joined.Words.TrueForAll(w => w.P >= 0.72));
+    }
+
+    // The word being said: its time follows it wherever it goes.
+    private static void LitWords()
+    {
+        static string Times(List<Moment>? m) => m is null ? "-" : string.Join(' ', m.Select(x => FormattableString.Invariant($"{x.Start:0.0#}-{x.End:0.0#}")));
+        var rules = new SubtitleRules();
+        var cues = Segmenter.Build([new Word(1, 1.4, "Se"), new Word(1.4, 2, "partiamo"), new Word(2, 2.6, "stanotte,"), new Word(2.6, 3.4, "arriveremo"), new Word(3.4, 3.5, "a"), new Word(3.5, 4, "Grande"), new Word(4, 4.6, "Inverno"), new Word(4.6, 5, "prima"), new Word(5, 5.2, "della"), new Word(5.2, 5.8, "neve.")], rules, "it");
+        Expect("each word on screen has its time", cues.Count == 1 && cues[0].Lines.Count == 2 && cues[0].Moments!.Count == 10 && Math.Abs(cues[0].Moments![9].Start - 5.2) < 0.01, cues.Count + " " + Times(cues[0].Moments));
+        Expect("glued or split words too", Times(Moments.Of([new Word(1, 2, "vaben"), new Word(2, 2.4, "?"), new Word(3, 4, "Un"), new Word(4, 5, "po'")], ["va", "ben? Un po'"])) == "1.0-1.4 1.4-2.0 3.0-4.0 4.0-5.0", Times(Moments.Of([new Word(1, 2, "vaben"), new Word(2, 2.4, "?"), new Word(3, 4, "Un"), new Word(4, 5, "po'")], ["va", "ben? Un po'"])));
+
+        var one = new Cue { Start = 1, End = 4, Lines = ["Senti Morizio, vieni."], Moments = [new(1, 1.5), new(1.5, 2.5), new(2.5, 3)] };
+        Expect("a name put right keeps its time", Times(Moments.Carry(one.Lines, one.Moments, ["Senti", "Maurizio, vieni."])) == "1.0-1.5 1.5-2.5 2.5-3.0");
+        Expect("one word become two share it", Times(Moments.Carry(one.Lines, one.Moments, ["Senti De Marco, vieni."])) == "1.0-1.5 1.5-1.79 1.79-2.5 2.5-3.0", Times(Moments.Carry(one.Lines, one.Moments, ["Senti De Marco, vieni."])));
+        Expect("a word taken away takes its time with it", Times(Moments.Carry(one.Lines, one.Moments, ["Senti, vieni."])) == "1.0-1.5 2.5-3.0");
+        Expect("without times there are none to give", Moments.Carry(["Ciao"], null, ["Ciao."]) is null && Moments.Lit(new Cue { Lines = ["Ciao"] }) is null);
+        var dropped = FinalPeriod.Drop([one])[0];
+        Expect("the final full stop goes, the times stay", dropped.Lines[0].EndsWith("vieni", StringComparison.Ordinal) && Times(dropped.Moments) == Times(one.Moments));
+        Expect("a word put right everywhere keeps the times", Times(LineEdits.Fix([one], [new WordFix { From = "Morizio", To = "Maurizio" }], rules, "it", out _)[0].Moments) == Times(one.Moments));
+        Expect("a line put right by hand too", Times(LineEdits.Apply([one], [new LineEdit { Start = 1, Was = "Senti Morizio, vieni.", Now = "Senti Maurizio,\nvieni." }], out _)[0].Moments) == Times(one.Moments));
+
+        var talk = new Cue { Start = 1, End = 5, Lines = ["- Andiamo?", "- Sì"], Moments = [new(1, 1), new(1, 1.6), new(1.6, 1.6), new(1.8, 2.2)] };
+        Expect("a word stays lit to the next, a dash never is", Times(Moments.Lit(talk)) == "1.0-1.0 1.0-1.8 1.6-1.6 1.8-2.55", Times(Moments.Lit(talk)));
+
+        var ass = SubtitleWriter.Ass([talk], new SubtitleStyle(), "Film", "#FFD23F");
+        var line = ass.Split('\n').First(l => l.StartsWith("Dialogue", StringComparison.Ordinal));
+        Expect("in an .ass file each word changes colour when it is said", line.EndsWith(@"{\1c&HFFFFFF&}- {\1c&H3FD2FF&\t(800,801,\1c&HFFFFFF&)}Andiamo?\N{\1c&HFFFFFF&}- {\1c&HFFFFFF&\t(800,801,\1c&H3FD2FF&)\t(1550,1551,\1c&HFFFFFF&)}Sì", StringComparison.Ordinal), line);
+        Expect("and reads back as it was", string.Join('|', SubtitleWriter.ReadAss(ass)[0].Lines) == "- Andiamo?|- Sì", string.Join('|', SubtitleWriter.ReadAss(ass)[0].Lines));
+        Expect("not when it isn't asked for", !SubtitleWriter.Ass([talk], new SubtitleStyle(), "Film").Contains(@"\1c", StringComparison.Ordinal));
+
+        var folder = Path.Combine(Path.GetTempPath(), "scribe-words-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var kept = new WordTimes(folder);
+            var id = Guid.NewGuid();
+            kept.Save(id, "it", [one, talk]);
+            var back = SubtitleWriter.ReadSrt(SubtitleWriter.Srt([one, talk]));
+            kept.Fill(id, "it", back);
+            Expect("the times come back for a file read again", Times(back[0].Moments) == Times(one.Moments) && Times(back[1].Moments) == Times(talk.Moments), Times(back[0].Moments));
+            back = [new Cue { Start = 1, End = 4, Lines = ["Altro testo."] }];
+            kept.Fill(id, "it", back);
+            Expect("not for other words", back[0].Moments is null && kept.Load(id, "en").Count == 0);
+            kept.Save(id, "it", back);
+            Expect("subtitles without times leave none behind", kept.Load(id, "it").Count == 0);
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+
     private static void OwnWords()
     {
         var words = new Dictionary<string, int>(Italian)

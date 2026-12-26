@@ -1,5 +1,6 @@
 // Scribe in Jellyfin's web client (browser, desktop apps, Jellyfin Media Player):
 // 1. gives subtitles the look chosen in Scribe's settings;
+// 1c. lights up the word being said, in the subtitles Scribe made, when asked to in the settings;
 // 2. adds a "Subtitles" button to film, episode, season and series pages, to ask Scribe for subtitles in the
 //    languages you pick, and to follow the work. Scribe never works by itself: only when someone asks.
 (function () {
@@ -47,26 +48,146 @@
     html.classList.toggle('scribe-osd-up', shown);
   }, 250);
 
+  // ---- 1c. the word being said lights up
+  // Jellyfin asks for a subtitle track at /Videos/{title}/{version}/Subtitles/{number}/...: from there Scribe knows which
+  // one is on, and asks the server when each of its words is said (nothing when the option is off, or when the track isn't
+  // one Scribe made from the sound). Then, at every frame, the word of the moment gets its colour.
+  var notLetters = (function () {
+    try { return new RegExp('[^\\p{L}\\p{N}]', 'gu'); } catch (e) { return /[\s.,;:!?\u2026"'\u00ab\u00bb\u201c\u201d\u2018\u2019()\-\u2013\u2014\u200e]/g; }
+  })();
+  function letters(s) { return String(s).replace(/<[^>]*>/g, '').toLowerCase().replace(notLetters, ''); }
+  var tracks = [], drift = 0, shown = null, painting = false, lastCue = null;
+  var wordCss = document.createElement('style');
+  document.head.appendChild(wordCss);
+  function follow(url) {
+    var m = /\/Videos\/([0-9a-f-]{32,36})\/([0-9a-f-]{32,36})\/Subtitles\/(\d+)\//i.exec(url);
+    if (!m || !client()) return;
+    var film = m[1].replace(/-/g, '').toLowerCase(), key = film + '/' + m[3];
+    api('Words/' + m[2] + '/' + m[3]).then(function (r) {
+      // Only what belongs to the film being watched: two tracks at a time at most, the second one included.
+      tracks = tracks.filter(function (x) { return x.film === film && x.key !== key; }).slice(0, 2);
+      if (!r || !r.Cues || !r.Cues.length) return;
+      var by = Object.create(null);
+      r.Cues.forEach(function (c) { var k = letters(c.T); if (k) (by[k] = by[k] || []).push(c); });
+      tracks.unshift({ film: film, key: key, by: by });
+      drift = 0; shown = null;
+      var color = /^#[0-9a-f]{6}$/i.test(r.Color) ? r.Color : '#FFD23F';
+      wordCss.textContent = '.videoSubtitlesInner .scribeW{transition:color .06s linear}.videoSubtitlesInner .scribeW.now{color:' + color + ' !important}video::cue(.scribenow){color:' + color + ' !important}';
+      if (!painting) { painting = true; requestAnimationFrame(frame); }
+    }, function () { /* without it, subtitles as ever */ });
+  }
+  try {
+    new PerformanceObserver(function (l) { l.getEntries().forEach(function (e) { follow(e.name); }); }).observe({ type: 'resource', buffered: true });
+  } catch (e) { /* an old browser: no word lights up */ }
+
+  // The subtitle on screen, among those with the same words: the nearest in time. The player's clock may start from
+  // another point (a converted video) and subtitles can be moved by hand: how far they are is learned as they go by.
+  function said(k, x) {
+    var best = null, far = 0;
+    if (k) tracks.forEach(function (tr) {
+      (tr.by[k] || []).forEach(function (c) {
+        var d = x < c.S ? c.S - x : x > c.E ? x - c.E : 0;
+        if (!best || d < far) { best = c; far = d; }
+      });
+    });
+    return best;
+  }
+  // The player writes about four times a second: a subtitle that has just come up started a moment ago at most, and one
+  // still there ended a moment ago at most. Anything else means its clock isn't the film's.
+  function settle(c, t, fresh) {
+    var x = t + drift;
+    if (x < c.S - 0.05) drift = c.S - t;
+    else if (fresh && x > c.S + 0.4) drift = c.S + 0.12 - t;
+    else if (x > c.E + 0.4) drift = c.E - t;
+  }
+  function wordAt(c, x, n) {
+    if (c.W.length !== n * 2) return -1;
+    for (var i = n - 1; i >= 0; i--) if (x >= c.W[2 * i] && x < c.W[2 * i + 1]) return i;
+    return -1;
+  }
+  // The player writes the line again a few times a second: the words are found again right after, before it is drawn.
+  function paintLine(el, t) {
+    var k = el.classList.contains('hide') ? '' : letters(el.textContent), c = said(k, t + drift);
+    var fresh = !!shown && shown.k !== k && t >= shown.t && t - shown.t < 0.3;
+    shown = { k: k, t: t };
+    if (!c) return;
+    settle(c, t, fresh);
+    var words = el.querySelectorAll('.scribeW');
+    if (!words.length) {
+      var walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [];
+      while (walk.nextNode()) nodes.push(walk.currentNode);
+      nodes.forEach(function (n) {
+        var into = document.createDocumentFragment();
+        n.nodeValue.split(/(\s+)/).forEach(function (part) {
+          if (!part) return;
+          if (/^\s+$/.test(part)) { into.appendChild(document.createTextNode(part)); return; }
+          var w = document.createElement('span');
+          w.className = 'scribeW';
+          w.textContent = part;
+          into.appendChild(w);
+        });
+        n.parentNode.replaceChild(into, n);
+      });
+      words = el.querySelectorAll('.scribeW');
+    }
+    var now = wordAt(c, t + drift, words.length);
+    for (var i = 0; i < words.length; i++) if (words[i].classList.contains('now') !== (i === now)) words[i].classList.toggle('now', i === now);
+  }
+  // Chrome draws subtitles itself: there the word is marked in the text of the subtitle on screen.
+  var MARK = /<\/?c(?:\.scribenow)?>/g;
+  function clean(cue) { var was = cue.text.replace(MARK, ''); if (was !== cue.text) cue.text = was; }
+  function paintCue(cue, t) {
+    var text = cue.text.replace(MARK, '');
+    if (text.indexOf('<') >= 0) return;
+    var c = said(letters(text), cue.startTime + 0.01);
+    if (!c) return;
+    var parts = text.split(/(\s+)/), at = [];
+    parts.forEach(function (p, i) { if (p && !/^\s+$/.test(p)) at.push(i); });
+    var now = wordAt(c, t + c.S - cue.startTime, at.length);
+    if (now >= 0) parts[at[now]] = '<c.scribenow>' + parts[at[now]] + '</c>';
+    var next = parts.join('');
+    if (next !== cue.text) cue.text = next;
+    lastCue = cue;
+  }
+  function frame() {
+    var v = document.querySelector('video.htmlvideoplayer') || document.querySelector('video');
+    if (!v || !tracks.length) { painting = false; if (!v) tracks = []; return; }
+    try {
+      var el = document.querySelector('.videoSubtitlesInner');
+      if (el) paintLine(el, v.currentTime); else {
+        var on = [];
+        [].slice.call(v.textTracks || []).forEach(function (tr) { if (tr.mode === 'showing') on = on.concat([].slice.call(tr.activeCues || [])); });
+        if (lastCue && on.indexOf(lastCue) < 0) { clean(lastCue); lastCue = null; }
+        on.forEach(function (cue) { paintCue(cue, v.currentTime); });
+      }
+    } catch (e) { painting = false; tracks = []; return; }
+    requestAnimationFrame(frame);
+  }
+  // The colour chosen, or one that can be told from the text's (the server does the same).
+  function rgb(h) { h = String(h || '').replace('#', ''); return [0, 2, 4].map(function (i) { return parseInt(h.slice(i, i + 2), 16) || 0; }); }
+  function alike(a, b) { a = rgb(a); b = rgb(b); return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) < 120; }
+  function wordColor(wanted, text) { return !alike(wanted, text) ? wanted : !alike('#FFFFFF', text) ? '#FFFFFF' : '#FFD23F'; }
+
   // ---- 2. the button
   var it = /^it/i.test(document.documentElement.lang || navigator.language || '');
   var T = it ? {
     button: 'Sottotitoli', title: 'Sottotitoli con Scribe', has: 'Ci sono gi\u00e0: {l}', hasNone: 'Non ci sono ancora sottotitoli.', episodes: '{n} episodi: Scribe li fa uno dopo l\u2019altro.',
     fresh: 'Riascolta tutto da capo', freshHelp: 'Scribe ha gi\u00e0 ascoltato questo titolo ({d}): se lo rifai, riparte da l\u00ec e ci mette molto meno. Spunta questa casella se vuoi che lo riascolti dall\u2019inizio.', draftKind: 'bozza', draftHelp: 'Intanto puoi gi\u00e0 guardare il film con la bozza: ha solo le battute sicure, e Scribe la sostituisce quando finisce.',
-    pick: 'Lingue', failed: 'Non riuscito: Jellyfin non risponde o ha dato un errore. Riprova tra poco.', more: 'Aggiungi una lingua\u2026', web: 'Cerca su internet', lookIs: 'Stile dei sottotitoli: {n}', lookEdit: 'Modifica lo stile', lookPreset: 'Stile', lookSize: 'Grandezza', lookHeight: 'Altezza', lookColor: 'Colore', lookBold: 'Grassetto', lookBox: 'Riquadro scuro', lookSave: 'Salva lo stile', lookSaved: 'Salvato: vale per tutti, dalla prossima riproduzione.', lookFail: 'Non salvato.', sample1: 'Cos\u00ec appariranno', sample2: 'i sottotitoli sullo schermo', looks: { netflix: 'Netflix', cinema: 'Cinema', large: 'Grande', contrast: 'Contrasto', custom: 'personalizzato' }, go: 'Crea con Scribe', redo: 'Rifai anche quelle presenti', notFound: 'Non trovati su internet: {l}. Puoi crearli con \u00abCrea con Scribe\u00bb.', lastSame: 'Queste lingue c\u2019erano gi\u00e0: niente di nuovo. Per crearle di nuovo premi \u00abRifai anche quelle presenti\u00bb.', close: 'Chiudi', dismiss: 'Togli il messaggio', files: 'File di Scribe:', fromNet: '(scaricati da internet: {l})', styledMsg: '(copia con lo stile per le TV: {l})', syncedMsg: '(rimessi a tempo: {l})', styledKind: 'copia con lo stile', inMedia: 'cartella del film', inMeta: 'cartella di Jellyfin', get: 'Scarica questo file', getFail: 'Non riesco a scaricarlo: il file non c\u2019\u00e8 pi\u00f9 o non si pu\u00f2 leggere.', del: 'Elimina questo file', delAsk: 'Eliminare {n}? Il file viene cancellato dal disco.', delFail: 'Non riesco a eliminarlo: controlla i permessi della cartella.', twoFiles: 'Ci sono due file uguali per la stessa lingua: di solito basta tenere il pi\u00f9 recente.', stale: 'Jellyfin mostra ancora un sottotitolo di Scribe il cui file non c\u2019\u00e8 pi\u00f9.', reread: 'Aggiorna la lista', rereadDone: 'Fatto, ricarica la pagina tra poco', none: 'Scegli almeno una lingua.',
+    pick: 'Lingue', failed: 'Non riuscito: Jellyfin non risponde o ha dato un errore. Riprova tra poco.', more: 'Aggiungi una lingua\u2026', web: 'Cerca su internet', lookIs: 'Stile dei sottotitoli: {n}', lookEdit: 'Modifica lo stile', lookPreset: 'Stile', lookSize: 'Grandezza', lookHeight: 'Altezza', lookColor: 'Colore', lookBold: 'Grassetto', lookBox: 'Riquadro scuro', lookWord: 'Evidenzia la parola che si sta dicendo', lookWordHelp: 'Nel browser, con i sottotitoli creati da Scribe ascoltando il film. Sulle TV serve il formato .ass.', lookSave: 'Salva lo stile', lookSaved: 'Salvato: vale per tutti, dalla prossima riproduzione.', lookFail: 'Non salvato.', sample1: 'Cos\u00ec appariranno', sample2: 'i sottotitoli sullo schermo', looks: { netflix: 'Netflix', cinema: 'Cinema', large: 'Grande', contrast: 'Contrasto', custom: 'personalizzato' }, go: 'Crea con Scribe', redo: 'Rifai anche quelle presenti', notFound: 'Non trovati su internet: {l}. Puoi crearli con \u00abCrea con Scribe\u00bb.', lastSame: 'Queste lingue c\u2019erano gi\u00e0: niente di nuovo. Per crearle di nuovo premi \u00abRifai anche quelle presenti\u00bb.', close: 'Chiudi', dismiss: 'Togli il messaggio', files: 'File di Scribe:', fromNet: '(scaricati da internet: {l})', styledMsg: '(copia con lo stile per le TV: {l})', syncedMsg: '(rimessi a tempo: {l})', styledKind: 'copia con lo stile', inMedia: 'cartella del film', inMeta: 'cartella di Jellyfin', get: 'Scarica questo file', getFail: 'Non riesco a scaricarlo: il file non c\u2019\u00e8 pi\u00f9 o non si pu\u00f2 leggere.', del: 'Elimina questo file', delAsk: 'Eliminare {n}? Il file viene cancellato dal disco.', delFail: 'Non riesco a eliminarlo: controlla i permessi della cartella.', twoFiles: 'Ci sono due file uguali per la stessa lingua: di solito basta tenere il pi\u00f9 recente.', stale: 'Jellyfin mostra ancora un sottotitolo di Scribe il cui file non c\u2019\u00e8 pi\u00f9.', reread: 'Aggiorna la lista', rereadDone: 'Fatto, ricarica la pagina tra poco', none: 'Scegli almeno una lingua.',
     ed: 'Correggi le battute', edHelp: 'Tocca una battuta per ascoltarla e correggerla. Quello che correggi resta anche se rifai i sottotitoli.', edFind: 'Cerca una parola, o un minuto come 24:46', edPlay: 'Ascolta', edWide: 'Ascolta anche prima e dopo', edSave: 'Salva', edUndo: 'Annulla', edGone: 'Lascia vuoto per togliere la battuta.', edAll: 'Scrivi \u00ab{b}\u00bb al posto di \u00ab{a}\u00bb dappertutto{n}, e anche le prossime volte', edMore: ' (altre {n} volte in questo file)', edMoreOne: ' (un\u2019altra volta in questo file)', edDone: 'Salvato.', edDoneAll: 'Salvato. Corrette anche altre {n}.', edDoneAllOne: 'Salvato. Corretta anche un\u2019altra.', edFail: 'Non salvato: {m}', edPerm: 'Jellyfin non riesce a scrivere il file.', edChanged: 'I sottotitoli sono cambiati nel frattempo: li ho riletti, riprova.', edNoSound: 'L\u2019audio di questo punto non si riesce a leggere.', edNone: 'Nessuna battuta trovata.', edLoad: 'Leggo i sottotitoli\u2026',
     notReady: 'Scribe non \u00e8 ancora pronto: un amministratore deve installare il motore nelle impostazioni di Scribe.', noTr: 'Senza traduttore Scribe crea solo la lingua parlata nel film (e l\u2019inglese).',
     left: 'mancano circa {t}', leftNone: 'calcolo quanto manca\u2026', leftLast: 'manca meno di un minuto', queued: 'In coda: {n} titoli prima di questo.', queuedNow: 'In coda, parte subito.', queuedEp: '{n} episodi in coda.', working: 'Al lavoro: {s} \u00b7 {p}%', stop: 'Ferma',
     lastOk: 'Ultimo lavoro: fatto ({l}).', lastKo: 'Ultimo lavoro non riuscito: {m}', noRoom: 'spazio insufficiente sul disco: servono {n} MB, liberi {f} MB', sent: 'Richiesta inviata.',
-    st: { syncing: 'controllo i tempi', styling: 'applico lo stile', downloading: 'cerco sottotitoli su internet', finding_voices: 'cerco dove si parla ({d})', filling_gaps: 'riascolto i silenzi ({d})', starting: 'preparo', dossier: 'cerco trama e nomi', reading_subtitles: 'leggo i sottotitoli esistenti', reading_audio: 'leggo l\u2019audio ({d})', checking_languages: 'riascolto le battute dubbie ({d})', listening: 'ascolto ({d})', english: 'inglese ({d})', writing: 'scrivo', translating: 'traduco', done: 'fatto' }
+    st: { syncing: 'controllo i tempi', styling: 'applico lo stile', downloading: 'cerco sottotitoli su internet', finding_voices: 'cerco dove si parla ({d})', filling_gaps: 'riascolto i silenzi ({d})', starting: 'preparo', dossier: 'cerco trama e nomi', reading_subtitles: 'leggo i sottotitoli esistenti', reading_audio: 'leggo l\u2019audio ({d})', checking_languages: 'riascolto le battute dubbie ({d})', listening: 'ascolto ({d})', second_ear: 'ascolto con il secondo motore ({d})', getting_engine: 'scarico il secondo motore', english: 'inglese ({d})', writing: 'scrivo', translating: 'traduco', done: 'fatto' }
   } : {
     button: 'Subtitles', title: 'Subtitles with Scribe', has: 'Already there: {l}', hasNone: 'No subtitles yet.', episodes: '{n} episodes: Scribe does them one after another.',
     fresh: 'Listen again from the start', freshHelp: 'Scribe has already listened to this title ({d}): if you redo it, it goes on from there and takes much less. Tick this box if you want it to listen from the start.', draftKind: 'draft', draftHelp: 'Meanwhile you can already watch the film with the draft: it has only the lines Scribe is sure of, and is replaced when Scribe is done.',
-    pick: 'Languages', failed: 'It didn\u2019t work: Jellyfin doesn\u2019t answer or gave an error. Try again shortly.', more: 'Add a language\u2026', web: 'Look online', lookIs: 'Subtitle look: {n}', lookEdit: 'Change the look', lookPreset: 'Look', lookSize: 'Size', lookHeight: 'Height', lookColor: 'Colour', lookBold: 'Bold', lookBox: 'Dark box', lookSave: 'Save the look', lookSaved: 'Saved: for everyone, from the next playback.', lookFail: 'Not saved.', sample1: 'This is how subtitles', sample2: 'will look on screen', looks: { netflix: 'Netflix', cinema: 'Cinema', large: 'Large', contrast: 'Contrast', custom: 'custom' }, go: 'Make with Scribe', redo: 'Redo those present too', notFound: 'Not found online: {l}. You can make them with "Make with Scribe".', lastSame: 'These languages were already there: nothing new. To make them again press "Redo those present too".', close: 'Close', dismiss: 'Remove the message', files: 'Scribe\u2019s files:', fromNet: '(downloaded: {l})', styledMsg: '(copy in the look for TVs: {l})', syncedMsg: '(put back in time: {l})', styledKind: 'copy in the look', inMedia: 'film folder', inMeta: 'Jellyfin folder', get: 'Download this file', getFail: 'Could not download it: the file is gone or can\u2019t be read.', del: 'Delete this file', delAsk: 'Delete {n}? The file is removed from disk.', delFail: 'Could not delete it: check the folder permissions.', twoFiles: 'There are two alike files for the same language: keeping the newest is usually enough.', stale: 'Jellyfin still lists a Scribe subtitle whose file is gone.', reread: 'Refresh the list', rereadDone: 'Done, reload the page shortly', none: 'Choose at least one language.',
+    pick: 'Languages', failed: 'It didn\u2019t work: Jellyfin doesn\u2019t answer or gave an error. Try again shortly.', more: 'Add a language\u2026', web: 'Look online', lookIs: 'Subtitle look: {n}', lookEdit: 'Change the look', lookPreset: 'Look', lookSize: 'Size', lookHeight: 'Height', lookColor: 'Colour', lookBold: 'Bold', lookBox: 'Dark box', lookWord: 'Light up the word being said', lookWordHelp: 'In the browser, with the subtitles Scribe makes by listening to the film. On TVs it needs the .ass format.', lookSave: 'Save the look', lookSaved: 'Saved: for everyone, from the next playback.', lookFail: 'Not saved.', sample1: 'This is how subtitles', sample2: 'will look on screen', looks: { netflix: 'Netflix', cinema: 'Cinema', large: 'Large', contrast: 'Contrast', custom: 'custom' }, go: 'Make with Scribe', redo: 'Redo those present too', notFound: 'Not found online: {l}. You can make them with "Make with Scribe".', lastSame: 'These languages were already there: nothing new. To make them again press "Redo those present too".', close: 'Close', dismiss: 'Remove the message', files: 'Scribe\u2019s files:', fromNet: '(downloaded: {l})', styledMsg: '(copy in the look for TVs: {l})', syncedMsg: '(put back in time: {l})', styledKind: 'copy in the look', inMedia: 'film folder', inMeta: 'Jellyfin folder', get: 'Download this file', getFail: 'Could not download it: the file is gone or can\u2019t be read.', del: 'Delete this file', delAsk: 'Delete {n}? The file is removed from disk.', delFail: 'Could not delete it: check the folder permissions.', twoFiles: 'There are two alike files for the same language: keeping the newest is usually enough.', stale: 'Jellyfin still lists a Scribe subtitle whose file is gone.', reread: 'Refresh the list', rereadDone: 'Done, reload the page shortly', none: 'Choose at least one language.',
     ed: 'Correct the lines', edHelp: 'Tap a line to hear it and correct it. What you correct stays even if you make the subtitles again.', edFind: 'Look for a word, or a time like 24:46', edPlay: 'Listen', edWide: 'Listen before and after too', edSave: 'Save', edUndo: 'Cancel', edGone: 'Leave it empty to take the line out.', edAll: 'Write "{b}" instead of "{a}" everywhere{n}, and next time too', edMore: ' ({n} more times in this file)', edMoreOne: ' (once more in this file)', edDone: 'Saved.', edDoneAll: 'Saved. {n} more corrected.', edDoneAllOne: 'Saved. One more corrected.', edFail: 'Not saved: {m}', edPerm: 'Jellyfin can\u2019t write the file.', edChanged: 'The subtitles have changed meanwhile: they were read again, try once more.', edNoSound: 'The sound at this point can\u2019t be read.', edNone: 'No line found.', edLoad: 'Reading the subtitles\u2026',
     notReady: 'Scribe isn\u2019t ready yet: an administrator has to install the engine in Scribe\u2019s settings.', noTr: 'Without a translator Scribe makes only the language spoken in the film (and English).',
     left: 'about {t} left', leftNone: 'working out the time left\u2026', leftLast: 'less than a minute left', queued: 'Queued: {n} titles before this one.', queuedNow: 'Queued, starting now.', queuedEp: '{n} episodes queued.', working: 'Working: {s} \u00b7 {p}%', stop: 'Stop',
     lastOk: 'Last job: done ({l}).', lastKo: 'Last job failed: {m}', noRoom: 'not enough room on the disk: {n} MB needed, {f} MB free', sent: 'Request sent.',
-    st: { syncing: 'checking the timing', styling: 'applying the look', downloading: 'looking for subtitles online', finding_voices: 'finding where people speak ({d})', filling_gaps: 'listening again to silences ({d})', starting: 'getting ready', dossier: 'looking up plot and names', reading_subtitles: 'reading existing subtitles', reading_audio: 'reading the audio ({d})', checking_languages: 'listening again to doubtful lines ({d})', listening: 'listening ({d})', english: 'English ({d})', writing: 'writing', translating: 'translating', done: 'done' }
+    st: { syncing: 'checking the timing', styling: 'applying the look', downloading: 'looking for subtitles online', finding_voices: 'finding where people speak ({d})', filling_gaps: 'listening again to silences ({d})', starting: 'getting ready', dossier: 'looking up plot and names', reading_subtitles: 'reading existing subtitles', reading_audio: 'reading the audio ({d})', checking_languages: 'listening again to doubtful lines ({d})', listening: 'listening ({d})', second_ear: 'listening with the second engine ({d})', getting_engine: 'downloading the second engine', english: 'English ({d})', writing: 'writing', translating: 'translating', done: 'done' }
   };
   function dur(sec) {
     var m = Math.round(sec / 60);
@@ -142,8 +263,16 @@
   document.head.appendChild(css);
 
   var dlgTimer = null;
+  function inWords(line) { return line.split(' ').map(function (w) { return '<i style="font-style:normal">' + esc(w) + '</i>'; }).join(' '); }
+  // The sample line, one word at a time, as it will be with a film.
+  setInterval(function () {
+    [].slice.call(document.querySelectorAll('.scribeDlg [data-word]')).forEach(function (box) {
+      var words = box.querySelectorAll('i'), now = Math.floor(Date.now() / 380) % (words.length + 2);
+      for (var i = 0; i < words.length; i++) words[i].style.color = i === now ? box.getAttribute('data-word') : '';
+    });
+  }, 90);
   // A frame of film with a sample line in the chosen look, at the size it has on screen (a share of the picture's height).
-  function preview(look, name) {
+  function preview(look, name, word) {
     if (!look) return '';
     var h = 216;
     var px = Math.max(11, look.SizePercent / 100 * h);
@@ -154,7 +283,7 @@
     var box = look.Box ? 'rgba(' + parseInt(hex.slice(0, 2), 16) + ',' + parseInt(hex.slice(2, 4), 16) + ',' + parseInt(hex.slice(4, 6), 16) + ',' + (look.BoxOpacity / 100) + ')' : 'transparent';
     var style = 'font-family:\'' + String(look.Font || 'Arial').replace(/["'<>]/g, '') + '\',Helvetica,Arial,sans-serif;font-size:' + px.toFixed(1) + 'px;font-weight:' + (look.Bold ? 700 : 500) + ';color:' + look.Color + ';text-shadow:' + shadow + ';background:' + box + ';padding:' + (look.Box ? '.1em .45em' : '0') + ';border-radius:.15em;line-height:1.25';
     return '<div class="small" style="margin-top:10px">' + esc(f(T.lookIs, { n: T.looks[name] || name })) + '</div>' +
-      '<div class="pv" style="height:' + h + 'px"><span style="position:absolute;left:0;right:0;bottom:' + look.BottomPercent + '%;text-align:center;font-size:' + px.toFixed(1) + 'px;line-height:1.3"><span style="' + style + '">' + esc(T.sample1) + '<br>' + esc(T.sample2) + '</span></span></div>';
+      '<div class="pv" style="height:' + h + 'px"><span style="position:absolute;left:0;right:0;bottom:' + look.BottomPercent + '%;text-align:center;font-size:' + px.toFixed(1) + 'px;line-height:1.3"><span style="' + style + '"' + (word ? ' data-word="' + esc(wordColor(word, look.Color)) + '"' : '') + '>' + inWords(T.sample1) + '<br>' + inWords(T.sample2) + '</span></span></div>';
   }
 
   // A small editor of the look under the preview, for administrators: a ready-made look, or your own size, colour,
@@ -165,7 +294,7 @@
     large: { Font: 'Arial', SizePercent: 6.4, Bold: true, Color: '#FFFFFF', OutlineColor: '#000000', OutlinePercent: 0.1, ShadowPercent: 0, Box: true, BoxColor: '#000000', BoxOpacity: 65, BottomPercent: 6 },
     contrast: { Font: 'Arial', SizePercent: 5.6, Bold: true, Color: '#FFE600', OutlineColor: '#000000', OutlinePercent: 0.1, ShadowPercent: 0, Box: true, BoxColor: '#000000', BoxOpacity: 90, BottomPercent: 6 }
   };
-  function lookEditor(look, name) {
+  function lookEditor(look, name, on, color) {
     var l = look || PRESETS.netflix;
     var opt = function (v) { return '<option value="' + v + '"' + (v === (name || 'netflix') ? ' selected' : '') + '>' + esc(T.looks[v] || v) + '</option>'; };
     return '<details class="lookedit"><summary>' + esc(T.lookEdit) + '</summary>' +
@@ -175,6 +304,8 @@
       '<div class="lrow"><label>' + esc(T.lookColor) + ' <input type="color" data-l="Color" value="' + esc(l.Color) + '"></label>' +
       '<label><input type="checkbox" data-l="Bold"' + (l.Bold ? ' checked' : '') + '> ' + esc(T.lookBold) + '</label>' +
       '<label><input type="checkbox" data-l="Box"' + (l.Box ? ' checked' : '') + '> ' + esc(T.lookBox) + '</label></div>' +
+      '<div class="lrow"><label><input type="checkbox" data-l="word"' + (on ? ' checked' : '') + '> ' + esc(T.lookWord) + '</label><input type="color" data-l="wordColor" aria-label="' + esc(T.lookWord) + '" value="' + esc(color || '#FFD23F') + '"></div>' +
+      '<div class="small">' + esc(T.lookWordHelp) + '</div>' +
       '<div class="lrow"><button type="button" class="main" data-a="savelook">' + esc(T.lookSave) + '</button><span class="small lookmsg"></span></div></details>';
   }
 
@@ -196,17 +327,19 @@
         '<div class="small">' + esc(s.Episodes ? f(T.episodes, { n: s.Episodes }) : (s.Have && s.Have.length ? f(T.has, { l: s.Have.map(langName).join(', ') }) : T.hasNone)) + '</div>' +
         (s.Ready ? '' : '<div class="small ko">' + esc(T.notReady) + '</div>') +
         (s.Translator ? '' : '<div class="small">' + esc(T.noTr) + '</div>') +
-        '<div class="lookbox">' + preview(s.Look, s.LookName) + '</div>' + (s.CanStop ? lookEditor(s.Look, s.LookName) : '') +
+        '<div class="lookbox">' + preview(s.Look, s.LookName, s.Highlight ? s.HighlightColor : '') + '</div>' + (s.CanStop ? lookEditor(s.Look, s.LookName, s.Highlight, s.HighlightColor) : '') +
         '<div class="state"></div>' +
         '<div class="small" style="margin-top:10px">' + esc(T.pick) + '</div><div class="langs">' + chips(defaults) + '</div>' +
         '<select class="more"><option value="">' + esc(T.more) + '</option>' + others.map(function (l) { return '<option value="' + esc(l.Code) + '">' + esc(langName(l.Code)) + '</option>'; }).join('') + '</select>' +
         (s.Heard ? '<div class="small" style="margin-top:10px"><label style="cursor:pointer"><input type="checkbox" class="fresh"> ' + esc(T.fresh) + '</label><br>' + esc(f(T.freshHelp, { d: new Date(s.Heard).toLocaleDateString() })) + '</div>' : '') +
         '<div class="row"><button type="button" class="main" data-a="web">' + esc(T.web) + '</button><button type="button" class="main" data-a="make"' + (s.Ready ? '' : ' disabled') + '>' + esc(T.go) + '</button><button type="button" data-a="redo"' + (s.Ready ? '' : ' disabled') + '>' + esc(T.redo) + '</button><span style="flex:1"></span><button type="button" data-a="close">' + esc(T.close) + '</button></div>';
-      var edit = { name: s.LookName || 'netflix', look: Object.assign({}, s.Look || PRESETS.netflix) };
+      var edit = { name: s.LookName || 'netflix', look: Object.assign({}, s.Look || PRESETS.netflix), word: !!s.Highlight, color: s.HighlightColor || '#FFD23F' };
       box.addEventListener('input', function (e) {
         var k = e.target.getAttribute && e.target.getAttribute('data-l');
         if (!k) return;
-        if (k === 'preset') {
+        if (k === 'word') edit.word = e.target.checked;
+        else if (k === 'wordColor') { edit.color = e.target.value; edit.word = box.querySelector('[data-l="word"]').checked = true; }
+        else if (k === 'preset') {
           edit.name = e.target.value;
           if (PRESETS[edit.name]) edit.look = Object.assign({}, PRESETS[edit.name]);
           ['SizePercent', 'BottomPercent', 'Color', 'Bold', 'Box'].forEach(function (f) {
@@ -220,7 +353,7 @@
           var sel = box.querySelector('[data-l="preset"]');
           if (sel) sel.value = 'custom';
         }
-        box.querySelector('.lookbox').innerHTML = preview(edit.look, edit.name);
+        box.querySelector('.lookbox').innerHTML = preview(edit.look, edit.name, edit.word ? edit.color : '');
       });
       box.querySelector('.more').addEventListener('change', function () {
         if (!this.value) return;
@@ -301,7 +434,7 @@
         if (a === 'savelook') {
           b.disabled = true;
           var msg = box.querySelector('.lookmsg');
-          api('Look', 'POST', { Preset: edit.name, Style: edit.look }).then(function () {
+          api('Look', 'POST', { Preset: edit.name, Style: edit.look, Highlight: edit.word, HighlightColor: edit.color }).then(function () {
             b.disabled = false; msg.textContent = T.lookSaved; loadLook();
           }, function () { b.disabled = false; msg.textContent = T.lookFail; });
           return;

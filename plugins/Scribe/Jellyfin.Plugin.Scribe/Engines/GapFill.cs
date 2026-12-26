@@ -62,7 +62,7 @@ public static class GapFill
     /// <summary>The most stretches heard again in a film.</summary>
     /// <param name="engine">whisper.cpp.</param>
     /// <returns>How many.</returns>
-    public static int Most(WhisperCppEngine engine) => engine.Device.StartsWith("gpu", StringComparison.Ordinal) ? MostOnGpu : MostOnCpu;
+    public static int Most(WhisperCppEngine engine) => engine.Instead is not null || engine.Device.StartsWith("gpu", StringComparison.Ordinal) ? MostOnGpu : MostOnCpu;
 
     /// <summary>The most stretches heard at the sides of the sound.</summary>
     /// <param name="engine">whisper.cpp.</param>
@@ -435,7 +435,7 @@ public static class GapFill
             var to = Math.Min(end + 1.5, sorted.FirstOrDefault(w => w.Start >= end)?.Start - 0.05 ?? wav.Seconds);
             return (Start: start - from >= 0.5 ? from : Math.Max(from, Math.Min(start + 0.6, groups[i].Lines[0].Start - 1)), End: Math.Min(to, from + LongestSlice + 1));
         }).ToList();
-        total = Math.Max(total, done + wide.Count + (groups.Count * JobClock.Ask));
+        total = Math.Max(total, done + wide.Count + (groups.Count * engine.AskCost));
         var third = await HearAsync(engine, audio, sides, wide, k => groups[lost[k]].Way, language, toEnglish, folder, Part(wide.Count), ct).ConfigureAwait(false);
         for (var k = 0; k < lost.Count; k++)
         {
@@ -452,7 +452,7 @@ public static class GapFill
         // the film's, or if the audio isn't sure and nearly every word is a real one.
         if (heardLines.Count > 0)
         {
-            var said = await LanguagesAsync(engine, audio, sides, heardLines.Select(h => (h.Line, h.Way)).ToList(), folder, Part(heardLines.Count * JobClock.Ask), ct).ConfigureAwait(false);
+            var said = await LanguagesAsync(engine, audio, sides, heardLines.Select(h => (h.Line, h.Way)).ToList(), folder, Part(heardLines.Count * engine.AskCost), ct).ConfigureAwait(false);
             for (var i = heardLines.Count - 1; i >= 0; i--)
             {
                 var line = heardLines[i].Line;

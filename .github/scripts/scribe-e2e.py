@@ -225,6 +225,55 @@ if os.path.exists(voices):
     expect("made again from the start, the corrections are still there", "detto a mano" in text_now.replace("\n", " ") and "Zanzibar" in text_now and not re.search(rf"\b{word}\b", text_now))
     expect("asked to, it listens from the start", slow["Ok"] and slow["Resumed"] == 0 and slow["Seconds"] > quick["Seconds"], f'{slow["Seconds"]:.0f} s')
 
+    # The word being said lights up: the server tells the player when each word of Scribe's track is said, and nothing when
+    # it is off, about others' tracks, or to who can't see the title.
+    track = lambda end: next((x["Index"] for x in call("GET", f"/Users/{server.user}/Items/{vid}")["MediaStreams"] if x["Type"] == "Subtitle" and (x.get("Path") or "").endswith(end)), None)
+    index = wait("the subtitles among the film's tracks", lambda: track(".scribe.srt"), 60)
+    off = server.raw("GET", f"/Scribe/Words/{vid}/{index}")[0]
+    call("POST", "/Scribe/Look", {"Preset": "netflix", "Highlight": True, "HighlightColor": "#12D4A0"})
+    lit = call("GET", f"/Scribe/Words/{vid}/{index}")
+    apart = [server.raw("GET", f"/Scribe/Words/{vid}/0")[0], anna.raw("GET", f"/Scribe/Words/{vid}/{index}")[0], Server(BASE).raw("GET", f"/Scribe/Words/{vid}/{index}")[0]]
+    expect("the word being said: only when on, only Scribe's track, only to who sees the title", off == 204 and lit["Color"] == "#12D4A0" and apart[:2] == [204, 404] and apart[2] in (401, 403), f'{off} {lit["Color"]} {apart}')
+    bare = lambda t: "".join(c for c in t.lower() if c.isalnum())
+    events = call("GET", f"/Videos/{vid}/{vid.replace('-', '')}/Subtitles/{index}/0/Stream.js")["TrackEvents"]
+    expect("the same lines the player gets", [bare(c["T"]) for c in lit["Cues"]] == [bare(e["Text"]) for e in events] and len(events) == len(starts), f'{len(lit["Cues"])} and {len(events)}')
+    pairs = [list(zip(c["W"][::2], c["W"][1::2])) for c in lit["Cues"]]
+    expect("a moment for each word, one after the other, while its line is on screen", all(len(p) == len(c["T"].split()) and all(c["S"] <= a <= b <= c["E"] for a, b in p) and all(p[i][1] <= p[i + 1][0] + 0.011 or p[i + 1][0] == p[i + 1][1] for i in range(len(p) - 1)) for p, c in zip(pairs, lit["Cues"])), json.dumps(lit["Cues"][0], ensure_ascii=False))
+
+    # Two engines: the second one downloaded by the plugin, what Whisper heard used again, and the words still right. The
+    # .ass file carries the word that lights up with it, also after a line is put right by hand.
+    call("POST", scribe, call("GET", scribe) | {"Ears": "both", "Format": "both"})
+    call("POST", "/Scribe/Engine/Install")
+    engine = wait("the second engine", lambda: (lambda e: e if e.get("Parakeet") and not e.get("Downloading") else None)(call("GET", "/Scribe/Status")["Engine"]), 600)
+    expect("the second engine installed", engine["EarsWanted"] and not engine.get("DownloadError"), str(engine.get("DownloadError")))
+    share = lambda t: sum(w in set(plain(t)) for w in wanted if w != word.lower()) / max(1, sum(w != word.lower() for w in wanted))
+    two = redo()
+    report = server.raw("GET", f'/Scribe/History/{two["Id"]}/Report')[1].decode("utf-8", "replace")
+    print("\n".join(x for x in report.splitlines() if " -> the " in x or "words the same" in x))
+    text_now = open(path, encoding="utf-8").read()
+    expect("both engines, without Whisper listening again", two["Ok"] and two["Ears"] == "both" and not two["EarNote"] and two["Resumed"] > 0.99 and "== Where the two engines differ, it ==" in report and "== Heard by the second engine, it" in report, f'{two["Seconds"]:.0f} s, {two["Resumed"]:.0%} heard before, {two["EarFixes"]} put right, {two["EarNote"]}')
+    expect("and the words are right", share(text_now) >= 0.9 and "Zanzibar" in text_now, f"{share(text_now):.0%}")
+    ass = path[:-3] + "ass"
+    drawn = lambda: [l for l in open(ass, encoding="utf-8").read().splitlines() if l.startswith("Dialogue")]
+    expect("the .ass file lights up each word", all("&HA0D412&" in l for l in drawn()) and len(drawn()) == len(re.findall("-->", text_now)), drawn()[0])
+    first = call("GET", f"/Scribe/Item/{vid}/Lines?" + urllib.parse.urlencode(where))["Lines"][0]
+    call("POST", f"/Scribe/Item/{vid}/Lines", {"Where": "media", "Name": where["name"], "Lines": [{"Start": first["Start"], "Was": first["Text"], "Now": first["Text"].replace("a mano", "di nuovo a mano")}]})
+    expect("also a line put right by hand", all("&HA0D412&" in l for l in drawn()) and "nuovo" in drawn()[0] and "nuovo" in open(path, encoding="utf-8").read(), drawn()[0])
+    # The second engine alone: a film heard from the start in less time.
+    call("POST", scribe, call("GET", scribe) | {"Ears": "parakeet", "Format": "srt"})
+    fast = redo(Fresh=True)
+    text_now = open(path, encoding="utf-8").read()
+    print(text_now)
+    expect("Parakeet alone", fast["Ok"] and fast["Ears"] == "parakeet" and fast["Resumed"] == 0 and fast["Seconds"] < slow["Seconds"] and share(text_now) >= 0.85, f'{fast["Seconds"]:.0f} s and not {slow["Seconds"]:.0f}, {share(text_now):.0%}')
+    # Broken, it takes nothing away: Whisper goes on alone, and the job says so.
+    broken = "/config/data/scribe/engine-parakeet/sherpa-onnx-offline"
+    subprocess.run(["docker", "exec", "-u", "root", "jellyfin", "sh", "-c", f"mv {broken} {broken}.ok && printf '#!/bin/sh\nexit 3\n' > {broken} && chmod 755 {broken}"], check=True)
+    for ears in ("parakeet", "both"):
+        call("POST", scribe, call("GET", scribe) | {"Ears": ears})
+        alone = redo(Fresh=ears == "parakeet")
+        expect(f"the second engine broken ({ears}): Whisper alone, and it is said", alone["Ok"] and alone["Ears"] == "" and bool(alone["EarNote"]) and share(open(path, encoding="utf-8").read()) >= 0.9, f'{alone["Ears"]} {alone["EarNote"]}')
+    call("POST", scribe, call("GET", scribe) | {"Ears": "whisper", "HighlightWord": False})
+
     # Health Check, installed next to it, finds the titles without subtitles in a language and hands them over
     guid = next(p["guid"] for p in json.load(open("plugins.json", encoding="utf-8")) if p["slug"] == "healthcheck")
     settings = f"/Plugins/{guid}/Configuration"

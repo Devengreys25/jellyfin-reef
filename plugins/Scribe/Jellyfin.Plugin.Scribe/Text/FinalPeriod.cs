@@ -14,11 +14,10 @@ public static class FinalPeriod
     /// <summary>The subtitles without the final full stops.</summary>
     /// <param name="cues">The subtitles.</param>
     /// <returns>New subtitles; the ones given are not changed.</returns>
-    public static List<Cue> Drop(IEnumerable<Cue> cues) => cues.Select(c => new Cue
+    public static List<Cue> Drop(IEnumerable<Cue> cues) => cues.Select(c =>
     {
-        Start = c.Start,
-        End = c.End,
-        Lines = c.Lines.Select((l, i) => i == c.Lines.Count - 1 ? Line(l) : l).ToList(),
+        var lines = c.Lines.Select((l, i) => i == c.Lines.Count - 1 ? Line(l) : l).ToList();
+        return new Cue { Start = c.Start, End = c.End, Lines = lines, Moments = Moments.Carry(c.Lines, c.Moments, lines) };
     }).ToList();
 
     /// <summary>One line without its final full stop.</summary>

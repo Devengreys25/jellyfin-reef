@@ -14,6 +14,8 @@
     <Compile Include="../../Jellyfin.Plugin.Scribe/Engines/WhisperCppEngine.cs" />
     <Compile Include="../../Jellyfin.Plugin.Scribe/Engines/LanguageCheck.cs" />
     <Compile Include="../../Jellyfin.Plugin.Scribe/Engines/Hearings.cs" />
+    <Compile Include="../../Jellyfin.Plugin.Scribe/Engines/ParakeetEngine.cs" />
+    <Compile Include="../../Jellyfin.Plugin.Scribe/Engines/TwoEars.cs" />
     <Compile Include="../../Jellyfin.Plugin.Scribe/Engines/GapFill.cs" />
     <Compile Include="../../Jellyfin.Plugin.Scribe/Engines/ClipMemory.cs" />
     <Compile Include="../../Jellyfin.Plugin.Scribe/Engines/FilmVoices.cs" />
@@ -21,6 +23,7 @@
     <Compile Include="../../Jellyfin.Plugin.Scribe/Dossier/PlotNames.cs" />
     <Compile Include="../../Jellyfin.Plugin.Scribe/Jobs/JobClock.cs" />
     <Compile Include="../../Jellyfin.Plugin.Scribe/Jobs/Disk.cs" />
+    <Compile Include="../../Jellyfin.Plugin.Scribe/Jobs/WordTimes.cs" />
     <Compile Include="../../Jellyfin.Plugin.Scribe/Installed.cs" />
   </ItemGroup>
 </Project>

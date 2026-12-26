@@ -65,6 +65,9 @@ public static class LanguageCheck
     private const int MostOnCpu = 100;
     private const int MostOnGpu = 250;
 
+    // With the second engine alone, chosen to be done soon: telling the language is still Whisper's, and slow.
+    private const int MostInHaste = 40;
+
     /// <summary>What to do with a stretch.</summary>
     public enum Verdict
     {
@@ -135,7 +138,7 @@ public static class LanguageCheck
                 WavAudio.WriteSlice(audio, wav, Math.Max(0, questions[i].From - Pad), Math.Min(wav.Seconds, questions[i].HearTo + Pad), Path.Combine(folder, Name(i, false)));
             }
 
-            double total = questions.Count * JobClock.Doubt, done = 0;
+            double total = questions.Count * (JobClock.Doubt - JobClock.Ask + engine.AskCost), done = 0;
             IProgress<double>? Part(double cost)
             {
                 var before = done;
@@ -147,7 +150,7 @@ public static class LanguageCheck
 
             // A line heard clearly but for a word is in the film's language: no need to ask.
             var ask = Enumerable.Range(0, questions.Count).Where(i => !questions[i].Clearly).ToList();
-            var told = ask.Count == 0 ? [] : await engine.DetectManyAsync(folder, ask.Select(i => Name(i, false)).ToList(), ct, Part(ask.Count * JobClock.Ask)).ConfigureAwait(false);
+            var told = ask.Count == 0 ? [] : await engine.DetectManyAsync(folder, ask.Select(i => Name(i, false)).ToList(), ct, Part(ask.Count * engine.AskCost)).ConfigureAwait(false);
             var detected = questions.Select(_ => (Code: spoken, P: 1.0)).ToList();
             for (var k = 0; k < ask.Count; k++)
             {
@@ -471,7 +474,7 @@ public static class LanguageCheck
     /// <summary>The most stretches checked in a film.</summary>
     /// <param name="engine">whisper.cpp.</param>
     /// <returns>How many.</returns>
-    public static int Most(WhisperCppEngine engine) => engine.Device.StartsWith("gpu", StringComparison.Ordinal) ? MostOnGpu : MostOnCpu;
+    public static int Most(WhisperCppEngine engine) => engine.Instead is not null ? MostInHaste : engine.Device.StartsWith("gpu", StringComparison.Ordinal) ? MostOnGpu : MostOnCpu;
 
     /// <summary>The stretches to check.</summary>
     /// <param name="keep">The words heard, in order.</param>

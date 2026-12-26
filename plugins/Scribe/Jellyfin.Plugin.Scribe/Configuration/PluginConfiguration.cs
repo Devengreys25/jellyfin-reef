@@ -33,6 +33,10 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets the decoding speed of whisper.cpp: fast, balanced or accurate.</summary>
     public string Speed { get; set; } = "balanced";
 
+    /// <summary>Gets or sets who listens: "whisper", "both" (Whisper and Parakeet, compared word by word) or "parakeet" (much faster,
+    /// a few more mistakes). Languages Parakeet doesn't know are always Whisper's.</summary>
+    public string Ears { get; set; } = "whisper";
+
     /// <summary>Gets or sets whether Scribe uses a graphics card through Vulkan when it finds one: auto or off.</summary>
     public string Gpu { get; set; } = "auto";
 
@@ -184,4 +188,10 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Gets or sets a value indicating whether the look is applied in the web player (browser, desktop apps).</summary>
     public bool StyleWeb { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether the word being said lights up, in the subtitles Scribe makes from the sound.</summary>
+    public bool HighlightWord { get; set; }
+
+    /// <summary>Gets or sets its colour (#RRGGBB).</summary>
+    public string HighlightColor { get; set; } = "#FFD23F";
 }

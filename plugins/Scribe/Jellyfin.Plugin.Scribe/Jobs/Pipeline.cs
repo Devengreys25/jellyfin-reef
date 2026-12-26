@@ -57,6 +57,7 @@ public sealed class Pipeline
     private readonly EngineSetup _setup;
     private readonly DossierBuilder _dossiers;
     private readonly Corrections _corrections;
+    private readonly WordTimes _words;
     private readonly object _correcting = new();
 
     // A listen or two at a time: each is an ffmpeg on the film.
@@ -95,6 +96,7 @@ public sealed class Pipeline
         _setup = setup;
         _dossiers = dossiers;
         _corrections = new Corrections(setup);
+        _words = new WordTimes(Path.Combine(setup.Root, "words"));
         _providers = providers;
         _fileSystem = fileSystem;
         _logger = logger;
@@ -134,7 +136,11 @@ public sealed class Pipeline
                 var gpu = device.StartsWith("gpu", StringComparison.Ordinal) && c.Engine == "bundled" && File.Exists(_setup.VulkanBinary);
                 var translateModel = _setup.ModelFile(EngineSetup.TranslateModel);
                 var accurateModel = _setup.ModelFile(EngineSetup.AccurateModel);
-                return new WhisperCppEngine(gpu ? _setup.VulkanBinary : binPath, modelPath, _setup.VadModel, c.Threads, c.Speed, gpu ? device : "cpu", File.Exists(translateModel) ? translateModel : null, File.Exists(accurateModel) ? accurateModel : null);
+                return new WhisperCppEngine(gpu ? _setup.VulkanBinary : binPath, modelPath, _setup.VadModel, c.Threads, c.Speed, gpu ? device : "cpu", File.Exists(translateModel) ? translateModel : null, File.Exists(accurateModel) ? accurateModel : null)
+                {
+                    Instead = c.Ears == "parakeet" ? _setup.Second(c) : null,
+                    AskSeconds = device.StartsWith("gpu", StringComparison.Ordinal) ? _setup.GpuSeconds : _setup.CpuSeconds,
+                };
         }
     }
 
@@ -339,7 +345,7 @@ public sealed class Pipeline
             report.Add($"Scribe {entry.Version}, {entry.At:yyyy-MM-dd HH:mm} UTC, {entry.Name}");
             report.Add($"asked: {string.Join(", ", targets)}{(force ? ", again" : string.Empty)}");
             report.Add($"audio: {(audio is null ? "the first track" : $"track {audio.Index}, {audio.Codec}, {audio.Channels} channels, labelled {audio.Language ?? "nothing"}")}");
-            report.Add($"settings: engine {c.Engine}, model {c.Model}, {c.Speed}, only dialogue {c.DialogueFocus}, silences again {c.FillGaps}, other languages marked {c.MarkForeign}, intros skipped {c.SkipIntros}");
+            report.Add($"settings: engine {c.Engine}, model {c.Model}, {c.Speed}, who listens {c.Ears}, only dialogue {c.DialogueFocus}, silences again {c.FillGaps}, other languages marked {c.MarkForeign}, intros skipped {c.SkipIntros}");
             report.Add($"names, from {string.Join(", ", dossier.Glossary.Sources)}: {string.Join(", ", dossier.AllTerms)}");
             var prompt = dossier.Prompt();
             var rules = Rules(c);
@@ -350,7 +356,7 @@ public sealed class Pipeline
             void PlanListen(string key, MediaStream? track)
             {
                 var whisper = c.Engine is not ("asr" or "openai");
-                _clock.Listen(key, length, !File.Exists(AudioPath(item, track, c, work)), whisper && c.FillGaps, whisper);
+                _clock.Listen(key, length, !File.Exists(AudioPath(item, track, c, work)), whisper && c.FillGaps, whisper, c.Ears == "both" && EngineSetup.WantsParakeet(c));
                 _clock.Other("write" + key, 2);
             }
 
@@ -397,7 +403,9 @@ public sealed class Pipeline
             // Only English is wanted and there is no translator: Whisper translates while it listens, in one pass.
             if (source is not { Count: > 0 } && translator is null && c.EnglishFromEngine && targets.Count == 1 && targets[0] == "en" && audioLang != "en")
             {
+                await SecondReadyAsync(c, entry, report, progress, ct).ConfigureAwait(false);
                 engine = await EngineAsync(c, ct, true).ConfigureAwait(false);
+                _clock.AskCost = (engine as WhisperCppEngine)?.AskCost ?? JobClock.Ask;
                 _clock.Remember(_store.PaceOf(Kind(c, engine.Device)));
                 PlanListen(string.Empty, audio);
                 var english = await ListenAsync(item, audio, c, engine, audioLang, prompt, true, work, string.Empty, "en", dossier.AllTerms, null, progress, ct).ConfigureAwait(false);
@@ -426,13 +434,22 @@ public sealed class Pipeline
             {
                 // 1. Listen: the audio is read once, cut in pauses, and every piece heard is kept until the job ends,
                 //    so a job stopped at the end of the night goes on from there the next night.
+                await SecondReadyAsync(c, entry, report, progress, ct).ConfigureAwait(false);
                 engine = await EngineAsync(c, ct, true).ConfigureAwait(false);
+                _clock.AskCost = (engine as WhisperCppEngine)?.AskCost ?? JobClock.Ask;
                 _clock.Remember(_store.PaceOf(Kind(c, engine.Device)), _store.PaceOf(TranslatorKind(c)));
                 PlanListen(string.Empty, audio);
                 PlanOthers(audioLang ?? targets[0]);
                 var heard = await ListenAsync(item, audio, c, engine, audioLang, prompt, false, work, string.Empty, null, dossier.AllTerms, null, progress, ct).ConfigureAwait(false);
                 engine = heard.Engine;
-                entry.Device = engine.Device;
+                entry.Ears = heard.Second is not null ? "both" : engine is WhisperCppEngine { Instead: not null } && ParakeetEngine.Knows(heard.Lang) ? "parakeet" : string.Empty;
+                if (heard.EarNote is { } note)
+                {
+                    report.Add("the second engine failed, Whisper alone: " + note);
+                    entry.EarNote = note;
+                }
+
+                entry.Device = entry.Ears == "parakeet" ? "cpu" : engine.Device;
                 entry.Resumed = heard.Resumed;
                 entry.Skipped = heard.Skipped;
                 entry.AudioSeconds = heard.Seconds;
@@ -617,7 +634,7 @@ public sealed class Pipeline
     }
 
     // Jobs that go at the same speed: the time of one tells that of the next.
-    private static string Kind(PluginConfiguration c, string device) => string.Join('|', c.Engine, device, c.Engine is "openai" ? c.EngineModel : c.Model, c.Speed, c.Threads);
+    private static string Kind(PluginConfiguration c, string device) => string.Join('|', c.Engine, device, c.Engine is "openai" ? c.EngineModel : c.Model, c.Speed, c.Threads) + (c.Ears == "parakeet" && EngineSetup.WantsParakeet(c) ? "|parakeet" : string.Empty);
 
     private static string TranslatorKind(PluginConfiguration c) => string.Join('|', "translator", c.Translator, c.TranslatorModel);
 
@@ -715,6 +732,11 @@ public sealed class Pipeline
 
         File.Delete(file.FullPath);
         _logger.LogInformation("Scribe: deleted {File} on request", file.FullPath);
+        if (file.Kind == "made" && !ScribeFiles.Find(item).Any(f => f.Kind == "made" && f.Language == file.Language))
+        {
+            _words.Forget(item.Id, file.Language);
+        }
+
         Refresh(item);
         return true;
     }
@@ -795,7 +817,7 @@ public sealed class Pipeline
     /// <param name="Resumed">How much was already heard before an earlier stop, 0 to 1.</param>
     /// <param name="Skipped">Seconds of intro and credits not listened to.</param>
     /// <param name="Engine">The engine that finished the work (the processor if the graphics card failed).</param>
-    private sealed record Heard(string Lang, List<Word> Words, double Seconds, double Resumed, double Skipped, ISpeechEngine Engine, string AudioPath, string Folder, IReadOnlyList<Stretch>? Voices = null, IReadOnlyList<Stretch>? Lines = null);
+    private sealed record Heard(string Lang, List<Word> Words, double Seconds, double Resumed, double Skipped, ISpeechEngine Engine, string AudioPath, string Folder, IReadOnlyList<Stretch>? Voices = null, IReadOnlyList<Stretch>? Lines = null, List<Word>? Second = null, string? EarNote = null);
 
     /// <summary>
     /// The audio of the whole film (16 kHz mono: about 115 MB an hour, twice that with its sides), read once and kept while the job lasts, so
@@ -1000,10 +1022,10 @@ public sealed class Pipeline
     private const string Whole = "whole.txt";
 
     // What a listen depends on: the file and how it is heard.
-    private static string Stamp(BaseItem item, PluginConfiguration c)
+    private static string Stamp(BaseItem item, PluginConfiguration c, bool instead)
     {
         var info = new FileInfo(item.Path!);
-        return string.Join('|', info.Length, info.LastWriteTimeUtc.Ticks, c.Engine, c.Model, c.EngineUrl, c.EngineModel, c.Speed, c.SkipIntros, c.DialogueFocus);
+        return string.Join('|', info.Length, info.LastWriteTimeUtc.Ticks, c.Engine, c.Model, c.EngineUrl, c.EngineModel, c.Speed, c.SkipIntros, c.DialogueFocus) + (instead ? "|parakeet" : string.Empty);
     }
 
     /// <summary>When a film was heard from start to end as it would be heard now, if what was heard is still there.</summary>
@@ -1020,7 +1042,7 @@ public sealed class Pipeline
                 return null;
             }
 
-            var stamp = Stamp(item, c);
+            var stamp = Stamp(item, c, c.Ears == "parakeet" && _setup.Second(c) is not null);
             return Directory.GetDirectories(work, "src-*").Select(d => Path.Combine(d, Whole)).Where(f => File.Exists(f) && File.ReadAllText(f) == stamp).Select(File.GetLastWriteTimeUtc).Cast<DateTime?>().Max();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -1102,10 +1124,12 @@ public sealed class Pipeline
     private async Task<Heard> ListenAsync(BaseItem item, MediaStream? audio, PluginConfiguration c, ISpeechEngine engine, string? lang, string prompt, bool toEnglish, string work, string key, string? written, IReadOnlyCollection<string> terms, GapMemory? memory, IProgress<JobProgress> progress, CancellationToken ct)
     {
         var gpu = engine.Device.StartsWith("gpu", StringComparison.Ordinal);
+        var instead = engine is WhisperCppEngine { Instead: not null };
+        string? failed = null;
 
         // Everything heard is kept in a folder named after what was asked: other audio, engine, model or piece length starts afresh.
         var info = new FileInfo(item.Path!);
-        string Folder(bool big) => Path.Combine(work, (toEnglish ? "en-" : "src-") + Hash(string.Join('|', info.Length, info.LastWriteTimeUtc.Ticks, TypeMap(item, audio, MediaStreamType.Audio, "a"), c.Engine, c.Model, c.EngineUrl, c.EngineModel, toEnglish, big ? PieceSecondsGpu : PieceSecondsCpu, c.SkipIntros, c.DialogueFocus, c.Speed, "windows-1")));
+        string Folder(bool big) => Path.Combine(work, (toEnglish ? "en-" : "src-") + Hash(string.Join('|', info.Length, info.LastWriteTimeUtc.Ticks, TypeMap(item, audio, MediaStreamType.Audio, "a"), c.Engine, c.Model, c.EngineUrl, c.EngineModel, toEnglish, big ? PieceSecondsGpu : PieceSecondsCpu, c.SkipIntros, c.DialogueFocus, c.Speed, "windows-1") + (instead ? "|parakeet" : string.Empty)));
 
         // Heard to the end on the graphics card and now on the processor, or the other way round: it is still good.
         var longPieces = File.Exists(Path.Combine(Folder(!gpu), Whole)) && !File.Exists(Path.Combine(Folder(gpu), Whole)) ? !gpu : gpu;
@@ -1239,7 +1263,7 @@ public sealed class Pipeline
                         });
 
                         var perWorker = workers > 1 ? Math.Min(8, (Environment.ProcessorCount - 2) / 2) : 0;
-                        var use = engine is WhisperCppEngine cpuEngine && !gpu
+                        var use = engine is WhisperCppEngine cpuEngine && (!gpu || cpuEngine.Instead is not null)
                             ? (Busy(c) ? cpuEngine.WithThreads(Math.Max(1, (perWorker > 0 ? perWorker : cpuEngine.Threads) / 2)) : perWorker > 0 ? cpuEngine.WithThreads(perWorker) : cpuEngine)
                             : engine;
                         var spoken = string.IsNullOrEmpty(detected) ? null : detected;
@@ -1282,6 +1306,15 @@ public sealed class Pipeline
                         try
                         {
                             (language, piece) = await listen(use).ConfigureAwait(false);
+                        }
+                        catch (InvalidOperationException e) when (use is WhisperCppEngine { Instead: not null })
+                        {
+                            // The second engine doesn't work here: Whisper, as ever, for the rest of the film.
+                            _logger.LogWarning("Scribe: Parakeet failed ({Message}); going on with Whisper", e.Message);
+                            failed = e.Message;
+                            engine = Engine(c, gpu ? engine.Device : "cpu");
+                            ((WhisperCppEngine)engine).Instead = null;
+                            (language, piece) = await listen(engine).ConfigureAwait(false);
                         }
                         catch (InvalidOperationException e) when (use.Device.StartsWith("gpu", StringComparison.Ordinal))
                         {
@@ -1329,8 +1362,72 @@ public sealed class Pipeline
         }
 
         var words = heard.SelectMany(h => h ?? new List<Word>()).ToList();
-        await File.WriteAllTextAsync(Path.Combine(dir, Whole), Stamp(item, c), ct).ConfigureAwait(false);
-        return new Heard(detected ?? string.Empty, Segmenter.Clean(words), wav.Seconds, resumed, skipped, engine, full, dir, voices?.Stretches, lines);
+        await File.WriteAllTextAsync(Path.Combine(dir, Whole), Stamp(item, c, instead), ct).ConfigureAwait(false);
+        var (second, earNote) = voices is not null && !toEnglish && c.Ears == "both" && engine is WhisperCppEngine both && _setup.Second(c) is { } ear && ParakeetEngine.Knows(detected)
+            ? await SecondAsync(both, ear, full, plan, dir, work, detected!, key, progress, c, ct).ConfigureAwait(false)
+            : (null, instead && engine is WhisperCppEngine { Instead: null } ? failed : null);
+        return new Heard(detected ?? string.Empty, Segmenter.Clean(words), wav.Seconds, resumed, skipped, engine, full, dir, voices?.Stretches, lines, second, earNote);
+    }
+
+    /// <summary>Downloads the second engine when a job needs it for the first time; without it Whisper works alone, and the notes say so.</summary>
+    private async Task SecondReadyAsync(PluginConfiguration c, HistoryEntry entry, JobReport report, IProgress<JobProgress> progress, CancellationToken ct)
+    {
+        if (EngineSetup.WantsParakeet(c) && !_setup.ParakeetReady)
+        {
+            progress.Report(new JobProgress("getting_engine", string.Empty, 0.01));
+            if (await _setup.SecondReadyAsync(c, ct).ConfigureAwait(false) is { } why)
+            {
+                report.Add("second engine not ready (" + why + "): Whisper alone");
+                entry.EarNote = why;
+            }
+        }
+    }
+
+    /// <summary>
+    /// The same windows heard by the second engine, a few minutes for a film. Kept beside what Whisper heard: neither is
+    /// asked twice for the same film. Null when it doesn't work here.
+    /// </summary>
+    private async Task<(List<Word>? Words, string? Note)> SecondAsync(WhisperCppEngine whisper, ParakeetEngine ear, string audio, List<Piece> plan, string dir, string work, string language, string key, IProgress<JobProgress> progress, PluginConfiguration c, CancellationToken ct)
+    {
+        var words = new List<Word>();
+        double total = Math.Max(1, plan.Sum(p => p.Run!.Count)), done = 0;
+        try
+        {
+            foreach (var (piece, i) in plan.Select((p, i) => (p, i)))
+            {
+                var before = done;
+                var tell = new Straight<double>(p =>
+                {
+                    var at = (before + (piece.Run!.Count * p)) / total;
+                    _clock.At("ear" + key, at);
+                    progress.Report(new JobProgress("second_ear", Percent(at, 1), 0.66));
+                });
+                tell.Report(0);
+                var saved = Path.Combine(dir, "ear" + i.ToString(CultureInfo.InvariantCulture) + ".json");
+                List<Word> said;
+                if (File.Exists(saved))
+                {
+                    said = JsonSerializer.Deserialize<List<Word>>(await File.ReadAllTextAsync(saved, ct).ConfigureAwait(false)) ?? [];
+                }
+                else
+                {
+                    var use = whisper.WithThreads(whisper.Threads);
+                    use.Instead = Busy(c) ? ear.WithThreads(Math.Max(1, ear.Threads / 2)) : ear;
+                    said = (await FilmVoices.ListenAsync(use, audio, piece.Run!, Path.Combine(work, "ear" + i.ToString(CultureInfo.InvariantCulture)), language, string.Empty, false, tell, ct).ConfigureAwait(false)).Words;
+                    await File.WriteAllTextAsync(saved, JsonSerializer.Serialize(said), ct).ConfigureAwait(false);
+                }
+
+                words.AddRange(said);
+                done += piece.Run!.Count;
+            }
+
+            return (words, null);
+        }
+        catch (InvalidOperationException e)
+        {
+            _logger.LogWarning("Scribe: the second engine failed ({Message}); Whisper's words stay as they are", e.Message);
+            return (null, e.Message);
+        }
     }
 
     /// <summary>What is heard in one go: a piece of the film, or the windows of one run of whisper.cpp.</summary>
@@ -1386,6 +1483,19 @@ public sealed class Pipeline
         var known = await _setup.WordsAsync(written, ct).ConfigureAwait(false);
         var names = known is null ? null : new Vocabulary(known, terms);
         var vocabulary = TextLanguage.Knows(written) ? names : null;
+        if (heard.Second is { Count: > 0 } second && spoken == written)
+        {
+            // Two engines on the same film: what both say stays, where they differ the surer one is taken.
+            report?.Part("Where the two engines differ, " + written);
+            var joined = TwoEars.Join(words, Segmenter.Clean(second), names, report is null ? null : report.Add);
+            report?.Add($"{joined.Same} words the same in both, {joined.Changed} places put right, {joined.Added} words only the second heard");
+            words = joined.Words;
+            if (entry is not null)
+            {
+                entry.EarFixes = joined.Changed + joined.Added;
+            }
+        }
+
         if (c.FillGaps)
         {
             progress.Report(new JobProgress("filling_gaps", string.Empty, 0.7));
@@ -1488,8 +1598,20 @@ public sealed class Pipeline
         }
 
         report.Heard("Heard the first time, " + written, heard.Words);
+        if (heard.Second is not null)
+        {
+            report.Heard("Heard by the second engine, " + written, heard.Second);
+        }
+
         report.Heard("Written, " + written, words);
-        return WithLabels(Segmenter.Build(words, rules, written), foreign, written, rules);
+        var cues = Segmenter.Build(words, rules, written);
+        if (spoken != written)
+        {
+            // English from Italian: no word of it is said at any moment.
+            cues.ForEach(x => x.Moments = null);
+        }
+
+        return WithLabels(cues, foreign, written, rules);
     }
 
     /// <summary>What was put right by hand before: names and words wherever they are, and single lines if they are the same.</summary>
@@ -1505,6 +1627,17 @@ public sealed class Pipeline
         cues = LineEdits.Apply(LineEdits.Fix(cues, fixes, rules, lang, out var words), edits, out var lines);
         report.Add($"put right by hand before, {lang}: {words} words, {lines} of {edits.Count} lines");
         return cues;
+    }
+
+    /// <summary>The subtitles of a track with the moment each word is said, when the track is one Scribe made from the sound.</summary>
+    /// <param name="item">Film or episode.</param>
+    /// <param name="index">The track's number.</param>
+    /// <returns>The subtitles; empty for any other track.</returns>
+    public List<Cue> Spoken(BaseItem item, int index)
+    {
+        var path = Tracks(item).FirstOrDefault(s => s.Type == MediaStreamType.Subtitle && s.IsExternal && s.Index == index)?.Path;
+        var file = path is null ? null : ScribeFiles.Find(item).Find(f => f.Kind == "made" && Path.GetFullPath(f.FullPath) == Path.GetFullPath(path));
+        return file is null ? [] : _words.Load(item.Id, file.Language).Where(x => x.Moments is not null).ToList();
     }
 
     /// <summary>What one of Scribe's files says.</summary>
@@ -1528,6 +1661,7 @@ public sealed class Pipeline
         {
             var rules = Rules(c);
             var cues = Cues(file);
+            _words.Fill(item.Id, file.Language, cues);
             var done = new List<LineEdit>();
             foreach (var e in edits)
             {
@@ -1545,7 +1679,7 @@ public sealed class Pipeline
                 }
                 else
                 {
-                    cues[i] = new Cue { Start = cues[i].Start, End = cues[i].End, Lines = lines };
+                    cues[i] = new Cue { Start = cues[i].Start, End = cues[i].End, Lines = lines, Moments = Moments.Carry(cues[i].Lines, cues[i].Moments, lines) };
                 }
             }
 
@@ -1562,7 +1696,12 @@ public sealed class Pipeline
             var twin = Path.ChangeExtension(file.FullPath, file.Format == "ass" ? ".srt" : ".ass");
             foreach (var path in new[] { file.FullPath, twin }.Where(File.Exists))
             {
-                Disk.Save(path, path.EndsWith(".ass", StringComparison.OrdinalIgnoreCase) ? SubtitleWriter.Ass(cues, StylePresets.Resolve(c), glossary.Title) : SubtitleWriter.Srt(cues));
+                Disk.Save(path, path.EndsWith(".ass", StringComparison.OrdinalIgnoreCase) ? SubtitleWriter.Ass(cues, StylePresets.Resolve(c), glossary.Title, StylePresets.Highlight(c)) : SubtitleWriter.Srt(cues));
+            }
+
+            if (file.Kind == "made")
+            {
+                Remember(item, file.Language, cues);
             }
 
             _corrections.Add(item.Id, file.Language, done);
@@ -2060,6 +2199,19 @@ public sealed class Pipeline
     private List<MediaStream> AudioTracks(BaseItem item)
         => Tracks(item).Where(s => s.Type == MediaStreamType.Audio && !s.IsExternal).ToList();
 
+    // When each word is said, kept whether or not it lights up today: turned on tomorrow, it works on these too.
+    private void Remember(BaseItem item, string lang, IReadOnlyList<Cue> cues)
+    {
+        try
+        {
+            _words.Save(item.Id, lang, cues);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning("Scribe: the times of the words of {Name} couldn't be kept: {Message}", item.Name, e.Message);
+        }
+    }
+
     private void Write(BaseItem item, string dir, string lang, List<Cue> cues, PluginConfiguration c, string title)
     {
         var name = Path.GetFileNameWithoutExtension(item.Path!);
@@ -2083,8 +2235,10 @@ public sealed class Pipeline
 
         if (c.Format is "ass" or "both")
         {
-            Disk.Save(basePath + ".ass", SubtitleWriter.Ass(cues, StylePresets.Resolve(c), title));
+            Disk.Save(basePath + ".ass", SubtitleWriter.Ass(cues, StylePresets.Resolve(c), title, StylePresets.Highlight(c)));
         }
+
+        Remember(item, lang, cues);
 
         foreach (var old in ScribeFiles.Find(item).Where(f => f.Language == lang && (f.Kind is "made" or "draft") && !keep.Contains(Path.GetFullPath(f.FullPath))))
         {

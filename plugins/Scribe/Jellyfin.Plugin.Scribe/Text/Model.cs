@@ -22,6 +22,10 @@ public sealed class Cue
     /// <summary>Gets or sets the lines shown (one or two).</summary>
     public List<string> Lines { get; set; } = new();
 
+    /// <summary>Gets or sets when each word is said (what is between spaces), when it is known: subtitles made from the sound,
+    /// in the language spoken.</summary>
+    public List<Moment>? Moments { get; set; }
+
     /// <summary>Gets the text on one line.</summary>
     public string Text => string.Join(" ", Lines);
 

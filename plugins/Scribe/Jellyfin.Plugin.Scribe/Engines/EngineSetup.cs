@@ -94,6 +94,50 @@ public sealed class EngineSetup
     /// <summary>Gets the path of the bundled whisper-cli built with Vulkan, for graphics cards.</summary>
     public string VulkanBinary => Path.Combine(Root, "engine-vulkan", RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "whisper-cli.exe" : "whisper-cli");
 
+    /// <summary>Gets the path of the program that runs the second engine.</summary>
+    public string ParakeetBinary => Path.Combine(Root, "engine-parakeet", RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "sherpa-onnx-offline.exe" : "sherpa-onnx-offline");
+
+    /// <summary>Gets the folder of the second engine's model.</summary>
+    public string ParakeetFolder => Path.Combine(Root, "models", "parakeet-tdt-0.6b-v3-int8");
+
+    /// <summary>Gets a value indicating whether the second engine is here, ready to listen.</summary>
+    public bool ParakeetReady => File.Exists(ParakeetBinary) && File.Exists(Path.Combine(ParakeetFolder, "tokens.txt"));
+
+    /// <summary>Whether the settings ask for the second engine: with Scribe's own Whisper or one installed by hand, not with a speech server.</summary>
+    /// <param name="c">Settings.</param>
+    /// <returns>True if so.</returns>
+    public static bool WantsParakeet(PluginConfiguration c) => (c.Ears is "both" or "parakeet") && (c.Engine is "bundled" or "local");
+
+    /// <summary>The second engine, when the settings ask for it and it is installed.</summary>
+    /// <param name="c">Settings.</param>
+    /// <returns>The engine, or null.</returns>
+    public ParakeetEngine? Second(PluginConfiguration c) => WantsParakeet(c) && ParakeetReady ? new ParakeetEngine(ParakeetBinary, ParakeetFolder, c.Threads) : null;
+
+    /// <summary>Waits for the second engine when a job needs it and it isn't here yet, downloading it now.</summary>
+    /// <param name="c">Settings.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>Null when it is ready or not wanted; otherwise why it isn't.</returns>
+    public async Task<string?> SecondReadyAsync(PluginConfiguration c, CancellationToken ct)
+    {
+        if (!WantsParakeet(c) || ParakeetReady)
+        {
+            return null;
+        }
+
+        if (Platform is null)
+        {
+            return "no ready-made Parakeet for this system";
+        }
+
+        StartDownload(c);
+        if (_download is { } going)
+        {
+            await going.WaitAsync(ct).ConfigureAwait(false);
+        }
+
+        return ParakeetReady ? null : Error ?? "not downloaded";
+    }
+
     /// <summary>Gets the graphics card found by the last check: its name, empty if none was usable, null if not checked yet.</summary>
     public string? GpuName { get; private set; }
 
@@ -162,14 +206,14 @@ public sealed class EngineSetup
             if (c.Engine == "bundled" && !File.Exists(BundledBinary))
             {
                 var platform = Platform ?? throw new InvalidOperationException("No ready-made whisper.cpp for this system: install whisper.cpp yourself (\"already installed\") or use a speech server.");
-                await InstallAsync(platform, BundledBinary, "whisper.cpp " + WhisperVersion, ct).ConfigureAwait(false);
+                await InstallAsync(EngineFiles.Engine, "whisper-cli-" + platform + Packed(platform), BundledBinary, "whisper.cpp " + WhisperVersion, ct).ConfigureAwait(false);
             }
 
             if (c.Engine == "bundled" && c.Gpu != "off" && VulkanPlatform is { } vulkan && !File.Exists(VulkanBinary))
             {
                 try
                 {
-                    await InstallAsync(vulkan, VulkanBinary, "whisper.cpp " + WhisperVersion + " (graphics card)", ct).ConfigureAwait(false);
+                    await InstallAsync(EngineFiles.Engine, "whisper-cli-" + vulkan + Packed(vulkan), VulkanBinary, "whisper.cpp " + WhisperVersion + " (graphics card)", ct).ConfigureAwait(false);
                     ForgetGpu();
                 }
                 catch (Exception e) when (e is HttpRequestException or IOException or InvalidOperationException or InvalidDataException or UnauthorizedAccessException)
@@ -207,6 +251,48 @@ public sealed class EngineSetup
                 catch (Exception e) when (e is HttpRequestException or IOException or InvalidDataException)
                 {
                     _logger.LogWarning("Scribe: accurate model not downloaded ({Message}); using {Model}", e.Message, c.Model);
+                }
+            }
+
+            // The second engine, only when it is asked for: about half a gigabyte.
+            if (WantsParakeet(c) && !ParakeetReady && Platform is { } system)
+            {
+                try
+                {
+                    if (!File.Exists(ParakeetBinary))
+                    {
+                        await InstallAsync(EngineFiles.Parakeet, "parakeet-" + system + Packed(system), ParakeetBinary, "Parakeet", ct).ConfigureAwait(false);
+                    }
+
+                    // Unpacked beside its place and moved there when it is whole: half a model is no model.
+                    var archive = Path.Combine(Temp, EngineFiles.ParakeetModel);
+                    var unpacked = ParakeetFolder + ".part";
+                    if (Directory.Exists(unpacked))
+                    {
+                        Directory.Delete(unpacked, true);
+                    }
+
+                    await FetchAsync(EngineFiles.Parakeet, EngineFiles.ParakeetModel, archive, "Parakeet", ct).ConfigureAwait(false);
+                    Directory.CreateDirectory(unpacked);
+                    const long Unpacked = 672_000_000;
+                    if (!Jobs.Disk.HasRoom(unpacked, Unpacked, out var free))
+                    {
+                        throw new IOException(Jobs.Disk.NoRoom(Unpacked, free));
+                    }
+
+                    Unpack(archive, unpacked);
+                    File.Delete(archive);
+                    if (Directory.Exists(ParakeetFolder))
+                    {
+                        Directory.Delete(ParakeetFolder, true);
+                    }
+
+                    Directory.Move(unpacked, ParakeetFolder);
+                }
+                catch (Exception e) when (e is HttpRequestException or IOException or InvalidOperationException or InvalidDataException or UnauthorizedAccessException)
+                {
+                    Error = "Parakeet: " + e.Message;
+                    _logger.LogWarning("Scribe: the second engine was not installed ({Message}); Whisper works alone", e.Message);
                 }
             }
 
@@ -485,19 +571,20 @@ public sealed class EngineSetup
         }
     }
 
-    private async Task InstallAsync(string platform, string binary, string what, CancellationToken ct)
+    private static string Packed(string platform) => platform.StartsWith("windows", StringComparison.Ordinal) ? ".zip" : ".tar.gz";
+
+    private async Task InstallAsync(string from, string name, string binary, string what, CancellationToken ct)
     {
         var folder = Path.GetDirectoryName(binary)!;
         Directory.CreateDirectory(folder);
-        var ext = platform.StartsWith("windows", StringComparison.Ordinal) ? ".zip" : ".tar.gz";
-        var archive = Path.Combine(Temp, "engine-" + platform + ext);
-        await FetchAsync(EngineFiles.Engine, "whisper-cli-" + platform + ext, archive, what, ct).ConfigureAwait(false);
+        var archive = Path.Combine(Temp, "engine-" + name);
+        await FetchAsync(from, name, archive, what, ct).ConfigureAwait(false);
         Unpack(archive, folder);
         File.Delete(archive);
         if (!File.Exists(binary))
         {
             var found = Directory.GetFiles(folder, Path.GetFileName(binary), SearchOption.AllDirectories).FirstOrDefault()
-                ?? throw new InvalidOperationException("whisper-cli not found in the download.");
+                ?? throw new InvalidOperationException(Path.GetFileName(binary) + " not found in the download.");
 
             // Windows zips keep the program and its DLLs in a folder: bring them up next to each other.
             foreach (var f in Directory.GetFiles(Path.GetDirectoryName(found)!))

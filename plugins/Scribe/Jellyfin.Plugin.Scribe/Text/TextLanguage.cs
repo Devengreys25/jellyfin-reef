@@ -298,7 +298,7 @@ public static class ForeignLabels
     /// <returns>The subtitles with the labels.</returns>
     public static List<Cue> Insert(List<Cue> cues, IEnumerable<(double Start, double End, string Label)> stretches, SubtitleRules rules)
     {
-        var all = cues.Select(c => new Cue { Start = c.Start, End = c.End, Lines = c.Lines.ToList() }).ToList();
+        var all = cues.Select(c => new Cue { Start = c.Start, End = c.End, Lines = c.Lines.ToList(), Moments = c.Moments }).ToList();
         foreach (var (start, end, label) in stretches.OrderBy(s => s.Start))
         {
             var tag = new Cue { Start = start, End = Math.Max(start + rules.MinDuration + 0.7, Math.Min(end, start + 3.5)), Lines = [label] };

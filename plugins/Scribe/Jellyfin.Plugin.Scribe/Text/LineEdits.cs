@@ -119,7 +119,8 @@ public static partial class LineEdits
                 continue;
             }
 
-            result[i] = new Cue { Start = at.Start, End = at.End, Lines = [.. e.Now.Split('\n')] };
+            List<string> said = [.. e.Now.Split('\n')];
+            result[i] = new Cue { Start = at.Start, End = at.End, Lines = said, Moments = Moments.Carry(at.Lines, at.Moments, said) };
             used.Add(result[i]);
         }
 
@@ -158,7 +159,8 @@ public static partial class LineEdits
             // Two people talking keep their lines; other lines are cut again only when one has become too long.
             var lines = text.Split('\n').ToList();
             var talk = lines.Count > 1 && lines.All(l => l.StartsWith('-') || l.StartsWith('\u2013'));
-            return new Cue { Start = c.Start, End = c.End, Lines = talk || lines.All(l => l.Length <= rules.MaxCharsPerLine) ? lines : Lines(string.Join(' ', lines), rules, lang) };
+            lines = talk || lines.All(l => l.Length <= rules.MaxCharsPerLine) ? lines : Lines(string.Join(' ', lines), rules, lang);
+            return new Cue { Start = c.Start, End = c.End, Lines = lines, Moments = Moments.Carry(c.Lines, c.Moments, lines) };
         }).ToList();
         done = count;
         return result;

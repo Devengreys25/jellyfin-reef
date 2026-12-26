@@ -85,7 +85,7 @@ public static class Segmenter
                 lines = [Join(g.Take(asked + 1).ToList(), null), Join(g.Skip(asked + 1).ToList(), null)];
             }
 
-            cues.Add(new Cue { Start = g[0].Start, End = g[^1].End, Lines = lines });
+            cues.Add(new Cue { Start = g[0].Start, End = g[^1].End, Lines = lines, Moments = Moments.Of(g, lines) });
         }
 
         Pair(cues, rules);
@@ -532,7 +532,7 @@ public static class Segmenter
             bool Fast(Cue c, double until) => (c.Text.Length / Math.Max(0.1, until - c.Start)) > rules.MaxCps * 1.15;
             if (a.Lines.Count == 1 && b.Lines.Count == 1 && b.Start - a.End < 0.3 && b.End - a.Start <= rules.MaxDuration && (Fast(a, b.Start) || Fast(b, after)))
             {
-                cues[i] = new Cue { Start = a.Start, End = Math.Max(a.End, b.End), Lines = [a.Lines[0], b.Lines[0]] };
+                cues[i] = new Cue { Start = a.Start, End = Math.Max(a.End, b.End), Lines = [a.Lines[0], b.Lines[0]], Moments = a.Moments is null || b.Moments is null ? null : [.. a.Moments, .. b.Moments] };
                 cues.RemoveAt(i + 1);
             }
         }

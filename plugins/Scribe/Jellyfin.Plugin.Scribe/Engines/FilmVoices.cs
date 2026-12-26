@@ -116,7 +116,11 @@ public sealed record FilmVoices(List<Stretch> Stretches, List<HeardLanguage> Lan
             var said = await engine.TranscribeManyAsync(folder, files, language, prompt, toEnglish, false, progress, ct).ConfigureAwait(false);
             var heard = said.GroupBy(t => t.Language).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault(l => l.Length > 0) ?? string.Empty;
             var words = said.Select((t, k) => VoiceWindows.Back(t.Words, windows[k])).ToList();
-            await PunctuateAsync(engine, folder, files, windows, words, language ?? heard, prompt, toEnglish, ct).ConfigureAwait(false);
+            if (engine.Instead is null)
+            {
+                await PunctuateAsync(engine, folder, files, windows, words, language ?? heard, prompt, toEnglish, ct).ConfigureAwait(false);
+            }
+
             return new Transcript(heard, words.SelectMany(w => w).ToList());
         }
         finally
