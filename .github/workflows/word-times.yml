@@ -36,3 +36,18 @@ jobs:
         run: cd s && python3 ../.github/scripts/scribe-word-times.py make
       - name: The times it gives
         run: cd s && python3 ../.github/scripts/scribe-word-times.py ${{ matrix.what }} "$(find "$PWD/../e" -name whisper-cli -type f | head -1)" ../e/model.bin ${{ matrix.preset }} ${{ matrix.most }}
+
+  # When the voice of each line of the test film starts: what "lines start" in the film's score is to be read against.
+  film:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: The film, and its voices
+        run: |
+          pip install -q numpy scipy soundfile
+          pip install -q torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          mkdir film && cd film && python3 ../.github/scripts/scribe-film.py make && python3 ../.github/scripts/scribe-word-times.py film film.json film.wav

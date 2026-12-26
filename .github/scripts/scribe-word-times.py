@@ -6,7 +6,8 @@ On 1,580 words with turbo, 26 December 2026: by its own guess 28% start within a
 than half a second away; from where its attention goes, 94% and none, for 2% more time. Parakeet: 74% and one in a thousand.
   scribe-word-times.py make                                      builds the windows and the true times
   scribe-word-times.py hear whisper-cli model.bin preset how-many   what Whisper heard with its times ("TIMES"), and how far off
-  scribe-word-times.py cost whisper-cli model.bin preset how-many   how much longer it takes when it also says when"""
+  scribe-word-times.py cost whisper-cli model.bin preset how-many   how much longer it takes when it also says when
+  scribe-word-times.py film film.json film.wav                      when the voice of each line of the test film really starts"""
 import csv, glob, importlib.util, json, os, random, statistics, subprocess, sys, tarfile, time, unicodedata
 
 spec = importlib.util.spec_from_file_location("stereo", os.path.join(os.path.dirname(__file__), "scribe-stereo.py"))
@@ -170,5 +171,25 @@ def cost(cli, model, preset, most):
         print(f"== {preset}, {name}: {(time.time() - t) / len(files):.1f} s a window, {sum(a == b for a, b in zip(words, plain))} of {len(files)} written the same", flush=True)
 
 
+def film(lines, sound):
+    """A recording can begin with a click or a breath a second before the voice: scribe-film.py cuts it there, not where the voice is."""
+    import soundfile as sf
+    import torch
+    import torchaudio
+    kit = torchaudio.pipelines.MMS_FA
+    net, tokenize, align = kit.get_model(), kit.get_tokenizer(), kit.get_aligner()
+    a, _ = sf.read(sound, dtype="float32")
+    for r in json.load(open(lines, encoding="utf-8")):
+        words = [bare(w) for w in r["text"].replace("\u2019", "'").replace("'", "' ").split() if bare(w)]
+        if r["kind"] in ("invented", "foreign") or not all(all("a" <= c <= "z" for c in w) for w in words):
+            continue
+        part = torch.from_numpy(a[int(r["start"] * RATE):int(r["end"] * RATE)])[None]
+        with torch.inference_mode():
+            out, _ = net(part)
+            spans = align(out[0], tokenize(words))
+        step = part.size(1) / RATE / out.size(1)
+        print("LINE " + json.dumps([r["kind"], r["start"], r["end"], round(r["start"] + spans[0][0].start * step, 2), round(r["start"] + spans[-1][-1].end * step, 2), " ".join(words[:4])]), flush=True)
+
+
 if __name__ == "__main__":
-    make() if sys.argv[1] == "make" else (cost if sys.argv[1] == "cost" else hear)(*sys.argv[2:6])
+    make() if sys.argv[1] == "make" else {"cost": cost, "hear": hear, "film": film}[sys.argv[1]](*sys.argv[2:6])
