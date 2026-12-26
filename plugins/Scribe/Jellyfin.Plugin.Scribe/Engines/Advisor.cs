@@ -177,7 +177,9 @@ public static class Advisor
             {
                 a.Level = "good";
                 a.Speed = "balanced";
-                (a.MinutesLow, a.MinutesHigh) = (20, 60);
+                // Measured on an HD 630 of 2017: 3 hours for a film of 1:35 that is all talk, 4 for Dune: Part Two, second
+                // listens included. The newer ones are quicker, but nobody has measured how much.
+                (a.MinutesLow, a.MinutesHigh) = Regex.IsMatch(hw.Gpu, @"\bU?HD Graphics( [56]\d\d)?\b", RegexOptions.IgnoreCase) ? (150, 240) : (60, 180);
                 a.Reasons.Add("igpu|" + hw.Gpu);
             }
             else

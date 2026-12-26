@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.28
+
+- «Analizza il server» dà un tempo più vero per le schede video integrate: su quelle Intel più vecchie da 2 ore e mezza a 4 per film, non 20–60 minuti.
+  "Analyse the server" gives a truer time for graphics built into the processor: from 2 and a half to 4 hours a film on the older Intel ones, not 20–60 minutes.
+
 ## 1.0.27
 
 - Dialoghi veloci: quando le battute si seguono senza pause si dividono il tempo, e due frasi brevi stanno insieme, una per riga. Nessuna passa più in meno di un secondo, e i sottotitoli non restano più indietro rispetto alle voci. In un film tutto parlato quelli in ritardo di oltre mezzo secondo scendono da 319 a 29, quelli troppo veloci da leggere da 78 a 12.

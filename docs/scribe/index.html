@@ -257,11 +257,11 @@ footer a{color:#e6efed}
   </table></div>
   <p class="note l-en">Times with <em>large-v3-turbo</em> on a recent machine; they depend a lot on the hardware. Scribe reads the audio once, finds the voices, skips silence and most music, skips the intro and credits Jellyfin knows about, and keeps every piece it has heard: a job stopped, or cut short by a restart of Jellyfin, goes on from there.</p>
   <p class="note l-en">A graphics card inside the processor isn't always faster than the processor itself: Scribe measures both at the start of a job, about once a month, and uses the faster one. The times are in the <strong>Engine</strong> state.</p>
-  <p class="note l-en">Loud scenes and invented languages take longer, because Scribe listens to them again. While it works the page tells how much is left; it works that out in the first minutes, and gets better with every film your server does.</p>
+  <p class="note l-en">Loud scenes and invented languages take longer, because Scribe listens to them again. How much people talk counts too: with the graphics of an Intel processor of 2017 (HD 630), a film of an hour and a half that is all talk took a bit more than 3 hours, and Dune: Part Two took 4. While it works the page tells how much is left; it works that out in the first minutes, and gets better with every film your server does.</p>
   <p class="note l-en">After the first listen there is already a <strong>draft</strong> with the lines it is sure of, to watch the film meanwhile; the finished subtitles take its place. Making the subtitles of a film again takes much less: Scribe keeps what it heard for three months, unless you tick <strong>Listen again from the start</strong>.</p>
   <p class="note l-it">Tempi con <em>large-v3-turbo</em> su un computer recente; dipendono molto dall'hardware. Scribe legge l'audio una volta sola, trova le voci, salta i silenzi e quasi tutta la musica, salta sigle e titoli di coda che Jellyfin conosce, e tiene ogni pezzo già ascoltato: un lavoro fermato, o interrotto da un riavvio di Jellyfin, riprende da lì.</p>
   <p class="note l-it">Una scheda video integrata non è sempre più veloce del processore che la contiene: Scribe li misura all'inizio di un lavoro, circa una volta al mese, e usa il più veloce. I tempi sono nello stato del <strong>Motore</strong>.</p>
-  <p class="note l-it">Le scene rumorose e le lingue inventate richiedono più tempo, perché Scribe le riascolta. Mentre lavora la pagina dice quanto manca; lo calcola nei primi minuti, e lo calcola meglio a ogni film fatto dal tuo server.</p>
+  <p class="note l-it">Le scene rumorose e le lingue inventate richiedono più tempo, perché Scribe le riascolta. Conta anche quanto si parla: con la grafica di un processore Intel del 2017 (HD 630), un film di un'ora e mezza tutto parlato ha richiesto poco più di 3 ore, e Dune - Parte due 4 ore. Mentre lavora la pagina dice quanto manca; lo calcola nei primi minuti, e lo calcola meglio a ogni film fatto dal tuo server.</p>
   <p class="note l-it">Dopo il primo ascolto trovi già una <strong>bozza</strong> con le battute sicure, per guardare il film intanto; i sottotitoli finiti la sostituiscono. Rifare i sottotitoli di un film richiede molto meno: Scribe conserva per tre mesi quello che ha sentito, a meno che non spunti <strong>Riascolta tutto da capo</strong>.</p>
 </div></section>
 
@@ -276,7 +276,7 @@ footer a{color:#e6efed}
       <thead><tr><th class="l-en">Computer</th><th class="l-it">Computer</th><th class="l-en">What Scribe suggests</th><th class="l-it">Cosa propone Scribe</th></tr></thead>
       <tbody class="l-en">
         <tr><td><b>PC with a graphics card</b><br>NVIDIA, AMD Radeon RX, Intel Arc</td><td>large-v3-turbo, <em>Accurate</em>, card on. Minutes per film.</td></tr>
-        <tr><td><b>Mini PC or laptop chip</b><br>Intel N100, UHD/Iris, Ryzen with Radeon graphics</td><td>large-v3-turbo, <em>Balanced</em>, built-in graphics on. 20–60 min.</td></tr>
+        <tr><td><b>Mini PC or laptop chip</b><br>Intel N100, UHD/Iris, Ryzen with Radeon graphics</td><td>large-v3-turbo, <em>Balanced</em>, built-in graphics on. From about an hour to 3–4 h on the older ones.</td></tr>
         <tr><td><b>8+ core processor, no card</b></td><td>large-v3-turbo, <em>Balanced</em>, 6–8 threads (two pieces at once from 16). 1–2 h.</td></tr>
         <tr><td><b>4 core processor</b></td><td>large-v3-turbo, <em>Fast</em>. 1.5–3 h.</td></tr>
         <tr><td><b>Raspberry Pi, small NAS</b></td><td>small, <em>Fast</em>; better a Whisper server on another PC. 2–4 h.</td></tr>
@@ -285,7 +285,7 @@ footer a{color:#e6efed}
       </tbody>
       <tbody class="l-it">
         <tr><td><b>PC con scheda video</b><br>NVIDIA, AMD Radeon RX, Intel Arc</td><td>large-v3-turbo, <em>Precisa</em>, scheda attiva. Minuti per film.</td></tr>
-        <tr><td><b>Mini PC o portatile</b><br>Intel N100, UHD/Iris, Ryzen con grafica Radeon</td><td>large-v3-turbo, <em>Equilibrata</em>, grafica integrata attiva. 20–60 min.</td></tr>
+        <tr><td><b>Mini PC o portatile</b><br>Intel N100, UHD/Iris, Ryzen con grafica Radeon</td><td>large-v3-turbo, <em>Equilibrata</em>, grafica integrata attiva. Da un'ora circa a 3–4 h su quelle più vecchie.</td></tr>
         <tr><td><b>Processore da 8+ core, senza scheda</b></td><td>large-v3-turbo, <em>Equilibrata</em>, 6–8 processori (due pezzi alla volta da 16). 1–2 h.</td></tr>
         <tr><td><b>Processore da 4 core</b></td><td>large-v3-turbo, <em>Veloce</em>. 1,5–3 h.</td></tr>
         <tr><td><b>Raspberry Pi, NAS piccolo</b></td><td>small, <em>Veloce</em>; meglio un server Whisper su un altro PC. 2–4 h.</td></tr>
