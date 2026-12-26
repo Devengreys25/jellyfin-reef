@@ -229,13 +229,16 @@ public static class LanguageCheck
     /// <returns>True if so.</returns>
     public static bool Inside(Question q, IReadOnlyList<Word> film)
     {
-        const double Longest = 3;
-        var before = film.Where(w => w.Start < q.From - 0.01).TakeLast(4).ToList();
         var after = film.Where(w => w.Start > q.To - 0.01 && !Within(w, q.From, q.To)).Take(3).ToList();
-        return q.Words.Count is >= 1 and <= 4 && before.Count >= 3 && after.Count >= 2 && char.IsLetter(before[^1].Text[^1])
-            && q.From - before[^1].End < Longest && after[0].Start - q.To < Longest && char.IsLower(after[0].Text.FirstOrDefault(char.IsLetter)) && !SentenceMarks.Ends(q.Words[^1].Text)
-            && before.TakeLast(3).Average(w => w.P) >= ClearlyHeard && after.Average(w => w.P) >= ClearlyHeard;
+        return q.Words.Count is >= 1 and <= 4 && after.Count >= 2 && after[0].Start - q.To < LongestBreath && char.IsLower(after[0].Text.FirstOrDefault(char.IsLetter)) && !SentenceMarks.Ends(q.Words[^1].Text)
+            && after.Average(w => w.P) >= ClearlyHeard && Leads(q, film);
     }
+
+    // The words before it, heard well, lead to it: no mark, and little more than a breath.
+    private const double LongestBreath = 3;
+
+    private static bool Leads(Question q, IReadOnlyList<Word> film)
+        => film.Where(w => w.Start < q.From - 0.01).TakeLast(3).ToList() is { Count: 3 } before && char.IsLetter(before[^1].Text[^1]) && q.From - before[^1].End < LongestBreath && before.Average(w => w.P) >= ClearlyHeard;
 
     // The first words of a stretch in another language that end the sentence before it ("Sono Paul Muad'Dib" … "Atreides,
     // Duca di Arrakis, eru di dina"): three or more up to a comma, all real ones, with a name of the film, clearly heard.
@@ -347,7 +350,8 @@ public static class LanguageCheck
 
             if (verdict == Verdict.Replace && fresh is { Count: > 0 })
             {
-                fresh = Placed(q, OurPart(fresh, written, vocabulary), keep, vocabulary);
+                // Words no list has, that the sentence before leads to, are a name of it, when the audio is sure of the film's language.
+                fresh = Placed(q, heard == spoken && p >= SureLanguage && Leads(q, keep) ? fresh : OurPart(fresh, written, vocabulary), keep, vocabulary);
             }
 
             // Word by word: one hearing gets right what another gets wrong. What was written stays the base when it was heard

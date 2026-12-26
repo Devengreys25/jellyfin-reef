@@ -62,7 +62,8 @@ def silence(f):
     a = array.array("h", raw[:len(raw) // 2 * 2])
     loud = [sum(x * x for x in a[i:i + 320]) ** 0.5 for i in range(0, len(a) - 320, 320)]
     level = sorted(loud)[len(loud) * 9 // 10] * 0.1
-    return next(i for i in range(len(loud) - 5) if min(loud[i:i + 4]) > level) * 0.02
+    # Half a second mostly loud: a breath or a click before the voice isn't one.
+    return next(i for i in range(len(loud) - 25) if loud[i] > level and sum(x > level for x in loud[i:i + 25]) >= 18) * 0.02
 
 
 track([jfk] * 3, 55, os.path.join(work, "en.wav"))

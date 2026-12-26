@@ -258,8 +258,10 @@ def score():
             kinds.setdefault(r["kind"], []).append(share)
             used.update(near)
             # Whether its first and last words are when they are said: the clip has a little silence at both ends.
-            if share >= 0.9 and near:
-                late.append((words[near[0]][0] - r["start"], words[near[-1]][1] - r["end"]))
+            first = [i for i in near if plain(words[i][2])[:1] == want[:1]]
+            last = [i for i in near if plain(words[i][2])[-1:] == want[-1:]]
+            if first and last:
+                late.append((words[first[0]][0] - r["start"], words[last[-1]][1] - r["end"]))
             if step == "final" and share < 0.75:
                 taken = [l for l in labels if l[0] < r["end"] and l[1] > r["start"]]
                 print(f'{r["kind"]:16s} {r["start"]:6.1f}  {share:.0%}  "{r["text"]}"  got "{" ".join(words[i][2] for i in near)}"' + (f"  LABEL {taken[0][2]}" if taken else ""))
