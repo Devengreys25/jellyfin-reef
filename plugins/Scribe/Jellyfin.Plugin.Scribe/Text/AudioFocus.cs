@@ -6,6 +6,8 @@ namespace Jellyfin.Plugin.Scribe.Text;
 /// Which part of a film's sound to listen to. In 5.1 and 7.1 mixes the dialogue lives in the centre speaker, music
 /// and effects mostly in the others: listening to the centre alone, Whisper hears the voices with far less under them.
 /// In stereo ffmpeg's dialogue filter pulls out what both sides share (the voices) into a centre of its own.
+/// Measured in stereo on people around a table and on a battle, Whisper gets as many words wrong with the filter as
+/// without: it neither helps nor harms.
 /// </summary>
 public static class AudioFocus
 {

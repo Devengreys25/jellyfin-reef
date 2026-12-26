@@ -13,7 +13,6 @@ on:
       - '.github/workflows/engine-test.yml'
       - '.github/scripts/scribe-mixed.sh'
       - '.github/scripts/scribe-film.py'
-      - '.github/scripts/scribe-stereo.py'
       - 'plugins/Scribe/Jellyfin.Plugin.Scribe/Engines/WhisperCppEngine.cs'
       - 'plugins/Scribe/Jellyfin.Plugin.Scribe/Engines/LanguageCheck.cs'
       - 'plugins/Scribe/Jellyfin.Plugin.Scribe/Engines/Hearings.cs'
@@ -143,8 +142,11 @@ jobs:
       - name: What came out
         run: cd film && python3 ../.github/scripts/scribe-film.py score
 
-  # Whether pulling the voices out of a stereo mix helps Whisper: people around a table, and a battle.
+  # What the filter for the voices, the candidates kept and the bigger model do to what Whisper hears: people around a table, and
+  # a battle. A measure to decide with, half an hour each: only when asked for. On 1,363 words, 26 December 2026: 24 to 30 words
+  # changed whatever the filter and with 3 or 5 candidates, 37 with 1, 24 with large-v3 in one and a half times the time.
   stereo:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
