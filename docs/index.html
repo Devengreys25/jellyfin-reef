@@ -17,173 +17,299 @@
 <meta name="theme-color" content="#111419">
 <link rel="icon" href="img/reef.png">
 <link rel="apple-touch-icon" href="img/reef.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@800;900&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap">
+<link rel="preload" href="fonts/fira-sans-900.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-:root{color-scheme:dark;--bg:#111419;--bg2:#161a21;--card:#1b2029;--line:#262c37;--ink:#eef1f5;--muted:#9aa3b2;--hot:#f2b84b;--hc:#d9a679;--sr:#7fa6ee;--wn:#b39af5;--pm:#f08a84;--sc:#f0a25c}
+@font-face{font-family:"Fira Sans";font-weight:900;font-display:swap;src:url(fonts/fira-sans-900.woff2) format("woff2")}
+@font-face{font-family:"DM Sans";font-weight:400 700;font-display:swap;src:url(fonts/dm-sans.woff2) format("woff2")}
+:root{color-scheme:dark;--top:#1b2a3d;--sea:#121922;--deep:#0d1117;--sand:#232a36;--card:#1a212c;--line:#2b3442;--ink:#eef2f7;--soft:#b9c3d1;--hot:#f2b84b;--hc:#d9a679;--sr:#7fa6ee;--wn:#b39af5;--pm:#f08a84;--sc:#f0a25c;--edge:max(5vw,18px)}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:76px;scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Fira Sans",system-ui,sans-serif;font-weight:900;line-height:1.05;margin:0 0 .45em;letter-spacing:-.005em}
-h2{font-size:clamp(32px,4.4vw,50px)}
-p{margin:0 0 1em;max-width:68ch}
-a{color:var(--sr)}
-img{max-width:100%;display:block}
-code{font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#0b0d11;padding:.15em .4em;border-radius:6px;overflow-wrap:anywhere}
-button{font:inherit;cursor:pointer}
-:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:6px}
+[hidden]{display:none!important}
+html{scroll-padding-top:64px;scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:linear-gradient(var(--sea),var(--deep) 60%) var(--sea);color:var(--ink);font:400 18px/1.55 "DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2{font-family:"Fira Sans",system-ui,sans-serif;font-weight:900;line-height:1.02;margin:0;letter-spacing:-.012em;text-wrap:balance}
+h2{font-size:clamp(34px,4.1vw,58px)}
+h3{font-size:22px;line-height:1.25;margin:0;font-weight:700}
+p{margin:0;max-width:60ch;text-wrap:pretty}
+a{color:inherit;text-underline-offset:.2em;text-decoration-thickness:1.5px;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent)}
+a:hover{text-decoration-color:currentColor}
+img,svg{max-width:100%;display:block}
+img{height:auto}
+button{font:inherit;color:inherit;cursor:pointer}
+button,.btn{transition:background-color .18s,color .18s,border-color .18s}
+code{font:15px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:8px}
 html[lang=it] .l-en,html[lang=en] .l-it{display:none!important}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-.band{padding-block:clamp(48px,7vw,96px);padding-inline:max(5vw,16px)}
-.wrap{max-width:1160px;margin:0 auto}
-.eyebrow{font-size:14px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:14px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:var(--edge)}
+.skip{position:absolute;left:12px;top:-60px;background:#fff;color:#111;padding:10px 16px;border-radius:8px;z-index:9}
+.skip:focus{top:12px}
+.say>p,.heads p,.intro p,.made p{color:var(--soft)}
 
-header.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid #ffffff12}
-header.top .wrap{display:flex;align-items:center;gap:16px;padding:10px max(5vw,16px);max-width:none}
-.brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font:900 22px "Fira Sans",sans-serif;white-space:nowrap}
-.brand img{width:34px;height:34px;border-radius:9px}
-nav.navs{display:flex;gap:2px;flex:1;overflow-x:auto;scrollbar-width:none}
-nav.navs a{flex:none;color:#c9cfd8;text-decoration:none;padding:10px 12px;border-radius:9px;font-size:15px;font-weight:500;white-space:nowrap}
-nav.navs a:hover{background:#ffffff12;color:#fff}
-.lang{display:flex;border:1px solid #ffffff2e;border-radius:999px;overflow:hidden;flex:none}
-.lang button{background:none;border:0;color:#c9cfd8;padding:8px 13px;min-height:40px;font-weight:700}
-.lang button[aria-pressed=true]{background:#fff;color:var(--bg)}
-@media(max-width:760px){header.top .wrap{flex-wrap:wrap;row-gap:2px;padding-bottom:4px}.brand{flex:1}nav.navs{order:3;flex:0 0 100%;margin-inline:-12px}}
+header.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,#141d29 90%,transparent);backdrop-filter:blur(12px)}
+header.top .wrap{display:flex;align-items:center;gap:20px;padding-block:10px;max-width:none}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font:900 24px "Fira Sans",sans-serif;white-space:nowrap}
+.brand img{border-radius:9px}
+.navs{display:flex;gap:4px;flex:1}
+.navs a{color:var(--soft);text-decoration:none;padding:10px 12px;border-radius:9px;font-size:16px;font-weight:500;white-space:nowrap}
+.navs a:hover{background:#ffffff14;color:#fff}
+.lang{display:flex;flex:none;gap:2px}
+.lang button{background:none;border:0;color:var(--soft);min-width:44px;min-height:44px;font-weight:700;font-size:16px;border-radius:9px}
+.lang button:hover{background:#ffffff14}
+.lang button[aria-pressed=true]{background:#ffffff1f;color:#fff}
 
-.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,6vw,80px);align-items:center}
-.hero h1{font-size:clamp(64px,10vw,124px);margin-bottom:.05em}
-.hero .lead{font-size:clamp(18px,2vw,22px);color:#c9cfd8;max-width:34ch}
-.hero .lead strong{color:#fff}
-.motto{font:700 clamp(22px,2.6vw,30px)/1.2 "DM Sans",sans-serif;margin:0 0 .8em;background:linear-gradient(90deg,#c58ae0,#3fc1ef);-webkit-background-clip:text;background-clip:text;color:transparent}
-.cta{display:flex;flex-wrap:wrap;gap:12px;margin:30px 0 24px}
-.btn{display:inline-flex;align-items:center;min-height:50px;padding:0 24px;border-radius:12px;font-weight:700;text-decoration:none}
-.btn.main{background:var(--hot);color:#1a1206}
-.btn.ghost{background:#ffffff10;color:#fff;border:1px solid #ffffff26}
-.facts{display:flex;flex-wrap:wrap;gap:8px 20px;padding:0;margin:0;list-style:none;color:var(--muted);font-size:15px}
-.facts li::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--hot);margin-right:8px;vertical-align:2px}
-.reefbox{justify-self:end;width:100%;max-width:640px;margin-block:-20px -40px}
-.reef{width:100%;height:auto;display:block;overflow:visible}
+.btn{display:inline-flex;align-items:center;min-height:54px;padding:0 28px;border-radius:14px;background:var(--hot);color:#1a1206;font-weight:700;text-decoration:none}
+.btn:hover{background:#ffd07a}
+.quiet{font-weight:700;padding:14px 4px}
+
+/* the opening: one sea, from edge to edge */
+.hero{--w:min(54vw,94svh,900px);position:relative;overflow:hidden;min-height:min(calc(100svh - 64px),900px);background:radial-gradient(70% 80% at 72% 12%,#2b4766 0,transparent 70%),linear-gradient(var(--top),var(--sea))}
+.hero .sea{position:absolute;inset:0;width:100%;height:100%}
+.far{fill:none;stroke:#4a617c;stroke-opacity:.34;stroke-width:13;stroke-linecap:round}
+.hero .words{position:relative;z-index:2;width:min(40vw,600px);padding:clamp(48px,13svh,140px) 0 0 var(--edge)}
+.hero h1{font-size:clamp(46px,5.9vw,92px);line-height:.98}
+.hero p{font-size:clamp(18px,1.45vw,21px);color:#d3dce8;margin-top:24px;max-width:34ch}
+.hero .acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px 26px;margin-top:32px;max-width:none;font-size:18px}
+.floor{position:absolute;inset:auto 0 0;height:calc(var(--w)*.122);background:var(--sand);border-radius:50% 50% 0 0/34px 60px 0 0}
+.reefbox{position:absolute;right:max(2vw,calc(50vw - 760px));bottom:0;width:var(--w)}
+.reef{width:100%;height:auto;overflow:visible}
+.reef .shade{fill:#0d1117;fill-opacity:.42}
 .reef text{font:700 13px "DM Sans",system-ui,sans-serif}
 .reef .home{cursor:pointer}
-.reef .home>g{transition:transform .25s}
-.reef .home:hover>g,.reef .home:focus-visible>g{filter:brightness(1.12)}
+.reef .home:hover>g,.reef .home:focus-visible>g{filter:brightness(1.18)}
 .reef .home:focus-visible{outline:none}
 .reef .home:focus-visible rect:nth-of-type(2){stroke:#f2b84b;stroke-opacity:1;stroke-width:4}
 .reef .jelly{animation:jelly 7s ease-in-out infinite}
-.reef .tent{transform-box:fill-box;transform-origin:50% 0;animation:sway 3.2s ease-in-out infinite}
-.reef .tent.t1{animation-delay:-1s}.reef .tent.t2{animation-delay:-2s}
 .reef .weed{transform-box:fill-box;transform-origin:50% 100%;animation:sway 5s ease-in-out infinite}
 .reef .weed.w1{animation-delay:-2.5s}
-.reef .cur{animation:cur 2.4s linear infinite}
-@keyframes cur{to{stroke-dashoffset:-22}}
+.reef .cur{animation:cur 2.4s linear infinite;stroke-opacity:.7}
 .reef .bub{animation:bub 6s linear infinite}
-.reef .fish{transform-box:fill-box;transform-origin:center}
-.reef .fish.f1{animation:swim1 16s ease-in-out infinite}
-.reef .fish.f2{animation:swim2 21s ease-in-out infinite}
-.reef .home.h0{animation:bob 6s ease-in-out infinite}.reef .home.h1{animation:bob 6s ease-in-out -1.2s infinite}.reef .home.h2{animation:bob 6s ease-in-out -2.4s infinite}.reef .home.h3{animation:bob 6s ease-in-out -3.6s infinite}.reef .home.h4{animation:bob 6s ease-in-out -4.8s infinite}
-@keyframes jelly{0%,100%{transform:translateY(0)}50%{transform:translateY(16px)}}
-@keyframes sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
-@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes cur{to{stroke-dashoffset:-22}}
+@keyframes jelly{0%,100%{transform:translateY(0)}50%{transform:translateY(12px)}}
+@keyframes sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
 @keyframes bub{0%{transform:translateY(0);opacity:0}10%{opacity:1}100%{transform:translateY(-440px);opacity:0}}
-@keyframes swim1{0%,100%{transform:translate(0,0) scaleX(-1)}45%{transform:translate(380px,30px) scaleX(-1)}50%{transform:translate(380px,30px) scaleX(1)}95%{transform:translate(0,0) scaleX(1)}}
-@keyframes swim2{0%,100%{transform:translate(0,0)}50%{transform:translate(-300px,-40px)}}
-@media(max-width:860px){.hero .wrap{grid-template-columns:1fr}.reefbox{justify-self:center;margin:0}}
 
-.plugins{background:var(--bg2)}
-.list{display:grid;gap:18px;margin-top:32px}
-.plug{--c:var(--sr);display:grid;grid-template-columns:120px minmax(0,1fr);gap:28px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:28px;position:relative;overflow:hidden}
-.plug::before{content:"";position:absolute;inset:0 auto 0 0;width:5px;background:var(--c)}
-.plug>img{width:120px;height:120px;border-radius:26px;background:var(--bg);box-shadow:0 0 0 1px #ffffff10}
-.plug .head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:2px}
-.plug h3{font-size:34px;margin:0}
-.ver{font-size:13px;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);border-radius:999px;padding:3px 10px;white-space:nowrap}
-.ver:empty{display:none}
-.tag{color:var(--c);font-weight:700;margin:0 0 8px}
-.plug p.desc{color:#c9cfd8;margin-bottom:12px}
-.plug ul{display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:0 0 16px;list-style:none}
-.plug li{font-size:14px;color:#dfe3ea;background:#ffffff0b;border:1px solid #ffffff14;border-radius:999px;padding:4px 12px}
-.links{display:flex;flex-wrap:wrap;gap:10px}
-.links a{color:#fff;text-decoration:none;font-weight:700;font-size:15px;padding:9px 16px;border-radius:10px;background:#ffffff0d;border:1px solid #ffffff1c}
-.links a.first{background:var(--c);color:#14161b;border-color:transparent}
-.links a:hover{filter:brightness(1.12)}
-@media(max-width:640px){.plug{grid-template-columns:1fr;gap:16px;padding:22px}.plug>img{width:84px;height:84px;border-radius:20px}.plug h3{font-size:28px}}
+/* five questions */
+.ask{background:var(--sand);padding-block:clamp(56px,7vw,104px)}
+.intro{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:14px 48px;margin-bottom:clamp(24px,3vw,44px)}
+.intro p{max-width:34ch}
+.ask ul{list-style:none;margin:0;padding:0}
+.ask a{display:grid;grid-template-columns:minmax(0,1fr) 230px;align-items:center;gap:24px;padding:18px 22px;margin-inline:-22px;border-radius:18px;text-decoration:none;transition:background-color .18s,color .18s}
+.ask b{font:900 clamp(25px,3.3vw,46px)/1.08 "Fira Sans",sans-serif;letter-spacing:-.01em}
+.nm{display:flex;align-items:center;gap:14px;font-weight:700;color:var(--c)}
+.nm img{background:#141a23;border-radius:12px}
+.ask a:hover,.ask a:focus-visible{background:var(--c);color:#14161b}
+.ask a:hover .nm,.ask a:focus-visible .nm{color:#14161b}
 
-.steps{list-style:none;padding:0;margin:30px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px;counter-reset:s}
-.steps li{counter-increment:s;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px}
-.steps li::before{content:counter(s);display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--hot);color:#1a1206;font-weight:700;margin-bottom:12px}
-.steps b{color:#fff;font-size:19px;display:block;margin-bottom:6px}
-.steps span{color:#c9cfd8}
-.copy{display:flex;gap:8px;align-items:stretch;margin:14px 0 4px;background:#0b0d11;border:1px solid var(--line);border-radius:12px;padding:6px 6px 6px 12px}
-.copy code{background:none;color:#e6ebf2;padding:8px 0;flex:1}
-.copy button{background:#2f6fe0;color:#fff;border:0;border-radius:9px;padding:0 16px;min-height:44px;font-weight:700;flex:none}
-.note{border-left:4px solid var(--hot);background:#f2b84b14;padding:16px 20px;border-radius:10px;margin:26px 0 0;max-width:86ch;color:#dfe3ea}
-.note p{margin:0}
+/* the plugins: the current that leaves the jellyfish reaches each of them */
+.plug{padding-block:0 clamp(72px,9vw,140px)}
+.who{display:flex;align-items:end;gap:18px;padding-top:clamp(92px,10vw,150px);margin-bottom:26px;position:relative}
+.who::before{content:"";position:absolute;left:34px;top:0;width:4px;height:calc(clamp(92px,10vw,150px) - 14px);background:radial-gradient(circle at 50% 2px,var(--c) 1.8px,transparent 2.1px) 0 0/4px 11px;opacity:.75;animation:down 1.2s linear infinite}
+@keyframes down{to{background-position-y:11px}}
+.who img{border-radius:17px;background:#161a21;box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 60%,transparent)}
+.ver{color:var(--soft);font-size:16px}
+.say h2+p,.say h2+span+p,.say p{margin-top:22px}
+.plug h2{max-width:15ch}
+.more{display:flex;flex-wrap:wrap;gap:6px 26px;margin-top:26px!important;font-weight:700;color:var(--ink)!important;max-width:none}
+.more a{padding:8px 0}
+.more a:first-child{color:var(--c,var(--hot))}
+.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(32px,6vw,96px);align-items:end}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:28px}
+.chips button{border:0;background:#ffffff14;border-radius:12px;min-height:46px;padding:8px 18px;font-weight:700;font-size:16px;text-align:left}
+.chips button:hover{background:#ffffff26}
+.chips button[aria-pressed=true]{background:var(--c,var(--hot));color:#14161b}
 
-.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:18px;margin-top:28px}
-.flow>div{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px}
-.flow .pair{display:flex;align-items:center;gap:10px;margin-bottom:12px}
-.flow .pair img{width:46px;height:46px;border-radius:12px;background:var(--bg)}
-.flow .pair i{color:var(--muted);font-style:normal;font-size:22px}
-.flow .pair em{font-style:normal;font-weight:700;font-size:15px;color:#fff;background:#ffffff10;border-radius:10px;padding:10px 12px}
-.flow b{display:block;font-size:18px;color:#fff}
-.flow p{color:var(--muted);margin:4px 0 0;font-size:16px}
+/* Popcorn Match: a deck to try */
+.pm .two{align-items:start}
+.try{justify-self:center;width:min(100%,340px);padding-top:clamp(24px,7vw,100px)}
+.cards{position:relative;touch-action:pan-y}
+.card{background:#141926;border-radius:26px;overflow:hidden;padding-bottom:20px;user-select:none;transition:transform .28s ease-out,opacity .28s;cursor:grab}
+.card svg{width:100%;aspect-ratio:3/3.4}
+.card h3,.card p{padding-inline:22px}.card h3{margin-top:18px;font-size:24px}.card p{color:var(--soft);font-size:16px;margin-top:2px}
+.card.end{aspect-ratio:3/4.4;display:flex;flex-direction:column;justify-content:center;align-items:start;padding:28px;cursor:default;background:var(--pm);color:#1c0f0e}
+.card.end .big{font:900 40px/1.02 "Fira Sans",sans-serif}.card.end p{color:#3c1d1b;padding:0;margin-top:14px}
+.again{margin-top:22px;border:0;border-radius:12px;background:#1c0f0e;color:#fff;font-weight:700;min-height:48px;padding:0 20px}
+.said{margin-top:18px;min-height:3.1em;font-size:17px;color:var(--soft)}
+.said.hit{color:var(--pm);font-weight:700}
+.vote{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.vote button{border:0;border-radius:14px;min-height:54px;background:#ffffff14;font-weight:700}
+.vote button:hover{background:#ffffff26}
+.vote .yes{background:var(--pm);color:#1c0f0e}.vote .yes:hover{background:#ffa9a3}
+.vote button:disabled{opacity:.35;cursor:default}
 
-.faq{background:var(--bg2)}
-.faq details{border-bottom:1px solid var(--line);padding:16px 0}
-.faq summary{cursor:pointer;font-weight:700;font-size:18px}
-.faq details p{margin:10px 0 0;color:#c9cfd8}
-footer{color:var(--muted);font-size:15px}
-footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between;align-items:center}
-footer a{color:#e6ebf2}
+/* What's Next: the letter leaves the page at the bottom */
+.wn{padding-bottom:0;background:#171528;margin-top:0}
+.wn .two{grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);align-items:stretch}
+.wn .say{padding-bottom:clamp(64px,8vw,120px)}
+.mail{position:relative;margin-top:clamp(56px,7vw,110px);max-height:760px;overflow:hidden;border-radius:22px 22px 0 0}
+.paper img{width:100%}
+
+/* Series Radar: a whole month, as wide as the page */
+.sr .wrap{max-width:1500px}
+.heads{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:24px clamp(32px,6vw,96px);align-items:end;max-width:1180px;margin-inline:auto}
+.sr h2{max-width:17ch}
+.window{margin-top:clamp(36px,4vw,64px);border-radius:18px;overflow:hidden;background:#0f0f10;box-shadow:0 0 0 1px #ffffff1f}
+.window img{width:100%}
+.window.wide{aspect-ratio:2288/1262;padding:clamp(8px,1.2vw,20px) clamp(8px,1.2vw,20px) 0}
+.window.tall{display:none}
+
+/* Health Check */
+.hc{background:#1d1913}
+.hc .say{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:0 clamp(32px,6vw,96px);align-items:end}
+.hc .who{grid-column:1/-1}
+.hc .say p{margin:0}.hc .more{grid-column:2}
+.ward{margin-top:clamp(20px,3vw,40px)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;text-align:left}
+th,td{padding:17px 20px 17px 0;vertical-align:baseline}
+thead th{font-size:16px;color:var(--soft);font-weight:500;padding-bottom:6px}
+tbody th{font-weight:700;font-size:20px}
+.ward{--c:var(--hc)}
+.ward table{margin-top:20px}
+.ward tbody tr{border-top:1px solid #ffffff1c}
+.ward td:nth-child(2){color:var(--soft)}
+.ward th:nth-child(1){width:24%}.ward th:nth-child(2){width:32%}
+.res{font-weight:700}
+.res .done{display:none}
+[data-state=done] .res .wait{display:none}[data-state=done] .res .done{display:inline}
+[data-state=done] .res.ok{color:#8fdcab}[data-state=done] .res.you{color:var(--hot)}[data-state=done] .res.no{color:#ff9d92}
+.cap{color:var(--soft);font-size:16px;margin-top:18px}
+
+/* Scribe: the picture first */
+.film{container-type:inline-size;background:#080a0d}
+.frame{position:relative;aspect-ratio:21/9;max-height:78svh;margin-inline:auto;container-type:size;overflow:hidden}
+.scene{position:absolute;inset:0;width:100%;height:100%;max-width:none}
+.sub{position:absolute;inset:auto 0 var(--b,7%);display:flex;flex-direction:column;align-items:center;gap:.25em;text-align:center;padding-inline:4%}
+.sub p{max-width:none;font-family:Arial,Helvetica,sans-serif;font-size:max(15px,var(--s,4.6cqh)*1.25);line-height:1.28;font-weight:var(--fw,500);color:var(--col,#fff);background:var(--bx,transparent);padding:var(--pd,0);border-radius:.15em;text-shadow:var(--sh)}
+.sub .two2{font-size:max(12px,var(--s,4.6cqh)*.95);opacity:.94}
+[data-look=netflix]{--s:4.6cqh;--b:7%;--fw:500;--col:#fff;--sh:0 0 .09em #000,0 0 .09em #000,0 .06em .1em #000}
+[data-look=cinema]{--s:5.2cqh;--b:5.5%;--fw:700;--col:#f5f5f5;--sh:0 0 .12em #000,0 0 .12em #000,0 0 .12em #000}
+[data-look=large]{--s:6.4cqh;--b:6%;--fw:700;--col:#fff;--bx:rgba(0,0,0,.65);--pd:.08em .4em;--sh:none}
+[data-look=contrast]{--s:5.6cqh;--b:6%;--fw:700;--col:#ffe600;--bx:rgba(0,0,0,.9);--pd:.08em .4em;--sh:none}
+.sc{padding-bottom:clamp(56px,6vw,84px)}
+.sc .heads{max-width:1240px}
+.sc h2{max-width:17ch}
+.looks{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;align-items:start;gap:14px 28px;padding-top:24px}
+.looks p{max-width:36ch;color:var(--soft)}
+.samples{display:flex;flex-wrap:wrap;gap:10px}
+.samples button{border:2px solid transparent;border-radius:16px;background:#ffffff12;padding:14px 16px;font-weight:700;display:flex;align-items:center;gap:14px;font-size:17px;text-align:left}
+.samples button:hover{background:#ffffff22}
+.samples button[aria-pressed=true]{border-color:var(--sc)}
+.samples i{font:var(--fw) 22px/1.2 Arial,sans-serif;color:var(--col);background:var(--bx,transparent);padding:.1em .3em;border-radius:.15em;text-shadow:var(--sh)}
+.dual{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}
+.dual input{width:22px;height:22px;accent-color:var(--sc)}
+
+/* together */
+.net text{font:700 17px "DM Sans",sans-serif}
+.together{padding-block:clamp(48px,5vw,72px) clamp(72px,9vw,130px);background:linear-gradient(var(--deep),#141c27)}
+.together h2{max-width:18ch}
+.net{width:min(100%,980px);margin:clamp(12px,2vw,28px) auto 0}
+.arc{fill:none;stroke-width:3.5;stroke-linecap:round;stroke-dasharray:1 10;opacity:.22;transition:opacity .25s}
+.arc.on{opacity:1;stroke-width:5;animation:cur2 1s linear infinite}
+@keyframes cur2{to{stroke-dashoffset:-22}}
+.tile{transition:opacity .25s;opacity:.38}.tile.on{opacity:1}
+.tell{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:24px clamp(32px,6vw,96px);margin-top:36px;align-items:start}
+.chips.col{flex-direction:column;margin:0}
+.told p{font-size:clamp(20px,1.9vw,26px);line-height:1.42;max-width:36ch}
+
+/* install: on the sea floor */
+.install{background:var(--sand);padding-block:clamp(64px,8vw,120px)}
+.install ol{list-style:none;counter-reset:s;margin:clamp(28px,4vw,52px) 0 0;padding:0;display:grid;gap:clamp(32px,4vw,52px)}
+.install li{counter-increment:s;display:grid;grid-template-columns:clamp(48px,8vw,120px) minmax(0,1fr)}
+.install li::before{content:counter(s);font:900 clamp(40px,5vw,72px)/.85 "Fira Sans",sans-serif;color:var(--hot);grid-row:span 3}
+.install li>*{grid-column:2}
+.install h3{font-size:clamp(22px,2.1vw,30px)}
+.install p{color:var(--soft);margin-top:8px}
+.copy{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin-top:20px;background:#11161e;border-radius:16px;padding:8px}
+.copy code{flex:1 1 340px;padding:14px 14px;color:#e8eef6;font-size:clamp(14px,1.35vw,18px)}
+.copy button{border:0;border-radius:11px;background:var(--hot);color:#1a1206;font-weight:700;min-height:50px;padding:0 24px;flex:none}
+.copy button:hover{background:#ffd07a}
+
+.leaves{padding-block:clamp(72px,9vw,130px) 0}
+.leaves tr{border-top:1px solid #ffffff1c}
+.leaves th{width:26%;font-size:20px}
+.leaves td{color:var(--soft)}
+.faq{padding-block:clamp(72px,9vw,130px)}
+.faq h2{margin-bottom:28px}
+.faq details{border-top:1px solid #ffffff1c}
+.faq summary{cursor:pointer;font-weight:700;font-size:20px;padding:18px 0}
+.faq details p{padding:0 0 22px;color:var(--soft)}
+.faq .more{margin-top:18px!important}
+.made{background:var(--sand);padding-block:clamp(56px,7vw,100px)}
+.made .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:24px clamp(32px,6vw,96px);align-items:end}
+footer{background:var(--sand);color:var(--soft);font-size:16px;padding-bottom:44px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between}
+footer span:first-child,footer span:nth-child(2){max-width:80ch}
+
+@media(max-width:900px){
+.hero{--w:min(100vw,560px);display:flex;flex-direction:column;min-height:0}
+.hero .words{width:auto;padding:44px var(--edge) 0}
+.hero h1{font-size:clamp(44px,12vw,72px)}
+.hero p{max-width:40ch}
+.reefbox{position:relative;right:auto;align-self:center;margin-top:8px;padding-inline:10px}
+.two,.wn .two,.heads,.hc .say,.tell,.made .wrap{grid-template-columns:minmax(0,1fr)}
+.hc .more{grid-column:1;margin-top:18px!important}.hc .say p{margin-top:18px}
+.try{padding-top:0}
+.flip .say{order:-1;padding-bottom:0}
+.mail{margin-top:0;max-height:560px;max-width:420px;margin-inline:auto}
+.frame{aspect-ratio:16/10}
+.sub p{font-size:max(15px,var(--s,4.6cqh)*1.15)}
+}
+@media(max-width:640px){
+.samples{display:grid;grid-template-columns:1fr 1fr;width:100%}
+.reef text,.reef .home>g>rect:nth-of-type(3),.reef .jelly rect,.net text{display:none}
+body{font-size:17px}
+header.top .wrap{flex-wrap:wrap;gap:0 12px;padding-block:6px 2px}.brand{flex:1}.navs{order:3;flex:0 0 100%;margin-inline:-12px;justify-content:space-between}
+html{scroll-padding-top:112px}
+.ask a{grid-template-columns:minmax(0,1fr);gap:10px;padding:16px 18px;margin-inline:-18px}
+.nm img{width:36px;height:36px;border-radius:10px}
+.window.wide{display:none}.window.tall{display:block;max-width:360px;margin-inline:auto;aspect-ratio:1170/2100;border-radius:28px}
+.ward thead{position:absolute;clip-path:inset(50%)}
+.ward tr{display:block;padding:14px 0}.ward th,.ward td{display:block;padding:0;width:auto!important}.ward td{margin-top:3px}
+.leaves tr{display:block;padding:14px 0}.leaves th,.leaves td{display:block;padding:0;width:auto}.leaves td{margin-top:3px}
+.net{margin-inline:-8px;width:calc(100% + 16px)}
+.copy button{flex:1 1 100%}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
+<a class="skip" href="#main"><span class="l-en">Skip to the page</span><span class="l-it" lang="it">Vai al contenuto</span></a>
 <header class="top"><div class="wrap">
-  <a class="brand" href="#top"><img src="img/reef.png" alt="">Reef</a>
-  <nav class="navs" aria-label="Sections">
-    <a href="#plugins">Plugin</a>
-    <a href="#install"><span class="l-en">Install</span><span class="l-it">Installa</span></a>
-    <a href="#together"><span class="l-en">Ecosystem</span><span class="l-it">Ecosistema</span></a>
-    <a href="#faq"><span class="l-en">Questions</span><span class="l-it">Domande</span></a>
+  <a class="brand" href="#top"><img src="img/reef.png" alt="" width="34" height="34">Reef</a>
+  <nav class="navs" aria-label="Reef">
+    <a href="#plugins"><span class="l-en">Plugins</span><span class="l-it" lang="it">Plugin</span></a>
+    <a href="#together"><span class="l-en">Together</span><span class="l-it" lang="it">Insieme</span></a>
+    <a href="#install"><span class="l-en">Install</span><span class="l-it" lang="it">Installa</span></a>
+    <a href="#faq"><span class="l-en">Help</span><span class="l-it" lang="it">Aiuto</span></a>
   </nav>
-  <div class="lang" role="group" aria-label="Language">
-    <button id="b-en" type="button" aria-pressed="true">EN</button><button id="b-it" type="button" aria-pressed="false">IT</button>
+  <div class="lang" role="group" aria-label="Language / Lingua">
+    <button id="b-en" type="button" aria-pressed="true" aria-label="English">EN</button><button id="b-it" type="button" aria-pressed="false" aria-label="Italiano">IT</button>
   </div>
 </div></header>
+<main id="main">
 
-<section class="hero band" id="top"><div class="wrap">
-  <div>
-    <div class="eyebrow l-en">A little ecosystem for Jellyfin</div><div class="eyebrow l-it">Un piccolo ecosistema per Jellyfin</div>
-    <h1>Reef</h1>
-    <p class="motto l-en">Life grows around Jellyfin</p><p class="motto l-it">Intorno a Jellyfin cresce la vita</p>
-    <p class="lead l-en"><strong>Everything your jellyfish was missing.</strong> Jellyfin is a jellyfish, and Reef is where it lives with its friends.</p>
-    <p class="lead l-it"><strong>Tutto quello che mancava alla tua medusa.</strong> Jellyfin è una medusa, e Reef è la barriera corallina dove vive con i suoi amici.</p>
-    <div class="cta">
-      <a class="btn main" href="#install"><span class="l-en">Install</span><span class="l-it">Installa</span></a>
-      <a class="btn ghost" href="#plugins"><span class="l-en">See the plugins</span><span class="l-it">Guarda i plugin</span></a>
-    </div>
-    <ul class="facts">
-      <li>Jellyfin 12.x</li>
-      <li class="l-en">Free and open source</li><li class="l-it">Gratis e open source</li>
-      <li class="l-en">English and Italian</li><li class="l-it">Inglese e italiano</li>
-      <li class="l-en">Your files stay on your server</li><li class="l-it">I tuoi file restano sul tuo server</li>
-    </ul>
+<section class="hero" id="top">
+  <svg class="sea" viewBox="0 0 1440 760" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs><linearGradient id="ray" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe0ff" stop-opacity=".10"/><stop offset="1" stop-color="#cfe0ff" stop-opacity="0"/></linearGradient></defs>
+<path d="M300 0 L400 0 L560 620 L330 620Z M720 0 L800 0 L980 620 L760 620Z M960 0 L1080 0 L1230 620 L1010 620Z M1230 0 L1290 0 L1440 620 L1310 620Z" fill="url(#ray)"/>
+<g transform="translate(20 96) scale(.84)"><g class="far"><path d="M90 640 C86 560 98 520 84 470 M90 600 C62 580 44 556 48 512 M92 570 C122 552 134 528 128 492" /><path d="M250 640 Q232 560 200 520 M250 640 Q246 550 236 496 M250 640 Q262 556 284 508 M250 640 Q278 574 318 540"/></g></g><g class="far"><path d="M1330 650 C1326 590 1338 560 1326 500 M1330 610 C1300 590 1292 560 1296 530 M1332 590 C1360 574 1372 548 1366 520"/></g>
+</svg>
+  <div class="words">
+    <h1><span class="l-en">Life grows around Jellyfin</span><span class="l-it" lang="it">Intorno a Jellyfin cresce la vita</span></h1>
+    <p class="l-en">Reef is five free plugins for Jellyfin 12. They help you pick a film, follow your series, find broken files and get subtitles.</p><p class="l-it" lang="it">Reef sono cinque plugin gratuiti per Jellyfin 12. Ti aiutano a scegliere il film, seguire le serie, trovare i file rotti e avere i sottotitoli.</p>
+    <p class="acts"><a class="btn" href="#install"><span class="l-en">Install Reef</span><span class="l-it" lang="it">Installa Reef</span></a><a class="quiet" href="#plugins"><span class="l-en">See the plugins</span><span class="l-it" lang="it">Guarda i plugin</span></a></p>
   </div>
+  <div class="floor" aria-hidden="true"></div>
   <div class="reefbox">
 <svg class="reef" viewBox="0 0 640 600" role="group" aria-labelledby="reefT">
-<title id="reefT">A coral reef: Jellyfin shines above, and the five plugins live on its corals, linked to it.</title>
+<title id="reefT">A coral reef. Jellyfin shines above, and the five plugins live on its corals.</title>
 <defs>
-<radialGradient id="rg-water" cx="50%" cy="18%" r="80%"><stop offset="0" stop-color="#1f3046"/><stop offset=".6" stop-color="#151d29"/><stop offset="1" stop-color="#111419"/></radialGradient>
-<linearGradient id="rg-ray" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe0ff" stop-opacity=".09"/><stop offset="1" stop-color="#cfe0ff" stop-opacity="0"/></linearGradient>
-<radialGradient id="rg-fade" cx="50%" cy="55%" r="55%"><stop offset=".6" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient><mask id="rg-soft"><rect width="640" height="600" fill="url(#rg-fade)"/></mask><clipPath id="rg-tile"><rect width="88" height="88" rx="20"/></clipPath>
+<clipPath id="rg-tile"><rect width="88" height="88" rx="20"/></clipPath>
 <linearGradient id="jf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#AA5CC3"/><stop offset="1" stop-color="#00A4DC"/></linearGradient></defs>
-<g mask="url(#rg-soft)">
-<rect width="640" height="600" fill="url(#rg-water)"/>
-<path class="ray" d="M170 0 L220 0 L310 460 L190 460Z" fill="url(#rg-ray)"/>
-<path class="ray" d="M300 0 L380 0 L470 460 L320 460Z" fill="url(#rg-ray)"/>
-<path class="ray" d="M440 0 L480 0 L570 460 L460 460Z" fill="url(#rg-ray)"/>
-<path class="ray" d="M520 0 L580 0 L670 460 L540 460Z" fill="url(#rg-ray)"/>
-</g>
+<path class="cur" d="M320 200 C320 260 72 210 72 304" fill="none" stroke="#d9a679" stroke-opacity=".45" stroke-width="2.5" stroke-dasharray="2 9" stroke-linecap="round"/>
+<path class="cur" d="M320 200 C320 210 196 160 196 254" fill="none" stroke="#7fa6ee" stroke-opacity=".45" stroke-width="2.5" stroke-dasharray="2 9" stroke-linecap="round"/>
+<path class="cur" d="M320 200 C320 272 320 222 320 316" fill="none" stroke="#b39af5" stroke-opacity=".45" stroke-width="2.5" stroke-dasharray="2 9" stroke-linecap="round"/>
+<path class="cur" d="M320 200 C320 206 444 156 444 250" fill="none" stroke="#f08a84" stroke-opacity=".45" stroke-width="2.5" stroke-dasharray="2 9" stroke-linecap="round"/>
+<path class="cur" d="M320 200 C320 256 568 206 568 300" fill="none" stroke="#f0a25c" stroke-opacity=".45" stroke-width="2.5" stroke-dasharray="2 9" stroke-linecap="round"/>
 <g class="jelly"><circle cx="320" cy="104" r="96" fill="url(#jf)" fill-opacity=".16"/><circle cx="320" cy="104" r="60" fill="#161a21"/><circle cx="320" cy="104" r="60" fill="none" stroke="url(#jf)" stroke-width="3"/><image href="img/jellyfin.svg" x="282" y="64" width="76" height="76"><title>Jellyfin</title></image><rect x="280" y="172" width="80" height="24" rx="12" fill="#111419" fill-opacity=".9"/><text x="320" y="189" text-anchor="middle" fill="#b9a6ff">Jellyfin</text></g>
 <circle class="bub" cx="120" cy="508" r="5" fill="none" stroke="#cfe0ff" stroke-opacity=".5" stroke-width="2" style="animation-delay:-0s"/>
 <circle class="bub" cx="210" cy="508" r="3.5" fill="none" stroke="#cfe0ff" stroke-opacity=".5" stroke-width="2" style="animation-delay:-2.2s"/>
@@ -192,19 +318,19 @@ footer a{color:#e6ebf2}
 <circle class="bub" cx="560" cy="508" r="5" fill="none" stroke="#cfe0ff" stroke-opacity=".5" stroke-width="2" style="animation-delay:-0.6s"/>
 <circle class="bub" cx="300" cy="508" r="3" fill="none" stroke="#cfe0ff" stroke-opacity=".5" stroke-width="2" style="animation-delay:-4.1s"/>
 <circle class="bub" cx="60" cy="508" r="3.5" fill="none" stroke="#cfe0ff" stroke-opacity=".5" stroke-width="2" style="animation-delay:-2.9s"/>
-<path class="cur" d="M320 200 C320 260 72 210 72 304" fill="none" stroke="#d9a679" stroke-opacity=".45" stroke-width="2.5" stroke-dasharray="2 9" stroke-linecap="round"/>
-<path class="cur" d="M320 200 C320 210 196 160 196 254" fill="none" stroke="#7fa6ee" stroke-opacity=".45" stroke-width="2.5" stroke-dasharray="2 9" stroke-linecap="round"/>
-<path class="cur" d="M320 200 C320 272 320 222 320 316" fill="none" stroke="#b39af5" stroke-opacity=".45" stroke-width="2.5" stroke-dasharray="2 9" stroke-linecap="round"/>
-<path class="cur" d="M320 200 C320 206 444 156 444 250" fill="none" stroke="#f08a84" stroke-opacity=".45" stroke-width="2.5" stroke-dasharray="2 9" stroke-linecap="round"/>
-<path class="cur" d="M320 200 C320 256 568 206 568 300" fill="none" stroke="#f0a25c" stroke-opacity=".45" stroke-width="2.5" stroke-dasharray="2 9" stroke-linecap="round"/>
 <path d="M72 528 C68 468 76 474 72 434" fill="none" stroke="#d9a679" stroke-width="18" stroke-linecap="round"/>
+<path d="M72 528 C68 468 76 474 72 434" fill="none" stroke="#f0cda6" stroke-width="4.7" stroke-opacity=".55" transform="translate(3.6 -2.2)" stroke-linecap="round"/>
 <path d="M72 478 C52 468 12 448 12 374" fill="none" stroke="#d9a679" stroke-width="12" stroke-linecap="round"/>
+<path d="M72 478 C52 468 12 448 12 374" fill="none" stroke="#f0cda6" stroke-width="3.1" stroke-opacity=".55" transform="translate(2.4 -1.4)" stroke-linecap="round"/>
 <circle cx="12" cy="372" r="8.5" fill="#d9a679"/>
 <path d="M72 448 C92 438 130 418 130 344" fill="none" stroke="#d9a679" stroke-width="12" stroke-linecap="round"/>
+<path d="M72 448 C92 438 130 418 130 344" fill="none" stroke="#f0cda6" stroke-width="3.1" stroke-opacity=".55" transform="translate(2.4 -1.4)" stroke-linecap="round"/>
 <circle cx="130" cy="342" r="8.5" fill="#d9a679"/>
 <path d="M72 388 C52 378 32 358 32 484" fill="none" stroke="#d9a679" stroke-width="12" stroke-linecap="round"/>
+<path d="M72 388 C52 378 32 358 32 484" fill="none" stroke="#f0cda6" stroke-width="3.1" stroke-opacity=".55" transform="translate(2.4 -1.4)" stroke-linecap="round"/>
 <circle cx="32" cy="482" r="8.5" fill="#d9a679"/>
 <path d="M72 498 C92 488 116 468 116 464" fill="none" stroke="#d9a679" stroke-width="12" stroke-linecap="round"/>
+<path d="M72 498 C92 488 116 468 116 464" fill="none" stroke="#f0cda6" stroke-width="3.1" stroke-opacity=".55" transform="translate(2.4 -1.4)" stroke-linecap="round"/>
 <circle cx="116" cy="462" r="8.5" fill="#d9a679"/>
 <path d="M196 528 Q173 460 83 392" fill="none" stroke="#7fa6ee" stroke-opacity=".85" stroke-width="6" stroke-linecap="round"/>
 <circle cx="83" cy="392" r="6" fill="#7fa6ee"/>
@@ -234,38 +360,29 @@ footer a{color:#e6ebf2}
 <path class="weed w0" d="M358 528 q-16 -62 0 -123 q16 -62 0 -123" fill="none" stroke="#b39af5" stroke-opacity="0.62" stroke-width="14" stroke-linecap="round"/>
 <path class="weed w1" d="M378 528 q-16 -44 0 -88 q16 -44 0 -88" fill="none" stroke="#b39af5" stroke-opacity="0.74" stroke-width="12" stroke-linecap="round"/>
 <path class="weed w0" d="M320 528 q-16 -34 0 -68 q16 -34 0 -68" fill="none" stroke="#b39af5" stroke-opacity="0.62" stroke-width="14" stroke-linecap="round"/>
-<circle cx="410" cy="494" r="40" fill="#f08a84" fill-opacity="0.85"/>
+<circle cx="410" cy="494" r="40" fill="#f08a84" fill-opacity="0.85"/><path d="M385 477 Q398 458 418 461" fill="none" stroke="#ffc9c4" stroke-opacity=".6" stroke-width="5" stroke-linecap="round"/>
 <path d="M388 502 q11 -12 22 0 t22 0" fill="none" stroke="#111419" stroke-opacity=".22" stroke-width="5" stroke-linecap="round"/>
-<circle cx="480" cy="490" r="42" fill="#f08a84" fill-opacity="0.9"/>
+<circle cx="480" cy="490" r="42" fill="#f08a84" fill-opacity="0.9"/><path d="M454 472 Q467 452 488 456" fill="none" stroke="#ffc9c4" stroke-opacity=".6" stroke-width="5" stroke-linecap="round"/>
 <path d="M457 498 q11 -13 23 0 t23 0" fill="none" stroke="#111419" stroke-opacity=".22" stroke-width="5" stroke-linecap="round"/>
 <circle cx="444" cy="432" r="46" fill="#f08a84" fill-opacity="0.95"/>
 <path d="M419 441 q12 -14 25 0 t25 0" fill="none" stroke="#111419" stroke-opacity=".22" stroke-width="5" stroke-linecap="round"/>
-<circle cx="444" cy="404" r="44" fill="#f08a84" fill-opacity="1"/>
+<circle cx="444" cy="404" r="44" fill="#f08a84" fill-opacity="1"/><path d="M417 386 Q431 364 453 368" fill="none" stroke="#ffc9c4" stroke-opacity=".6" stroke-width="5" stroke-linecap="round"/>
 <path d="M420 413 q12 -13 24 0 t24 0" fill="none" stroke="#111419" stroke-opacity=".22" stroke-width="5" stroke-linecap="round"/>
 <circle cx="404" cy="434" r="26" fill="#f08a84" fill-opacity="0.95"/>
 <path d="M390 439 q7 -8 14 0 t14 0" fill="none" stroke="#111419" stroke-opacity=".22" stroke-width="5" stroke-linecap="round"/>
 <circle cx="486" cy="426" r="28" fill="#f08a84" fill-opacity="0.95"/>
 <path d="M471 432 q8 -8 15 0 t15 0" fill="none" stroke="#111419" stroke-opacity=".22" stroke-width="5" stroke-linecap="round"/>
-<rect x="509" y="356" width="22" height="178" rx="11" fill="#f0a25c" fill-opacity="0.95"/>
+<rect x="509" y="356" width="22" height="178" rx="11" fill="#f0a25c" fill-opacity="0.95"/><rect x="512" y="372" width="4" height="148" rx="2" fill="#ffd3a1" fill-opacity=".4"/>
 <ellipse cx="520" cy="363" rx="7" ry="4" fill="#111419" fill-opacity=".35"/>
-<rect x="531" y="306" width="22" height="228" rx="11" fill="#f0a25c" fill-opacity="0.8"/>
+<rect x="531" y="306" width="22" height="228" rx="11" fill="#f0a25c" fill-opacity="0.8"/><rect x="534" y="322" width="4" height="198" rx="2" fill="#ffd3a1" fill-opacity=".4"/>
 <ellipse cx="542" cy="313" rx="7" ry="4" fill="#111419" fill-opacity=".35"/>
-<rect x="557" y="410" width="22" height="124" rx="11" fill="#f0a25c" fill-opacity="0.95"/>
+<rect x="557" y="410" width="22" height="124" rx="11" fill="#f0a25c" fill-opacity="0.95"/><rect x="560" y="426" width="4" height="94" rx="2" fill="#ffd3a1" fill-opacity=".4"/>
 <ellipse cx="568" cy="417" rx="7" ry="4" fill="#111419" fill-opacity=".35"/>
-<rect x="583" y="326" width="22" height="208" rx="11" fill="#f0a25c" fill-opacity="0.8"/>
+<rect x="583" y="326" width="22" height="208" rx="11" fill="#f0a25c" fill-opacity="0.8"/><rect x="586" y="342" width="4" height="178" rx="2" fill="#ffd3a1" fill-opacity=".4"/>
 <ellipse cx="594" cy="333" rx="7" ry="4" fill="#111419" fill-opacity=".35"/>
-<rect x="605" y="376" width="22" height="158" rx="11" fill="#f0a25c" fill-opacity="0.95"/>
+<rect x="605" y="376" width="22" height="158" rx="11" fill="#f0a25c" fill-opacity="0.95"/><rect x="608" y="392" width="4" height="128" rx="2" fill="#ffd3a1" fill-opacity=".4"/>
 <ellipse cx="616" cy="383" rx="7" ry="4" fill="#111419" fill-opacity=".35"/>
-<g mask="url(#rg-soft)">
-<path d="M0 530 C80 514 150 538 230 526 S390 516 460 528 S590 518 640 526 L640 600 L0 600Z" fill="#1b2029"/>
-<ellipse cx="40" cy="546" rx="14.4" ry="9" fill="#262c37"/>
-<ellipse cx="150" cy="546" rx="9.600000000000001" ry="6" fill="#262c37"/>
-<ellipse cx="262" cy="546" rx="17.6" ry="11" fill="#262c37"/>
-<ellipse cx="380" cy="546" rx="11.200000000000001" ry="7" fill="#262c37"/>
-<ellipse cx="500" cy="546" rx="16.0" ry="10" fill="#262c37"/>
-<ellipse cx="610" cy="546" rx="9.600000000000001" ry="6" fill="#262c37"/>
-</g>
-<polygon points="258.0,527.0 261.4,535.3 270.4,536.0 263.6,541.8 265.6,550.5 258.0,545.9 250.4,550.5 252.4,541.8 245.6,536.0 254.6,535.3" fill="#f2b84b" stroke="#f2b84b" stroke-width="4" stroke-linejoin="round"/>
+<g class="shade"><ellipse cx="72" cy="531" rx="46" ry="7"/><ellipse cx="196" cy="531" rx="52" ry="7"/><ellipse cx="321" cy="531" rx="80" ry="7"/><ellipse cx="446" cy="534" rx="84" ry="8"/><ellipse cx="568" cy="535" rx="74" ry="7"/></g><polygon points="258.0,527.0 261.4,535.3 270.4,536.0 263.6,541.8 265.6,550.5 258.0,545.9 250.4,550.5 252.4,541.8 245.6,536.0 254.6,535.3" fill="#f2b84b" stroke="#f2b84b" stroke-width="4" stroke-linejoin="round"/>
 <polygon points="506.0,535.0 508.4,540.7 514.6,541.2 509.9,545.3 511.3,551.3 506.0,548.0 500.7,551.3 502.1,545.3 497.4,541.2 503.6,540.7" fill="#f08a84" stroke="#f08a84" stroke-width="4" stroke-linejoin="round"/>
 <a class="home h0" href="#p-hc" aria-label="Health Check"><g transform="translate(28 300)">
 <rect x="4" y="8" width="88" height="88" rx="20" fill="#000" fill-opacity=".35"/>
@@ -302,157 +419,147 @@ footer a{color:#e6ebf2}
 <rect x="11" y="96" width="66" height="24" rx="12" fill="#111419" fill-opacity=".9"/>
 <text x="44" y="113" text-anchor="middle" fill="#f0a25c">Scribe</text>
 </g></a>
-</svg>
+</svg>  </div>
+</section>
+
+<section class="ask" id="plugins"><div class="wrap">
+  <div class="intro"><h2><span class="l-en">Which one do you need?</span><span class="l-it" lang="it">Quale ti serve?</span></h2>
+  <p class="l-en">Each one works on its own. Install only the ones you want.</p><p class="l-it" lang="it">Ognuno funziona da solo. Installa solo quelli che vuoi.</p></div>
+  <ul>
+    <li style="--c:var(--pm)"><a href="#p-pm"><b><span class="l-en">What shall we watch tonight?</span><span class="l-it" lang="it">Cosa guardiamo stasera?</span></b><span class="nm"><img src="popcorn-match/img/logo.png" alt="" width="44" height="44">Popcorn Match</span></a></li>
+    <li style="--c:var(--wn)"><a href="#p-wn"><b><span class="l-en">What could I watch next?</span><span class="l-it" lang="it">Cosa posso guardare dopo?</span></b><span class="nm"><img src="whatsnext/img/logo.png" alt="" width="44" height="44">What’s Next</span></a></li>
+    <li style="--c:var(--sr)"><a href="#p-sr"><b><span class="l-en">Which episodes am I missing?</span><span class="l-it" lang="it">Quali episodi mi mancano?</span></b><span class="nm"><img src="seriesradar/img/logo.png" alt="" width="44" height="44">Series Radar</span></a></li>
+    <li style="--c:var(--hc)"><a href="#p-hc"><b><span class="l-en">Why does this film keep stopping?</span><span class="l-it" lang="it">Perché questo film si blocca?</span></b><span class="nm"><img src="healthcheck/img/logo.png" alt="" width="44" height="44">Health Check</span></a></li>
+    <li style="--c:var(--sc)"><a href="#p-sc"><b><span class="l-en">Where are the subtitles?</span><span class="l-it" lang="it">E i sottotitoli?</span></b><span class="nm"><img src="scribe/img/logo.png" alt="" width="44" height="44">Scribe</span></a></li>
+  </ul>
+</div></section>
+
+<section class="plug pm" id="p-pm" style="--c:var(--pm)"><div class="wrap two">
+  <div class="say">
+    <div class="who"><img src="popcorn-match/img/logo.png" alt="" width="72" height="72"><span class="ver" data-ver="Popcorn Match"></span></div>
+    <h2><span class="l-en">Popcorn&nbsp;Match: pick the film together</span><span class="l-it" lang="it">Popcorn&nbsp;Match: il film si sceglie insieme</span></h2>
+    <p class="l-en">Everyone swipes the same titles from your library, each on their own phone. When all of you like one, it’s a match, and you can start it on the TV. Guests join with a QR code.</p><p class="l-it" lang="it">Tutti scorrono gli stessi titoli della vostra libreria, ognuno dal suo telefono. Quando uno piace a tutti è un match, e potete avviarlo sulla TV. Gli ospiti entrano con un QR.</p>
+    <p class="more"><a href="popcorn-match/"><span class="l-en">Read the guide</span><span class="l-it" lang="it">Leggi la guida</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/plugins/PopcornMatch/CHANGELOG.md"><span class="l-en">What’s new</span><span class="l-it" lang="it">Novità</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/tree/main/plugins/PopcornMatch"><span class="l-en">Code</span><span class="l-it" lang="it">Codice</span></a></p>
+  </div>
+  <div class="try" id="deck" role="group" aria-label="Popcorn Match">
+    <div class="cards"><article class="card" data-giulia="1"><svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><rect width="300" height="400" fill="#17142f"/><circle cx="150" cy="150" r="88" fill="none" stroke="#f0a25c" stroke-width="13"/><circle cx="150" cy="150" r="14" fill="#f0a25c"/></svg><h3><span class="l-en">Zero Orbit</span><span class="l-it" lang="it">Orbita Zero</span></h3><p><span class="l-en">2023, science fiction</span><span class="l-it" lang="it">2023, fantascienza</span></p></article><article class="card" data-giulia="0" hidden><svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><rect width="300" height="400" fill="#1d2a42"/><circle cx="214" cy="104" r="112" fill="#9ab3da"/><path d="M0 246 h300 M0 270 h300 M0 294 h300" stroke="#1d2a42" stroke-width="9"/></svg><h3><span class="l-en">Fog over Turin</span><span class="l-it" lang="it">Nebbia su Torino</span></h3><p><span class="l-en">2021, thriller</span><span class="l-it" lang="it">2021, thriller</span></p></article><article class="card" data-giulia="1" hidden><svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><rect width="300" height="400" fill="#4a2a20"/><circle cx="150" cy="150" r="54" fill="#f2b84b"/><g stroke="#f2b84b" stroke-width="10" stroke-linecap="round"><path d="M150 66V40M150 260v-26M66 150H40M260 150h-26M91 91 72 72M228 228l-19-19M209 91l19-19M72 228l19-19"/></g></svg><h3><span class="l-en">The Last Hour of Sun</span><span class="l-it" lang="it">L’ultima ora di sole</span></h3><p><span class="l-en">2019, drama</span><span class="l-it" lang="it">2019, dramma</span></p></article><article class="card" data-giulia="0" hidden><svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><rect width="300" height="400" fill="#123a35"/><g fill="none" stroke="#7fd6c2" stroke-width="7"><path d="M-10 70q80-44 160 0t160 0M-10 110q80-44 160 0t160 0M-10 150q80-44 160 0t160 0M-10 190q80-44 160 0t160 0M-10 230q80-44 160 0t160 0"/></g></svg><h3><span class="l-en">Short Waves</span><span class="l-it" lang="it">Onde corte</span></h3><p><span class="l-en">2024, comedy</span><span class="l-it" lang="it">2024, commedia</span></p></article>
+      <article class="card end" hidden><b class="big"></b><p></p><button type="button" class="again"><span class="l-en">Start again</span><span class="l-it" lang="it">Ricomincia</span></button></article>
+    </div>
+    <p class="said" aria-live="polite"><span class="l-en">Try it: the films are made up, and Giulia has already answered.</span><span class="l-it" lang="it">Prova: i film sono inventati, e Giulia ha già risposto.</span></p>
+    <div class="vote"><button type="button" data-v="0"><span class="l-en">No</span><span class="l-it" lang="it">No</span></button><button type="button" data-v="1" class="yes"><span class="l-en">I like it</span><span class="l-it" lang="it">Mi piace</span></button></div>
   </div>
 </div></section>
 
-<section class="band plugins" id="plugins"><div class="wrap">
-  <h2 class="l-en">The plugins</h2><h2 class="l-it">I plugin</h2>
-  <p class="l-en" style="color:var(--muted)">Install only the ones you want: each one works on its own.</p>
-  <p class="l-it" style="color:var(--muted)">Installa solo quelli che ti servono: ognuno funziona da solo.</p>
-  <div class="list">
-
-    <article class="plug" id="p-hc" style="--c:var(--hc)">
-      <img src="healthcheck/img/logo.png" alt="" width="120" height="120">
-      <div>
-        <div class="head"><h3>Health Check</h3><span class="ver" data-ver="Health Check"></span></div>
-        <p class="tag l-en">Find and fix broken files</p><p class="tag l-it">Trova e ripara i file rotti</p>
-        <p class="desc l-en">Finds the files that are broken, incomplete or badly tagged before you find out halfway through a film, and fixes what it can, checking the result again.</p>
-        <p class="desc l-it">Trova i file rotti, incompleti o etichettati male prima che te ne accorga a metà film, e corregge quello che può, ricontrollando il risultato.</p>
-        <ul class="l-en"><li>Quick and deep scans</li><li>Duplicates and missing episodes</li><li>Fixes checked again</li><li>Never touches a file unless you say so</li></ul>
-        <ul class="l-it"><li>Controllo veloce e approfondito</li><li>Duplicati ed episodi mancanti</li><li>Correzioni ricontrollate</li><li>Non tocca i file se non glielo dici</li></ul>
-        <div class="links"><a class="first" href="healthcheck/"><span class="l-en">Guide</span><span class="l-it">Guida</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/plugins/HealthCheck/CHANGELOG.md"><span class="l-en">What’s new</span><span class="l-it">Novità</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/tree/main/plugins/HealthCheck"><span class="l-en">Code</span><span class="l-it">Codice</span></a></div>
-      </div>
-    </article>
-
-    <article class="plug" id="p-sr" style="--c:var(--sr)">
-      <img src="seriesradar/img/logo.png" alt="" width="120" height="120">
-      <div>
-        <div class="head"><h3>Series Radar</h3><span class="ver" data-ver="Series Radar"></span></div>
-        <p class="tag l-en">What’s missing, what’s coming</p><p class="tag l-it">Cosa manca, cosa arriva</p>
-        <p class="desc l-en">Compares your series with TVmaze and tells you which episodes you’re missing, what just came out and which seasons are coming, on a Netflix-style Coming soon page.</p>
-        <p class="desc l-it">Confronta le tue serie con TVmaze e ti dice quali episodi ti mancano, cosa è appena uscito e quali stagioni arrivano, in una pagina Prossimamente in stile Netflix.</p>
-        <ul class="l-en"><li>Coming soon page and calendar</li><li>Streaming service of each show</li><li>Requests to Sonarr / Jellyseerr</li><li>No account or API key</li></ul>
-        <ul class="l-it"><li>Pagina Prossimamente e calendario</li><li>Servizio di streaming di ogni serie</li><li>Richieste a Sonarr / Jellyseerr</li><li>Nessun account né chiave API</li></ul>
-        <div class="links"><a class="first" href="seriesradar/"><span class="l-en">Guide</span><span class="l-it">Guida</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/plugins/SeriesRadar/CHANGELOG.md"><span class="l-en">What’s new</span><span class="l-it">Novità</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/tree/main/plugins/SeriesRadar"><span class="l-en">Code</span><span class="l-it">Codice</span></a></div>
-      </div>
-    </article>
-
-    <article class="plug" id="p-wn" style="--c:var(--wn)">
-      <img src="whatsnext/img/logo.png" alt="" width="120" height="120">
-      <div>
-        <div class="head"><h3>What’s Next</h3><span class="ver" data-ver="What's Next"></span></div>
-        <p class="tag l-en">Picks from your own library</p><p class="tag l-it">Consigli dalla tua libreria</p>
-        <p class="desc l-en">Tells everyone in the house what to watch next among what you already have: personal picks of unwatched titles, chosen from each user’s taste.</p>
-        <p class="desc l-it">Dice a ognuno in casa cosa guardare dopo tra quello che avete già: consigli personali di titoli non visti, scelti in base ai gusti di ogni utente.</p>
-        <ul class="l-en"><li>Email, Telegram, Discord, ntfy</li><li>Light, dark or your own colours</li><li>Your month in numbers</li><li>No external services</li></ul>
-        <ul class="l-it"><li>Email, Telegram, Discord, ntfy</li><li>Chiara, scura o con i tuoi colori</li><li>Il tuo mese in numeri</li><li>Nessun servizio esterno</li></ul>
-        <div class="links"><a class="first" href="whatsnext/"><span class="l-en">Guide</span><span class="l-it">Guida</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/plugins/WhatsNext/CHANGELOG.md"><span class="l-en">What’s new</span><span class="l-it">Novità</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/tree/main/plugins/WhatsNext"><span class="l-en">Code</span><span class="l-it">Codice</span></a></div>
-      </div>
-    </article>
-
-    <article class="plug" id="p-pm" style="--c:var(--pm)">
-      <img src="popcorn-match/img/logo.png" alt="" width="120" height="120">
-      <div>
-        <div class="head"><h3>Popcorn Match</h3><span class="ver" data-ver="Popcorn Match"></span></div>
-        <p class="tag l-en">Swipe, match, watch</p><p class="tag l-it">Swipe, match, guarda</p>
-        <p class="desc l-en">Pick what to watch by swiping, together or alone. Everyone swipes the same deck from your library, and when a title is liked by all it’s a match.</p>
-        <p class="desc l-it">Scegliete cosa guardare a colpi di swipe, insieme o da soli. Tutti scorrono lo stesso mazzo della vostra libreria e quando un titolo piace a tutti è un match.</p>
-        <ul class="l-en"><li>Matches and super likes</li><li>Join with a QR code</li><li>Play on the TV</li><li>Web, iOS and Android apps</li></ul>
-        <ul class="l-it"><li>Match e super mi piace</li><li>Ingresso con un QR</li><li>Avvio sulla TV</li><li>Web, app iOS e Android</li></ul>
-        <div class="links"><a class="first" href="popcorn-match/"><span class="l-en">Guide</span><span class="l-it">Guida</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/plugins/PopcornMatch/CHANGELOG.md"><span class="l-en">What’s new</span><span class="l-it">Novità</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/tree/main/plugins/PopcornMatch"><span class="l-en">Code</span><span class="l-it">Codice</span></a></div>
-      </div>
-    </article>
-
-    <article class="plug" id="p-sc" style="--c:var(--sc)">
-      <img src="scribe/img/logo.png" alt="" width="120" height="120">
-      <div>
-        <div class="head"><h3>Scribe</h3><span class="ver" data-ver="Scribe"></span></div>
-        <p class="tag l-en">Good-looking subtitles</p><p class="tag l-it">Sottotitoli belli da vedere</p>
-        <p class="desc l-en">Gives every subtitle a look that is good to read, downloads the subtitles that already exist and, when nothing is found, makes them by listening to the audio, written like professional ones and translated. Only when someone asks, in the languages they choose.</p>
-        <p class="desc l-it">Dà a tutti i sottotitoli uno stile bello da leggere, scarica quelli che esistono già e, se non trova niente, li crea ascoltando l’audio, scritti come quelli professionali e tradotti. Solo quando qualcuno lo chiede, nelle lingue scelte.</p>
-        <ul class="l-en"><li>Subtitles button on the title page</li><li>Look for web and TV apps</li><li>Downloads before making</li><li>37 European languages</li><li>Uses the graphics card by itself</li><li>Marks scenes in other languages</li><li>The audio stays at home</li></ul>
-        <ul class="l-it"><li>Pulsante Sottotitoli nella pagina del titolo</li><li>Stile per web e app TV</li><li>Scarica prima di creare</li><li>37 lingue europee</li><li>Usa da solo la scheda video</li><li>Segnala le scene in altre lingue</li><li>L’audio resta in casa</li></ul>
-        <div class="links"><a class="first" href="scribe/"><span class="l-en">Guide</span><span class="l-it">Guida</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/plugins/Scribe/CHANGELOG.md"><span class="l-en">What’s new</span><span class="l-it">Novità</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/tree/main/plugins/Scribe"><span class="l-en">Code</span><span class="l-it">Codice</span></a></div>
-      </div>
-    </article>
-
+<section class="plug wn" id="p-wn" style="--c:var(--wn)"><div class="wrap two flip">
+  <div class="mail">
+    <div class="paper" data-look="light"><img class="l-en " src="whatsnext/img/email-light-en.jpg" width="780" height="1640" loading="lazy" alt="What’s Next’s email in light colours, with two picks"><img class="l-it " lang="it" src="whatsnext/img/email-light-it.jpg" width="780" height="1640" loading="lazy" alt="L’email di What’s Next in colori chiari, con due consigli"></div>
+    <div class="paper" data-look="dark" hidden><img class="l-en " src="whatsnext/img/email-dark-en.jpg" width="780" height="1640" loading="lazy" alt="The same email in dark colours"><img class="l-it " lang="it" src="whatsnext/img/email-dark-it.jpg" width="780" height="1640" loading="lazy" alt="La stessa email in colori scuri"></div>
+    <div class="paper" data-look="custom" hidden><img class="l-en " src="whatsnext/img/email-custom-en.jpg" width="780" height="1640" loading="lazy" alt="The same email in colours chosen by hand"><img class="l-it " lang="it" src="whatsnext/img/email-custom-it.jpg" width="780" height="1640" loading="lazy" alt="La stessa email con colori scelti a mano"></div>
+  </div>
+  <div class="say">
+    <div class="who"><img src="whatsnext/img/logo.png" alt="" width="72" height="72"><span class="ver" data-ver="What's Next"></span></div>
+    <h2><span class="l-en">What’s&nbsp;Next: a pick for each of you</span><span class="l-it" lang="it">What’s&nbsp;Next: un consiglio per ognuno</span></h2>
+    <p class="l-en">It writes to every user with titles you already have and they haven’t watched, chosen from what they like. By email, Telegram, Discord or ntfy.</p><p class="l-it" lang="it">Scrive a ogni utente con titoli che avete già e che non ha ancora visto, scelti in base ai suoi gusti. Per email, Telegram, Discord o ntfy.</p>
+    <div class="chips" role="group" id="mail"><button type="button" data-look="light" aria-pressed="true"><span class="l-en">Light</span><span class="l-it" lang="it">Chiara</span></button><button type="button" data-look="dark" aria-pressed="false"><span class="l-en">Dark</span><span class="l-it" lang="it">Scura</span></button><button type="button" data-look="custom" aria-pressed="false"><span class="l-en">Your colours</span><span class="l-it" lang="it">I tuoi colori</span></button></div>
+    <p class="more"><a href="whatsnext/"><span class="l-en">Read the guide</span><span class="l-it" lang="it">Leggi la guida</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/plugins/WhatsNext/CHANGELOG.md"><span class="l-en">What’s new</span><span class="l-it" lang="it">Novità</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/tree/main/plugins/WhatsNext"><span class="l-en">Code</span><span class="l-it" lang="it">Codice</span></a></p>
   </div>
 </div></section>
 
-<section class="band" id="install"><div class="wrap">
-  <h2 class="l-en">One address for all of them</h2><h2 class="l-it">Un solo indirizzo per tutti</h2>
-  <ol class="steps">
-    <li>
-      <b class="l-en">Add the repository</b><b class="l-it">Aggiungi il repository</b>
-      <span class="l-en">Dashboard → Plugins → Repositories → <strong>+</strong>, name it as you like:</span>
-      <span class="l-it">Pannello di controllo → Plugin → Repository → <strong>+</strong>, con il nome che vuoi:</span>
-      <div class="copy"><code id="repo">https://raw.githubusercontent.com/Devengreys25/jellyfin-reef/main/manifest.json</code><button type="button" data-copy="repo"><span class="l-en">Copy</span><span class="l-it">Copia</span></button></div>
-    </li>
-    <li>
-      <b class="l-en">Pick the plugins</b><b class="l-it">Scegli i plugin</b>
-      <span class="l-en">Open the <strong>Catalog</strong>, install the ones you want, then restart Jellyfin.</span>
-      <span class="l-it">Apri il <strong>Catalogo</strong>, installa quelli che vuoi, poi riavvia Jellyfin.</span>
-    </li>
-    <li>
-      <b class="l-en">Updates</b><b class="l-it">Aggiornamenti</b>
-      <span class="l-en">New versions show up in Jellyfin like those of any other plugin. Each guide has a “What’s new” page.</span>
-      <span class="l-it">Le nuove versioni compaiono in Jellyfin come quelle di qualsiasi altro plugin. Ogni plugin ha la sua pagina «Novità».</span>
-    </li>
+<section class="plug sr" id="p-sr" style="--c:var(--sr)"><div class="wrap">
+  <div class="heads"><div><div class="who"><img src="seriesradar/img/logo.png" alt="" width="72" height="72"><span class="ver" data-ver="Series Radar"></span></div>
+    <h2><span class="l-en">Series&nbsp;Radar: what’s missing, what’s coming</span><span class="l-it" lang="it">Series&nbsp;Radar: cosa ti manca, cosa sta per uscire</span></h2></div>
+    <div><p class="l-en">It compares your series with TVmaze: the episodes you’re missing, the ones just out, the seasons on their way. You can ask Sonarr or Jellyseerr for them. No account needed.</p><p class="l-it" lang="it">Confronta le tue serie con TVmaze: gli episodi che ti mancano, quelli appena usciti, le stagioni in arrivo. Puoi chiederli a Sonarr o Jellyseerr. Non serve nessun account.</p>
+    <p class="more"><a href="seriesradar/"><span class="l-en">Read the guide</span><span class="l-it" lang="it">Leggi la guida</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/plugins/SeriesRadar/CHANGELOG.md"><span class="l-en">What’s new</span><span class="l-it" lang="it">Novità</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/tree/main/plugins/SeriesRadar"><span class="l-en">Code</span><span class="l-it" lang="it">Codice</span></a></p></div></div>
+  <div class="window wide"><img class="l-en " src="seriesradar/img/month-en.jpg" width="2288" height="1708" loading="lazy" alt="Series Radar’s calendar: a month with the episodes of each day"><img class="l-it " lang="it" src="seriesradar/img/month-it.jpg" width="2288" height="1708" loading="lazy" alt="Il calendario di Series&nbsp;Radar: un mese con gli episodi di ogni giorno"></div>
+  <div class="window tall"><img class="l-en " src="seriesradar/img/phone-en.jpg" width="1170" height="2400" loading="lazy" alt="Series Radar’s Coming soon page on a phone"><img class="l-it " lang="it" src="seriesradar/img/phone-it.jpg" width="1170" height="2400" loading="lazy" alt="La pagina Prossimamente di Series Radar su un telefono"></div>
+</div></section>
+
+<section class="plug hc" id="p-hc" style="--c:var(--hc)"><div class="wrap">
+  <div class="say"><div class="who"><img src="healthcheck/img/logo.png" alt="" width="72" height="72"><span class="ver" data-ver="Health Check"></span></div>
+    <h2><span class="l-en">Health&nbsp;Check finds broken files before you do</span><span class="l-it" lang="it">Health&nbsp;Check trova i file rotti prima di te</span></h2>
+    <p class="l-en">It checks the whole library, fixes what can be fixed and checks the result again. It never touches a file unless you say so.</p><p class="l-it" lang="it">Controlla tutta la libreria, corregge quello che si può correggere e ricontrolla il risultato. Non tocca nessun file se non glielo dici tu.</p>
+    <p class="more"><a href="healthcheck/"><span class="l-en">Read the guide</span><span class="l-it" lang="it">Leggi la guida</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/plugins/HealthCheck/CHANGELOG.md"><span class="l-en">What’s new</span><span class="l-it" lang="it">Novità</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/tree/main/plugins/HealthCheck"><span class="l-en">Code</span><span class="l-it" lang="it">Codice</span></a></p>
+  </div>
+  <div class="ward" data-state="wait" id="ward">
+    <div class="chips" role="group"><button type="button" data-s="wait" aria-pressed="true"><span class="l-en">Found</span><span class="l-it" lang="it">Trovati</span></button><button type="button" data-s="done" aria-pressed="false"><span class="l-en">After the fix</span><span class="l-it" lang="it">Dopo la correzione</span></button></div>
+    <div class="scroll"><table><thead><tr><th scope="col"><span class="l-en">Title</span><span class="l-it" lang="it">Titolo</span></th><th scope="col"><span class="l-en">Problem</span><span class="l-it" lang="it">Problema</span></th><th scope="col"><span class="l-en">Result</span><span class="l-it" lang="it">Risultato</span></th></tr></thead><tbody><tr><th scope="row">Dune (2021)</th><td><span class="l-en">Sound the TV can’t play</span><span class="l-it" lang="it">Audio che la TV non riproduce</span></td><td class="res ok"><span class="wait"><span class="l-en">To fix</span><span class="l-it" lang="it">Da sistemare</span></span><span class="done"><span class="l-en">Fixed: a stereo AAC track was added</span><span class="l-it" lang="it">Risolto: aggiunta una traccia AAC stereo</span></span></td></tr><tr><th scope="row">Amélie (2001)</th><td><span class="l-en">Subtitles with wrong letters</span><span class="l-it" lang="it">Sottotitoli con lettere sbagliate</span></td><td class="res ok"><span class="wait"><span class="l-en">To fix</span><span class="l-it" lang="it">Da sistemare</span></span><span class="done"><span class="l-en">Fixed: converted to UTF-8</span><span class="l-it" lang="it">Risolto: convertiti in UTF-8</span></span></td></tr><tr><th scope="row">Sherlock</th><td><span class="l-en">Missing metadata</span><span class="l-it" lang="it">Metadati mancanti</span></td><td class="res ok"><span class="wait"><span class="l-en">To fix</span><span class="l-it" lang="it">Da sistemare</span></span><span class="done"><span class="l-en">Fixed: metadata found</span><span class="l-it" lang="it">Risolto: metadati trovati</span></span></td></tr><tr><th scope="row">The Office, S03E04</th><td><span class="l-en">Tracks with no language</span><span class="l-it" lang="it">Tracce senza lingua</span></td><td class="res you"><span class="wait"><span class="l-en">To fix</span><span class="l-it" lang="it">Da sistemare</span></span><span class="done"><span class="l-en">You choose: it can’t tell the language</span><span class="l-it" lang="it">Scegli tu: la lingua non si riconosce</span></span></td></tr><tr><th scope="row">Alien (1979)</th><td><span class="l-en">Damaged video</span><span class="l-it" lang="it">Video danneggiato</span></td><td class="res no"><span class="wait"><span class="l-en">To fix</span><span class="l-it" lang="it">Da sistemare</span></span><span class="done"><span class="l-en">Not fixed: the file has to be downloaded again</span><span class="l-it" lang="it">Non risolto: il file va riscaricato</span></span></td></tr></tbody></table></div>
+    <p class="cap l-en">Sample library. The messages are the plugin’s own, shortened.</p><p class="cap l-it" lang="it">Libreria di esempio. I messaggi sono quelli del plugin, accorciati.</p>
+  </div>
+</div></section>
+
+<section class="plug sc" id="p-sc" style="--c:var(--sc)">
+  <div class="film" id="film" data-look="netflix"><div class="frame"><svg class="scene" viewBox="0 0 1680 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c2a45"/><stop offset=".55" stop-color="#7b4a54"/><stop offset=".86" stop-color="#e08a55"/><stop offset="1" stop-color="#f7c583"/></linearGradient>
+<linearGradient id="wat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9604f"/><stop offset=".16" stop-color="#4b3f52"/><stop offset=".55" stop-color="#1a2840"/><stop offset="1" stop-color="#0c1524"/></linearGradient>
+<radialGradient id="glow" cx="1120" cy="400" r="520" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffd79a" stop-opacity=".85"/><stop offset=".35" stop-color="#f3a45f" stop-opacity=".4"/><stop offset="1" stop-color="#f3a45f" stop-opacity="0"/></radialGradient>
+<clipPath id="up"><rect width="1680" height="402"/></clipPath></defs>
+<rect width="1680" height="402" fill="url(#sky)"/><rect width="1680" height="402" fill="url(#glow)"/>
+<g fill="#3b3552" fill-opacity=".34"><path d="M160 170q120-26 260-8t240-6q-90 34-240 30t-260-16z"/><path d="M760 250q160-22 330-4t260-8q-120 30-290 30t-300-18z"/><path d="M1290 130q90-18 190-4t170-6q-70 28-180 26t-180-16z"/></g>
+<circle cx="1120" cy="386" r="74" fill="#fff0cb" clip-path="url(#up)"/>
+<path d="M0 402V352q90-34 190-20t170 34 150 36z" fill="#3d3450"/><path d="M0 402v-22q160-30 330-4t250 26z" fill="#2a2a44"/>
+<rect y="402" width="1680" height="318" fill="url(#wat)"/>
+<g stroke="#ffd9a0" stroke-linecap="round"><path d="M1046 414h148" stroke-width="7" stroke-opacity=".95"/><path d="M1066 434h118M1024 434h16" stroke-width="6" stroke-opacity=".8"/><path d="M1040 458h72M1140 458h62" stroke-width="6" stroke-opacity=".62"/><path d="M1076 486h110M1020 486h26" stroke-width="7" stroke-opacity=".48"/><path d="M1030 520h66M1132 520h84" stroke-width="7" stroke-opacity=".34"/><path d="M1070 560h112" stroke-width="8" stroke-opacity=".24"/><path d="M1010 606h70M1140 606h96" stroke-width="8" stroke-opacity=".15"/></g>
+<g stroke="#8f86a8" stroke-opacity=".28" stroke-width="4" stroke-linecap="round"><path d="M180 452h90M330 474h60M560 440h110M700 498h70M240 540h120M520 590h90M1360 446h90M1480 488h120M1400 548h80M820 560h70"/></g>
+<g fill="#151b2c"><path d="M716 420q96 26 196 0l-22 34q-76 12-150 0z"/><path d="M806 416V262l74 138z"/><path d="M796 414V292l-46 112z" fill-opacity=".8"/></g></svg><div class="sub"><p class="two2" hidden><span class="l-en" lang="it">Se partiamo stanotte, vediamo l’alba sul mare.</span><span class="l-it" lang="en">If we leave tonight, we’ll see the sun rise over the sea.</span></p><p class="one"><span class="l-en">If we leave tonight,<br>we’ll see the sun rise over the sea.</span><span class="l-it" lang="it">Se partiamo stanotte,<br>vediamo l’alba sul mare.</span></p></div></div></div>
+  <div class="wrap looks">
+    <div><p class="l-en">Choose a look. It goes on every subtitle, the ones you had too.</p><p class="l-it" lang="it">Scegli uno stile. Vale per tutti i sottotitoli, anche quelli che avevi già.</p>
+    <label class="dual"><input type="checkbox" id="dual"> <span class="l-en">Second language too</span><span class="l-it" lang="it">Anche una seconda lingua</span></label>
+    </div>
+    <div class="samples" role="group" id="looks"><button type="button" data-look="netflix" aria-pressed="true"><i>Aa</i>Netflix</button><button type="button" data-look="cinema" aria-pressed="false"><i>Aa</i>Cinema</button><button type="button" data-look="large" aria-pressed="false"><i>Aa</i><span class="l-en">Large</span><span class="l-it" lang="it">Grande</span></button><button type="button" data-look="contrast" aria-pressed="false"><i>Aa</i><span class="l-en">Contrast</span><span class="l-it" lang="it">Contrasto</span></button></div>
+  </div>
+  <div class="wrap heads"><div><div class="who"><img src="scribe/img/logo.png" alt="" width="72" height="72"><span class="ver" data-ver="Scribe"></span></div>
+    <h2><span class="l-en">Scribe: subtitles, even where there are none</span><span class="l-it" lang="it">Scribe: i sottotitoli, anche dove non ci sono</span></h2></div>
+    <div><p class="l-en">It looks online for the ones that already exist. If there are none, it listens to the film and writes them. That can take a few hours: it depends a lot on the computer.</p><p class="l-it" lang="it">Cerca su internet quelli che esistono già. Se non ce ne sono, ascolta il film e li scrive. Possono volerci alcune ore: dipende molto dal PC.</p>
+    <p class="more"><a href="scribe/"><span class="l-en">Read the guide</span><span class="l-it" lang="it">Leggi la guida</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/plugins/Scribe/CHANGELOG.md"><span class="l-en">What’s new</span><span class="l-it" lang="it">Novità</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/tree/main/plugins/Scribe"><span class="l-en">Code</span><span class="l-it" lang="it">Codice</span></a></p></div>
+  </div>
+</section>
+
+<section class="together" id="together"><div class="wrap">
+  <h2><span class="l-en">Installed together, they help each other</span><span class="l-it" lang="it">Installati insieme, si aiutano</span></h2>
+  <svg class="net" viewBox="0 0 900 292" aria-hidden="true"><defs><clipPath id="tl"><rect width="88" height="88" rx="20"/></clipPath></defs><path class="arc" data-k="0" d="M270 158 C270 53 450 53 450 158" stroke="#7fa6ee"/><path class="arc" data-k="1" d="M630 158 C630 53 450 53 450 158" stroke="#f08a84"/><path class="arc" data-k="2" d="M270 158 C270 53 90 53 90 158" stroke="#7fa6ee"/><path class="arc" data-k="3" d="M90 158 C90 -21 810 -21 810 158" stroke="#d9a679"/><g class="tile" data-id="hc" transform="translate(46 166)"><rect width="88" height="88" rx="20" fill="#161a21"/><text x="44" y="114" text-anchor="middle" fill="#d9a679">Health Check</text><image href="healthcheck/img/logo.png" width="88" height="88" clip-path="url(#tl)"/><rect width="88" height="88" rx="20" fill="none" stroke="#d9a679" stroke-width="2"/></g><g class="tile" data-id="sr" transform="translate(226 166)"><rect width="88" height="88" rx="20" fill="#161a21"/><text x="44" y="114" text-anchor="middle" fill="#7fa6ee">Series Radar</text><image href="seriesradar/img/logo.png" width="88" height="88" clip-path="url(#tl)"/><rect width="88" height="88" rx="20" fill="none" stroke="#7fa6ee" stroke-width="2"/></g><g class="tile" data-id="wn" transform="translate(406 166)"><rect width="88" height="88" rx="20" fill="#161a21"/><text x="44" y="114" text-anchor="middle" fill="#b39af5">What’s Next</text><image href="whatsnext/img/logo.png" width="88" height="88" clip-path="url(#tl)"/><rect width="88" height="88" rx="20" fill="none" stroke="#b39af5" stroke-width="2"/></g><g class="tile" data-id="pm" transform="translate(586 166)"><rect width="88" height="88" rx="20" fill="#161a21"/><text x="44" y="114" text-anchor="middle" fill="#f08a84">Popcorn Match</text><image href="popcorn-match/img/logo.png" width="88" height="88" clip-path="url(#tl)"/><rect width="88" height="88" rx="20" fill="none" stroke="#f08a84" stroke-width="2"/></g><g class="tile" data-id="sc" transform="translate(766 166)"><rect width="88" height="88" rx="20" fill="#161a21"/><text x="44" y="114" text-anchor="middle" fill="#f0a25c">Scribe</text><image href="scribe/img/logo.png" width="88" height="88" clip-path="url(#tl)"/><rect width="88" height="88" rx="20" fill="none" stroke="#f0a25c" stroke-width="2"/></g></svg>
+  <div class="tell"><div class="chips col" role="group" id="pairs"><button type="button" data-k="0" aria-pressed="true"><span class="l-en">Your series in the email</span><span class="l-it" lang="it">Le tue serie nell’email</span></button><button type="button" data-k="1" aria-pressed="false"><span class="l-en">Swipes count as taste</span><span class="l-it" lang="it">Gli swipe contano come gusti</span></button><button type="button" data-k="2" aria-pressed="false"><span class="l-en">One list of missing episodes</span><span class="l-it" lang="it">Un solo elenco di episodi mancanti</span></button><button type="button" data-k="3" aria-pressed="false"><span class="l-en">From “no subtitles” to subtitles</span><span class="l-it" lang="it">Da «senza sottotitoli» ai sottotitoli</span></button></div><div class="told" aria-live="polite"><p data-k="0"><span class="l-en">What’s Next’s email gets a “Your series” section: new episodes and coming seasons of the series each user watches, read from Series Radar.</span><span class="l-it" lang="it">L’email di What’s Next ha la sezione «Le tue serie»: nuovi episodi e stagioni in arrivo delle serie che ogni utente guarda, letti da Series Radar.</span></p><p data-k="1" hidden><span class="l-en">A like counts as a title you enjoyed, a no as one you don’t want. A liked title you haven’t watched can come back as a pick. Guests’ swipes are never kept.</span><span class="l-it" lang="it">Un like vale come un titolo che ti è piaciuto, un no come uno che non vuoi. Un titolo piaciuto ma non ancora visto può tornare tra i consigli. Gli swipe degli ospiti non vengono mai tenuti.</span></p><p data-k="2" hidden><span class="l-en">Health Check lists the same missing episodes as Series Radar, which knows every episode from TVmaze. Series you ignore there are left out here too.</span><span class="l-it" lang="it">Health Check elenca gli stessi episodi mancanti di Series Radar, che conosce ogni episodio da TVmaze. Le serie che ignori lì restano fuori anche qui.</span></p><p data-k="3" hidden><span class="l-en">Health&nbsp;Check finds the titles without subtitles in the languages you want, and “Create with Scribe” hands them over. Only the ones you choose.</span><span class="l-it" lang="it">Health&nbsp;Check trova i titoli senza sottotitoli nelle lingue che vuoi, e «Crea con Scribe» li passa a Scribe. Solo quelli che scegli tu.</span></p></div></div>
+</div></section>
+
+<section class="install" id="install"><div class="wrap">
+  <h2><span class="l-en">Install Reef</span><span class="l-it" lang="it">Installa Reef</span></h2>
+  <ol>
+    <li><h3><span class="l-en">Add this address to Jellyfin</span><span class="l-it" lang="it">Aggiungi questo indirizzo a Jellyfin</span></h3>
+      <p class="l-en">Dashboard → Plugins → Repositories → <strong>+</strong>, with any name you like.</p><p class="l-it" lang="it">Pannello di controllo → Plugin → Repository → <strong>+</strong>, con il nome che vuoi.</p>
+      <div class="copy"><code id="repo">https://raw.githubusercontent.com/Devengreys25/jellyfin-reef/main/manifest.json</code><button type="button" data-copy="repo"><span class="l-en">Copy address</span><span class="l-it" lang="it">Copia indirizzo</span></button></div></li>
+    <li><h3><span class="l-en">Pick your plugins in the Catalog</span><span class="l-it" lang="it">Scegli i plugin nel Catalogo</span></h3>
+      <p class="l-en">Install <a href="https://github.com/IAmParadox27/jellyfin-plugin-file-transformation">File Transformation</a> too: it puts Popcorn Match, Series Radar, Scribe’s button and Health Check’s menu link into Jellyfin’s interface. Without it they still work from their own pages.</p>
+      <p class="l-it" lang="it">Installa anche <a href="https://github.com/IAmParadox27/jellyfin-plugin-file-transformation">File Transformation</a>: mette nell’interfaccia di Jellyfin Popcorn Match, Series Radar, il pulsante di Scribe e la voce di menu di Health Check. Senza, funzionano lo stesso dalle loro pagine.</p></li>
+    <li><h3><span class="l-en">Restart Jellyfin</span><span class="l-it" lang="it">Riavvia Jellyfin</span></h3>
+      <p class="l-en">New versions come through the Catalog, like those of any other plugin.</p><p class="l-it" lang="it">Le nuove versioni arrivano dal Catalogo, come per qualsiasi altro plugin.</p></li>
   </ol>
-  <div class="note">
-    <p class="l-en">Popcorn Match, Series Radar, Scribe’s Subtitles button and Health Check’s menu link add themselves to Jellyfin’s interface through the <a href="https://github.com/IAmParadox27/jellyfin-plugin-file-transformation">File Transformation</a> plugin: install it too. Without it the plugins still work from their own pages.</p>
-    <p class="l-it">Popcorn Match, Series Radar, il pulsante Sottotitoli di Scribe e la voce di menu di Health Check si aggiungono all’interfaccia di Jellyfin con il plugin <a href="https://github.com/IAmParadox27/jellyfin-plugin-file-transformation">File Transformation</a>: installa anche quello. Senza, i plugin funzionano lo stesso dalle loro pagine.</p>
-  </div>
 </div></section>
 
-<section class="band" id="together" style="padding-top:0"><div class="wrap">
-  <h2 class="l-en">One ecosystem</h2><h2 class="l-it">Un ecosistema</h2>
-  <p class="l-en" style="color:var(--muted)">Every plugin works on its own. Installed together, they also pass each other what they know.</p>
-  <p class="l-it" style="color:var(--muted)">Ogni plugin funziona da solo. Installati insieme, si passano anche quello che sanno.</p>
-  <div class="flow">
-    <div>
-      <div class="pair"><img src="seriesradar/img/logo.png" alt="Series Radar"><i>→</i><img src="whatsnext/img/logo.png" alt="What’s Next"></div>
-      <b class="l-en">Your series in the email</b><b class="l-it">Le tue serie nell’email</b>
-      <p class="l-en">What’s Next’s email gets a “Your series” section: new episodes and coming seasons of the series each user watches, read from Series Radar.</p><p class="l-it">L’email di What’s Next ha la sezione «Le tue serie»: nuovi episodi e stagioni in arrivo delle serie che ogni utente guarda, letti da Series Radar.</p>
-    </div>
-    <div>
-      <div class="pair"><img src="popcorn-match/img/logo.png" alt="Popcorn Match"><i>→</i><img src="whatsnext/img/logo.png" alt="What’s Next"></div>
-      <b class="l-en">Swipes count as taste</b><b class="l-it">Gli swipe contano come gusti</b>
-      <p class="l-en">Each user’s swipes become taste for What’s Next: a like counts as a title you enjoyed, a no as one you don’t want, and a liked title you haven’t watched can come back as a pick. Guests’ swipes are never kept.</p><p class="l-it">Gli swipe di ogni utente diventano gusti per What’s Next: un like vale come un titolo che ti è piaciuto, un no come uno che non vuoi, e un titolo piaciuto ma non ancora visto può tornare tra i consigli. Gli swipe degli ospiti non vengono mai tenuti.</p>
-    </div>
-    <div>
-      <div class="pair"><img src="seriesradar/img/logo.png" alt="Series Radar"><i>→</i><img src="healthcheck/img/logo.png" alt="Health Check"></div>
-      <b class="l-en">One list of missing episodes</b><b class="l-it">Un solo elenco di episodi mancanti</b>
-      <p class="l-en">Health Check lists the same missing episodes as Series Radar, which knows every episode from TVmaze. Series you ignore there are left out here too.</p><p class="l-it">Health Check elenca gli stessi episodi mancanti di Series Radar, che conosce ogni episodio da TVmaze. Le serie che ignori lì restano fuori anche qui.</p>
-    </div>
-    <div>
-      <div class="pair"><img src="healthcheck/img/logo.png" alt="Health Check"><i>→</i><img src="scribe/img/logo.png" alt="Scribe"></div>
-      <b class="l-en">From “no subtitles” to subtitles</b><b class="l-it">Da «senza sottotitoli» ai sottotitoli</b>
-      <p class="l-en">Health Check finds the titles without subtitles in the languages you want, and “Create with Scribe” hands them over. Only the ones you choose: nothing starts by itself.</p><p class="l-it">Health Check trova i titoli senza sottotitoli nelle lingue che vuoi, e «Crea con Scribe» li passa a Scribe. Solo quelli che scegli tu: niente parte da solo.</p>
-    </div>
-  </div>
+<section class="leaves" id="privacy"><div class="wrap">
+  <div class="intro"><h2><span class="l-en">What leaves your server</span><span class="l-it" lang="it">Cosa esce dal tuo server</span></h2>
+  <p class="l-en">Your films and series, never. This is the rest.</p><p class="l-it" lang="it">I tuoi film e le tue serie, mai. Il resto è questo.</p></div>
+  <div class="scroll"><table>
+    <tr><th scope="row">Popcorn Match</th><td><span class="l-en">Nothing.</span><span class="l-it" lang="it">Niente.</span></td></tr>
+    <tr><th scope="row">What’s Next</th><td><span class="l-en">The messages with the picks, through the mail account or the chat you set up.</span><span class="l-it" lang="it">I messaggi con i consigli, con l’account di posta o la chat che imposti tu.</span></td></tr>
+    <tr><th scope="row">Series Radar</th><td><span class="l-en">Which series you have, to ask TVmaze about them.</span><span class="l-it" lang="it">Quali serie hai, per chiederne a TVmaze.</span></td></tr>
+    <tr><th scope="row">Health Check</th><td><span class="l-en">Nothing, unless you turn on notifications to Discord, ntfy or an address of yours.</span><span class="l-it" lang="it">Niente, a meno che tu accenda le notifiche verso Discord, ntfy o un tuo indirizzo.</span></td></tr>
+    <tr><th scope="row">Scribe</th><td><span class="l-en">The title, to look up the names of the characters. Text goes to a translator, and sound to an online service, only if you choose one.</span><span class="l-it" lang="it">Il titolo, per cercare i nomi dei personaggi. Il testo va a un traduttore, e l’audio a un servizio su internet, solo se ne scegli uno.</span></td></tr>
+  </table></div>
 </div></section>
 
-<section class="band faq" id="faq"><div class="wrap">
-  <h2 class="l-en">Questions</h2><h2 class="l-it">Domande</h2>
-  <div class="l-en">
-    <details><summary>“Error while installing the plugin”</summary><p>Jellyfin is using an old copy of the Catalog. Go to Dashboard → Plugins → Repositories, check that the address above is there exactly as written, remove any old address of these plugins, then open the Catalog again and retry.</p></details>
-    <details><summary>Coming from the old addresses?</summary><p>Each plugin used to have its own repository. Your settings and data stay as they are: the plugins are the same. Add the address above, then remove the old ones in Dashboard → Plugins → Repositories, so the Catalog doesn’t show them twice.</p></details>
-    <details><summary>Jellyfin’s icons show as odd characters</summary><p>Update Health Check, Popcorn Match, Series Radar and Scribe to the latest version from the Catalog, restart Jellyfin and reload the page with Ctrl+Shift+R.</p></details>
-    <details><summary>Does anything leave my server?</summary><p>Your files never do. The audio doesn’t either, unless you choose an online speech service in Scribe. Series Radar asks TVmaze about your series; Scribe downloads its engine once, looks up character names, and sends text to a translation service (DeepL, OpenAI, LibreTranslate) only if you choose one; What’s Next sends through the mail account or chat you set up. Each guide says exactly what goes out.</p></details>
-    <details><summary>How is Reef made?</summary><p>It started as a way to solve problems on one home server, and is shared for free. It is made with the help of AI, code and guides included. A version is published only after its automatic tests, on a real Jellyfin, have passed. The plugins themselves need no online AI service.</p></details>
-  </div>
-  <div class="l-it">
-    <details><summary>«Errore durante l’installazione del plugin»</summary><p>Jellyfin sta usando una copia vecchia del Catalogo. Vai in Pannello di controllo → Plugin → Repository, controlla che l’indirizzo qui sopra ci sia scritto esattamente così, togli eventuali indirizzi vecchi di questi plugin, poi riapri il Catalogo e riprova.</p></details>
-    <details><summary>Arrivi dagli indirizzi di prima?</summary><p>Prima ogni plugin aveva il suo repository. Impostazioni e dati restano come sono: i plugin sono gli stessi. Aggiungi l’indirizzo qui sopra, poi togli i vecchi in Pannello di controllo → Plugin → Repository, così il Catalogo non li mostra due volte.</p></details>
-    <details><summary>Le icone di Jellyfin si vedono come caratteri strani</summary><p>Aggiorna Health Check, Popcorn Match, Series Radar e Scribe all’ultima versione dal Catalogo, riavvia Jellyfin e ricarica la pagina con Ctrl+Shift+R.</p></details>
-    <details><summary>Esce qualcosa dal mio server?</summary><p>I tuoi file mai. L’audio nemmeno, a meno che in Scribe tu scelga un servizio di ascolto su internet. Series Radar chiede a TVmaze delle tue serie; Scribe scarica una volta il suo motore, cerca i nomi dei personaggi e manda testo a un servizio di traduzione (DeepL, OpenAI, LibreTranslate) solo se ne scegli uno; What’s Next spedisce con l’account di posta o la chat che imposti. Ogni guida dice esattamente cosa esce.</p></details>
-    <details><summary>Come è fatto Reef?</summary><p>È nato per risolvere problemi su un server di casa, ed è regalato alla community. È fatto con l’aiuto dell’AI, codice e guide compresi. Una versione esce solo dopo che le sue prove automatiche, su un Jellyfin vero, sono andate bene. I plugin non hanno bisogno di nessun servizio AI su internet.</p></details>
-  </div>
+<section class="faq" id="faq"><div class="wrap">
+  <h2><span class="l-en">If something doesn’t work</span><span class="l-it" lang="it">Se qualcosa non va</span></h2>
+  <div class="l-en"><details><summary>“Error while installing the plugin”</summary><p>Jellyfin is using an old copy of the Catalog. Go to Dashboard → Plugins → Repositories, check that the address above is there exactly as written, remove any old address of these plugins, then open the Catalog again and retry.</p></details><details><summary>Coming from the old addresses?</summary><p>Each plugin used to have its own repository. Your settings and data stay as they are: the plugins are the same. Add the address above, then remove the old ones in Dashboard → Plugins → Repositories, so the Catalog doesn’t show them twice.</p></details><details><summary>Jellyfin’s icons show as odd characters</summary><p>Update Health Check, Popcorn Match, Series Radar and Scribe to the latest version from the Catalog, restart Jellyfin and reload the page with Ctrl+Shift+R.</p></details></div>
+  <div class="l-it" lang="it"><details><summary>«Errore durante l’installazione del plugin»</summary><p>Jellyfin sta usando una copia vecchia del Catalogo. Vai in Pannello di controllo → Plugin → Repository, controlla che l’indirizzo qui sopra ci sia scritto esattamente così, togli eventuali indirizzi vecchi di questi plugin, poi riapri il Catalogo e riprova.</p></details><details><summary>Arrivi dagli indirizzi di prima?</summary><p>Prima ogni plugin aveva il suo repository. Impostazioni e dati restano come sono: i plugin sono gli stessi. Aggiungi l’indirizzo qui sopra, poi togli i vecchi in Pannello di controllo → Plugin → Repository, così il Catalogo non li mostra due volte.</p></details><details><summary>Le icone di Jellyfin si vedono come caratteri strani</summary><p>Aggiorna Health Check, Popcorn Match, Series Radar e Scribe all’ultima versione dal Catalogo, riavvia Jellyfin e ricarica la pagina con Ctrl+Shift+R.</p></details></div>
+  <p class="more"><a href="https://github.com/Devengreys25/jellyfin-reef/discussions"><span class="l-en">Ask on GitHub</span><span class="l-it" lang="it">Chiedi su GitHub</span></a><a href="https://github.com/Devengreys25/jellyfin-reef/issues"><span class="l-en">Report a problem</span><span class="l-it" lang="it">Segnala un problema</span></a></p>
 </div></section>
 
-<footer class="band" style="padding-block:36px"><div class="wrap">
+<section class="made"><div class="wrap">
+  <h2><span class="l-en">Made for one home server, shared with everyone</span><span class="l-it" lang="it">Nato per un server di casa, regalato a tutti</span></h2>
+  <p class="l-en">Reef is made with the help of AI, code and guides included. A version comes out only after its automatic tests, on a real Jellyfin, have passed. The plugins themselves need no online AI service.</p><p class="l-it" lang="it">Reef è fatto con l’aiuto dell’AI, codice e guide compresi. Una versione esce solo dopo che le sue prove automatiche, su un Jellyfin vero, sono andate bene. I plugin non hanno bisogno di nessun servizio AI su internet.</p>
+</div></section>
+</main>
+
+<footer class="band"><div class="wrap">
   <span class="l-en">Free software (<a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/LICENSE">MIT</a>, all five plugins). Made with the help of AI. Not affiliated with Jellyfin. Jellyfin icon © Jellyfin contributors, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</span>
   <span class="l-it">Software libero (<a href="https://github.com/Devengreys25/jellyfin-reef/blob/main/LICENSE">MIT</a>, tutti e cinque i plugin). Fatto con l’aiuto dell’AI. Non affiliato a Jellyfin. Icona di Jellyfin © Jellyfin contributors, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</span>
   <span><a href="https://github.com/Devengreys25/jellyfin-reef">GitHub</a> · <a href="https://github.com/Devengreys25/jellyfin-reef/releases"><span class="l-en">Releases</span><span class="l-it">Versioni</span></a></span>
@@ -460,28 +567,33 @@ footer a{color:#e6ebf2}
 <script>
 {
   const root = document.documentElement;
-  const setLang = l => {
-    root.lang = l;
-    document.getElementById('b-en').setAttribute('aria-pressed', l === 'en');
-    document.getElementById('b-it').setAttribute('aria-pressed', l === 'it');
-    try { localStorage.setItem('reef-lang', l); } catch (e) {}
-    showVersions();
-  };
-  let versions = null;
+  const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const say = (en, it) => root.lang === 'it' ? it : en;
+
+  // ---- language and versions
+  let versions = null, after = [];
   const showVersions = () => {
     if (!versions) return;
-    document.querySelectorAll('[data-ver]').forEach(el => {
+    $$('[data-ver]').forEach(el => {
       const v = versions[el.dataset.ver];
       if (!v) return;
-      const day = v.when ? new Date(v.when).toLocaleDateString(root.lang === 'it' ? 'it-IT' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-      el.textContent = 'v' + v.version.replace(/\.0$/, '') + (day ? ' · ' + day : '');
+      const day = v.when ? new Date(v.when).toLocaleDateString(say('en-GB', 'it-IT'), { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+      el.textContent = say('Version ', 'Versione ') + v.version.replace(/\.0$/, '') + (day ? ', ' + day : '');
     });
+  };
+  const setLang = l => {
+    root.lang = l;
+    $('#b-en').setAttribute('aria-pressed', l === 'en');
+    $('#b-it').setAttribute('aria-pressed', l === 'it');
+    try { localStorage.setItem('reef-lang', l); } catch (e) {}
+    showVersions();
+    after.forEach(f => f());
   };
   let saved = null;
   try { saved = localStorage.getItem('reef-lang'); } catch (e) {}
   setLang(saved || ((navigator.language || 'en').toLowerCase().startsWith('it') ? 'it' : 'en'));
-  document.getElementById('b-en').addEventListener('click', () => setLang('en'));
-  document.getElementById('b-it').addEventListener('click', () => setLang('it'));
+  $('#b-en').addEventListener('click', () => setLang('en'));
+  $('#b-it').addEventListener('click', () => setLang('it'));
   fetch('https://raw.githubusercontent.com/Devengreys25/jellyfin-reef/main/manifest.json', { cache: 'no-store' })
     .then(r => r.ok ? r.json() : [])
     .then(list => {
@@ -492,12 +604,80 @@ footer a{color:#e6ebf2}
       }
       showVersions();
     }).catch(() => {});
-  document.querySelectorAll('[data-copy]').forEach(btn => btn.addEventListener('click', async () => {
+  $$('[data-copy]').forEach(btn => btn.addEventListener('click', async () => {
     const was = btn.innerHTML, code = document.getElementById(btn.dataset.copy);
-    try { await navigator.clipboard.writeText(code.textContent); btn.textContent = root.lang === 'it' ? 'Copiato' : 'Copied'; }
-    catch (e) { const r = document.createRange(); r.selectNodeContents(code); const s = getSelection(); s.removeAllRanges(); s.addRange(r); btn.textContent = root.lang === 'it' ? 'Selezionato' : 'Selected'; }
+    try { await navigator.clipboard.writeText(code.textContent); btn.textContent = say('Copied', 'Copiato'); }
+    catch (e) { const r = document.createRange(); r.selectNodeContents(code); const s = getSelection(); s.removeAllRanges(); s.addRange(r); btn.textContent = say('Selected', 'Selezionato'); }
     setTimeout(() => { btn.innerHTML = was; }, 1800);
   }));
+
+  // ---- one button of a group at a time
+  const group = (box, key, change) => $$('button', box).forEach(b => b.addEventListener('click', () => {
+    $$('button', box).forEach(x => x.setAttribute('aria-pressed', x === b));
+    change(b.dataset[key]);
+  }));
+
+  // ---- Popcorn Match: the deck
+  {
+    const deck = $('#deck'), cards = $$('.card:not(.end)', deck), end = $('.card.end', deck), said = $('.said', deck), first = said.innerHTML, votes = $$('.vote button', deck);
+    let at = 0, hits = 0, busy = false;
+    const finish = () => {
+      $('.big', end).textContent = hits ? say(hits === 1 ? 'One match' : hits + ' matches', hits === 1 ? 'Un match' : hits + ' match') : say('No match', 'Nessun match');
+      $('p', end).textContent = say('In the plugin the deck comes from your library, and the winner starts on the TV.', 'Nel plugin il mazzo viene dalla vostra libreria, e il vincitore parte sulla TV.');
+    };
+    after.push(() => { if (!end.hidden) finish(); });
+    const vote = yes => {
+      if (busy || at >= cards.length) return;
+      busy = true;
+      const c = cards[at], she = c.dataset.giulia === '1', name = $(root.lang === 'it' ? 'h3 .l-it' : 'h3 .l-en', c).textContent;
+      if (yes && she) hits++;
+      said.classList.toggle('hit', yes && she);
+      said.textContent = yes ? (she ? say(`Giulia likes ${name} too: it’s a match.`, `Anche a Giulia piace ${name}: è un match.`) : say('Giulia said no to this one.', 'A questo Giulia ha detto no.'))
+        : she ? say('Giulia liked it, but it takes all of you.', 'A Giulia piaceva, ma deve piacere a tutti.') : say('Giulia said no as well.', 'Anche Giulia ha detto no.');
+      c.style.transform = `translateX(${yes ? 60 : -60}%) rotate(${yes ? 9 : -9}deg)`;
+      c.style.opacity = 0;
+      setTimeout(() => {
+        c.hidden = true; c.style.transform = c.style.opacity = '';
+        at++; busy = false;
+        if (at < cards.length) cards[at].hidden = false;
+        else { finish(); end.hidden = false; votes.forEach(b => { b.disabled = true; }); }
+      }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 280);
+    };
+    votes.forEach(b => b.addEventListener('click', () => vote(b.dataset.v === '1')));
+    deck.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); vote(e.key === 'ArrowRight'); } });
+    $('.again', end).addEventListener('click', () => {
+      end.hidden = true; at = hits = 0; cards[0].hidden = false; said.innerHTML = first; said.classList.remove('hit');
+      votes.forEach(b => { b.disabled = false; }); votes[1].focus({ preventScroll: true });
+    });
+    cards.forEach(c => {
+      let from = null;
+      c.addEventListener('pointerdown', e => { from = e.clientX; c.setPointerCapture(e.pointerId); c.style.transition = 'none'; });
+      c.addEventListener('pointermove', e => { if (from !== null) c.style.transform = `translateX(${e.clientX - from}px) rotate(${(e.clientX - from) / 30}deg)`; });
+      const drop = e => {
+        if (from === null) return;
+        const d = e.clientX - from; from = null; c.style.transition = '';
+        if (e.type === 'pointerup' && Math.abs(d) > 70) vote(d > 0); else c.style.transform = '';
+      };
+      c.addEventListener('pointerup', drop); c.addEventListener('pointercancel', drop);
+    });
+  }
+
+  group($('#mail'), 'look', look => $$('.paper').forEach(p => { p.hidden = p.dataset.look !== look; }));
+  group($('#ward .chips'), 's', s => { $('#ward').dataset.state = s; });
+  group($('#looks'), 'look', look => { $('#film').dataset.look = look; });
+  $('#dual').addEventListener('change', e => { $('#film .two2').hidden = !e.target.checked; });
+
+  // ---- together
+  {
+    const ends = [['sr', 'wn'], ['pm', 'wn'], ['sr', 'hc'], ['hc', 'sc']];
+    const show = k => {
+      $$('.arc').forEach(a => a.classList.toggle('on', a.dataset.k === k));
+      $$('.tile').forEach(x => x.classList.toggle('on', ends[k].includes(x.dataset.id)));
+      $$('.told p[data-k]').forEach(p => { p.hidden = p.dataset.k !== k; });
+    };
+    group($('#pairs'), 'k', show);
+    show('0');
+  }
 }
 </script>
 </body>
