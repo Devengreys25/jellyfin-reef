@@ -295,6 +295,8 @@ public static class TextChecks
         var one = new Cue { Start = 1, End = 4, Lines = ["Senti Morizio, vieni."], Moments = [new(1, 1.5), new(1.5, 2.5), new(2.5, 3)] };
         Expect("a name put right keeps its time", Times(Moments.Carry(one.Lines, one.Moments, ["Senti", "Maurizio, vieni."])) == "1.0-1.5 1.5-2.5 2.5-3.0");
         Expect("one word become two share it", Times(Moments.Carry(one.Lines, one.Moments, ["Senti De Marco, vieni."])) == "1.0-1.5 1.5-1.79 1.79-2.5 2.5-3.0", Times(Moments.Carry(one.Lines, one.Moments, ["Senti De Marco, vieni."])));
+        Expect("words added at the end share the last one's", Times(Moments.Carry(one.Lines, one.Moments, ["Senti Morizio, vieni", "a casa."])) == "1.0-1.5 1.5-2.5 2.5-2.75 2.75-2.8 2.8-3.0", Times(Moments.Carry(one.Lines, one.Moments, ["Senti Morizio, vieni", "a casa."])));
+        Expect("and at the start the first one's", Moments.Carry(["Vieni qui."], [new(1, 1.5), new(1.5, 2)], ["Dai, vieni qui."]) is [{ Start: 1, End: < 1.3 }, { Start: > 1.1, End: 1.5 }, { Start: 1.5, End: 2 }], Times(Moments.Carry(["Vieni qui."], [new(1, 1.5), new(1.5, 2)], ["Dai, vieni qui."])));
         Expect("a word taken away takes its time with it", Times(Moments.Carry(one.Lines, one.Moments, ["Senti, vieni."])) == "1.0-1.5 2.5-3.0");
         Expect("without times there are none to give", Moments.Carry(["Ciao"], null, ["Ciao."]) is null && Moments.Lit(new Cue { Lines = ["Ciao"] }) is null);
         var dropped = FinalPeriod.Drop([one])[0];

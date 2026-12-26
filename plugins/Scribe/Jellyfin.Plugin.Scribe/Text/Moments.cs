@@ -18,6 +18,9 @@ public static class Moments
     // A word stays lit through the short silence after it, instead of the line going dark between one word and the next.
     private const double Hold = 0.35;
 
+    // Less than this for a word is no time at all.
+    private const double Least = 0.08;
+
     /// <summary>The words of a text, as they are lit: what is between spaces.</summary>
     /// <param name="lines">The lines.</param>
     /// <returns>The words.</returns>
@@ -97,6 +100,19 @@ public static class Moments
             tail++;
         }
 
+        // Words added where there is no time left share that of the word before them, or after.
+        if (b.Count - tail - head > a.Count - tail - head && Room(moments, head, tail) < Least * (b.Count - tail - head))
+        {
+            if (head > 0)
+            {
+                head--;
+            }
+            else if (tail > 0)
+            {
+                tail--;
+            }
+        }
+
         var result = moments.Take(head).ToList();
         var oldMiddle = moments.GetRange(head, a.Count - head - tail);
         var newMiddle = b.GetRange(head, b.Count - head - tail);
@@ -106,8 +122,7 @@ public static class Moments
         }
         else if (newMiddle.Count > 0)
         {
-            var from = oldMiddle.Count > 0 ? oldMiddle[0].Start : head > 0 ? moments[head - 1].End : moments[0].Start;
-            var to = oldMiddle.Count > 0 ? oldMiddle[^1].End : tail > 0 ? moments[^tail].Start : moments[^1].End;
+            var (from, to) = Between(moments, head, tail);
             result.AddRange(Spread(newMiddle, from, Math.Max(from, to)));
         }
 
@@ -141,7 +156,8 @@ public static class Moments
             // A dash, or dots alone: never lit.
             if (all[i].End <= all[i].Start)
             {
-                result.Add(new Moment(all[i].Start, all[i].Start));
+                var here = Math.Clamp(all[i].Start, cue.Start, cue.End);
+                result.Add(new Moment(here, here));
                 continue;
             }
 
@@ -152,6 +168,13 @@ public static class Moments
 
         return result;
     }
+
+    // The time between the words kept at the start and those kept at the end.
+    private static (double From, double To) Between(List<Moment> moments, int head, int tail)
+        => moments.Count - head - tail > 0 ? (moments[head].Start, moments[^(tail + 1)].End)
+            : (head > 0 ? moments[head - 1].End : moments[0].Start, tail > 0 ? moments[^tail].Start : moments[^1].End);
+
+    private static double Room(List<Moment> moments, int head, int tail) => Between(moments, head, tail) is var (from, to) ? to - from : 0;
 
     private static int Letters(string text) => text.Count(char.IsLetterOrDigit);
 
