@@ -33,6 +33,9 @@ public static class WordRepair
             return list;
         }
 
+        list = FilmWords.Fix(list, vocabulary, known, out var own, log);
+        names += own;
+
         var result = new List<Word>();
         var cur = new List<Word>();
         void Close()
@@ -79,7 +82,8 @@ public static class WordRepair
         if (known is not null && vocabulary is not null)
         {
             list = GlossaryFixer.Unify(list, vocabulary, out var same, log);
-            names += same;
+            list = FilmWords.Fix(list, vocabulary, known, out var own, log);
+            names += same + own;
             list = SpellFix.Fix(list, known, terms, out spelt, log);
             list = TextLanguage.Knows(lang) ? Casing.Unify(list, lang, vocabulary, log) : list;
         }

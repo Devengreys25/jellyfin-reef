@@ -36,7 +36,8 @@ public static class WordPlacement
             var prev = list[i - 1];
             var w = list[i];
             var gap = w.Start - prev.End;
-            if (gap < ShortestGap || EndsSentence(prev.Text))
+            // Never back over the logos: there it is the words before that are out of place.
+            if (gap < ShortestGap || EndsSentence(prev.Text) || (gap > OverLogos && i <= 8 && list[0].Start < FirstSeconds))
             {
                 continue;
             }
@@ -108,17 +109,22 @@ public static class WordPlacement
                 first--;
             }
 
+            // Written over the logos they can be far apart from each other too: the pauses among them say nothing.
+            var logos = gap > OverLogos && list[0].Start < FirstSeconds && !list.Take(i).Any(w => EndsSentence(w.Text));
+            first = logos ? 0 : first;
+
             var tail = last - i + 1;
             var head = i - first;
             var headVoice = voice is null ? 0.3 : Share(voice, list[first].Start, list[i - 1].End);
             var tailVoice = voice is null ? 0.3 : Share(voice, list[i].Start, list[last].End);
-            var headLost = (headVoice < 0.2 && tailVoice >= 0.5) || (first == 0 && list[0].Start < FirstSeconds && gap > OverLogos);
+            var headLost = (headVoice < 0.2 && tailVoice >= 0.5) || (first == 0 && logos);
             if (gap > Longest && !(headLost && first == 0))
             {
                 continue;
             }
 
-            var tailLost = tailVoice < 0.2 && headVoice >= 0.5;
+            // The music of the logos is as loud as a voice: a minute or more before, it says nothing either.
+            var tailLost = tailVoice < 0.2 && headVoice >= 0.5 && !(logos && gap > Longest);
             if (!headLost && tail <= 2 && tail < head && (Mark(list[last].Text) || last + 1 == list.Count))
             {
                 var t = list[i - 1].End + 0.05;

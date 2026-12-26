@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Jellyfin.Plugin.Scribe;
 using Jellyfin.Plugin.Scribe.Dossier;
 using Jellyfin.Plugin.Scribe.Engines;
 using Jellyfin.Plugin.Scribe.Jobs;
@@ -42,6 +43,8 @@ public static class TextChecks
         Clips();
         SecondThoughts();
         Talk();
+        OwnWords();
+        Updates();
         Breath();
         ByHand();
         Machine();
@@ -250,6 +253,70 @@ public static class TextChecks
         Expect("the time is shared", worst < 36 && cues.Zip(cues.Skip(1)).All(c => c.Second.Start >= c.First.End) && cues.All(c => c.Lines.Count <= 2), $"{worst:0} characters a second at most: " + string.Join(" | ", cues.Select(c => $"{c.Start:0.0}-{c.End:0.0} {string.Join(" / ", c.Lines)}")));
         var calm = Segmenter.Build([.. Say(10, "Non lo sa nessuno."), .. Say(15, "Vieni qui.")], new SubtitleRules(), "it");
         Expect("with time for all nothing moves", calm.Count == 2 && calm[0].Start == 10 && calm[1].Start == 15);
+    }
+
+    // What the film says once well puts right what it says once badly.
+    private static void OwnWords()
+    {
+        var words = new Dictionary<string, int>(Italian)
+        {
+            ["ginevra"] = 1270, ["maurizio"] = 173, ["sfasciamo"] = 17, ["almeno"] = 90_000, ["una"] = 900_000, ["famiglia"] = 90_000, ["era"] = 400_000, ["un"] = 1_000_000, ["po'"] = 300_000, ["senti"] = 90_000, ["scusa"] = 90_000, ["pronto"] = 60_000,
+            ["polpettone"] = 300, ["polpettine"] = 53, ["passa"] = 40_000, ["due"] = 400_000, ["dicevo"] = 9000, ["recarsi"] = 555, ["legarsi"] = 149, ["possa"] = 60_000, ["presentamela"] = 40, ["presentarla"] = 90, ["lucilla"] = 90, ["mi"] = 1_500_000, ["luna"] = 17_258,
+        };
+        var v = new Vocabulary(words, ["Peppe"]);
+        string Own(params string[] lines) => Text(FilmWords.Fix(lines.SelectMany((l, i) => Say(i * 20, l, 0.95)).ToList(), v, words, out _));
+        void So(string what, string got, string right) => Expect(what, got == right, got);
+        So("a name said right elsewhere", Own("Era un po' Ginevra.", "Lo sa il Cinevra."), "Era un po' Ginevra. Lo sa il Ginevra.");
+        So("with other vowels too", Own("Senti, Maurizio, vieni.", "Scusa, Morizio, vieni."), "Senti, Maurizio, vieni. Scusa, Maurizio, vieni.");
+        So("not a name with other consonants", Own("Senti, Maurizio, vieni.", "Scusa, Patrizio, vieni."), "Senti, Maurizio, vieni. Scusa, Patrizio, vieni.");
+        So("nor one said more often", Own("Era un po' Ginevra.", "Lo sa Cinevra.", "Vieni, Cinevra."), "Era un po' Ginevra. Lo sa Cinevra. Vieni, Cinevra.");
+        So("a word said right elsewhere", Own("Almeno non ci sfasciamo.", "Per me spasciamo una famiglia."), "Almeno non ci sfasciamo. Per me sfasciamo una famiglia.");
+        So("or another ending of it", Own("Pronto il polpettone.", "Mi passa due colpettine?"), "Pronto il polpettone. Mi passa due polpettine?");
+        So("a word nobody says in the film is not guessed", Own("Mi passa due colpettine?"), "Mi passa due colpettine?");
+        So("a verb with its pronouns stays", Own("Ho voglia di presentarla.", "Dicevo a te.", "Senti, presentacela.", "Scusa, dicelo."), "Ho voglia di presentarla. Dicevo a te. Senti, presentacela. Scusa, dicelo.");
+        So("two words as near: none", Text(SpellFix.Fix(Say(0, "Non possa regarsi qui", 0.8), words, [], out _)), "Non possa regarsi qui");
+        So("vabbe", Text(Accents.Fix(Say(0, "Vabbe, vabbe' vieni"), "it", out _)), "Vabbè, vabbè vieni");
+
+        // The first words of the film, written over the logos with silences among them, and music as loud as a voice there.
+        List<Word> start = [new(2.4, 2.8, "Deve", 0.8), new(4.2, 4.5, "leggere", 0.8), new(4.6, 4.7, "le", 0.8), new(6.05, 6.1, "dosi", 0.8), .. Say(93.1, "sulla confezione."), .. Say(98, "Vieni qui.")];
+        var loud = Enumerable.Range(0, 1000).Select(i => i is < 70 or > 975 ? 0.5f : 0.01f).ToArray();
+        Expect("the first words go to their scene", WordPlacement.Fix(start, [], out _)[0].Start > 90 && WordPlacement.Fix(start, loud, out _)[0].Start > 90);
+        var said = WordPlacement.Fix([.. Say(2.4, "Non lo sa nessuno."), .. Say(93.1, "sulla confezione."), .. Say(98, "Vieni qui.")], loud, out _);
+        Expect("a sentence of its own stays where it is", said[0].Start < 3);
+
+        // A comma, then nothing.
+        string Lines(params (double At, string Text)[] lines) => string.Join(" | ", FinalPeriod.Drop(Segmenter.Build(lines.SelectMany(l => Say(l.At, l.Text)).ToList(), new SubtitleRules(), "it")).Select(c => c.Text));
+        So("a comma left hanging", Lines((0, "Vieni,"), (20, "Dove andare?"), (40, "Non lo sa,"), (53, "Ginevra, vieni.")), "Vieni | Dove andare? | Non lo sa | Ginevra, vieni");
+        So("one with something after it stays", Lines((0, "Se non vieni,"), (5, "resta qui.")), "Se non vieni, resta qui");
+
+        // The moon is no character.
+        var plot = PlotNames.Find("Una sera di eclissi di Luna, Peppe e Cosimo cenano a casa di Rocco. Vanno nella Terra di Mezzo.", 1).ToList();
+        Expect("a common word with a capital is no name", !plot.Contains("Luna") && plot.Contains("Peppe") && plot.Contains("Rocco") && plot.Contains("Terra di Mezzo"), string.Join(", ", plot));
+    }
+
+    // Jellyfin goes on with the old version until it is restarted.
+    private static void Updates()
+    {
+        var plugins = Path.Combine(Path.GetTempPath(), "scribe-updates-" + Guid.NewGuid().ToString("N")[..8]);
+        void Put(string name, bool file = true)
+        {
+            Directory.CreateDirectory(Path.Combine(plugins, name));
+            if (file)
+            {
+                File.WriteAllText(Path.Combine(plugins, name, "S.dll"), string.Empty);
+            }
+        }
+
+        string? Waiting(string running) => Installed.Newer(Path.Combine(plugins, "Scribe_" + running + ".0"), "S.dll", Version.Parse(running + ".0"));
+        Put("Scribe_1.0.9.0");
+        Put("Scribe_1.0.27.0");
+        Put("Scribe_1.0.30.0", false);
+        Put("What's Next_2.6.6.0");
+        Expect("nothing newer", Waiting("1.0.27") is null);
+        Put("Scribe_1.0.28.0");
+        Expect("a newer one waits for a restart", Waiting("1.0.27") == "1.0.28" && Waiting("1.0.28") is null, Waiting("1.0.27") ?? "none");
+        Expect("a folder that isn't there says nothing", Installed.Newer("/nowhere/Scribe_1.0.0.0", "S.dll", new Version(1, 0, 0, 0)) is null && Installed.Newer(null, "S.dll", new Version(1, 0, 0, 0)) is null);
+        Directory.Delete(plugins, true);
     }
 
     // A whisper has no tone for the voice detection to hear; it is told by its breath.

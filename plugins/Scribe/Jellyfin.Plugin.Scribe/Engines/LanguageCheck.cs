@@ -310,6 +310,7 @@ public static class LanguageCheck
             || (questions[i].Words.Count >= 3 && detected[i].Code != spoken && detected[i].P >= (questions[i].OnlyUnsure && questions[i].HearTo - questions[i].From < 3 ? 0.9 : SureLanguage) && !Quote(i)));
         bool Quote(int i) => vocabulary is not null && questions[i].Language.Length > 0 && questions[i].Language != written && questions[i].Words.Count is >= 2 and <= 8 && questions[i].P >= QuoteFrom;
         var others = all.Count(Scene) + unasked.Count >= 3;
+        var said = new Dictionary<string, string>(StringComparer.Ordinal);
         for (var i = 0; i < questions.Count; i++)
         {
             var q = questions[i];
@@ -349,6 +350,15 @@ public static class LanguageCheck
                 }
 
                 fresh = verdict == Verdict.Keep ? null : fresh;
+
+                // A word that doesn't exist, and what the other times say it is.
+                if (ReferenceEquals(fresh, voted))
+                {
+                    foreach (var (had, now) in q.Words.Zip(voted).Where(x => x.First.Text != x.Second.Text && x.First.Text.Count(char.IsLetter) >= 5 && vocabulary.Strange(x.First.Text) >= 1))
+                    {
+                        said.TryAdd(Hallucinations.Key(had.Text), Hearings.Core(now.Text));
+                    }
+                }
             }
 
             // The last words of a stretch in another language ("km².", a name) can't tell by themselves.
@@ -435,6 +445,18 @@ public static class LanguageCheck
                 {
                     Mark(foreign, keep, f.Start, f.End, f.Language);
                 }
+            }
+        }
+
+        // The same word where it was not heard again: it is the same one there.
+        for (var i = 0; said.Count > 0 && i < keep.Count; i++)
+        {
+            var core = Hearings.Core(keep[i].Text);
+            if (core.Length >= 5 && said.TryGetValue(Hallucinations.Key(core), out var right) && vocabulary!.Strange(core) >= 1)
+            {
+                right = char.IsUpper(core[0]) ? char.ToUpperInvariant(right[0]) + right[1..] : right;
+                log?.Invoke($"{Clock(keep[i].Start)} {core} -> {right}, as elsewhere");
+                keep[i] = keep[i] with { Text = keep[i].Text.Replace(core, right, StringComparison.Ordinal) };
             }
         }
 

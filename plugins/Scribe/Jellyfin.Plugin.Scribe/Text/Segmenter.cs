@@ -19,7 +19,7 @@ public static class Segmenter
     /// <returns>The subtitles.</returns>
     public static List<Cue> Build(IReadOnlyList<Word> words, SubtitleRules rules, string lang)
     {
-        var w = Capitals(Clean(words));
+        var w = Capitals(Ended(Clean(words)));
         var groups = new List<List<Word>>();
         var cur = new List<Word>();
         for (var i = 0; i < w.Count; i++)
@@ -235,6 +235,28 @@ public static class Segmenter
 
         var body = t.TrimEnd(SentenceEnd);
         return t[^1] != '.' || body.IndexOf('.', StringComparison.Ordinal) < 0;
+    }
+
+    // After a comma, a new sentence this much later (or anything at all, after the longer one) doesn't go on from it.
+    private const double NewSentence = 2;
+    private const double NewScene = 8;
+
+    /// <summary>A comma left hanging before a long silence ("Eva," and twenty seconds of nothing) is the end of the sentence.</summary>
+    /// <param name="words">The words.</param>
+    /// <returns>The words.</returns>
+    public static List<Word> Ended(IReadOnlyList<Word> words)
+    {
+        var list = words.ToList();
+        for (var i = 0; i < list.Count; i++)
+        {
+            var silence = i + 1 < list.Count ? list[i + 1].Start - list[i].End : double.MaxValue;
+            if (list[i].Text.Length > 1 && list[i].Text[^1] is ',' or '،' or '，' && (silence > NewScene || (silence > NewSentence && char.IsUpper(list[i + 1].Text.FirstOrDefault(char.IsLetter)))))
+            {
+                list[i] = list[i] with { Text = list[i].Text[..^1] + (list[i].Text[^1] == '，' ? "。" : ".") };
+            }
+        }
+
+        return list;
     }
 
     /// <summary>A new sentence starts with a capital: Whisper forgets it where one of its windows ends.</summary>

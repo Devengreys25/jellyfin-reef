@@ -160,7 +160,10 @@ public static class Hearings
 
     private static bool Tripled(string text) => Enumerable.Range(0, Math.Max(0, text.Length - 2)).Any(i => char.IsLetter(text[i]) && text[i] == text[i + 1] && text[i] == text[i + 2]);
 
-    private static string Core(string text) => text.Trim('.', ',', '!', '?', ';', ':', '"', '«', '»', '…', '“', '”', '(', ')', ' ');
+    /// <summary>A word without the marks around it.</summary>
+    /// <param name="text">The word.</param>
+    /// <returns>Its letters.</returns>
+    public static string Core(string text) => text.Trim('.', ',', '!', '?', ';', ':', '"', '«', '»', '…', '“', '”', '(', ')', ' ');
 
     private static bool Ends(string text) => text.TrimEnd('"', '»', '”', ')').LastOrDefault() is '.' or '!' or '?' or '…';
 }

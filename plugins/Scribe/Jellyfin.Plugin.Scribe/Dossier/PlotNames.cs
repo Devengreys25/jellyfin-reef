@@ -19,6 +19,15 @@ public static class PlotNames
         "wikipedia", "netflix", "hbo", "amazon", "disney", "television", "televisione", "american", "british", "italian", "statunitense", "italiano", "americano",
     };
 
+    // Words of the language an article writes with a capital ("eclissi di Luna"): no name to suggest to Whisper, which would
+    // then write them where something else is said. A longer name with one inside ("Terra di Mezzo") stays.
+    private static readonly HashSet<string> CommonNouns = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "luna", "sole", "terra", "dio", "stato", "stati", "paese", "chiesa", "polizia", "natale", "capodanno", "pasqua", "ferragosto", "nord", "sud", "est", "ovest", "internet",
+        "moon", "sun", "earth", "god", "state", "church", "police", "christmas", "easter", "halloween", "thanksgiving", "north", "south", "east", "west",
+        "lune", "soleil", "terre", "dieu", "état", "église", "noël", "pâques", "mond", "sonne", "erde", "gott", "weihnachten", "ostern", "sol", "tierra", "dios", "navidad", "lua", "deus",
+    };
+
     // The parts of an article that tell the story and who is in it; the rest is about how the film was made and sold,
     // full of names nobody says in it.
     private static readonly string[] StorySections =
@@ -198,7 +207,7 @@ public static class PlotNames
             }
         }
 
-        return counts.Where(kv => kv.Value >= minCount).OrderByDescending(kv => kv.Value).ThenByDescending(kv => kv.Key.Length).Select(kv => kv.Key);
+        return counts.Where(kv => kv.Value >= minCount && !CommonNouns.Contains(kv.Key)).OrderByDescending(kv => kv.Value).ThenByDescending(kv => kv.Key.Length).Select(kv => kv.Key);
     }
 
     private static bool IsName(string w) => w.Length >= 3 && char.IsUpper(w[0]) && w.Skip(1).Any(char.IsLower) && !CommonCapitalised.Contains(w) && !w.All(ch => char.IsUpper(ch) || !char.IsLetter(ch));

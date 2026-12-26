@@ -23,7 +23,7 @@ public static partial class Accents
         ["citta"] = "città", ["citta'"] = "città", ["verita"] = "verità", ["verita'"] = "verità", ["liberta"] = "libertà", ["liberta'"] = "libertà", ["meta'"] = "metà", ["eta'"] = "età", ["pieta'"] = "pietà", ["papa'"] = "papà",
         ["sara'"] = "sarà", ["saro'"] = "sarò", ["avra'"] = "avrà", ["avro'"] = "avrò", ["potra'"] = "potrà", ["potro'"] = "potrò", ["dovra'"] = "dovrà", ["dovro'"] = "dovrò", ["fara'"] = "farà", ["faro'"] = "farò", ["andra'"] = "andrà", ["verra'"] = "verrà",
         ["lunedi"] = "lunedì", ["martedi"] = "martedì", ["mercoledi"] = "mercoledì", ["giovedi"] = "giovedì", ["venerdi"] = "venerdì",
-        ["qual'è"] = "qual è", ["qual'e'"] = "qual è", ["pò"] = "po'",
+        ["vabbe"] = "vabbè", ["vabbe'"] = "vabbè", ["qual'è"] = "qual è", ["qual'e'"] = "qual è", ["pò"] = "po'",
     };
 
     /// <summary>The words with their accents.</summary>

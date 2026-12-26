@@ -69,6 +69,7 @@
         <div class="content-primary ec-wrap">
             <h2 class="sectionTitle">Scribe</h2>
             <p class="ec-intro" data-ec="intro"></p>
+            <p class="ec-small" id="ecVersion" style="margin:-8px 0 12px" role="status"></p>
 
             <div class="ec-tabs">
                 <button type="button" class="on" data-tab="status" data-ec="tabStatus"></button>
@@ -552,7 +553,7 @@
             var T = {
                 it: {
                     intro: 'Crea i sottotitoli che mancano ascoltando l\u2019audio, con le regole dei sottotitolatori professionisti, e li traduce nelle lingue europee.',
-                    tabStatus: 'Stato', tabEngine: 'Motore', tabLangs: 'Lingue', tabRules: 'Sottotitoli', tabLook: 'Stile a video', tabRequests: 'Richieste',
+                    running: 'Versione in uso: {v}', waiting: 'la {v} \u00e8 gi\u00e0 installata: riavvia Jellyfin per usarla', madeWith: 'fatto con la versione {v}', tabStatus: 'Stato', tabEngine: 'Motore', tabLangs: 'Lingue', tabRules: 'Sottotitoli', tabLook: 'Stile a video', tabRequests: 'Richieste',
                     nowTitle: 'In corso', lastOk: 'Ultimo lavoro: fatto', inMetadata: 'salvati nella cartella dei metadati di Jellyfin (la cartella del film non \u00e8 scrivibile)', lastKo: 'Ultimo lavoro: non riuscito', putAway: 'Ok', idle: 'Nessun lavoro in corso.', stop: 'Ferma', elapsed: 'da {t}', left: 'mancano circa {t}', leftNone: 'calcolo quanto manca\u2026', leftLast: 'manca meno di un minuto', by: 'chiesto da {n}',
                     advTitle: 'Consiglio per questo server', advHelp: 'Scribe guarda processore, memoria e scheda video del computer dove gira Jellyfin e propone le impostazioni giuste. Puoi applicarle con un clic e cambiarle quando vuoi.',
                     advAnalyze: 'Analizza il server', advAnalyzing: 'Analizzo\u2026 (se c\u2019\u00e8 il motore per la scheda video, provo anche quella)', advApply: 'Applica il consiglio', advApplied: 'Impostazioni applicate e salvate.', advInstallNow: 'Ora premi \u00abInstalla / aggiorna\u00bb qui sotto.',
@@ -634,7 +635,7 @@
                 },
                 en: {
                     intro: 'Creates the missing subtitles by listening to the audio, with the rules of professional subtitlers, and translates them into European languages.',
-                    tabStatus: 'Status', tabEngine: 'Engine', tabLangs: 'Languages', tabRules: 'Subtitles', tabLook: 'On-screen look', tabRequests: 'Requests',
+                    running: 'Version in use: {v}', waiting: 'version {v} is installed: restart Jellyfin to use it', madeWith: 'made with version {v}', tabStatus: 'Status', tabEngine: 'Engine', tabLangs: 'Languages', tabRules: 'Subtitles', tabLook: 'On-screen look', tabRequests: 'Requests',
                     nowTitle: 'Now', lastOk: 'Last job: done', inMetadata: 'saved in Jellyfin\u2019s metadata folder (the film\u2019s folder isn\u2019t writable)', lastKo: 'Last job: failed', putAway: 'OK', idle: 'Nothing running.', stop: 'Stop', elapsed: 'for {t}', left: 'about {t} left', leftNone: 'working out the time left\u2026', leftLast: 'less than a minute left', by: 'asked by {n}',
                     advTitle: 'Advice for this server', advHelp: 'Scribe looks at the processor, memory and graphics card of the computer Jellyfin runs on and suggests the right settings. Apply them with one click and change them whenever you like.',
                     advAnalyze: 'Analyse the server', advAnalyzing: 'Analysing\u2026 (if the graphics card engine is there, trying the card too)', advApply: 'Apply the advice', advApplied: 'Settings applied and saved.', advInstallNow: 'Now press "Install / update" below.',
@@ -771,7 +772,8 @@
             function status() {
                 return api('Status').then(function (s) {
                     var now = page.querySelector('#ecNow'), card = page.querySelector('#ecNowCard'), title = page.querySelector('#ecNowTitle');
-                    var last = (s.History || [])[0], seen = null;
+                    var last = (s.History || [])[0], seen = null, version = page.querySelector('#ecVersion');
+                    version.innerHTML = s.Running ? esc(t('running', { v: s.Running })) + (s.Waiting ? ' \u00b7 <span class="ec-ko">' + esc(t('waiting', { v: s.Waiting })) + '</span>' : '') : '';
                     try { seen = localStorage.getItem('scribe.seen'); } catch (e) { /* ignore */ }
                     card.style.display = '';
                     if (s.Current) {
@@ -830,6 +832,7 @@
                     return T.en['m_' + m] ? t('m_' + m) : m;
                 }).join(' \u00b7 ');
                 var info = h.Ok ? [h.Languages.map(langName).join(', '), t('cues', { n: h.Cues }), h.NameFixes ? t('fixes', { n: h.NameFixes }) : '', h.SpellFixes ? t('spellN', { n: h.SpellFixes }) : '', h.AudioSeconds ? t('took', { t: dur(h.Seconds), a: dur(h.AudioSeconds) }) : '', h.Source === 'subtitles' ? t('fromSubs') : deviceText(h.Device), h.Resumed > 0.995 ? t('heardBefore') : h.Resumed > 0.02 ? t('resumed', { p: Math.round(h.Resumed * 100) }) : '', h.Skipped > 0 ? t('skipped', { t: dur(h.Skipped) }) : '', h.Foreign > 0 ? t('foreignN', { n: h.Foreign }) : '', h.Recovered > 0 ? t('recoveredN', { n: h.Recovered }) : '', h.GapLines > 0 ? t('gapN', { n: h.GapLines }) : '', (h.Downloaded || []).length ? t('netN', { l: h.Downloaded.join(', ') }) : '', (h.Styled || []).length ? t('styledN', { l: h.Styled.map(langName).join(', ') }) : '', (h.Synced || []).length ? t('syncN', { l: h.Synced.join(', ') }) : '', h.SavedIn === 'metadata' ? t('inMetadata') : '', h.Version ? 'Scribe ' + h.Version : ''].filter(Boolean).join(' \u00b7 ') : '';
+                if (h.Ok && h.Version) info = [info, t('madeWith', { v: h.Version })].filter(Boolean).join(' \u00b7 ');
                 if (h.By) info = [info, t('by', { n: h.By })].filter(Boolean).join(' \u00b7 ');
                 return '<div><span class="ec-tag ' + (h.Ok ? 'ok' : 'ko') + '">' + (h.Ok ? '\u2713' : '\u2717') + '</span><span class="grow"><b>' + esc(h.Name) + '</b><br><span class="ec-small">' + esc(when(h.At)) +
                     (info ? ' \u00b7 ' + esc(info) : '') + (msg ? ' \u00b7 <span class="' + (h.Ok ? '' : 'ec-ko') + '">' + esc(msg) + '</span>' : '') + '</span></span>' +

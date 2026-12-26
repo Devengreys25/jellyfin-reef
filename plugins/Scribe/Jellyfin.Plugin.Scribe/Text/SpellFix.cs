@@ -326,7 +326,8 @@ public static partial class SpellFix
             }
         }
 
-        return found.Count == 1 ? found[0] : null;
+        // Another real word one letter away, the first one too, and it can't be told ("regarsi": "recarsi" or "legarsi"?).
+        return found.Count == 1 && !Edits(word).Any(e => e != found[0] && e.Length == word.Length && e[^1] == word[^1] && counts.GetValueOrDefault(e) is var n && n >= 50 && n * 5 > Math.Max(counts.GetValueOrDefault(found[0]), Clitic().Match(found[0]) is { Success: true } v ? counts.GetValueOrDefault(v.Groups["verb"].Value + "e") / 4 : 0)) ? found[0] : null;
     }
 
     /// <summary>
@@ -366,6 +367,11 @@ public static partial class SpellFix
 
         return head > 0 && tail > 0;
     }
+
+    /// <summary>Every way to write a word with one letter more, less, changed or swapped.</summary>
+    /// <param name="word">The word, in small letters.</param>
+    /// <returns>The ways, most of them no word at all.</returns>
+    public static IEnumerable<string> Near(string word) => Edits(word);
 
     private static IEnumerable<string> Edits(string w)
     {

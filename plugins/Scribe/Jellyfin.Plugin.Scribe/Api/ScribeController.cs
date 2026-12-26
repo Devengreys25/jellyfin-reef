@@ -170,6 +170,8 @@ public class ScribeController : ControllerBase
                 Cores = Environment.ProcessorCount,
             },
             Translator = TranslatorFactory.Create(_http, c) is not null,
+            Installed.Running,
+            Installed.Waiting,
         };
     }
 
