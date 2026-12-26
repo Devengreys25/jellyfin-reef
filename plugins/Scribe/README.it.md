@@ -39,12 +39,15 @@ Scribe si occupa dei sottotitoli di film ed episodi, in quest'ordine, quando gli
 - **Due motori, se vuoi.** Accanto a Whisper, Scribe può ascoltare con Parakeet di NVIDIA, sul processore, senza scheda
   video: insieme, confrontati parola per parola, nella nostra prova hanno sbagliato 55 parole su 2121 invece di 71; da solo
   Parakeet è molto più veloce, con qualche errore in più. Scegli tu chi ascolta.
+- **A tempo.** Il momento di ogni parola viene dal suono, non da quello che Whisper indovina: nella nostra prova 94 parole su 100
+  cominciano entro un decimo di secondo dalla voce (28 come le indovina Whisper).
 - **La parola del momento.** Ogni parola può accendersi quando viene detta, come nei video di TikTok: nel browser, e
   dovunque funzionino i sottotitoli .ass.
 - **Qualunque dispositivo.** I file SRT funzionano ovunque. Lo stile (Netflix, Cinema, Grande, Alto contrasto o il tuo)
   si applica nel lettore web, nelle app desktop e in Jellyfin Media Player; i file ASS lo portano alle app che lo supportano.
 - **Le correzioni le fai una volta sola.** Una battuta sbagliata si corregge dalla finestra del titolo, ascoltando quel punto
-  del film; un nome corretto una volta è giusto dappertutto, anche le prossime volte. Da lì si scaricano anche i sottotitoli
+  del film; un nome corretto una volta è giusto dappertutto, anche le prossime volte. Le battute in cui Scribe
+  non era sicuro sono elencate, con le versioni tra cui scegliere. Da lì si scaricano anche i sottotitoli
   finiti.
 - **Solo quando lo chiedi.** Niente parte da solo. Chiedi dalla pagina di Scribe, o con il pulsante **Sottotitoli** nella
   pagina di un film o episodio, scegliendo ogni volta le lingue; decidi tu quali utenti possono chiedere. Ogni lavoro

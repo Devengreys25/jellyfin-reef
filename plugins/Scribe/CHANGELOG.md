@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.0.30
+
+- I sottotitoli vanno a tempo con la voce, parola per parola. Whisper il momento di una parola lo indovina soltanto: nella nostra prova quattro su dieci erano a più di mezzo secondo dalla voce. Ora Scribe lo ricava dal suono: 94 su 100 cominciano entro un decimo di secondo, nessuna è a mezzo secondo. Vale anche per le battute intere: nel nostro film di prova metà compariva almeno 0,4 secondi fuori tempo e qualcuna più di un secondo, ora 9 su 10 sono entro 0,07 secondi. Per un film già ascoltato rifai i sottotitoli con «Riascolta tutto da capo».
+  Subtitles keep time with the voice, word by word. Whisper only guesses when a word is said: in our test four in ten were more than half a second away from the voice. Now Scribe takes it from the sound: 94 in 100 start within a tenth of a second, none is half a second away. It counts for whole lines too: in our test film half of them came at least 0.4 seconds off and some more than a second, now 9 in 10 are within 0.07 seconds. For a film already heard, make the subtitles again with "Listen again from the start".
+- Nel browser ogni battuta, con la sua prima parola, compare nel momento giusto: prima poteva arrivare fino a un quarto di secondo dopo. Vale subito, anche per i sottotitoli già fatti.
+  In the browser each line, with its first word, comes up at the right moment: it could be up to a quarter of a second late. It works at once, also for subtitles already made.
+- «Da controllare»: dalla matita accanto a un file, Scribe mostra le battute in cui non era sicuro, con le parole in dubbio e quello che ha sentito l'altro motore. Ascolti e scegli con un clic, scrivi tu, o dici che va bene così. Quello che hai deciso resta anche se rifai i sottotitoli.
+  "To check": from the pencil beside a file, Scribe shows the lines it wasn't sure of, with the words in doubt and what the other engine heard. Listen and choose with a click, write it yourself, or say it's right as it is. What you decide stays even if you make the subtitles again.
+- Con Whisper e Parakeet insieme ci vuole meno tempo. Nei silenzi ascoltano tutti e due, e quello che lì scrivono uguale non si riascolta: nella prova Whisper ha riascoltato circa la metà. Dove non sono d'accordo Parakeet non riascolta più altre due volte: su una prova più grande non serviva.
+  Whisper and Parakeet together take less time. Both listen in the silences, and what they write the same there isn't heard again: in our test Whisper listened again to about half as much. Where they don't agree Parakeet no longer listens twice more: on a larger test it was of no use.
+- Una battuta lunga sentita bene da Parakeet non si perde più perché ogni sua parola ha un piccolo dubbio.
+  A long line Parakeet heard well is no longer lost because each of its words has a little doubt.
+- Un nome che nessun elenco conosce, in mezzo a una frase sentita bene, resta anche se è sentito male: prima poteva sparire e lasciare un buco («ai piedi di ovvero dei canti»).
+  A name no list knows, in the middle of a sentence heard well, stays even if it is heard badly: it could disappear before, and leave a hole in the sentence.
+- Una pausa vera in mezzo a una frase resta dov'è: la seconda metà non viene più anticipata.
+  A real pause in the middle of a sentence stays: its second half no longer comes early.
+- Il motore di Scribe si aggiorna da solo al primo lavoro (al massimo una ventina di MB). Se non riesce, quello che c'è continua a funzionare.
+  Scribe's engine updates by itself at the first job (about twenty MB at most). If it can't, the one already there goes on working.
+
 ## 1.0.29
 
 - La parola che si sta dicendo si può evidenziare anche colorando lo sfondo invece della scritta. Si sceglie in «Stile a video», «La parola del momento», o dalla finestra Sottotitoli di un titolo. La scritta sopra diventa nera o bianca, come si legge meglio. Nel browser vale subito, anche per i sottotitoli già fatti con la 1.0.28; nei file .ass da quelli creati dopo la scelta.

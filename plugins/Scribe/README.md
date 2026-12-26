@@ -39,12 +39,14 @@ Scribe takes care of the subtitles of films and episodes, in this order, when yo
 - **Two engines, if you want.** Next to Whisper, Scribe can listen with NVIDIA's Parakeet, on the processor, with no graphics
   card: together, compared word by word, they got 55 words wrong out of 2,121 in our test instead of 71; Parakeet alone is
   much faster, with a few more mistakes. You choose who listens.
+- **On time.** When each word is said comes from the sound, not from Whisper's guess: in our test 94 words in 100 start within a
+  tenth of a second from the voice (28 as Whisper guesses).
 - **The word being said.** Each word can light up the moment it is said, as in TikTok videos: in the browser, and wherever
   .ass subtitles are supported.
 - **Any device.** SRT files play everywhere. The look (Netflix, Cinema, Large, High contrast or your own) is applied in the
   web player, desktop apps and Jellyfin Media Player; ASS files carry it to apps that support it.
 - **Put right by you, once.** A wrong line can be corrected from the title's window, hearing that moment of the film; a name
-  corrected once is right everywhere, also the next time. The finished subtitles can be downloaded from there.
+  corrected once is right everywhere, also the next time. The lines Scribe wasn't sure of are listed, with what to choose between. The finished subtitles can be downloaded from there.
 - **Only when you ask.** Nothing runs on a schedule. Ask from Scribe's page, or with the **Subtitles** button on a film or
   episode page, choosing the languages each time; you choose which users may ask. Every job shows how long it took,
   who asked and how many names were fixed, with a **report** to download: what was heard, and why each doubtful line was
