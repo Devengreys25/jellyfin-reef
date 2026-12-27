@@ -125,9 +125,10 @@ public static class WavAudio
 
     /// <summary>
     /// Brings the voices of a short file nearer to one level, as television does at night: what is loud goes down, all of it goes up.
-    /// Whisper measures half a minute against its loudest moment, and loses a whisper beside a shout. Measured on 2,790 words
-    /// of Italian (27 December 2026): 87 wrong instead of 122, and in the scene with whispers 2 lost instead of 20. Taking noise
-    /// or music out of the sound gave nothing. Parakeet hears the same either way.
+    /// Whisper measures half a minute against its loudest moment, and loses a whisper beside a shout. Measured on 27 December 2026
+    /// (engine: turbo): with every other line 24, 30 and 36 dB lower, 22, 31 and 90 words wrong in 325 as it is, 11, 8 and 9 like
+    /// this; with 18 dB or less between them it makes no difference that can be told from chance. Taking noise or music out of the
+    /// sound gave nothing, and Parakeet hears the same either way.
     /// </summary>
     /// <param name="source">A WAV file (16-bit PCM, one channel).</param>
     /// <param name="target">The new file.</param>

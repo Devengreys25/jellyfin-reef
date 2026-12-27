@@ -861,7 +861,48 @@ public static class LanguageCheck
             }
         }
 
-        return (Verdict.Foreign, null);
+        // Full of names nobody lists, but the words around them are the same all three times ("Lakkha Singh ha inoltre presentato il
+        // bhajan per Chappan Bhog"): a sentence of the language.
+        return (ours || p < SureLanguage) && Steady(q.Words, one, two, vocabulary) ? (Verdict.Keep, null) : (Verdict.Foreign, null);
+    }
+
+    // Four words or more, in the same order every time, one of them long and three real ones: what is made up changes.
+    private static bool Steady(List<Word> line, List<Word> one, List<Word> two, Vocabulary? vocabulary)
+    {
+        List<Word> Common(List<Word> a, List<Word> b)
+        {
+            var best = new int[a.Count + 1, b.Count + 1];
+            for (var i = a.Count - 1; i >= 0; i--)
+            {
+                for (var j = b.Count - 1; j >= 0; j--)
+                {
+                    best[i, j] = Hallucinations.Key(a[i].Text) == Hallucinations.Key(b[j].Text) ? best[i + 1, j + 1] + 1 : Math.Max(best[i + 1, j], best[i, j + 1]);
+                }
+            }
+
+            var common = new List<Word>();
+            for (int i = 0, j = 0; i < a.Count && j < b.Count;)
+            {
+                if (Hallucinations.Key(a[i].Text) == Hallucinations.Key(b[j].Text))
+                {
+                    common.Add(a[i++]);
+                    j++;
+                }
+                else if (best[i + 1, j] >= best[i, j + 1])
+                {
+                    i++;
+                }
+                else
+                {
+                    j++;
+                }
+            }
+
+            return common;
+        }
+
+        var same = Common(Common(line, one), two);
+        return vocabulary is not null && same.Select(w => Hallucinations.Key(w.Text)).Distinct().Count() >= 4 && same.Exists(w => w.Text.Count(char.IsLetter) >= 5) && same.Count(w => vocabulary.Strange(w.Text) <= 0) >= 3;
     }
 
     // Words that can't be of the language, heard clearly: right when heard again as a real line, or when the audio is

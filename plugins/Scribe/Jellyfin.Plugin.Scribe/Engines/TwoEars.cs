@@ -27,6 +27,7 @@ public static class TwoEars
 
     // More than this the sense doesn't count: over a long line the little doubts about each word add up to a certainty.
     private const double Enough = 6;
+    private const double EnoughForOne = 8;
     private const double Each = 5.5;
     private const double Added = 9.3;
     private const double Doubt = 1;
@@ -440,7 +441,8 @@ public static class TwoEars
                 return surer > 0;
             }
 
-            var better = (ByEar * (Sure(other) - Sure(had))) + (Real * (Strange(had) - Strange(other))) + (Sense * Math.Clamp(Fits(before, other, after, Each) - Fits(before, had, after, Each), -Enough, Enough)) - Doubt - (ByEar * name);
+            var enough = had.Count == 1 && other.Count == 1 ? EnoughForOne : Enough;
+            var better = (ByEar * (Sure(other) - Sure(had))) + (Real * (Strange(had) - Strange(other))) + (Sense * Math.Clamp(Fits(before, other, after, Each) - Fits(before, had, after, Each), -enough, enough)) - Doubt - (ByEar * name);
             Close = Math.Abs(better) / ByEar;
             return better > 0;
         }
