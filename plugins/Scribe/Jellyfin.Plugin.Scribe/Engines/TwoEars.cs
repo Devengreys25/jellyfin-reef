@@ -30,6 +30,7 @@ public static class TwoEars
     private const double Each = 5.5;
     private const double Added = 9.3;
     private const double Doubt = 1;
+    private const double Spaces = 1;
 
     // How much surer it must be to take the place of a name of the film, which Whisper was told and the other wasn't.
     private const double Lost = 0.14;
@@ -408,6 +409,14 @@ public static class TwoEars
             // The same thing written another way ("5 euro" and "cinque euro", "Sudafrica" and "Sud Africa"): the first one's. Nor
             // is a word cut short better than the whole one ("Cos" for "Così").
             var (x, y) = (Letters(had), Letters(other));
+
+            // The same letters with the spaces elsewhere ("Risparmi a mio padre" and "Risparmia mio padre", "contrabbandone" and
+            // "contrabbando ne"): both heard the same thing, and which words go together tells what it is.
+            if (x == y && _phrases is not null && _vocabulary is not null && had.Count != other.Count && !(x + y).Any(char.IsDigit))
+            {
+                return Sure(other) > Sure(had) && Strange(other) <= 0 && Fits(before, other, after, 0) > Fits(before, had, after, 0) + Spaces;
+            }
+
             if (x == y || (y.Length < x.Length && x.StartsWith(y, StringComparison.Ordinal) && Strange([other[^1]]) > 0) || (had.Exists(w => w.Text.Any(char.IsDigit)) && !other.Exists(w => w.Text.Any(char.IsDigit))))
             {
                 return false;

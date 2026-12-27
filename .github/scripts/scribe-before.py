@@ -3,11 +3,17 @@
 (AudioFocus.cs), then with one thing more: the voices brought to one level, the noise taken out by a small network, the voice
 pulled out of the music. Whisper and Parakeet hear each, and the words they get wrong are counted, with what it costs in time.
   scribe-before.py whisper-cli model.bin parakeet-folder models-folder way [way ...]
-A cleaner sound to our ear isn't always one an engine hears better: it learnt from sound with noise in it."""
+  scribe-before.py again ...the same          two other scenes, as loud as talk is in films, and music where nobody speaks
+A cleaner sound to our ear isn't always one an engine hears better: it learnt from sound with noise in it. 27 December 2026,
+2,790 words, Whisper turbo and Parakeet: as it is 122 and 103 words wrong; noise taken out (gtcrn, dpdfnet) 119 and 104 to 118;
+voice pulled out of the music (spleeter) 119 and 123; one level for all voices 87 to 95 and 102 to 110: whispers no longer lost
+by Whisper, and nothing changes for Parakeet."""
 import importlib.util, json, os, subprocess, sys, time
 import numpy as np
 import soundfile as sf
 
+again = sys.argv[1] == "again"
+sys.argv = [sys.argv[0], *sys.argv[2 if again else 1:]]
 models, ways = sys.argv[4], sys.argv[5:]
 sys.argv = [sys.argv[0], sys.argv[1], sys.argv[2], "", sys.argv[3]]
 spec = importlib.util.spec_from_file_location("ear", os.path.join(os.path.dirname(__file__), "scribe-second-ear.py"))
@@ -66,15 +72,60 @@ def separator(name):
 FILTERS = {
     "today": "", "level": ",dynaudnorm=f=250:g=11:p=0.8:m=16", "level-slow": ",dynaudnorm=f=500:g=31:p=0.8:m=10", "speech": ",speechnorm=e=12:c=2:p=0.8",
     "high": ",highpass=f=90", "squeeze": ",acompressor=threshold=0.03:ratio=4:attack=5:release=250:makeup=4",
+    "squeeze-more": ",acompressor=threshold=0.01:ratio=4:attack=5:release=250:makeup=8", "squeeze-most": ",acompressor=threshold=0.003:ratio=6:attack=5:release=250:makeup=16",
+    "louder": ",volume=9dB,alimiter=limit=0.95:level=0", "speech-more": ",speechnorm=e=30:c=4:p=0.8",
 }
+
+
+def scenes():
+    """Other sentences than those of scribe-stereo.py, at -27 dB as in films. "film": everybody at his own level, down to 20 dB
+    lower, over a sound 28 dB under. "action": all the same, over music and effects as loud as in "battle". "music": those alone."""
+    import csv, glob, random
+    random.seed(97)
+    old = {r[2] for n in ("table", "battle", "crowd", "uneven") for r in json.load(open(n + ".json", encoding="utf-8"))}
+    files = {os.path.basename(p): p for p in glob.glob("it/**/*.wav", recursive=True)}
+    lines, seen = [], set()
+    for r in csv.reader(open("it.tsv", encoding="utf-8"), delimiter="\t", quoting=csv.QUOTE_NONE):
+        if r[0] in seen or r[1] not in files or any(c.isdigit() for c in r[2]) or r[2] in old:
+            continue
+        a, rate = sf.read(files[r[1]], dtype="float32")
+        a = a.mean(1) if a.ndim > 1 else a
+        if rate == RATE and 2 <= len(a) / RATE <= 14:
+            seen.add(r[0])
+            lines.append((a * (0.045 / np.sqrt((a ** 2).mean())), r[2]))
+    random.shuffle(lines)
+    print(len(lines), "sentences never used")
+    bed, rate = sf.read("me.flac", dtype="float32")
+    at = np.arange(int(len(bed) * RATE / rate)) * rate / RATE
+    bed = np.stack([np.interp(at, np.arange(len(bed)), bed[:, c]) for c in (0, 1)], 1).astype(np.float32)
+    half = len(lines) // 2
+    for name, some, under, start in (("film", lines[:half][:55], 28, 330), ("action", lines[half:][:55], 4, 60)):
+        sound, ref, t = np.zeros((900 * RATE, 2), np.float32), [], 1.0
+        for k, (a, text) in enumerate(some):
+            a = a * 10 ** (-((0, 14, 4, 20, 8, 17)[k % 6]) / 20) if name == "film" else a
+            s = int(t * RATE)
+            sound[s:s + len(a)] += np.stack([a, a], 1)[:len(sound) - s]
+            ref.append((round(t, 2), round(t + len(a) / RATE, 2), text))
+            t += len(a) / RATE + random.uniform(0.3, 1.5)
+        sound = sound[:int(t * RATE)]
+        part = np.resize(bed[start * RATE:], sound.shape)
+        level = np.sort([np.sqrt((part[k:k + 1600] ** 2).mean()) for k in range(0, len(part) - 1600, 1600)])
+        sound += part * (0.045 / 10 ** (under / 20) / level[int(len(level) * 0.9)])
+        sf.write(name + ".wav", np.clip(sound, -0.99, 0.99), RATE, subtype="PCM_16")
+        json.dump(ref, open(name + ".json", "w", encoding="utf-8"), ensure_ascii=False)
+    sf.write("music.wav", np.concatenate([bed[k * RATE:(k + 20) * RATE] for k in range(20, len(bed) // RATE - 25, 45)][:14]), RATE, subtype="PCM_16")
+    json.dump([(20 * k + 0.3, 20 * k + 19.7, "") for k in range(14)], open("music.json", "w"))
 
 
 def main():
     ears = {"turbo": ear.whisper(ear.turbo, 3), "parakeet": ear.parakeet}
+    if again:
+        ears.pop("parakeet")
+        scenes()
     for way in ways:
         name, _, half = way.partition("+")
         clean = None if name in FILTERS else separator(name) if name in ("spleeter",) or name.startswith("UVR") else cleaner(name)
-        for scene in ("table", "battle", "crowd", "uneven"):
+        for scene in ("film", "action", "music") if again else ("table", "battle", "crowd", "uneven"):
             ref = json.load(open(scene + ".json", encoding="utf-8"))
             start = time.time()
             if clean is None:
@@ -85,7 +136,7 @@ def main():
             cost = (time.time() - start) / (len(sound) / RATE)
             windows = [[]]
             for r in ref:
-                if windows[-1] and r[1] - windows[-1][0][0] > 28:
+                if windows[-1] and r[1] - windows[-1][0][0] > (20 if scene == "music" else 28):
                     windows.append([])
                 windows[-1].append(r)
             files = []
@@ -96,6 +147,8 @@ def main():
             for engine, hear in ears.items():
                 total = [0, 0, 0, 0]
                 for s, h in zip(said, hear(files)):
+                    if scene == "music" and h:
+                        print("   over music: " + " ".join(w[0] for w in h)[:200])
                     total = [x + y for x, y in zip(total, stereo.wrong(s, stereo.plain(" ".join(w[0] for w in h))))]
                 print(f"== {way:18s} {scene:7s} {engine:9s} {total[0]:4d} of {sum(map(len, said))} words wrong: {total[1]} changed, {total[2]} lost, {total[3]} added; the sound took {cost:.3f} s a second", flush=True)
 

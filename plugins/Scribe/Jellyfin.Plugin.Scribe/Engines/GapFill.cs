@@ -184,15 +184,16 @@ public static class GapFill
             most = picked.Count + (most / 5);
         }
 
-        // Then where there is a voice and no line; a quarter of the places is for what may be a whisper, the quiet ones
-        // first (drums and steps sound like one too, but louder), and a fifth for loud moments where no voice was found.
+        // Then where there is a voice and no line; two places in five are for what may be a whisper, the quiet ones first (drums and
+        // steps sound like one too, but louder), and one in ten for loud moments where no voice was found: on a whole film whispers
+        // gave twice as many lines as voices, and these none.
         var places = most - picked.Count;
         var with = found.Where(g => voices is null || Voiced(voice, frameSeconds, g.Start, g.End) >= ShortestSound).ToList();
         var soft = found.Except(with).Where(g => Voiced(breath, frameSeconds, g.Start, g.End) >= ShortestSound)
             .OrderBy(g => Voiced(loud, frameSeconds, g.Start, g.End) >= ShortestSound).ThenBy(g => g.Away).ToList();
         var without = found.Except(with).Except(soft).ToList();
-        var spoken = Pick(with, places - Math.Min(soft.Count, places / 4) - Math.Min(without.Count, places / 5));
-        var whispered = soft.Take(places - spoken.Count - Math.Min(without.Count, places / 5)).ToList();
+        var spoken = Pick(with, places - Math.Min(soft.Count, places * 2 / 5) - Math.Min(without.Count, places / 10));
+        var whispered = soft.Take(places - spoken.Count - Math.Min(without.Count, places / 10)).ToList();
         picked.AddRange(spoken);
         picked.AddRange(whispered);
         picked.AddRange(Pick(without, places - spoken.Count - whispered.Count));
