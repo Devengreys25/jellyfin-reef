@@ -56,7 +56,7 @@
     try { return new RegExp('[^\\p{L}\\p{N}]', 'gu'); } catch (e) { return /[\s.,;:!?\u2026"'\u00ab\u00bb\u201c\u201d\u2018\u2019()\-\u2013\u2014\u200e]/g; }
   })();
   function letters(s) { return String(s).replace(/<[^>]*>/g, '').toLowerCase().replace(notLetters, ''); }
-  var tracks = [], drift = 0, shown = null, painting = false, lastCue = null;
+  var tracks = [], drift = 0, sure = false, asked = -1, before = -1, now0 = false, shown = null, painting = false, lastCue = null;
   var wordCss = document.createElement('style');
   document.head.appendChild(wordCss);
   function follow(url) {
@@ -72,7 +72,7 @@
       var edges = [];
       r.Cues.forEach(function (c) { edges.push(c.S, c.E); });
       tracks.unshift({ film: film, key: key, by: by, edges: edges.sort(function (a, b) { return a - b; }) });
-      drift = 0; shown = null;
+      drift = 0; sure = false; asked = -1; shown = null;
       var hex = function (h, other) { return /^#[0-9a-f]{6}$/i.test(h) ? h : other; };
       var color = hex(r.Color, '#FFD23F'), ink = hex(r.Ink, '#111111');
       // Coloured itself, or on a coloured box: a little wider than the word, without moving the others.
@@ -102,10 +102,19 @@
   // The player writes about four times a second: a subtitle that has just come up started a moment ago at most, and one
   // still there ended a moment ago at most. Anything else means its clock isn't the film's.
   function settle(c, t, fresh) {
-    var x = t + drift;
+    // The last time the player was told to look and it wasn't there.
+    var x = t + drift, was = drift, last = now0 ? before : asked;
+    // A moment ago it wasn't there, and now it is: this is when it starts.
+    if (fresh && last >= 0 && t > last && t - last < 0.15 && Math.abs(x - c.S) < 1) {
+      drift = c.S - (last + t) / 2;
+      if (Math.abs(drift) < 0.06) drift = 0;
+      sure = true;
+      return;
+    }
     if (x < c.S - 0.05) drift = c.S - t;
     else if (fresh && x > c.S + 0.4) drift = c.S + 0.12 - t;
     else if (x > c.E + 0.4) drift = c.E - t;
+    if (drift !== was) sure = false;
   }
   function wordAt(c, x, n) {
     if (c.W.length !== n * 2) return -1;
@@ -157,17 +166,21 @@
     lastCue = cue;
   }
   // The player looks at its clock about four times a second, so a subtitle comes up to a quarter of a second late, and its first
-  // word with it. When one starts or ends, it is told to look at once.
+  // word with it. When one starts or ends, it is told to look at once. Until a subtitle has been seen coming up, how far the two
+  // clocks are is a guess (a video that stutters as it starts is enough to be wrong): then it is told every few hundredths of a
+  // second around that moment, and the first one that comes up tells. After that, only a tenth of a second before and after.
   var clock0 = -1;
   function nudge(v) {
-    var x = v.currentTime + drift, from = clock0;
+    var t = v.currentTime, x = t + drift, from = clock0, around = sure ? 0.1 : 0.45;
     clock0 = x;
-    if (from < 0 || x <= from || x - from > 0.5) return;
+    now0 = false;
+    if (from < 0 || x <= from || x - from > 0.5) { if (x !== from) asked = -1; return; }
+    if (asked >= 0 && t - asked < 0.035) return;
     if (tracks.some(function (tr) {
       var low = 0, high = tr.edges.length;
-      while (low < high) { var mid = (low + high) >> 1; if (tr.edges[mid] <= from) low = mid + 1; else high = mid; }
-      return low < tr.edges.length && tr.edges[low] <= x;
-    })) v.dispatchEvent(new Event('timeupdate'));
+      while (low < high) { var mid = (low + high) >> 1; if (tr.edges[mid] <= from - around) low = mid + 1; else high = mid; }
+      return low < tr.edges.length && tr.edges[low] <= x + around;
+    })) { before = asked; asked = t; now0 = true; v.dispatchEvent(new Event('timeupdate')); }
   }
   function frame() {
     var v = document.querySelector('video.htmlvideoplayer') || document.querySelector('video');

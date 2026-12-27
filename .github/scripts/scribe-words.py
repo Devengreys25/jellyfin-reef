@@ -127,26 +127,28 @@ def right(seen, shift, slack):
 with sync_playwright() as p:
     browser = p.chromium.launch(channel="chrome")
     for own, name in ((True, "Jellyfin's own subtitles"), (False, "the browser's own subtitles")):
-        for on, shift, box in ((True, 0.0, False), (True, 0.7, True), (False, 0.0, False)):
+        for on, shift, box, stuck in ((True, 0.0, False, 0), (True, 0.0, False, 600), (True, 0.7, True, 0), (True, 0.7, False, 600), (False, 0.0, False, 0)):
             state.update(on=on, asked=0, shift=shift, box=box)
             page = browser.new_page()
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.goto(f"http://127.0.0.1:{server.server_port}/")
             page.evaluate("start(%s)" % json.dumps(own))
+            if stuck:  # the page stops for a moment as the first line comes up: it is seen late, the next ones are not
+                page.evaluate("([at, ms]) => new Promise(ok => { const v = document.querySelector('video'), look = () => { if (v.currentTime < at) return setTimeout(look, 5); const end = performance.now() + ms; while (performance.now() < end); ok(); }; look(); })", [0.4 + shift, stuck])
             seen, until = [], time.time() + 9.5
             while time.time() < until:
                 seen.append(page.evaluate("look()"))
                 page.wait_for_timeout(29)
             lit = [x for x in seen if x["lit"]]
-            what = f"{name}, " + ("off" if not on else "moved by hand" if shift else "on")
+            what = f"{name}, " + ("off" if not on else "moved by hand" if shift else "on") + (", stuck as it starts" if stuck else "")
             expect(f"{what}: asked once, no errors", state["asked"] == 1 and not errors, (state["asked"], errors))
             if not on:
                 expect(f"{what}: nothing lights up", not lit and any(x["text"] for x in seen), lit[:2])
                 page.close()
                 continue
             # Moved by hand, how far is learned from the first subtitles: a quarter of a second at most, as often as the player writes.
-            wrong = [x for x in seen if x["text"] and not right(x, shift, 0.32 if shift and own else 0.09)]
+            wrong = [x for x in seen if x["text"] and (not stuck or x["t"] - shift > 2.8) and not right(x, shift, 0.32 if shift and own else 0.09)]
             words = {w.replace("\u200e", "") for x in lit for w in x["lit"]}
             expect(f"{what}: the lit word is the one being said ({len(lit)} looks)", len(lit) > 60 and len(wrong) <= len(seen) * 0.02, wrong[:4])
             late = []
@@ -154,7 +156,7 @@ with sync_playwright() as p:
                 there = [x["t"] - shift - s for x in seen if x["t"] - shift >= s and "".join(c for c in x["text"] if c.isalnum()) == "".join(c for c in text if c.isalnum())]
                 late.append(round(min(there, default=9), 2))
             expect(f"{what}: each line comes up when it is said ({late} s after)", max(late) <= 0.12, late)
-            expect(f"{what}: every word has its moment", words == {"Se", "partiamo", "stanotte,", "arriveremo", "S\u00ec", "Perch\u00e9?", "Dell'amore", "co."}, words)
+            expect(f"{what}: every word has its moment", bool(stuck) or words == {"Se", "partiamo", "stanotte,", "arriveremo", "S\u00ec", "Perch\u00e9?", "Dell'amore", "co."}, words)
             expect(f"{what}: the text stays as it is", {"".join(x["text"].replace("\u200e", "").split()) for x in seen if x["text"]} == {"".join(t.split()) for _, _, t, _ in CUES}, {x["text"] for x in seen})
             if own:
                 green, black = "rgb(18, 212, 160)", "rgb(17, 17, 17)"
