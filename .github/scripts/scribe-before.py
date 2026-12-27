@@ -7,13 +7,14 @@ pulled out of the music. Whisper and Parakeet hear each, and the words they get 
 A cleaner sound to our ear isn't always one an engine hears better: it learnt from sound with noise in it. 27 December 2026,
 2,790 words, Whisper turbo and Parakeet: as it is 122 and 103 words wrong; noise taken out (gtcrn, dpdfnet) 119 and 104 to 118;
 voice pulled out of the music (spleeter) 119 and 123; one level for all voices 87 to 95 and 102 to 110: whispers no longer lost
-by Whisper, and nothing changes for Parakeet."""
+by Whisper, and nothing changes for Parakeet. But "again", 2,062 other words: 49 as it is, 55 to 58 with any of those: it is good
+only where some whisper and some shout. "spread" says from how far apart: scribe-before.py spread <seed> ...the same."""
 import importlib.util, json, os, subprocess, sys, time
 import numpy as np
 import soundfile as sf
 
-again = sys.argv[1] == "again"
-sys.argv = [sys.argv[0], *sys.argv[2 if again else 1:]]
+again, spread = sys.argv[1] == "again", int(sys.argv[2]) if sys.argv[1] == "spread" else 0
+sys.argv = [sys.argv[0], *sys.argv[3 if spread else 2 if again else 1:]]
 models, ways = sys.argv[4], sys.argv[5:]
 sys.argv = [sys.argv[0], sys.argv[1], sys.argv[2], "", sys.argv[3]]
 spec = importlib.util.spec_from_file_location("ear", os.path.join(os.path.dirname(__file__), "scribe-second-ear.py"))
@@ -77,6 +78,52 @@ FILTERS = {
 }
 
 
+APART = (0, 12, 18, 24, 30, 36)
+
+
+def apart(seed):
+    """Every other line lower than the one before, by so many dB, over a sound 12 dB under the lowest."""
+    import csv, glob, random
+    random.seed(seed)
+    files = {os.path.basename(p): p for p in glob.glob("it/**/*.wav", recursive=True)}
+    lines, seen = [], set()
+    for r in csv.reader(open("it.tsv", encoding="utf-8"), delimiter="\t", quoting=csv.QUOTE_NONE):
+        if r[0] in seen or r[1] not in files or any(c.isdigit() for c in r[2]):
+            continue
+        a, rate = sf.read(files[r[1]], dtype="float32")
+        a = a.mean(1) if a.ndim > 1 else a
+        if rate == RATE and 3 <= len(a) / RATE <= 9:
+            seen.add(r[0])
+            lines.append((a * (0.09 / np.sqrt((a ** 2).mean())), r[2]))
+    random.shuffle(lines)
+    bed, rate = sf.read("me.flac", dtype="float32")
+    bed = np.interp(np.arange(int(len(bed) * RATE / rate)) * rate / RATE, np.arange(len(bed)), bed.mean(1)).astype(np.float32)[(60 + 120 * (seed % 4)) * RATE:]
+    for db in APART:
+        sound, ref, t = np.zeros(400 * RATE, np.float32), [], 1.0
+        for k in range(28):
+            a, text = lines.pop()
+            s = int(t * RATE)
+            sound[s:s + len(a)] += a * (10 ** (-db / 20) if k % 2 else 1)
+            ref.append((round(t, 2), round(t + len(a) / RATE, 2), text))
+            t += len(a) / RATE + random.uniform(0.3, 1.2)
+        sound = sound[:int(t * RATE)]
+        part = np.resize(bed, len(sound))
+        level = np.sort([np.sqrt((part[k:k + 1600] ** 2).mean()) for k in range(0, len(part) - 1600, 1600)])
+        sound += part * (0.09 / 10 ** ((db + 12) / 20) / level[int(len(level) * 0.9)])
+        sf.write(f"apart{db}.wav", np.clip(np.stack([sound, sound], 1), -0.99, 0.99), RATE, subtype="PCM_16")
+        json.dump(ref, open(f"apart{db}.json", "w", encoding="utf-8"), ensure_ascii=False)
+
+
+def each(sound, ref):
+    """One gain for each line, as Scribe could do for each stretch where it finds a voice."""
+    out = sound.copy()
+    for a, b, _ in ref:
+        i, j = int(max(0, a - 0.3) * RATE), int((b + 0.3) * RATE)
+        frames = np.sort([np.sqrt((sound[k:k + 1600] ** 2).mean()) for k in range(i, j - 1600, 1600)])
+        out[i:j] = sound[i:j] * min(16, 0.1 / max(1e-4, frames[int(len(frames) * 0.8)]))
+    return np.clip(out, -1, 1)
+
+
 def scenes():
     """Other sentences than those of scribe-stereo.py, at -27 dB as in films. "film": everybody at his own level, down to 20 dB
     lower, over a sound 28 dB under. "action": all the same, over music and effects as loud as in "battle". "music": those alone."""
@@ -119,17 +166,18 @@ def scenes():
 
 def main():
     ears = {"turbo": ear.whisper(ear.turbo, 3), "parakeet": ear.parakeet}
-    if again:
+    if again or spread:
         ears.pop("parakeet")
-        scenes()
+        scenes() if again else apart(spread)
     for way in ways:
         name, _, half = way.partition("+")
-        clean = None if name in FILTERS else separator(name) if name in ("spleeter",) or name.startswith("UVR") else cleaner(name)
-        for scene in ("film", "action", "music") if again else ("table", "battle", "crowd", "uneven"):
+        clean = None if name in FILTERS or name == "each" else separator(name) if name in ("spleeter",) or name.startswith("UVR") else cleaner(name)
+        for scene in [f"apart{db}" for db in APART] if spread else ("film", "action", "music") if again else ("table", "battle", "crowd", "uneven"):
             ref = json.load(open(scene + ".json", encoding="utf-8"))
             start = time.time()
             if clean is None:
-                sound = ffmpeg(scene + ".wav", stereo.FOCUS + FILTERS[name], "a.wav")
+                sound = ffmpeg(scene + ".wav", (stereo.MIX if spread else stereo.FOCUS) + FILTERS.get(name, ""), "a.wav")
+                sound = each(sound, ref) if name == "each" else sound
             else:
                 a, b = clean(scene)
                 sound = (a + b) / 2 if half else b

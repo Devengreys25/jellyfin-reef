@@ -14,7 +14,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        way: [ today, squeeze, squeeze-more, squeeze-most, louder, speech, speech-more, level-slow ]
+        way: [ today, squeeze, each ]
+        seed: [ 1, 2, 3 ]
     steps:
       - uses: actions/checkout@v7
       - name: Engines and models
@@ -30,4 +31,4 @@ jobs:
       - name: The scenes
         run: mkdir scenes && cd scenes && python3 ../.github/scripts/scribe-stereo.py make
       - name: Heard by both
-        run: cd scenes && python3 ../.github/scripts/scribe-before.py again "$(find "$PWD/../e" -name whisper-cli -type f | head -1)" ../e/turbo.bin "$(ls -d ../e/sherpa-onnx-nemo*)" "$PWD/../e" ${{ matrix.way }}
+        run: cd scenes && python3 ../.github/scripts/scribe-before.py spread ${{ matrix.seed }} "$(find "$PWD/../e" -name whisper-cli -type f | head -1)" ../e/turbo.bin "$(ls -d ../e/sherpa-onnx-nemo*)" "$PWD/../e" ${{ matrix.way }}
