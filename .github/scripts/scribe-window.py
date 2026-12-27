@@ -205,9 +205,10 @@ with sync_playwright() as p:
     # The word being said is on: the window says on which subtitle it is seen, or what is missing; off, it says nothing.
     MADE, OTHER = dict(FILE, Lights=True), dict(FILE, Name="Film.en.scribe.srt", Language="en", Lights=False)
     for name, light, some, width, has, hasnt in (
-            ("one that lights up and one that doesn't", True, [MADE, OTHER], 1280, ["scegli il sottotitolo di Scribe in Italiano.", "\u00b7 le parole si accendono", "\u00b7 le parole non si accendono"], ["non c\u2019\u00e8 ancora"]),
-            ("the same on a phone", True, [MADE, OTHER], 390, ["scegli il sottotitolo di Scribe in Italiano."], []),
-            ("none that lights up", True, [OTHER], 390, ["non c\u2019\u00e8 ancora un sottotitolo adatto", "\u00abCrea con Scribe\u00bb", "\u00b7 le parole non si accendono"], ["nel lettore scegli"]),
+            ("one that lights up and one that doesn't", True, [MADE, OTHER], 1280, ["Parola evidenziata: attiva. Nel lettore scegli il sottotitolo di Scribe in Italiano:", "sulle TV serve il file .ass", "\u00b7 le parole si accendono", "\u00b7 le parole non si accendono"], ["non c\u2019\u00e8 ancora"]),
+            ("the same on a phone", True, [MADE, OTHER], 390, ["scegli il sottotitolo di Scribe in Italiano:"], []),
+            ("with the file for TVs too", True, [MADE, dict(MADE, Name="Film.it.scribe.ass", Format="ass")], 1280, ["scegli il sottotitolo di Scribe in Italiano:"], ["sulle TV"]),
+            ("none that lights up", True, [OTHER], 390, ["attiva, ma per questo titolo non c\u2019\u00e8 ancora un sottotitolo adatto", "\u00abCrea con Scribe\u00bb", "\u00b7 le parole non si accendono"], ["Nel lettore scegli"]),
             ("no file at all", True, [], 1280, ["non c\u2019\u00e8 ancora un sottotitolo adatto"], []),
             ("turned off", False, [MADE, OTHER], 1280, [], ["si accendono", "Parola evidenziata:"])):
         now.update(heard=None, light=light, files=some)
