@@ -423,6 +423,13 @@ public static class TwoEars
                 return false;
             }
 
+            // A name the film says, but for its last letter ("Chan." for "Chani"): put right later, not lost for a common word.
+            if (had is [{ Text: var cut }] && Bare(cut) is { Length: >= 4 } start && char.IsUpper(start[0]) && Sure(other) - Sure(had) < Better
+                && _proper.Any(n => n.Length == start.Length + 1 && n.StartsWith(start, StringComparison.OrdinalIgnoreCase) && _film.ContainsKey(n)) && !other.Exists(w => IsName(w.Text)))
+            {
+                return false;
+            }
+
             // Whisper was told the names of the film, the other wasn't: one it wrote is not lost easily.
             bool Named(List<Word> l) => l.Exists(w => char.IsUpper(w.Text.FirstOrDefault(char.IsLetter)) && IsName(w.Text));
             var name = Named(had) && !Named(other) ? Lost : 0;

@@ -314,6 +314,7 @@ public static class TextChecks
 
         // Names.
         Is("a name isn't lost for words that sound like it", Two(Said(0, 0.7, "Sono del Sietch Tabr."), Said(0, 0.97, "Sono del Sit Tab.")), "Sono del Sietch Tabr.");
+        Is("nor one said well elsewhere, here without its end", Two([.. Said(0, 0.9, "Vieni qui Chani."), .. Said(5, 0.53, "Vieni Chan.")], [.. Said(0, 0.9, "Vieni qui Chani."), .. Said(5, 0.71, "Vieni ciao.")]), "Vieni qui Chani. Vieni Chan.");
         Is("nor does it get a vowel before it", Two([.. Said(0, 0.9, "Che erediterà"), new Word(1.2, 1.6, "Arrakis.", 0.9)], [.. Said(0, 0.9, "Che erediterà"), new Word(0.9, 1, "a", 0.97), new Word(1.2, 1.6, "Arrakis.", 0.9)]), "Che erediterà Arrakis.");
 
         // Once what is said once.
