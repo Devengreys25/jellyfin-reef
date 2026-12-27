@@ -334,6 +334,18 @@ public static class TextChecks
         Is("a short line both wrote just so", Text(GapFill.Shared(Said(0, 0.71, "Cosa c'è?"), Said(0, 0.88, "Cosa c'è?"))) + "|" + Text(GapFill.Shared(Said(0, 0.9, "Sì."), Said(0, 0.9, "Sì."))) + "|" + Text(GapFill.Shared(Said(0, 0.9, "Vieni qui."), Said(0, 0.9, "Vieni."))), "Cosa c'è?||");
         Is("a line found in its place, and the one written by guess before it goes", Text(GapFill.Together([.. Said(0, 0.95, "Grazie a te.").ConvertAll(w => w with { Text = w.Text }), .. Said(60, 0.9, "Vieni qui.").ConvertAll(w => w with { Exact = true })], [Said(30, 0.9, "Grazie a te.")])), "Grazie a te. Vieni qui.");
 
+        // Heard again once: enough where the second engine wrote nothing of the language either.
+        string Once(string had, double p, bool deaf, string one, string audio)
+        {
+            var film = Said(20, p, had);
+            var q = new LanguageCheck.Question(film[0].Start, film[^1].End, film, "it", v, 500) { Deaf = deaf };
+            return LanguageCheck.Settle(q, audio == "it", 0.4, one.Length == 0 ? [] : Said(20, 0.6, one), null, "it", v)?.Verdict.ToString() ?? "again";
+        }
+
+        Is("nonsense for both is another language at once", Once("Dirashi dihvaracho kizlah", 0.87, true, "di lascivare di varaco e zemi", "it") + " " + Once("Dirashi dihvaracho kizlah", 0.87, false, "di lascivare di varaco e zemi", "it"), "Foreign again");
+        Is("a word hardly heard that neither writes again is nobody's", Once("Sì!", 0.25, true, string.Empty, "en") + " " + Once("Sì!", 0.25, false, string.Empty, "en"), "Drop again");
+        Is("a real line in it is heard once more", Once("Zhosacca dramia fhadre kizlah", 0.8, true, "Cosa tornerà presto?", "en"), "again");
+
         // The language comes with what is heard, from Scribe's own whisper.cpp.
         const string Json = """{"result":{"language":"it","heard":"haw","heard_p":0.71},"transcription":[{"text":" ciao","offsets":{"from":0,"to":400},"tokens":[{"text":" ciao","p":0.9}]}]}""";
         Expect("which language is in the sound", WhisperCppEngine.Parse(Json).Spoken is ("haw", > 0.7) && WhisperCppEngine.Parse(Json.Replace(",\"heard\":\"haw\",\"heard_p\":0.71", string.Empty)).Spoken is null);
