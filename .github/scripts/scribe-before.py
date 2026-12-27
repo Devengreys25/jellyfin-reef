@@ -8,7 +8,9 @@ A cleaner sound to our ear isn't always one an engine hears better: it learnt fr
 2,790 words, Whisper turbo and Parakeet: as it is 122 and 103 words wrong; noise taken out (gtcrn, dpdfnet) 119 and 104 to 118;
 voice pulled out of the music (spleeter) 119 and 123; one level for all voices 87 to 95 and 102 to 110: whispers no longer lost
 by Whisper, and nothing changes for Parakeet. But "again", 2,062 other words: 49 as it is, 55 to 58 with any of those: it is good
-only where some whisper and some shout. "spread" says from how far apart: scribe-before.py spread <seed> ...the same."""
+where some whisper and some shout. "spread" says from how far apart: scribe-before.py spread <seed> ...the same. Whisper, three
+seeds, about 425 words a scene: with every other line 0, 12 and 18 dB lower 101 words wrong as it is and 86 with one level; 24, 30
+and 36 dB lower 376 and 75: whole lines were lost. ONLY=parakeet hears with that one alone."""
 import importlib.util, json, os, subprocess, sys, time
 import numpy as np
 import soundfile as sf
@@ -169,7 +171,7 @@ def scenes():
 def main():
     ears = {"turbo": ear.whisper(ear.turbo, 3), "parakeet": ear.parakeet}
     if again or spread:
-        ears.pop("parakeet")
+        ears.pop("turbo" if os.environ.get("ONLY") == "parakeet" else "parakeet")
         scenes() if again else apart(spread)
     for way in ways:
         name, _, half = way.partition("+")
