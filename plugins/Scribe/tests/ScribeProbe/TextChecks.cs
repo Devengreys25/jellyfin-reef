@@ -1021,12 +1021,21 @@ public static class TextChecks
         // A deep chant over a thin voice: the chant goes, the voice stays and is as loud as it can be.
         var file = Path.Combine(Path.GetTempPath(), "scribe-thin-" + Guid.NewGuid().ToString("N")[..8] + ".wav");
         double[] Tones(double deep, double thin) => Enumerable.Range(0, 32000).Select(k => (deep * Math.Sin(2 * Math.PI * 150 * k / 16000)) + (thin * Math.Sin(2 * Math.PI * 3000 * k / 16000))).ToArray();
-        var pcm = Tones(0.4, 0.04).SelectMany(x => BitConverter.GetBytes((short)(x * 32767))).ToArray();
-        using (var f = new BinaryWriter(File.Create(file)))
+        void Write(IEnumerable<double> samples)
         {
+            var pcm = samples.SelectMany(x => BitConverter.GetBytes((short)(x * 32767))).ToArray();
+            using var f = new BinaryWriter(File.Create(file));
             f.Write("RIFF"u8); f.Write(36 + pcm.Length); f.Write("WAVEfmt "u8); f.Write(16); f.Write((short)1); f.Write((short)1); f.Write(16000); f.Write(32000); f.Write((short)2); f.Write((short)16); f.Write("data"u8); f.Write(pcm.Length); f.Write(pcm);
         }
 
+        // A shout, then a whisper twenty times lower: at the end three times, and silence stays silence.
+        Write([.. Tones(0, 0.4), .. Tones(0, 0.02), .. Tones(0, 0)]);
+        WavAudio.Level(file, file + "2");
+        var even = WavAudio.Energy(file + "2", WavAudio.Read(file + "2"));
+        File.Delete(file + "2");
+        Expect("a whisper beside a shout is brought nearer to it", even.Length == 60 && even[10] / even[35] is > 2.5f and < 4 && even[35] > 0.05f && even[10] < 0.4f && even[55] == 0, $"{even[10]:0.000}, {even[35]:0.000}, {even[55]:0.000}");
+
+        Write(Tones(0.4, 0.04));
         var (share, stays) = WavAudio.Deep(file, WavAudio.Read(file), 0, 2, 0.1);
         WavAudio.WithoutDeep(file);
         var after = WavAudio.Deep(file, WavAudio.Read(file), 0, 2, 0.1);

@@ -89,6 +89,9 @@ public sealed class WhisperCppEngine : ISpeechEngine
     /// </summary>
     public Func<double, string, int> Reads { get; set; } = (seconds, model) => seconds <= 12 && (model.Contains("turbo", StringComparison.OrdinalIgnoreCase) || model.Contains("large-v3", StringComparison.OrdinalIgnoreCase)) ? 1024 : 1500;
 
+    // The name of a file with its voices brought to one level, and of this way of doing it: what was heard before is heard again.
+    private const string Levelled = "level1-";
+
     // How much after the voice a model looks at a word, in seconds: measured, each its own.
     private static double Late(string? follows) => follows switch { "tiny" or "tiny.en" => 0.13, "base" or "base.en" => 0.02, "medium" or "medium.en" => 0.14, "large.v3" => -0.085, _ => 0 };
 
@@ -333,7 +336,7 @@ public sealed class WhisperCppEngine : ISpeechEngine
 
         // Clips already heard this same way in an earlier job (or before a stop) need no hearing.
         var keys = fresh && Memory is not null
-            ? files.Select((f, i) => ClipMemory.Key(Path.Combine(folder, f), string.Join('|', How(ModelFor(toEnglish, fresh)), language, prompt, toEnglish, reads[i]))).ToList()
+            ? files.Select((f, i) => ClipMemory.Key(Path.Combine(folder, f), string.Join('|', How(ModelFor(toEnglish, fresh)), language, prompt, toEnglish, reads[i], Levelled))).ToList()
             : null;
         for (var i = 0; keys is not null && i < files.Count; i++)
         {
@@ -387,7 +390,8 @@ public sealed class WhisperCppEngine : ISpeechEngine
             foreach (var f in group.Select(i => files[i]))
             {
                 File.Delete(Path.Combine(folder, f + ".json"));
-                args.AddRange(["-f", f, "-of", f]);
+                WavAudio.Level(Path.Combine(folder, f), Path.Combine(folder, Levelled + f));
+                args.AddRange(["-f", Levelled + f, "-of", f]);
             }
 
             var done = finished;
@@ -480,6 +484,7 @@ public sealed class WhisperCppEngine : ISpeechEngine
             foreach (var i in group)
             {
                 result[i] ??= new Transcript(string.Empty, new List<Word>());
+                File.Delete(Path.Combine(folder, Levelled + files[i]));
             }
         }
 
