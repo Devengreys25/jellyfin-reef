@@ -10,13 +10,15 @@ voice pulled out of the music (spleeter) 119 and 123; one level for all voices 8
 by Whisper, and nothing changes for Parakeet. But "again", 2,062 other words: 49 as it is, 55 to 58 with any of those: it is good
 where some whisper and some shout. "spread" says from how far apart: scribe-before.py spread <seed> ...the same. Whisper, two
 seeds, about 425 words a scene: with every other line 0, 12 and 18 dB lower 75 words wrong as it is and 57 with one level; 24, 30
-and 36 dB lower 249 and 48: whole lines were lost. ONLY=parakeet hears with that one alone."""
+and 36 dB lower 249 and 48: whole lines were lost. ONLY=parakeet hears with that one alone.
+"second <...> scene way [way ...]" asks another thing: a cleaner sound as a second hearing. Of the words both engines got wrong,
+how many are right in it, and what happens if a word is changed only when both write the same new one there."""
 import importlib.util, json, os, subprocess, sys, time
 import numpy as np
 import soundfile as sf
 
-again, spread = sys.argv[1] == "again", int(sys.argv[2]) if sys.argv[1] == "spread" else 0
-sys.argv = [sys.argv[0], *sys.argv[3 if spread else 2 if again else 1:]]
+second, again, spread = sys.argv[1] == "second", sys.argv[1] == "again", int(sys.argv[2]) if sys.argv[1] == "spread" else 0
+sys.argv = [sys.argv[0], *sys.argv[3 if spread else 2 if again or second else 1:]]
 models, ways = sys.argv[4], sys.argv[5:]
 sys.argv = [sys.argv[0], sys.argv[1], sys.argv[2], "", sys.argv[3]]
 spec = importlib.util.spec_from_file_location("ear", os.path.join(os.path.dirname(__file__), "scribe-second-ear.py"))
@@ -73,6 +75,7 @@ def separator(name):
 
 
 FILTERS = {
+    "shift": "", "voice": ",highpass=f=100:p=2,highpass=f=100:p=2,lowpass=f=7000:p=2", "phone": ",highpass=f=300:p=2,highpass=f=300:p=2,lowpass=f=3400:p=2,lowpass=f=3400:p=2",
     "today": "", "level": ",dynaudnorm=f=250:g=11:p=0.8:m=16", "level-slow": ",dynaudnorm=f=500:g=31:p=0.8:m=10", "speech": ",speechnorm=e=12:c=2:p=0.8",
     "high": ",highpass=f=90", "squeeze": ",acompressor=threshold=0.03:ratio=4:attack=5:release=250:makeup=4",
     "squeeze-more": ",acompressor=threshold=0.01:ratio=4:attack=5:release=250:makeup=8", "squeeze-most": ",acompressor=threshold=0.003:ratio=6:attack=5:release=250:makeup=16",
@@ -168,7 +171,63 @@ def scenes():
     json.dump([(20 * k + 0.3, 20 * k + 19.7, "") for k in range(14)], open("music.json", "w"))
 
 
+def lay(want, got):
+    """The word written in the place of each one said, or nothing."""
+    n, m = len(want), len(got)
+    d = [[i + j if not i * j else 0 for j in range(m + 1)] for i in range(n + 1)]
+    for i in range(1, n + 1):
+        for j in range(1, m + 1):
+            d[i][j] = min(d[i - 1][j - 1] + (want[i - 1] != got[j - 1]), d[i - 1][j] + 1, d[i][j - 1] + 1)
+    out, i, j = [None] * n, n, m
+    while i and j:
+        if d[i][j] == d[i - 1][j - 1] + (want[i - 1] != got[j - 1]):
+            i, j = i - 1, j - 1
+            out[i] = got[j]
+        elif d[i][j] == d[i - 1][j] + 1:
+            i -= 1
+        else:
+            j -= 1
+    return out
+
+
+def check(scene, names):
+    if not os.path.exists(scene + ".json"):
+        scenes()
+    ref = json.load(open(scene + ".json", encoding="utf-8"))
+    windows = [[]]
+    for r in ref:
+        if windows[-1] and r[1] - windows[-1][0][0] > 28:
+            windows.append([])
+        windows[-1].append(r)
+    said = [stereo.plain(" ".join(r[2] for r in w)) for w in windows]
+    truth = [w for s in said for w in s]
+
+    def hear(sound, before):
+        files = []
+        for k, w in enumerate(windows):
+            files.append(f"{scene}{k}.wav")
+            sf.write(files[-1], np.clip(sound[int(max(0, w[0][0] - before) * RATE):int((w[-1][1] + 0.3) * RATE)], -1, 1), RATE, subtype="PCM_16")
+        return [[x for s, h in zip(said, e(files)) for x in lay(s, stereo.plain(" ".join(w[0] for w in h)))] for e in (ear.whisper(ear.turbo, 3), ear.parakeet)]
+
+    first = ffmpeg(scene + ".wav", stereo.FOCUS, "a.wav")
+    w0, p0 = hear(first, 0.3)
+    lost = [i for i, t in enumerate(truth) if w0[i] != t and p0[i] != t]
+    alike = [i for i in lost if w0[i] == p0[i]]
+    print(f"== {scene}: {len(truth)} words, wrong {sum(a != t for a, t in zip(w0, truth))} Whisper, {sum(a != t for a, t in zip(p0, truth))} Parakeet, {len(lost)} both, {len(alike)} of them with the same word", flush=True)
+    for name in names:
+        sound = ffmpeg(scene + ".wav", stereo.FOCUS + FILTERS[name], "a.wav") if name in FILTERS else (separator(name) if name == "spleeter" else cleaner(name))(scene)[1]
+        w, p = hear(sound, 0.8 if name == "shift" else 0.3)
+        back = [i for i in lost if truth[i] in (w[i], p[i])]
+        new = [i for i in range(len(truth)) if w[i] and w[i] == p[i] and w[i] not in (w0[i], p0[i])]
+        good = [i for i in new if w[i] == truth[i]]
+        bad = [i for i in new if w[i] != truth[i] and truth[i] in (w0[i], p0[i])]
+        print(f"== {scene:7s} {name:13s} alone {sum(a != t for a, t in zip(w, truth)):4d} Whisper {sum(a != t for a, t in zip(p, truth)):4d} Parakeet wrong; of {len(lost)} lost by both, {len(back)} heard by one; both agree on a new word {len(new)}: {len(good)} right, {len(bad)} spoil a right one", flush=True)
+
+
 def main():
+    if second:
+        check(ways[0], ways[1:])
+        return
     ears = {"turbo": ear.whisper(ear.turbo, 3), "parakeet": ear.parakeet}
     if again or spread:
         ears.pop("turbo" if os.environ.get("ONLY") == "parakeet" else "parakeet")
