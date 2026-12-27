@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.0.31
+
+- Chi sussurra accanto a chi urla non si perde più. Whisper ascolta mezzo minuto alla volta e lo misura sul momento più forte: una frase detta molto più piano poteva sparire intera. Ora Scribe porta le voci a un volume simile prima di fargliele ascoltare. In una prova apposta, con una frase forte e una pianissimo, le parole sbagliate sono scese da 249 a 48 su circa 2.560; dove tutti parlano allo stesso volume cambia poco. Per un film già ascoltato serve «Riascolta tutto da capo».
+  A whisper next to a shout is no longer lost. Whisper hears half a minute at a time and measures it against its loudest moment: a sentence said much lower could disappear whole. Now Scribe brings the voices to a similar level before Whisper hears them. In a test made for this, one loud sentence and one very low in turn, wrong words went from 249 to 48 out of about 2,560; where everybody talks at the same level little changes. For a film already heard, tick "Listen again from the start".
+- Con Whisper e Parakeet insieme, Parakeet ascolta per primo tutti i silenzi del film, anche quelli che prima restavano fuori perché erano troppi. Whisper va solo dove lui ha sentito una frase e in pochi altri: meno battute perse in meno tempo.
+  With Whisper and Parakeet together, Parakeet hears every silence of the film first, also those left out before because there were too many. Whisper goes only where Parakeet heard a sentence, and to a few others: fewer lost lines in less time.
+- Le battute dubbie richiedono meno tempo: il motore dice in che lingua si parla mentre riascolta, invece di ascoltare due volte, e dove nessuno dei due motori sente qualcosa di leggibile un solo riascolto basta.
+  Doubtful lines take less time: the engine says which language is spoken while it listens again, instead of listening twice, and where neither engine hears anything readable one more listen is enough.
+- Scene in una lingua inventata: quando tutti e due i motori scrivono parole che non esistono, Scribe non sceglie più la meno peggio e mette «[in un'altra lingua]». Niente più pezzi d'inglese o parole senza senso in mezzo.
+  Scenes in an invented language: when both engines write words that don't exist, Scribe no longer picks the less bad one and writes "[in another language]". No more bits of English or nonsense in between.
+- I nomi del film non si perdono più per parole che ci somigliano, e davanti a un nome non compare più una «a» che nessuno dice.
+  Names of the film are no longer lost for words that sound like them, and a stray vowel no longer appears before a name.
+- Una frase detta una volta si scrive una volta: niente più la stessa battuta a mezzo minuto di distanza, o ripetuta subito dopo.
+  A sentence said once is written once: no more the same line half a minute apart, or repeated straight after.
+- Meno pezzi rotti: la prima parola di una frase non si perde, l'ultima non finisce nella scena in un'altra lingua accanto, due parole attaccate o divise male si scelgono guardando la frase, e una frase vera piena di nomi stranieri resta.
+  Fewer broken pieces: the first word of a sentence isn't lost, the last one doesn't end up in the scene in another language beside it, words joined or split in the wrong place are chosen by looking at the sentence, and a real sentence full of foreign names stays.
+- La parola evidenziata spiega dove funziona. La finestra «Sottotitoli» di un titolo dice, accanto a ogni file di Scribe, se le parole si accendono, quale sottotitolo scegliere nel lettore e, se manca, cosa premere.
+  The word being said now tells where it works. The "Subtitles" window of a title says, beside each of Scribe's files, whether words light up, which subtitle to choose in the player and, if there is none, what to press.
+- Le battute e le parole accese non restano più 1 o 2 decimi di secondo indietro quando il video si blocca un attimo all'inizio, o quando sposti i sottotitoli a mano.
+  Lines and lit words no longer stay a tenth or two of a second behind when the video stops for a moment as it starts, or when subtitles are moved by hand.
+- Senza Parakeet, nei silenzi si cercano prima i sussurri, che è dove le battute perse si ritrovano più spesso.
+  Without Parakeet, whispers come first in the silences: that is where lost lines are found most often.
+- Il motore di Scribe si aggiorna da solo al primo lavoro (al massimo una ventina di MB).
+  Scribe's engine updates by itself at the first job (about twenty MB at most).
+
 ## 1.0.30
 
 - I sottotitoli vanno a tempo con la voce, parola per parola. Whisper il momento di una parola lo indovina soltanto: nella nostra prova quattro su dieci erano a più di mezzo secondo dalla voce. Ora Scribe lo ricava dal suono: 94 su 100 cominciano entro un decimo di secondo, nessuna è a mezzo secondo. Vale anche per le battute intere: nel nostro film di prova metà compariva almeno 0,4 secondi fuori tempo e qualcuna più di un secondo, ora 9 su 10 sono entro 0,07 secondi. Per un film già ascoltato rifai i sottotitoli con «Riascolta tutto da capo».
