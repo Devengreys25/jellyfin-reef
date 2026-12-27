@@ -280,7 +280,7 @@ public class ScribeController : ControllerBase
             Highlight = c.HighlightWord,
             c.HighlightColor,
             c.HighlightStyle,
-            Files = episodes ? new List<object>() : ScribeFiles.Find(item).Select(f => (object)new { f.Name, f.Where, f.Language, f.Format, f.Kind, Modified = f.Modified.ToString("o", CultureInfo.InvariantCulture) }).ToList(),
+            Files = episodes ? new List<object>() : ScribeFiles.Find(item).Select(f => (object)new { f.Name, f.Where, f.Language, f.Format, f.Kind, Lights = _pipeline.Lights(item, f), Modified = f.Modified.ToString("o", CultureInfo.InvariantCulture) }).ToList(),
 
             // Jellyfin still lists one of Scribe's tracks whose file is gone: its list needs reading again.
             Stale = !episodes && (item.GetMediaStreams() ?? new List<MediaStream>()).Any(s => s.Type == MediaStreamType.Subtitle && s.IsExternal && ScribeFiles.IsOurs(s.Path) && !System.IO.File.Exists(s.Path)),

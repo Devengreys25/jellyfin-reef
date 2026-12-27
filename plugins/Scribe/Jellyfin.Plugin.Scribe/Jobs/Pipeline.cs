@@ -1657,6 +1657,12 @@ public sealed class Pipeline
         return file is null ? [] : _words.Load(item.Id, file.Language).Where(x => x.Moments is not null).ToList();
     }
 
+    /// <summary>Whether the words of one of Scribe's files can light up: it made it by listening, and knows when each is said.</summary>
+    /// <param name="item">Film or episode.</param>
+    /// <param name="file">The file.</param>
+    /// <returns>True if so.</returns>
+    public bool Lights(BaseItem item, ScribeFile file) => file.Kind == "made" && _words.Known(item.Id, file.Language);
+
     /// <summary>What one of Scribe's files says.</summary>
     /// <param name="file">The file.</param>
     /// <returns>The subtitles.</returns>

@@ -19,7 +19,7 @@ window.ApiClient = { getUrl: p => '/' + p, ajax: q => fetch(q.url, { method: q.t
   return r;
 }) };
 </script><script src="/client.js"></script></body></html>""" % ID
-now = {"files": [], "queued": 0, "answer": 204, "working": None, "heard": None, "asked": [], "lines": [], "corrected": None}
+now = {"files": [], "queued": 0, "answer": 204, "working": None, "heard": None, "asked": [], "lines": [], "corrected": None, "light": False}
 
 
 class Server(http.server.BaseHTTPRequestHandler):
@@ -53,7 +53,7 @@ class Server(http.server.BaseHTTPRequestHandler):
             self.send(503)
         elif "/Item/" in self.path:
             self.send(200, json.dumps({"ItemId": ID, "Name": "Film", "Kind": "Movie", "Button": True, "Episodes": 0, "Have": ["it"], "Defaults": ["it"], "Ready": True, "Translator": False,
-                                       "Working": now["working"], "Highlight": False, "HighlightColor": "#FFD23F", "HighlightStyle": "text", "Heard": now["heard"], "Queued": now["queued"], "Ahead": 0, "Last": None, "CanStop": True, "Look": LOOK, "LookName": "netflix", "Files": now["files"], "Stale": False}).encode(), "application/json")
+                                       "Working": now["working"], "Highlight": now["light"], "HighlightColor": "#FFD23F", "HighlightStyle": "text", "Heard": now["heard"], "Queued": now["queued"], "Ahead": 0, "Last": None, "CanStop": True, "Look": LOOK, "LookName": "netflix", "Files": now["files"], "Stale": False}).encode(), "application/json")
         else:
             self.send(404)
 
@@ -202,6 +202,24 @@ with sync_playwright() as p:
     page.wait_for_timeout(400)
     expect("again from there, or from the start", [a["Fresh"] for a in now["asked"]] == [False, True] and all(a["Force"] for a in now["asked"]), str(now["asked"]))
 
+    # The word being said is on: the window says on which subtitle it is seen, or what is missing; off, it says nothing.
+    MADE, OTHER = dict(FILE, Lights=True), dict(FILE, Name="Film.en.scribe.srt", Language="en", Lights=False)
+    for name, light, some, width, has, hasnt in (
+            ("one that lights up and one that doesn't", True, [MADE, OTHER], 1280, ["scegli il sottotitolo di Scribe in Italiano.", "\u00b7 le parole si accendono", "\u00b7 le parole non si accendono"], ["non c\u2019\u00e8 ancora"]),
+            ("the same on a phone", True, [MADE, OTHER], 390, ["scegli il sottotitolo di Scribe in Italiano."], []),
+            ("none that lights up", True, [OTHER], 390, ["non c\u2019\u00e8 ancora un sottotitolo adatto", "\u00abCrea con Scribe\u00bb", "\u00b7 le parole non si accendono"], ["nel lettore scegli"]),
+            ("no file at all", True, [], 1280, ["non c\u2019\u00e8 ancora un sottotitolo adatto"], []),
+            ("turned off", False, [MADE, OTHER], 1280, [], ["si accendono", "Parola evidenziata:"])):
+        now.update(heard=None, light=light, files=some)
+        page = browser.new_context(locale="it-IT", viewport={"width": width, "height": 800}).new_page()
+        page.goto("http://127.0.0.1:8833/")
+        page.locator(".scribeBtn").click()
+        page.wait_for_timeout(700)
+        state = page.locator(".scribeDlg .state").inner_text()
+        wide = page.evaluate("document.querySelector('.scribeDlg .box').scrollWidth <= document.querySelector('.scribeDlg .box').clientWidth + 1")
+        expect("the word being said, " + name, all(h in state for h in has) and not any(h in state for h in hasnt) and wide, state)
+        page.locator(".scribeDlg .box").screenshot(path=f"/tmp/light-{len(some)}-{int(light)}-{width}.png")
+    now["light"] = False
     # The lines of a file: found by word or by minute, heard, corrected; a name everywhere at once, if asked.
     now.update(heard=None, files=[FILE], corrected=None, lines=[{"Start": 60.0 * i + 0.5, "End": 60.0 * i + 2.5, "Text": f"Battuta numero {i}"} for i in range(90)])
     now["lines"][24]["Text"] = "Kavadon \u00e8 vicina\ne nessuno lo sa"

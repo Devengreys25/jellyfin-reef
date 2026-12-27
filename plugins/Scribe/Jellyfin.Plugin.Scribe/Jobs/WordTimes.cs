@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -16,6 +17,7 @@ namespace Jellyfin.Plugin.Scribe.Jobs;
 public sealed class WordTimes
 {
     private readonly string _folder;
+    private readonly ConcurrentDictionary<string, (DateTime Written, bool Known)> _seen = new();
 
     /// <summary>Initializes a new instance of the <see cref="WordTimes"/> class.</summary>
     /// <param name="folder">Where they are kept.</param>
@@ -74,6 +76,29 @@ public sealed class WordTimes
             var one = kept.TryGetValue(c.Text, out var same) ? same.Where(k => Math.Abs(k.Start - c.Start) < 0.1).MinBy(k => Math.Abs(k.Start - c.Start)) : null;
             (c.Moments, c.Asks) = (one?.Moments, one?.Asks);
         }
+    }
+
+    /// <summary>Whether the times of a title's subtitles are known: then each word can light up. Asked every few seconds by the
+    /// window of a title, so a file is read again only when it has changed.</summary>
+    /// <param name="item">Film or episode.</param>
+    /// <param name="lang">Language.</param>
+    /// <returns>True if so.</returns>
+    public bool Known(Guid item, string lang)
+    {
+        var path = PathOf(item, lang);
+        var written = File.Exists(path) ? File.GetLastWriteTimeUtc(path) : DateTime.MinValue;
+        if (written == DateTime.MinValue)
+        {
+            return false;
+        }
+
+        if (!_seen.TryGetValue(path, out var seen) || seen.Written != written)
+        {
+            seen = (written, Load(item, lang).Exists(c => c.Moments is { Count: > 0 }));
+            _seen[path] = seen;
+        }
+
+        return seen.Known;
     }
 
     /// <summary>Forgets the times of a title's subtitles.</summary>

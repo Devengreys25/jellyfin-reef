@@ -236,6 +236,8 @@ if os.path.exists(voices):
     lit = call("GET", f"/Scribe/Words/{vid}/{index}")
     apart = [server.raw("GET", f"/Scribe/Words/{vid}/{others}")[0], anna.raw("GET", f"/Scribe/Words/{vid}/{index}")[0], Server(BASE).raw("GET", f"/Scribe/Words/{vid}/{index}")[0]]
     expect("the word being said: only when on, only Scribe's track, only to who sees the title", off == 204 and lit["Color"] == "#12D4A0" and apart[:2] == [204, 404] and apart[2] in (401, 403), f'{off} {lit["Color"]} {apart}')
+    told = {f["Language"]: f["Lights"] for f in call("GET", f"/Scribe/Item/{vid}")["Files"] if f["Kind"] == "made"}
+    expect("the title's window says which subtitle lights up", told.get("it") is True, json.dumps(told))
     bare = lambda t: "".join(c for c in t.lower() if c.isalnum())
     events = call("GET", f"/Videos/{vid}/{vid.replace('-', '')}/Subtitles/{index}/0/Stream.js")["TrackEvents"]
     expect("the same lines the player gets", [bare(c["T"]) for c in lit["Cues"]] == [bare(e["Text"]) for e in events] and len(events) == len(starts), f'{len(lit["Cues"])} and {len(events)}')
