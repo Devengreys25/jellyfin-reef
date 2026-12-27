@@ -96,6 +96,8 @@ def apart(seed):
             seen.add(r[0])
             lines.append((a * (0.09 / np.sqrt((a ** 2).mean())), r[2]))
     random.shuffle(lines)
+    print(len(lines), "sentences")
+    lines = lines * (1 + 28 * len(APART) // len(lines))
     bed, rate = sf.read("me.flac", dtype="float32")
     bed = np.interp(np.arange(int(len(bed) * RATE / rate)) * rate / RATE, np.arange(len(bed)), bed.mean(1)).astype(np.float32)[(60 + 120 * (seed % 4)) * RATE:]
     for db in APART:
