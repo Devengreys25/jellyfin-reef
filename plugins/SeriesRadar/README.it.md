@@ -43,3 +43,5 @@ I dati delle serie vengono da [TVmaze](https://www.tvmaze.com), con licenza [CC 
 ## Licenza
 
 MIT
+
+Parte di [Reef](../../README.it.md), scritto in gran parte con l'AI: [come è fatto](../../README.it.md#come-è-fatto).

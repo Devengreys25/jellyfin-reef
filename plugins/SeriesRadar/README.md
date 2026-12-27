@@ -43,3 +43,5 @@ Series data comes from [TVmaze](https://www.tvmaze.com), licensed [CC BY-SA 4.0]
 ## License
 
 MIT
+
+Part of [Reef](../../README.md), written mostly with AI: [how it's made](../../README.md#how-its-made).

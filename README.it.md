@@ -6,7 +6,9 @@
 
 *[Read in English](README.md)* · **[Sito con le guide](https://devengreys25.github.io/jellyfin-reef/)**
 
-**Un piccolo ecosistema per Jellyfin.** Jellyfin è una medusa, e Reef è la barriera corallina dove vive con i suoi amici: cinque plugin per **Jellyfin 12**, da un solo indirizzo.
+**Un piccolo ecosistema per Jellyfin.** Jellyfin è una medusa, e Reef è la barriera corallina dove vive con i suoi amici: cinque plugin gratuiti per **Jellyfin 12**, da un solo indirizzo.
+
+Scritto in gran parte con l'AI, codice e guide compresi: [come è fatto](#come-è-fatto).
 
 | Plugin | Cosa fa | Guida |
 |---|---|---|
@@ -16,18 +18,22 @@
 | **[Health Check](plugins/HealthCheck)** | Trova i file rotti, incompleti o etichettati male, i duplicati e gli episodi mancanti, e corregge quello che può. | [Guida](https://devengreys25.github.io/jellyfin-reef/healthcheck/) |
 | **[Scribe](plugins/Scribe)** | Rende belli da vedere i sottotitoli, scarica quelli che esistono già e, se non trova niente, li crea ascoltando l'audio, scritti come quelli professionali e tradotti nelle lingue europee. | [Guida](https://devengreys25.github.io/jellyfin-reef/scribe/) |
 
+![I cinque plugin: un film da scorrere in Popcorn Match, l'email di What's Next, la finestra dei sottotitoli di Scribe, gli episodi in arrivo di Series Radar e i problemi trovati da Health Check](docs/img/plugins-it.jpg)
+
 ## Installazione
 
 1. In Jellyfin vai in **Pannello di controllo → Plugin → Repository**, premi **+** e aggiungi:
    ```
    https://raw.githubusercontent.com/Devengreys25/jellyfin-reef/main/manifest.json
    ```
-2. Apri il **Catalogo**, installa i plugin che vuoi e riavvia Jellyfin.
+2. Per avere i loro pulsanti anche dentro Jellyfin, aggiungi l'indirizzo di [File Transformation](https://github.com/IAmParadox27/jellyfin-plugin-file-transformation), un plugin gratuito di IAmParadox27:
+   ```
+   https://www.iamparadox.dev/jellyfin/plugins/manifest.json
+   ```
+   Senza, i plugin funzionano lo stesso dalle loro pagine.
+3. Apri il **Catalogo**, installa i plugin che vuoi (e File Transformation) e riavvia Jellyfin.
 
 Gli aggiornamenti poi compaiono in Jellyfin come quelli di qualsiasi altro plugin.
-
-**Arrivi dagli indirizzi di prima?** Prima ogni plugin aveva il suo repository. Impostazioni e dati restano come
-sono. Aggiungi l'indirizzo qui sopra e togli i vecchi, così il Catalogo non mostra i plugin due volte.
 
 ## Come collaborano
 
@@ -50,8 +56,8 @@ Reef è un progetto personale: di solito le risposte arrivano entro una settiman
 
 ## Come è fatto
 
-Reef è nato per risolvere problemi su un server di casa, ed è regalato alla community. È fatto **con l'aiuto dell'AI**,
-codice e guide compresi. Una versione esce solo dopo che le sue prove automatiche, su un Jellyfin vero, sono andate bene.
+Reef è nato per risolvere problemi su un server di casa, ed è regalato alla community. È scritto **in gran parte
+con l'AI**, codice e guide compresi; cosa fanno i plugin lo decide una persona, che li prova sul server di casa. Una versione esce solo dopo che le sue prove automatiche, su un Jellyfin vero, sono andate bene.
 I plugin non hanno bisogno di nessun servizio AI su internet: Scribe, per esempio, può ascoltare l'audio sul tuo server.
 
 ## Per sviluppatori

@@ -135,3 +135,5 @@ name as a separate argument (never through a shell), with time limits, at low pr
 ## License
 
 MIT
+
+Part of [Reef](../../README.md), written mostly with AI: [how it's made](../../README.md#how-its-made).

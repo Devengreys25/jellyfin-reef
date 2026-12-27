@@ -187,3 +187,5 @@ blocco inglese in entrambi, traducilo e apri una pull request.
 Terze parti: **qrcode-generator** 2.0.4 di Kazuhiko Arase (MIT, in `Web/client.js`; «QR Code» è un marchio registrato
 di DENSO WAVE INCORPORATED) e **jsQR** 1.4.0 di Cosmo Wolfe (Apache-2.0, `Web/jsqr.js`, licenza in
 [`licenses/jsQR-LICENSE.txt`](licenses/jsQR-LICENSE.txt)).
+
+Parte di [Reef](../../README.it.md), scritto in gran parte con l'AI: [come è fatto](../../README.it.md#come-è-fatto).

@@ -124,3 +124,5 @@ il nome del file come argomento separato (mai tramite una shell), con tempi mass
 ## Licenza
 
 MIT
+
+Parte di [Reef](../../README.it.md), scritto in gran parte con l'AI: [come è fatto](../../README.it.md#come-è-fatto).

@@ -130,3 +130,5 @@ dalla cartella dei plugin (`install.sh` lo fa da solo).
 ## Licenza
 
 [MIT](LICENSE). What's Next non è affiliato al progetto Jellyfin.
+
+Parte di [Reef](../../README.it.md), scritto in gran parte con l'AI: [come è fatto](../../README.it.md#come-è-fatto).

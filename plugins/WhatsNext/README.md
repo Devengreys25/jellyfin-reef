@@ -134,3 +134,5 @@ plugins folder (`install.sh` does it for you).
 ## License
 
 [MIT](LICENSE). What's Next is not affiliated with the Jellyfin project.
+
+Part of [Reef](../../README.md), written mostly with AI: [how it's made](../../README.md#how-its-made).

@@ -80,3 +80,5 @@ Crediti: [whisper.cpp](https://github.com/ggml-org/whisper.cpp) e i modelli Whis
 [Parakeet](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) di NVIDIA (CC BY 4.0) con
 [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache 2.0); dati di
 [TVmaze](https://www.tvmaze.com) e Wikipedia (CC BY-SA). Licenza: MIT.
+
+Parte di [Reef](../../README.it.md), scritto in gran parte con l'AI: [come è fatto](../../README.it.md#come-è-fatto).

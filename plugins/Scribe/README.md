@@ -81,3 +81,5 @@ Credits: [whisper.cpp](https://github.com/ggml-org/whisper.cpp) and OpenAI's Whi
 NVIDIA's [Parakeet](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) (CC BY 4.0) with
 [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache 2.0);
 [TVmaze](https://www.tvmaze.com) and Wikipedia (CC BY-SA) data. Licence: MIT.
+
+Part of [Reef](../../README.md), written mostly with AI: [how it's made](../../README.md#how-its-made).
