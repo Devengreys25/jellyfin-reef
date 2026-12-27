@@ -754,6 +754,12 @@ public static class LanguageCheck
         if (two is null)
         {
             // Made-up words, another language in the audio and nothing readable this time: once more changes nothing.
+            // Nor for a word or two hardly heard, that neither engine writes again.
+            if (!made && q.Deaf && q.Words.Count <= 2 && q.P < UnsureBelow && !q.Elsewhere && !Sentences(one).Any(l => Real(l)))
+            {
+                return (Verdict.Drop, null);
+            }
+
             return made && (!ours || (q.Deaf && !confirmed)) && q.Words.Count >= 3 && (spun || one.Count > 0 || q.Deaf) && !Sentences(one).Any(l => Real(l)) ? (Verdict.Foreign, null) : null;
         }
 
@@ -919,7 +925,8 @@ public static class LanguageCheck
 
         if (two is null)
         {
-            return null;
+            // Nothing readable from either engine, three times over: once more changes nothing.
+            return q.Deaf && q.Words.Count > 2 && !(ours && p >= 0.5) && !Sentences(one).Any(l => Real(l)) ? (Verdict.Foreign, null) : null;
         }
 
         if (Same(one, two) && Real(one) && Real(two) && Math.Max(Sure(one), Sure(two)) >= TwiceFrom)
