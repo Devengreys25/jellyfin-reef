@@ -3,6 +3,14 @@
     "guid": "de0d1472-fc09-4d48-b424-332b0ed67fe9",
     "versions": [
       {
+        "version": "1.0.19.0",
+        "changelog": "- La pagina aperta dal menu laterale torna a funzionare. Dalla 1.0.12 restava vuota con l'avviso «Le impostazioni non si sono caricate», sia per gli amministratori sia per i profili abilitati; dal Pannello di controllo si apriva bene.\nThe page opened from the side menu works again. Since 1.0.12 it stayed empty with the message \"The settings could not be loaded\", for administrators and for the profiles allowed to use it; from the Dashboard it opened fine.\n- Testi più chiari: un file rovinato «va sostituito», e quando si cambia la lingua delle tracce la pagina avvisa che, se il file è collegato (hard link) a una copia in un'altra cartella, cambia anche quella.\nClearer texts: a broken file \"has to be replaced\", and when changing the language of the tracks the page warns that, if the file is hard-linked to a copy in another folder, that one changes too.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Devengreys25/jellyfin-reef/releases/download/healthcheck-v1.0.19/healthcheck_1.0.19.0.zip",
+        "checksum": "8fbd494a7bb4c2b97878c9b6227be15d",
+        "timestamp": "2026-12-29T09:51:30Z"
+      },
+      {
         "version": "1.0.18.0",
         "changelog": "- Se Jellyfin non risponde mentre la pagina delle impostazioni si apre, «Salva» non scrive più i campi vuoti sopra le impostazioni che avevi: ti chiede di ricaricare la pagina.\nWhen Jellyfin doesn't answer while the settings page opens, \"Save\" no longer writes the empty fields over the settings you had: it asks you to reload the page.\n- Un file rovinato o criptato che per caso somiglia a un vecchio video viene segnalato come illeggibile. Prima, circa due su cento passavano per film da convertire. «Correggi» non lo riscrive mai.\nA broken or encrypted file that happens to look like an old video is reported as unreadable. Before, about two in a hundred passed for films to convert. \"Fix\" never rewrites it.",
         "targetAbi": "12.0.0.0",
@@ -33,14 +41,6 @@
         "sourceUrl": "https://github.com/Devengreys25/jellyfin-reef/releases/download/healthcheck-v1.0.15/healthcheck_1.0.15.0.zip",
         "checksum": "7a7d395c705bc4f65fd3089dae678af4",
         "timestamp": "2026-12-24T13:05:55Z"
-      },
-      {
-        "version": "1.0.14.0",
-        "changelog": "- Un file ricostruito prende il posto dell'originale solo se ha le stesse tracce e la stessa durata. Prima bastava che si aprisse: di un film tagliato a metà restava una copia lunga la metà, e il problema spariva dall'elenco.\nA rebuilt file replaces the original only if it has the same tracks and the same length. Before, it was enough that it opened: a film cut in half was replaced by a copy half as long, and the problem left the list.\n- «Conserva l'originale» vale anche quando il file viene riscritto per mettere la lingua alle tracce.\n\"Keep the original\" now also applies when the file is rewritten to set the tracks' language.\n- I file riscritti tengono i permessi dell'originale, così Sonarr, Radarr e gli altri possono ancora modificarli.\nRewritten files keep the original's permissions, so Sonarr, Radarr and the others can still change them.\n- I sottotitoli dei DVD (.sub con il suo .idx) sono immagini: non vengono più scambiati per testo scritto male, e quando prendono la lingua nel nome i due file vengono rinominati insieme.\nDVD subtitles (.sub with its .idx) are pictures: they are no longer taken for badly written text, and when they get a language in their name the two files are renamed together.\n- Le serie numerate di seguito (la stagione 2 che parte dall'episodio 25) non risultano più piene di episodi mancanti.\nSeries numbered straight through (season 2 starting at episode 25) no longer show up full of missing episodes.\n- Con alcune versioni di ffmpeg (per esempio la 6.1 di Ubuntu 24.04, non quella di Jellyfin) il controllo profondo segnava come rovinati film sani a 24 fotogrammi al secondo: ffmpeg si lamentava dei tempi della propria uscita. Gli avvisi falsi già in elenco spariscono da soli, e quei film vengono ricontrollati.\nWith some versions of ffmpeg (for instance 6.1 of Ubuntu 24.04, not Jellyfin's own) the deep scan reported good films at 24 frames a second as damaged: ffmpeg was complaining about the timing of its own output. The false reports already on the list go away by themselves, and those films are checked again.\n- Escludere una libreria per un po' non fa più perdere i problemi che avevi ignorato o messo nei da fare.\nLeaving a library out for a while no longer loses the problems you had ignored or put on the to-do list.\n- Un controllo pianificato aspetta la fine delle correzioni in corso.\nA scheduled scan waits for the fixes in progress to end.\n- Se l'elenco delle librerie o delle lingue non si carica, salvare le impostazioni non cancella più la scelta fatta.\nIf the list of libraries or languages doesn't load, saving the settings no longer clears what was chosen.",
-        "targetAbi": "12.0.0.0",
-        "sourceUrl": "https://github.com/Devengreys25/jellyfin-reef/releases/download/healthcheck-v1.0.14/healthcheck_1.0.14.0.zip",
-        "checksum": "90ef8f88ac700b78145099d84acf4ecc",
-        "timestamp": "2026-12-23T23:58:35Z"
       }
     ],
     "name": "Health Check",
