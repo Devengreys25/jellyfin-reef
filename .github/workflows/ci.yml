@@ -21,6 +21,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/check_engine.py
+      - name: Maintainers' notebook (links and files it names)
+        run: python3 scripts/check_vault.py
       - name: Settings pages (the script must sit inside the page block)
         run: |
           python3 scripts/check_page.py $(python3 -c "import json; print(' '.join(p['dir'] + '/' + x for p in json.load(open('plugins.json')) for x in p['pages']))") \

@@ -40,6 +40,10 @@ Jellyfin. Every push also builds all plugins: the zips are under *Actions → th
 *Per provare una build, scompatta lo zip nella cartella `plugins/` di Jellyfin (in una sottocartella col nome del
 plugin) e riavvia Jellyfin. Ogni push compila anche tutti i plugin: gli zip sono in Actions → l'esecuzione → Artifacts.*
 
+How the project is made, why, what was measured and which mistakes were already made is in the maintainers' notebook,
+[`vault/`](vault/README.md) (in Italian; it opens in Obsidian too). / *Com'è fatto il progetto, perché, cosa è stato misurato
+e quali errori sono già stati fatti è nel quaderno, [`vault/`](vault/README.md): si apre anche con Obsidian.*
+
 ## House rules for changes / Regole della casa
 
 - Every text the user sees exists in **English and Italian**. / *Ogni testo visibile esiste in inglese e italiano.*

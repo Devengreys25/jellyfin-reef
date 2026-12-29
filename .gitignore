@@ -8,3 +8,6 @@ pkg/
 *.user
 email-samples/
 __pycache__/
+# Obsidian: what each person has open
+vault/.obsidian/*
+!vault/.obsidian/app.json

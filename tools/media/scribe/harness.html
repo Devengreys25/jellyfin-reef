@@ -1,0 +1,29 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+body{background:#101010;color:#ddd;font-family:"Noto Sans",system-ui,sans-serif;margin:0;padding:20px 28px}
+.inputLabel,.selectLabel{display:block;font-size:13px;opacity:.8;margin-bottom:4px}
+input[type=text],input[type=url],input[type=password],input[type=number],input[type=search],select{width:100%;box-sizing:border-box;background:#292929;color:#eee;border:1px solid #3a3a3a;border-radius:4px;padding:8px 10px;font:inherit}
+.inputContainer,.selectContainer{margin:0 0 14px}.checkboxContainer{margin:6px 0}.fieldDescription{font-size:13px;opacity:.7;margin-top:4px}
+.raised{background:#00a4dc;color:#fff;border:0;border-radius:4px;padding:10px 18px;font:inherit;cursor:pointer}.block{display:block;width:100%}
+code{background:rgba(255,255,255,.08);padding:1px 4px;border-radius:3px}a{color:#62b8e8}h2{margin-top:0}
+</style>
+<script>
+var CFG=null; window.__cfg=null;
+window.Dashboard={showLoadingMsg:function(){},hideLoadingMsg:function(){},alert:function(m){window.__alert=m;},processPluginConfigurationUpdateResult:function(){}};
+window.ApiClient={
+ getUrl:function(p,q){var u='/'+p; if(q){u+='?'+Object.keys(q).map(function(k){return k+'='+q[k]}).join('&')} return u;},
+ ajax:function(o){return fetch(o.url,{method:o.type,headers:o.data?{'Content-Type':'application/json'}:{},body:o.data}).then(function(r){if(!r.ok)throw r; return o.dataType==='json'?r.json():o.dataType==='text'?r.text():r;});},
+ getPluginConfiguration:function(){if(window.__cfg)return Promise.resolve(JSON.parse(JSON.stringify(window.__cfg)));return fetch('/cfg.json').then(function(r){return r.json()}).then(function(c){window.__cfg=c;return JSON.parse(JSON.stringify(c));});},
+ updatePluginConfiguration:function(id,c){window.__cfg=c;window.__saved=(window.__saved||0)+1;return Promise.resolve({});},
+ getItems:function(){return Promise.resolve({Items:[{Id:'x'}]});},
+ getCurrentUserId:function(){return 'u'},
+ getVirtualFolders:function(){return Promise.resolve([{ItemId:'aaaa-1111',Name:'Film'},{ItemId:'bbbb-2222',Name:'Serie TV'},{ItemId:'cccc-3333',Name:'Cartoni'}]);}
+};
+</script></head><body><div id="host"></div>
+<script>
+fetch('/page').then(function(r){return r.text()}).then(function(html){
+  var w=document.createElement('div'); w.innerHTML=html; var view=w.querySelector('div[data-role="page"]');
+  document.getElementById('host').appendChild(view);
+  view.querySelectorAll('script').forEach(function(old){var s=document.createElement('script'); s.textContent=old.textContent; old.replaceWith(s);});
+  setTimeout(function(){view.dispatchEvent(new CustomEvent('pageshow',{bubbles:true}));},0);
+});
+</script></body></html>
