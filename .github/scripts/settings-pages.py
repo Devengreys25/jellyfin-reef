@@ -20,6 +20,28 @@ window.ApiClient = {getUrl: p => '/' + p, getCurrentUserId: () => '1', getServer
 failures = []
 
 
+def alone(browser, name, shell, html, admin):
+    """The same page opened from the side menu, by an administrator and by a profile that was allowed: Web/page.html stands in
+    for Jellyfin's own client, so whatever the page asks of it must be there."""
+    body = html[html.index("<div id=\"" + ("HealthCheckConfigPage" if name == "HealthCheck" else "SeriesRadarPage") + "\""):html.rindex("</body>")]
+    page = shell.replace("<!--HC_BODY-->", body).replace("<!--SR_BODY-->", body)
+    answers = {"Me": {"Allowed": True, "Admin": admin, "Language": "it"}, "ViewConfig": {"Language": "it"}, "Configuration": {"Language": "it"}, "Status": {}, "Job": None,
+               "Summary": {"Counts": {"error": 7, "files": 90}, "Libraries": []}}
+    p = browser.new_page(locale="it-IT")
+    said = []
+    p.on("pageerror", lambda e: said.append(str(e)))
+    p.on("dialog", lambda d: (said.append(d.message), d.dismiss()))
+    p.route("http://pages.test/**", lambda r: r.fulfill(body=page, content_type="text/html; charset=utf-8") if r.request.url.endswith("/Page")
+            else r.fulfill(body=json.dumps(answers.get(r.request.url.split("?")[0].rsplit("/", 1)[1], [])), content_type="application/json"))
+    p.goto(f"http://pages.test/{name}/Page")
+    p.wait_for_timeout(700)
+    text = p.inner_text("body")
+    ok = not said and ("Avvia il controllo veloce" in text and "90" in text if name == "HealthCheck" else "Aggiorna ora" in text)
+    print(("PASS " if ok else "FAIL ") + f"{name}: opened from the side menu, administrator {admin}" + ("" if ok else f"  ({said[:2]} {text[:120]!r})"))
+    if not ok:
+        failures.append(name + ": from the side menu")
+
+
 def check(browser, name, html, module):
     def page(**down):
         p = browser.new_page(locale="it-IT")
@@ -62,6 +84,10 @@ with sync_playwright() as pw:
     browser = pw.chromium.launch(channel="chrome")
     for f in sorted(glob.glob(os.path.join(ROOT, "*/Jellyfin.Plugin.*/Configuration/configPage.html"))):
         check(browser, f.split(os.sep)[-4], open(f, encoding="utf-8").read(), None)
+        shell = os.path.join(os.path.dirname(f), "..", "Web", "page.html")
+        if os.path.exists(shell):
+            for admin in (True, False):
+                alone(browser, f.split(os.sep)[-4], open(shell, encoding="utf-8").read(), open(f, encoding="utf-8").read(), admin)
     f = os.path.join(ROOT, "WhatsNext/Jellyfin.Plugin.WhatsNext/Web/config")
     check(browser, "WhatsNext", open(f + ".html", encoding="utf-8").read(), open(f + ".js", encoding="utf-8").read())
     browser.close()

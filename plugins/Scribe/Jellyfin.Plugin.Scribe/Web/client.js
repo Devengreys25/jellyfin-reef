@@ -235,6 +235,23 @@
     return f(T.left, { t: dur(Math.round(w.Left / step) * step).trim() });
   }
   function f(s, v) { Object.keys(v || {}).forEach(function (k) { s = s.split('{' + k + '}').join(v[k]); }); return s; }
+  // Why a job failed, as the server says it: in English, so the Italian is here. With true, what follows (a path, a code) stays.
+  var WHY = [
+    ['No speech found in the audio', 'nell\u2019audio non \u00e8 stato trovato parlato'], ['No audio in the file', 'il file non ha audio'],
+    ['The model is not downloaded yet', 'il modello non \u00e8 ancora scaricato: premi \u00abInstalla / aggiorna\u00bb nella scheda Motore di Scribe'],
+    ['whisper.cpp is not installed yet', 'il motore non \u00e8 ancora installato: premi \u00abInstalla / aggiorna\u00bb nella scheda Motore di Scribe'],
+    ['whisper-cli not found', 'whisper-cli non si trova: controlla il percorso nelle impostazioni di Scribe'],
+    ['No ready-made whisper.cpp for this system', 'non c\u2019\u00e8 un motore pronto per questo sistema: installa whisper.cpp tu, o usa un server'],
+    ['Jellyfin can\'t write in', 'Jellyfin non ha il permesso di scrivere accanto al film n\u00e9 nella cartella dei metadati'],
+    ['The video file can\'t be read', 'il file video non si riesce a leggere', true], ['ffmpeg could not read the audio', 'ffmpeg non \u00e8 riuscito a leggere l\u2019audio', true],
+    ['whisper.cpp failed', 'whisper.cpp si \u00e8 fermato con un errore', true], ['Parakeet failed', 'Parakeet si \u00e8 fermato con un errore', true], ['Parakeet couldn\'t start', 'Parakeet non \u00e8 partito', true],
+    ['Speech server', 'server di ascolto', true], ['Language model', 'modello linguistico', true], ['DeepL doesn\'t translate into', 'DeepL non traduce in', true],
+    ['Missing address', 'manca l\u2019indirizzo del server nelle impostazioni di Scribe']
+  ];
+  function why(m) {
+    var w = it ? WHY.filter(function (x) { return m.indexOf(x[0]) === 0; })[0] : null;
+    return w ? w[1] + (w[2] ? m.slice(w[0].length) : '') : m;
+  }
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function client() { return window.ApiClient; }
   function api(path, method, body) {
@@ -423,7 +440,7 @@
           if (st.Last.Ok && st.Last.Message === 'nothing_missing') html += '<div class="small msg">' + x + esc(T.lastSame) + '</div>';
           else if (st.Last.Message === 'not_found_online' && (st.Last.NotFound || []).length && !(st.Last.Languages || []).length) html += '<div class="small msg">' + x + esc(f(T.notFound, { l: st.Last.NotFound.map(langName).join(', ') })) + '</div>';
           else html += st.Last.Ok ? '<div class="small ok msg">' + x + esc(f(T.lastOk, { l: (st.Last.Languages || []).map(langName).join(', ') }) + ((st.Last.Downloaded || []).length ? ' ' + f(T.fromNet, { l: st.Last.Downloaded.map(function (d) { return langName(d.split(':')[0]); }).join(', ') }) : '') + ((st.Last.Styled || []).length ? ' ' + f(T.styledMsg, { l: st.Last.Styled.map(langName).join(', ') }) : '') + ((st.Last.Synced || []).length ? ' ' + f(T.syncedMsg, { l: st.Last.Synced.map(function (d) { return langName(d.split(':')[0]) + d.slice(d.indexOf(':') + 1).replace(' (fps)', ''); }).join(', ') }) : '') + ((st.Last.NotFound || []).length ? ' ' + f(T.notFound, { l: st.Last.NotFound.map(langName).join(', ') }) : '')) + '</div>'
-            : '<div class="small ko msg">' + x + esc(f(T.lastKo, { m: (st.Last.Message || '').indexOf('no_space:') === 0 ? f(T.noRoom, { n: st.Last.Message.split(':')[1], f: st.Last.Message.split(':')[2] }) : st.Last.Message || '' })) + '</div>';
+            : '<div class="small ko msg">' + x + esc(f(T.lastKo, { m: (st.Last.Message || '').indexOf('no_space:') === 0 ? f(T.noRoom, { n: st.Last.Message.split(':')[1], f: st.Last.Message.split(':')[2] }) : why(st.Last.Message || '') })) + '</div>';
         }
         // The draft is for watching meanwhile, not one of the files to take: while it is waiting for the finished ones it is
         // only told about. Left behind by a job that was stopped, it is listed to be deleted.

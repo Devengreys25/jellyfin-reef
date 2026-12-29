@@ -19,7 +19,7 @@ window.ApiClient = { getUrl: p => '/' + p, ajax: q => fetch(q.url, { method: q.t
   return r;
 }) };
 </script><script src="/client.js"></script></body></html>""" % ID
-now = {"files": [], "queued": 0, "answer": 204, "working": None, "heard": None, "asked": [], "lines": [], "corrected": None, "light": False}
+now = {"last": None, "files": [], "queued": 0, "answer": 204, "working": None, "heard": None, "asked": [], "lines": [], "corrected": None, "light": False}
 
 
 class Server(http.server.BaseHTTPRequestHandler):
@@ -53,7 +53,7 @@ class Server(http.server.BaseHTTPRequestHandler):
             self.send(503)
         elif "/Item/" in self.path:
             self.send(200, json.dumps({"ItemId": ID, "Name": "Film", "Kind": "Movie", "Button": True, "Episodes": 0, "Have": ["it"], "Defaults": ["it"], "Ready": True, "Translator": False,
-                                       "Working": now["working"], "Highlight": now["light"], "HighlightColor": "#FFD23F", "HighlightStyle": "text", "Heard": now["heard"], "Queued": now["queued"], "Ahead": 0, "Last": None, "CanStop": True, "Look": LOOK, "LookName": "netflix", "Files": now["files"], "Stale": False}).encode(), "application/json")
+                                       "Working": now["working"], "Highlight": now["light"], "HighlightColor": "#FFD23F", "HighlightStyle": "text", "Heard": now["heard"], "Queued": now["queued"], "Ahead": 0, "Last": now["last"], "CanStop": True, "Look": LOOK, "LookName": "netflix", "Files": now["files"], "Stale": False}).encode(), "application/json")
         else:
             self.send(404)
 
@@ -152,6 +152,21 @@ with sync_playwright() as p:
         page.wait_for_timeout(700)
         text = page.locator(".state .small").first.inner_text()
         expect("time left, " + stage, text == "Al lavoro: " + said, text)
+    # Why the last job failed: the server says it in English, an Italian reads it in Italian.
+    now.update(working=None)
+    for lang, message, said in (
+            ("it-IT", "No speech found in the audio.", "Ultimo lavoro non riuscito: nell\u2019audio non \u00e8 stato trovato parlato"),
+            ("it-IT", "whisper.cpp failed (3): bad file", "Ultimo lavoro non riuscito: whisper.cpp si \u00e8 fermato con un errore (3): bad file"),
+            ("en-GB", "No speech found in the audio.", "Last job failed: No speech found in the audio.")):
+        now["last"] = {"Ok": False, "Message": message, "Languages": []}
+        page = browser.new_context(locale=lang).new_page()
+        page.add_init_script(f"new MutationObserver(() => document.documentElement && (document.documentElement.lang = '{lang[:2]}')).observe(document, {{childList: true}})")
+        page.goto("http://127.0.0.1:8833/")
+        page.locator(".scribeBtn").click()
+        page.wait_for_timeout(700)
+        text = page.locator(".ko.msg").first.inner_text()
+        expect("why it failed, " + lang + " " + message[:12], said in text, text)
+    now["last"] = None
     # A Jellyfin that doesn't answer: the request that isn't made and the window that can't open both say so.
     now.update(working=None, answer=500)
     page = browser.new_context(locale="it-IT").new_page()

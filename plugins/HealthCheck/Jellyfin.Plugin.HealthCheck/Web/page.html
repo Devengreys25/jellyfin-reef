@@ -34,14 +34,21 @@
     window.HC_WEB = root + '/web/';
     try { if (parent !== window && parent.document.documentElement.lang) document.documentElement.lang = parent.document.documentElement.lang; } catch (e) { /* ignore */ }
 
+    // The web app's own sign-in on this server.
+    function session() {
+      try {
+        var list = JSON.parse(localStorage.getItem('jellyfin_credentials') || '{}').Servers || [];
+        var here = list.filter(function (s) { return [s.ManualAddress, s.LocalAddress, s.RemoteAddress].some(function (a) { return a && a.indexOf(location.host) >= 0; }); })[0];
+        return here || list[0] || {};
+      } catch (e) { return {}; }
+    }
     function token() {
       try { if (parent !== window && parent.ApiClient && parent.ApiClient.accessToken()) return parent.ApiClient.accessToken(); } catch (e) { /* ignore */ }
-      try {
-        var creds = JSON.parse(localStorage.getItem('jellyfin_credentials') || '{}');
-        var list = creds.Servers || [];
-        var here = list.filter(function (s) { return [s.ManualAddress, s.LocalAddress, s.RemoteAddress].some(function (a) { return a && a.indexOf(location.host) >= 0; }); })[0];
-        return (here || list[0] || {}).AccessToken || null;
-      } catch (e) { return null; }
+      return session().AccessToken || null;
+    }
+    function userId() {
+      try { if (parent !== window && parent.ApiClient && parent.ApiClient.getCurrentUserId()) return parent.ApiClient.getCurrentUserId(); } catch (e) { /* ignore */ }
+      return session().UserId || null;
     }
     function ajax(o) {
       var headers = { 'Authorization': 'MediaBrowser Token="' + (token() || '') + '"' };
@@ -58,6 +65,7 @@
     window.ApiClient = {
       getUrl: function (p) { return root + '/' + String(p).replace(/^\//, ''); },
       ajax: ajax,
+      getCurrentUserId: userId,
       getPluginConfiguration: function () {
         return window.HC_ME && window.HC_ME.Admin
           ? ajax({ url: root + '/Plugins/' + pluginId + '/Configuration', dataType: 'json' })

@@ -839,6 +839,25 @@
                     return s;
                 }, function () { /* ignore */ });
             }
+            // Why a job failed, as the server says it: in English, so the Italian is here. With true, what follows (a path, a code) stays.
+            var WHY = [
+                ['No speech found in the audio', 'nell\u2019audio non \u00e8 stato trovato parlato'], ['No audio in the file', 'il file non ha audio'],
+                ['The model is not downloaded yet', 'il modello non \u00e8 ancora scaricato: premi \u00abInstalla / aggiorna\u00bb nella scheda Motore di Scribe'],
+                ['whisper.cpp is not installed yet', 'il motore non \u00e8 ancora installato: premi \u00abInstalla / aggiorna\u00bb nella scheda Motore di Scribe'],
+                ['whisper-cli not found', 'whisper-cli non si trova: controlla il percorso nelle impostazioni di Scribe'],
+                ['No ready-made whisper.cpp for this system', 'non c\u2019\u00e8 un motore pronto per questo sistema: installa whisper.cpp tu, o usa un server'],
+                ['Jellyfin can\'t write in', 'Jellyfin non ha il permesso di scrivere accanto al film n\u00e9 nella cartella dei metadati'],
+                ['The video file can\'t be read', 'il file video non si riesce a leggere', true], ['ffmpeg could not read the audio', 'ffmpeg non \u00e8 riuscito a leggere l\u2019audio', true],
+                ['whisper.cpp failed', 'whisper.cpp si \u00e8 fermato con un errore', true], ['Parakeet failed', 'Parakeet si \u00e8 fermato con un errore', true], ['Parakeet couldn\'t start', 'Parakeet non \u00e8 partito', true],
+                ['Speech server', 'server di ascolto', true], ['Language model', 'modello linguistico', true], ['DeepL doesn\'t translate into', 'DeepL non traduce in', true],
+                ['Missing address', 'manca l\u2019indirizzo del server nelle impostazioni di Scribe']
+            ];
+            function why(m) {
+                var w = lang() === 'it' ? WHY.filter(function (x) { return m.indexOf(x[0]) === 0; })[0] : null;
+                return w ? w[1] + (w[2] ? m.slice(w[0].length) : '') : m;
+            }
+            // 4100 ms -> 4.1, or 4,1 in Italian.
+            function secs(ms) { return (ms / 1000).toLocaleString(lang(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }
             function noRoom(m) { var n = m.split(':'); return t('m_no_space', { n: n[1], f: n[2] }); }
             // The files on disk are those of a title's last job: an older one has nothing of its own to download.
             var latest = {};
@@ -858,7 +877,7 @@
                     if (m.indexOf('audio_is:') === 0) return t('m_audio_is', { l: langName(m.slice(9)) });
                     var parts = m.split(': ');
                     if (parts.length === 2 && T.en['m_' + parts[1]]) return langName(parts[0]) + ': ' + t('m_' + parts[1]);
-                    return T.en['m_' + m] ? t('m_' + m) : m;
+                    return T.en['m_' + m] ? t('m_' + m) : why(m);
                 }).join(' \u00b7 ');
                 var info = h.Ok ? [h.Languages.map(langName).join(', '), t('cues', { n: h.Cues }), h.NameFixes ? t('fixes', { n: h.NameFixes }) : '', h.SpellFixes ? t('spellN', { n: h.SpellFixes }) : '', h.AudioSeconds ? t('took', { t: dur(h.Seconds), a: dur(h.AudioSeconds) }) : '', h.Source === 'subtitles' ? t('fromSubs') : deviceText(h.Device), h.Resumed > 0.995 ? t('heardBefore') : h.Resumed > 0.02 ? t('resumed', { p: Math.round(h.Resumed * 100) }) : '', h.Skipped > 0 ? t('skipped', { t: dur(h.Skipped) }) : '', h.Foreign > 0 ? t('foreignN', { n: h.Foreign }) : '', h.Recovered > 0 ? t('recoveredN', { n: h.Recovered }) : '', h.GapLines > 0 ? t('gapN', { n: h.GapLines }) : '', h.Ears === 'both' ? t('earsBothN', { n: h.EarFixes || 0 }) : h.Ears === 'parakeet' ? t('earsParakeetN') : h.EarNote ? t('earsFailed') : '', (h.Downloaded || []).length ? t('netN', { l: h.Downloaded.join(', ') }) : '', (h.Styled || []).length ? t('styledN', { l: h.Styled.map(langName).join(', ') }) : '', (h.Synced || []).length ? t('syncN', { l: h.Synced.join(', ') }) : '', h.SavedIn === 'metadata' ? t('inMetadata') : '', h.Version ? 'Scribe ' + h.Version : ''].filter(Boolean).join(' \u00b7 ') : '';
                 if (h.By) info = [info, t('by', { n: h.By })].filter(Boolean).join(' \u00b7 ');
@@ -899,7 +918,7 @@
                     esc(t('fileBin', { v: e.Version })) + ': ' + mark(e.Binary) + ' \u00b7 ' + esc(t('fileModel')) + ': ' + mark(e.Model) + ' \u00b7 ' + esc(t('fileVad')) + ': ' + mark(e.Vad) +
                     (e.EarsWanted ? ' \u00b7 ' + esc(t('fileEar')) + ': ' + (e.Platform ? mark(e.Parakeet) : esc(t('earNoPlatform'))) : '') +
                     (e.Engine === 'bundled' && page.querySelector('#ecGpu').value !== 'off' ? '<div>' + esc(gpuText(e)) + (e.GpuNote && e.GpuName === '' ? ' <span class="ec-small">(' + esc(e.GpuNote) + ')</span>' : '') + '</div>' : '') +
-                    (e.DownloadError ? '<div class="ec-ko">' + esc(e.DownloadError.indexOf('no_space:') === 0 ? noRoom(e.DownloadError) : e.DownloadError) + '</div>' : '');
+                    (e.DownloadError ? '<div class="ec-ko">' + esc(e.DownloadError.indexOf('no_space:') === 0 ? noRoom(e.DownloadError) : why(e.DownloadError)) + '</div>' : '');
                 var bar = page.querySelector('#ecDlBar');
                 bar.style.display = e.Downloading ? '' : 'none';
                 bar.querySelector('i').style.width = Math.round((e.DownloadProgress || 0) * 100) + '%';
@@ -1103,7 +1122,7 @@
                 out.className = 'ec-small'; out.textContent = t('testing');
                 save().then(function () { return api('Engine/Test', 'POST', {}); }).then(function (r) {
                     out.className = r && r.Ok ? 'ec-ok' : 'ec-ko';
-                    out.textContent = r && r.Ok ? t('testOk', { s: (r.Ms / 1000).toFixed(1) }) + ' \u00b7 ' + t('testDevice', { d: deviceText(r.Device), s: ((r.ListenMs || r.Ms) / 1000).toFixed(1) }) + (r.EarMs ? ' \u00b7 ' + t('testEar', { s: (r.EarMs / 1000).toFixed(1) }) : '') : t('testKo', { m: (r && r.Message) || '' });
+                    out.textContent = r && r.Ok ? t('testOk', { s: secs(r.Ms) }) + ' \u00b7 ' + t('testDevice', { d: deviceText(r.Device), s: secs(r.ListenMs || r.Ms) }) + (r.EarMs ? ' \u00b7 ' + t('testEar', { s: secs(r.EarMs) }) : '') : t('testKo', { m: why((r && r.Message) || '') });
                     if (r && r.Ok && r.EarNote) { out.className = 'ec-ko'; out.textContent += ' \u00b7 ' + (r.EarNote === 'not_ready' ? t('testEarWait') : t('testEarKo', { m: r.EarNote })); }
                     status();
                 }, function () { out.className = 'ec-ko'; out.textContent = t('testKo', { m: '' }); });
@@ -1113,7 +1132,7 @@
                 out.className = 'ec-small'; out.textContent = t('testing');
                 save().then(function () { return api('Translator/Test', 'POST', {}); }).then(function (r) {
                     out.className = r && r.Ok ? 'ec-ok' : 'ec-ko';
-                    out.textContent = r && r.Ok ? t('trOk', { l: langName(r.To), t: r.Text }) : t('testKo', { m: r && r.Message === 'not_set' ? t('m_no_translator') : ((r && r.Message) || '') });
+                    out.textContent = r && r.Ok ? t('trOk', { l: langName(r.To), t: r.Text }) : t('testKo', { m: r && r.Message === 'not_set' ? t('m_no_translator') : why((r && r.Message) || '') });
                 });
             });
 
