@@ -125,6 +125,19 @@ nav.scroll a:hover{background:#ffffff14;color:#fff}
 </section>
 
 <style>
+.film{background:var(--night);color:#f2f3f7}
+.film .wrap{max-width:1080px}
+.film video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:16px;background:#0b0e14;box-shadow:0 20px 50px #0008,0 0 0 1px #ffffff1f}
+.film p{color:#b9bdcc;margin:14px 0 0;font-size:15px}
+</style>
+<section class="band film" id="video"><div class="wrap">
+  <h2 class="l-en">See it in 25 seconds</h2><h2 class="l-it">Guardalo in 25 secondi</h2>
+  <video class="l-en" controls muted playsinline preload="none" width="1440" height="810" poster="video/poster-en.jpg" aria-label="Two phones with the messages of What’s Next, in different colours"><source src="video/whatsnext-en.mp4" type="video/mp4"></video>
+  <video class="l-it" controls muted playsinline preload="none" width="1440" height="810" poster="video/poster-it.jpg" aria-label="Due telefoni con i messaggi di What’s Next, in colori diversi"><source src="video/whatsnext-it.mp4" type="video/mp4"></video>
+  <p class="l-en">The screens are the plugin’s real ones, with sample titles. No sound.</p><p class="l-it">Le schermate sono quelle vere del plugin, con titoli di esempio. Senza audio.</p>
+</div></section>
+
+<style>
 .what .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:2px;background:var(--line);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-top:28px}
 .what .grid div{background:var(--card);padding:22px 22px 18px}
 .what .grid b{display:block;font-size:18px;margin-bottom:4px}
