@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.32
+
+- Il motivo di un lavoro non riuscito ora è in italiano per chi usa Jellyfin in italiano, nella pagina di Scribe e nella finestra «Sottotitoli». Prima compariva in inglese.
+  Why a job failed is now in Italian for those who use Jellyfin in Italian, on Scribe's page and in the "Subtitles" window. Before, it showed in English.
+- La finestra «Sottotitoli» dice chiaramente quando la parola evidenziata è attiva, e che sulle TV serve il file .ass.
+  The "Subtitles" window says plainly when the word being said is on, and that TVs need the .ass file.
+
 ## 1.0.31
 
 - Chi sussurra accanto a chi urla non si perde più. Whisper ascolta mezzo minuto alla volta e lo misura sul momento più forte: una frase detta molto più piano poteva sparire intera. Ora Scribe porta le voci a un volume simile prima di fargliele ascoltare. In una prova apposta, con una frase forte e una pianissimo, le parole sbagliate sono scese da 249 a 48 su circa 2.560; dove tutti parlano allo stesso volume cambia poco. Per un film già ascoltato serve «Riascolta tutto da capo».

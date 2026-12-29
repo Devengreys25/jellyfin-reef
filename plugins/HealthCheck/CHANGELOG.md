@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.19
+
+- La pagina aperta dal menu laterale torna a funzionare. Dalla 1.0.12 restava vuota con l'avviso «Le impostazioni non si sono caricate», sia per gli amministratori sia per i profili abilitati; dal Pannello di controllo si apriva bene.
+  The page opened from the side menu works again. Since 1.0.12 it stayed empty with the message "The settings could not be loaded", for administrators and for the profiles allowed to use it; from the Dashboard it opened fine.
+- Testi più chiari: un file rovinato «va sostituito», e quando si cambia la lingua delle tracce la pagina avvisa che, se il file è collegato (hard link) a una copia in un'altra cartella, cambia anche quella.
+  Clearer texts: a broken file "has to be replaced", and when changing the language of the tracks the page warns that, if the file is hard-linked to a copy in another folder, that one changes too.
+
 ## 1.0.18
 
 - Se Jellyfin non risponde mentre la pagina delle impostazioni si apre, «Salva» non scrive più i campi vuoti sopra le impostazioni che avevi: ti chiede di ricaricare la pagina.
