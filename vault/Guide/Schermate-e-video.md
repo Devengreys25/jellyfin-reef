@@ -45,3 +45,12 @@ python3 tools/media/video/make.py go scribe-it     # poi il video
 - Il video di Scribe ha bisogno del film disegnato da `popcorn-it/art.py` e delle finestre di `window.py`.
 - Copia per il sito: 1440×810, `-crf 25`, più una copertina `poster-it.jpg`. Aggiorna anche i secondi scritti nella guida.
 - Titoli, locandine e battute sono inventati.
+
+## Immagini per i post
+
+```sh
+python3 tools/media/video/make.py go scribe-en
+python3 tools/media/posts.py
+```
+
+Nove immagini in inglese, 1920×1080: cinque di Popcorn Match e una per ogni altro plugin. Usano i telefoni del video di Popcorn Match, i fotogrammi di quello di Scribe e le schermate delle guide, quindi vanno rifatte per ultime.
