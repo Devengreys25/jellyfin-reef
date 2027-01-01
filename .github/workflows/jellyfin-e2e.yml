@@ -56,7 +56,7 @@ jobs:
           done
           ls -la e2e/config/plugins/*
       - name: The sentences of the test film, kept from the last time
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: kept
           key: e2e-voices-1
