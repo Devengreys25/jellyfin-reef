@@ -2,7 +2,7 @@
 """Checks Jellyfin settings pages: every block is closed and every script sits inside the page block
 (div data-role="page"). Jellyfin keeps only that block, so a script left outside never runs and the page
 shows up empty. Every field a script names ('hcDiscord') must be in the page. A few lines are the same in several pages
-(reef:channels): it says when one of them is different.
+(reef:channels, reef:buttons): it says when one of them is different.
 
 Usage: check_page.py page.html [page.html ...]   (a .js file is only compared)
 """
@@ -36,11 +36,11 @@ class Page(HTMLParser):
             self.stack.pop()
 
 
-def shared(text):
-    """The lines every plugin with notifications has in common, whatever their indentation; None without them."""
-    if "// reef:channels" not in text or "// /reef:channels" not in text:
+def shared(text, block):
+    """The lines several plugins have in common, whatever their indentation; None without them."""
+    if f"// reef:{block}" not in text or f"// /reef:{block}" not in text:
         return None
-    return [line.strip() for line in text.split("// reef:channels", 1)[1].split("// /reef:channels", 1)[0].splitlines() if line.strip()]
+    return [line.strip() for line in text.split(f"// reef:{block}", 1)[1].split(f"// /reef:{block}", 1)[0].splitlines() if line.strip()]
 
 
 def unknown_fields(text):
@@ -53,15 +53,15 @@ def unknown_fields(text):
     return sorted(set(re.findall(r"""["'#](""" + starts.most_common(1)[0][0] + r"""[A-Z]\w*)\b""", text)) - ids)
 
 
-ok, first = True, None
+ok, first = True, {}
 for path in sys.argv[1:]:
     p = Page()
     text = open(path, encoding="utf-8").read()
     problems = []
-    lines = shared(text)
-    if lines and first and lines != first[1]:
-        problems.append(f"its reef:channels lines aren't those of {first[0]}")
-    first = first or (lines and (path, lines))
+    for block in ("channels", "buttons"):
+        lines = shared(text, block)
+        if lines and lines != first.setdefault(block, (path, lines))[1]:
+            problems.append(f"its reef:{block} lines aren't those of {first[block][0]}")
     if path.endswith(".js"):
         print(f"{path}: " + ("; ".join(problems) if problems else "ok"))
         ok &= not problems

@@ -24,12 +24,12 @@ I dati (`history.json`, `state.json`, `feedback.json`, `playlists.json`) stanno 
 
 ## Vedere un'email senza server
 
-`plugins/WhatsNext/tools/EmailPreview` crea email di esempio con titoli inventati nei testi e copertine disegnate. A ogni push la CI le mette tra gli allegati dell'esecuzione, con il nome `email-samples`.
+`plugins/WhatsNext/tools/EmailPreview` crea email di esempio con titoli inventati nei testi e copertine disegnate. A ogni push la CI le mette tra gli allegati dell'esecuzione, con il nome `email-samples`. Le immagini della guida si rifanno con `tools/media/emails.py`.
 
 ## Da ricordare
 
 - Tra un invio e l'altro il plugin **dorme**: niente controlli continui.
 - Un canale che non funziona si riprova da solo, senza rimandare a chi ha già ricevuto.
 - I link nell'email funzionano senza accesso: sono firmati, e servono l'indirizzo pubblico di Jellyfin.
-- La playlist di ogni utente contiene i consigli e si può spegnere. Jellyfin mostra le playlist come una libreria a parte: chi non la vuole spegne «Playlist per ogni utente».
+- La playlist di ogni utente contiene i consigli ed è **spenta all'inizio**: Jellyfin mostra le playlist come una libreria a parte, e a qualcuno dà fastidio. Chi aveva già salvato le impostazioni tiene quello che aveva.
 - Lo stesso titolo in due librerie (HD e 4K) è un titolo solo: `plugins/Shared/SameTitle.cs`.

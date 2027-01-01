@@ -17,7 +17,3 @@ Cose che sappiamo e che non sono errori da correggere in fretta.
 - **Series Radar** conosce le serie che conosce TVmaze.
 - **«In numeri» di What's Next** è una stima: Jellyfin ricorda solo l'ultima volta che hai visto un titolo.
 - **Outlook su Windows** non mostra le immagini di sfondo nelle email.
-
-## Il progetto
-
-- Le email di esempio nella guida di What's Next non mostrano i link «Non mi interessa» e «Già visto»: vanno rifatte con `plugins/WhatsNext/tools/EmailPreview`.

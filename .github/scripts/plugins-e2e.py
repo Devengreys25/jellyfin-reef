@@ -87,6 +87,9 @@ call = admin.call
 call("POST", "/Repositories", [{"Name": "File Transformation", "Url": "https://www.iamparadox.dev/jellyfin/plugins/manifest.json", "Enabled": True}])
 call("POST", "/Packages/Installed/File%20Transformation")
 wait("File Transformation", lambda: any("Transformation" in p["Name"] for p in admin.plugins()), 240)
+# What the settings pages look at to say why the buttons aren't there (reef:buttons).
+expect("before the restart: no buttons yet, and the reason can be read", "/client.js" not in admin.raw("GET", "/web/index.html")[1].decode("utf-8") and any(p["Name"] == "File Transformation" and p["Status"] == "Restart" for p in call("GET", "/Plugins")),
+       str([(p["Name"], p["Status"]) for p in call("GET", "/Plugins")]))
 subprocess.run(["docker", "restart", CONTAINER], check=True, capture_output=True)
 wait("Jellyfin after the restart", lambda: call("GET", "/System/Info") and admin.plugins(), 240)
 loaded = {p["Name"]: p.get("Status") for p in admin.plugins()}
@@ -633,6 +636,7 @@ fresh = [t for t in films if t not in watched]
 preview = admin.raw("GET", f"/WhatsNext/Preview/{admin.user}")
 shown = [t for t in fresh if t in preview[1].decode("utf-8")]
 expect("the preview suggests films not watched yet", preview[0] == 200 and len(shown) >= 3, ", ".join(shown))
+expect("no playlist until someone asks for it", call("GET", f"/Plugins/{IDS[NEXT]}/Configuration")["UpdatePlaylist"] is False)
 expect("it knows Series Radar is there", call("GET", "/WhatsNext/Status")["SeriesRadar"] is True)
 sent = call("POST", f"/WhatsNext/Send/{admin.user}")
 print("sent:", sent)

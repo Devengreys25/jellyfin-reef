@@ -21,4 +21,7 @@ Popcorn Match, Health Check, Series Radar e Scribe li prendono tutti; What's Nex
 
 ## Righe uguali in più pagine
 
-Il blocco `reef:channels` («Copia i canali da un altro plugin») è identico in quattro pagine. `scripts/check_page.py` controlla che lo resti: se ne cambi uno, cambia tutti.
+Due blocchi sono identici in quattro pagine delle impostazioni. `scripts/check_page.py` controlla che lo restino: se ne cambi uno, cambia tutti.
+
+- `reef:channels`: «Copia i canali da un altro plugin».
+- `reef:buttons`: dice **perché i pulsanti non ci sono** dentro Jellyfin, e solo quando mancano davvero. Guarda la pagina aperta, quella che il server dà adesso e lo stato di File Transformation: manca, va riavviato Jellyfin, è spento, è appena partito, o il browser mostra ancora la pagina vecchia. Chi non vuole i pulsanti può dirgli di non ripeterlo.

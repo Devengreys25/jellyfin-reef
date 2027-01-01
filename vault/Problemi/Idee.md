@@ -9,7 +9,3 @@ Non sono promesse. Se ne riprendi una, parti dal perché si era fermata.
 - **Voce separata dalla musica, solo nei riascolti** delle righe senza senso. Nel primo ascolto non serve; lì non è stato misurato.
 - **La punteggiatura di Parakeet** dove quella di Whisper manca.
 - **Parola evidenziata nei sottotitoli scaricati:** andrebbe ricavato quando è detta ogni parola di un testo scritto da altri, che spesso non coincide con quello che si sente.
-
-## What's Next
-
-- **Playlist spenta all'inizio** per chi installa il plugin da ora in poi. Oggi è accesa, e a qualcuno la libreria «Playlist» in più dà fastidio.

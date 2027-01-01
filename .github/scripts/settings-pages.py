@@ -80,10 +80,61 @@ def check(browser, name, html, module):
     expect("not saved, and it says so", r["saved"] == 0 and len(r["said"]) > 0 and not r["waiting"], json.dumps(r) + " ".join(errors[:2]))
 
 
+def buttons(browser, name, html):
+    """Why the plugin's buttons aren't inside Jellyfin: said when they are missing, and only then."""
+    script = name + "/client.js"
+    tag, index = f'<script src="../{script}?v=1"></script>', "<html><body>Jellyfin</body></html>"
+    ft = lambda status: [{"Name": "File Transformation", "Status": status}]
+    cases = [("there", tag, index + tag, ft("Active"), {}, "/web/", ""), ("File Transformation missing", "", index, [], {}, "/web/", "iamparadox.dev"),
+             ("installed, not restarted", "", index, ft("Restart"), {}, "/web/", "manca solo riavviare"), ("turned off", "", index, ft("Disabled"), {}, "/web/", "non è attivo"),
+             ("just started", "", index, ft("Active"), {}, "/web/", "aspetta un minuto"), ("old page in the browser", "", index + tag, ft("Active"), {}, "/web/", "Ctrl+F5"),
+             ("page from the side menu", "", index, [], {}, f"/{name}/Page", ""), ("Jellyfin doesn't say", "", None, [], {}, "/web/", "")]
+    if name == "PopcornMatch":
+        cases.append(("interface turned off on purpose", "", index, [], {"EnableInterface": False}, "/web/", ""))
+    for what, has, served, plugins, config, address, wanted in cases:
+        p = browser.new_page(locale="it-IT")
+        errors = []
+        p.on("pageerror", lambda e: errors.append(str(e)))
+        more = f"""<script>ApiClient.getPluginConfiguration = () => Promise.resolve(Object.assign({{Language: 'it'}}, {json.dumps(config)}));
+const ajax = ApiClient.ajax; ApiClient.ajax = q => /\/Plugins$/.test(q.url) ? Promise.resolve({json.dumps(plugins)}) : ajax(q);</script>"""
+        body = html.replace("<body>", "<body>" + STUB + more, 1).replace("</body>", has + "</body>")
+
+        def answer(r):
+            url = r.request.url
+            if url.endswith("/web/index.html"):
+                r.fulfill(status=200 if served else 503, body=served or "", content_type="text/html")
+            elif url.endswith(address):
+                r.fulfill(body=body, content_type="text/html; charset=utf-8")
+            else:
+                r.fulfill(body="", content_type="text/javascript")
+
+        p.route("http://pages.test/**", answer)
+        p.goto("http://pages.test" + address)
+        show = "() => document.querySelector('[data-role=page]').dispatchEvent(new Event('pageshow'))"
+        p.evaluate(show)
+        p.wait_for_timeout(300)
+        said = p.evaluate("() => [...document.querySelectorAll('.reef-buttons')].map(b => b.innerText)")
+        ok = not errors and (len(said) == 1 and wanted in said[0] if wanted else not said)
+        if ok and what == "File Transformation missing":
+            p.evaluate(show)
+            p.wait_for_timeout(200)
+            once = p.locator(".reef-buttons").count() == 1
+            p.click(".reef-hide")
+            p.evaluate(show)
+            p.wait_for_timeout(200)
+            ok = once and p.locator(".reef-buttons").count() == 0
+            what += ", until told not to say it again"
+        print(("PASS " if ok else "FAIL ") + f"{name}: buttons, {what}" + ("" if ok else f"  ({said} {errors[:2]})"))
+        if not ok:
+            failures.append(f"{name}: buttons, {what}")
+
+
 with sync_playwright() as pw:
     browser = pw.chromium.launch(channel="chrome")
     for f in sorted(glob.glob(os.path.join(ROOT, "*/Jellyfin.Plugin.*/Configuration/configPage.html"))):
         check(browser, f.split(os.sep)[-4], open(f, encoding="utf-8").read(), None)
+        if "reefButtons(" in open(f, encoding="utf-8").read():
+            buttons(browser, f.split(os.sep)[-4], open(f, encoding="utf-8").read())
         shell = os.path.join(os.path.dirname(f), "..", "Web", "page.html")
         if os.path.exists(shell):
             for admin in (True, False):

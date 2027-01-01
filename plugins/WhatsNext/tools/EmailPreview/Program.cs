@@ -84,6 +84,7 @@ NewsletterContent Sample(Texts t)
         Heading = it ? "La tua settimana sullo schermo" : "Your week on screen",
         Range = t.DateRange(new DateTime(2026, 12, 11), new DateTime(2026, 12, 18)),
         UnsubscribeUrl = "https://jellyfin.example.com/WhatsNext/Unsubscribe?user=x&token=y",
+        FeedbackUrl = (item, what) => $"https://jellyfin.example.com/WhatsNext/Feedback?user=x&item={item:N}&what={what}&token=y",
     };
     c.Subject = (it ? "La tua settimana su Jellyfin" : "Your week on Jellyfin") + " · " + c.Range;
     c.Watched =
@@ -147,12 +148,25 @@ foreach (var (lang, t) in new[] { ("en", Texts.English), ("it", Texts.Italian) }
 {
     var en = lang == "en";
     await Render("cards-auto-" + lang, t, _ => { });
-    await Render("cards-dark-" + lang, t, c => c.Theme = EmailTheme.Dark);
+
+    // For the guide's pictures: the picks first, as tall as a phone.
+    string[] picksFirst = ["picks", "themed", "anniversaries", "radar", "continue", "stats", "watched"];
+    await Render("cards-light-" + lang, t, c =>
+    {
+        c.Theme = EmailTheme.Light;
+        c.SectionOrder = picksFirst;
+    });
+    await Render("cards-dark-" + lang, t, c =>
+    {
+        c.Theme = EmailTheme.Dark;
+        c.SectionOrder = picksFirst;
+    });
     await Render("list-light-" + lang, t, c =>
     {
         c.Style = EmailStyle.List;
         c.Theme = EmailTheme.Light;
         c.AccentColor = "#d6457b";
+        c.SectionOrder = picksFirst;
     });
     await Render("custom-" + lang, t, c =>
     {

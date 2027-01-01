@@ -321,12 +321,52 @@ document.head.appendChild(s);</pre>
 
             page.querySelector('#snLanguage').addEventListener('change', translate);
 
+            // reef:buttons (the same lines in the settings of every plugin with buttons inside Jellyfin: scripts/check_page.py compares them)
+            // Says why the buttons aren't there, when they aren't. Only inside Jellyfin's own interface: the page opened from the side menu got there through them.
+            function reefButtons(name, script) {
+                var old = page.querySelector('.reef-buttons'), key = 'reef.buttons.' + name, hidden = false;
+                if (old) old.remove();
+                try { hidden = localStorage.getItem(key) === 'no'; } catch (e) { /* ignore */ }
+                if (hidden || !/\/web(\/|$)/.test(location.pathname) || document.querySelector('script[src*="' + script + '"]')) return;
+                var it = lang() === 'it', address = 'https://www.iamparadox.dev/jellyfin/plugins/manifest.json';
+                Promise.all([
+                    fetch(ApiClient.getUrl('web/index.html'), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw r; return r.text(); }),
+                    ApiClient.ajax({ type: 'GET', url: ApiClient.getUrl('Plugins'), dataType: 'json' })
+                ]).then(function (r) {
+                    var found = r[1].filter(function (p) { return p.Name === 'File Transformation'; }), box = document.createElement('div');
+                    var why = r[0].indexOf(script) >= 0 ? 'reload' : !found.length ? 'missing' : found.some(function (p) { return p.Status === 'Active'; }) ? 'late' : found.some(function (p) { return p.Status === 'Restart'; }) ? 'restart' : 'off';
+                    var say = {
+                        missing: it ? 'Questa pagina funziona lo stesso. Per avere i pulsanti e le voci di menu anche dentro Jellyfin serve File Transformation, un plugin gratuito di IAmParadox27:' : 'This page works all the same. To have the buttons and menu entries inside Jellyfin too you need File Transformation, a free plugin by IAmParadox27:',
+                        restart: it ? 'File Transformation è installato: manca solo riavviare Jellyfin.' : 'File Transformation is installed: you only have to restart Jellyfin.',
+                        off: it ? 'File Transformation è installato ma non è attivo. Guardalo in Pannello di controllo, Plugin: può essere spento, o non adatto a questa versione di Jellyfin.' : 'File Transformation is installed but isn\'t active. Look at it in Dashboard, Plugins: it may be turned off, or not made for this version of Jellyfin.',
+                        late: it ? 'File Transformation è attivo. Se hai appena riavviato Jellyfin aspetta un minuto e ricarica la pagina. Se non basta, riavvia Jellyfin.' : 'File Transformation is active. If you have just restarted Jellyfin, wait a minute and reload the page. If that isn\'t enough, restart Jellyfin.',
+                        reload: it ? 'È tutto pronto: il browser mostra ancora la pagina di prima. Ricaricala con Ctrl+F5, o chiudi e riapri l\'app.' : 'Everything is ready: the browser still shows the page from before. Reload it with Ctrl+F5, or close the app and open it again.'
+                    };
+                    var steps = it ? ['In Pannello di controllo, Plugin, Repository premi + e aggiungi questo indirizzo:', 'Nel Catalogo installa File Transformation.', 'Riavvia Jellyfin.'] : ['In Dashboard, Plugins, Repositories press + and add this address:', 'In the Catalog install File Transformation.', 'Restart Jellyfin.'];
+                    box.className = 'reef-buttons';
+                    box.setAttribute('role', 'status');
+                    box.style.cssText = 'max-width:820px;margin:0 0 22px;padding:14px 18px;border-left:3px solid #f2b84b;background:rgba(242,184,75,.1);line-height:1.5';
+                    box.innerHTML = '<b>' + (it ? 'I pulsanti di ' + name + ' non ci sono ancora' : name + '\'s buttons aren\'t there yet') + '</b><div>' + say[why] + '</div>' +
+                        (why === 'missing' ? '<ol style="margin:8px 0;padding-left:22px"><li>' + steps[0] + '<br><code style="word-break:break-all;user-select:all">' + address + '</code></li><li>' + steps[1] + '</li><li>' + steps[2] + '</li></ol>' : '') +
+                        '<button type="button" class="reef-hide" style="background:none;border:0;padding:6px 0 0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer">' + (it ? 'Non mi servono, non dirmelo più' : 'I don\'t need them, don\'t tell me again') + '</button>';
+                    box.querySelector('.reef-hide').addEventListener('click', function () {
+                        try { localStorage.setItem(key, 'no'); } catch (e) { /* ignore */ }
+                        box.remove();
+                    });
+                    old = page.querySelector('.reef-buttons');
+                    if (old) old.remove();
+                    page.querySelector('.sectionTitle').insertAdjacentElement('afterend', box);
+                }).catch(function () { /* not knowing isn't a reason to worry anyone */ });
+            }
+            // /reef:buttons
+
             page.addEventListener('pageshow', function () {
                 Dashboard.showLoadingMsg();
                 ApiClient.getPluginConfiguration(pluginId).then(function (c) {
                     loaded = true;
                     set('snLanguage', c.Language || 'auto');
                     set('snInterface', c.EnableInterface !== false);
+                    if (c.EnableInterface !== false) reefButtons('Popcorn Match', 'PopcornMatch/client.js');
                     set('snGuests', !!c.EnableGuests);
                     set('snListOpen', c.ListOpenSessions !== false);
                     page.querySelector('#snMaxGuests').value = c.MaxGuestsPerSession || 4;

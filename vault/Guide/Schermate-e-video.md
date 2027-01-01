@@ -54,3 +54,7 @@ python3 tools/media/posts.py
 ```
 
 Nove immagini in inglese, 1920×1080: cinque di Popcorn Match e una per ogni altro plugin. Usano i telefoni del video di Popcorn Match, i fotogrammi di quello di Scribe e le schermate delle guide, quindi vanno rifatte per ultime.
+
+## Le email di esempio
+
+Le immagini `email-*` della guida di What's Next si rifanno con `tools/media/emails.py`: in cima al file ci sono i tre comandi. Gli esempi si possono creare qui, oppure prendere dall'allegato `email-samples` di un'esecuzione della CI. Lo strumento si ferma se nelle email mancano i link «Non mi interessa» e «Già visto».

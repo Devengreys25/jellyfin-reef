@@ -385,8 +385,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets how many weeks must pass before a title can be recommended again.</summary>
     public int AvoidRepeatWeeks { get; set; } = 8;
 
-    /// <summary>Gets or sets a value indicating whether each user's playlist is filled with their picks at every send.</summary>
-    public bool UpdatePlaylist { get; set; } = true;
+    /// <summary>Gets or sets a value indicating whether each user's playlist is filled with their picks at every send.
+    /// Off until asked for: Jellyfin shows playlists as one more library. Who already has settings saved keeps the value they have.</summary>
+    public bool UpdatePlaylist { get; set; }
 
     /// <summary>Gets or sets the name of the playlist. Empty = a name in the email language.</summary>
     public string PlaylistName { get; set; } = string.Empty;
